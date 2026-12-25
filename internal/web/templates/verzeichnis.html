@@ -1,0 +1,20 @@
+{{define "content"}}
+<div class="admin">
+{{template "adminnav" .Data}}
+<section>
+<h1>{{.Data.Title}}</h1>
+{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}
+{{with .Data.Content}}{{$groups := .Groups}}
+<form method="get" class="filter">
+  <div class="field"><label for="art">Suchen nach</label><select id="art" name="art"><option value="personen">Personen</option><option value="gruppen"{{if .Groups}} selected{{end}}>Gruppen in der Ziel-OU</option></select></div>
+  <div class="field"><label for="suche">Name oder Teil davon</label><input id="suche" name="suche" type="search" required maxlength="64" value="{{.Text}}"></div>
+  <button>Suchen</button>
+</form>
+{{if .Simulated}}<p class="help">Simulationsmodus: Die Suche zeigt die Benutzer dieses Programms und die Gruppen der Rollenprofile, nicht das Active Directory.</p>{{end}}
+{{if .Problem}}<p class="problem" role="alert">Die Suche ist fehlgeschlagen: {{.Problem}}</p>
+{{else if .Entries}}<div class="table"><table><thead><tr><th>Name</th><th>Anmeldename (sAMAccountName)</th>{{if not .Groups}}<th>Aktion</th>{{end}}</tr></thead>
+<tbody>{{range .Entries}}<tr><td>{{.Name}}</td><td>{{.Login}}</td>{{if not $groups}}<td><a href="/verwaltung/benutzer/neu?name={{.Name}}&amp;username={{.Login}}">{{.Name}} als Benutzer hinzufügen</a></td>{{end}}</tr>{{end}}</tbody></table></div>
+{{else if .Text}}<div class="empty"><h2>Keine Treffer</h2><p>Ändern Sie den Suchtext.</p></div>{{end}}{{end}}
+</section>
+</div>
+{{end}}

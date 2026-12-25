@@ -3,8 +3,10 @@ package web
 import (
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/admin"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/directory"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/settings"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/tickets"
@@ -16,7 +18,8 @@ type adminLink struct{ Key, Title string }
 var adminLinks = []adminLink{
 	{"benutzer", "Benutzer und Rollen"}, {"zugang", "Anmeldung über AD"}, {"rollenprofile", "Rollenprofile"},
 	{"abteilungen", "Abteilungen"}, {"standorte", "Standorte"}, {"kostenstellen", "Kostenstellen"}, {"geraete", "Geräte"},
-	{"prozess", "Prozess"}, {"feiertage", "Feiertage"}, {"ldap", "Active Directory"}, {"mail", "Benachrichtigungen"},
+	{"prozess", "Prozess"}, {"feiertage", "Feiertage"}, {"ldap", "Active Directory"},
+	{"verzeichnis", "Suche im AD"}, {"mail", "Benachrichtigungen"},
 	{"postausgang", "Postausgang"}, {"api", "API"}, {"datenbank", "Datenbank"}, {"demo", "Demo"}, {"protokoll", "Protokoll"},
 }
 
@@ -47,6 +50,7 @@ func adminRoutes() []pageRoute {
 		{"POST /verwaltung/{section}/{id}", (*request).saveEntry},
 		{"POST /verwaltung/{section}/{id}/loeschen", (*request).deleteEntry},
 		{"POST /verwaltung/ldap/test", (*request).testDirectory},
+		{"GET /verwaltung/verzeichnis", (*request).searchDirectory},
 		{"POST /verwaltung/mail/test", (*request).testMail},
 		{"GET /verwaltung/postausgang", (*request).outbox},
 		{"POST /verwaltung/postausgang/{id}/senden", (*request).resend},
@@ -174,6 +178,13 @@ func (r *request) adminEntry() error {
 	if err != nil {
 		return err
 	}
+	if data.ID == 0 { // the directory search hands over the names of a person
+		for i, field := range data.Form.Fields {
+			if field.Kind == tickets.TextField && r.FormValue(field.Name) != "" {
+				data.Form.Fields[i].Value = r.FormValue(field.Name)
+			}
+		}
+	}
 	return r.renderAdmin(http.StatusOK, "eintrag", data.Key, "", data)
 }
 
@@ -214,6 +225,26 @@ func (r *request) testDirectory() error {
 		message = "Der Verbindungstest ist fehlgeschlagen: " + err.Error()
 	}
 	return r.redirect("/verwaltung/ldap", message)
+}
+
+type directoryData struct {
+	Text      string
+	Groups    bool // search for groups instead of people
+	Simulated bool
+	Entries   []directory.Entry
+	Problem   string
+}
+
+// searchDirectory looks up supervisors and groups. It only reads.
+func (r *request) searchDirectory() error {
+	data := directoryData{Text: strings.TrimSpace(r.FormValue("suche")), Groups: r.FormValue("art") == "gruppen"}
+	var err error
+	data.Entries, data.Simulated, err = r.server.Admin.SearchDirectory(r.Context(), data.Text, data.Groups)
+	if err != nil {
+		data.Problem = err.Error()
+	}
+	return r.renderAdmin(http.StatusOK, "verzeichnis", "verzeichnis",
+		"Vorgesetzte und Gruppen nachschlagen. Die Suche liest nur und zeigt höchstens 50 Treffer.", data)
 }
 
 func (r *request) testMail() error {

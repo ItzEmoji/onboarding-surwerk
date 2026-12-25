@@ -99,7 +99,7 @@ func run(ctx context.Context, configPath, newAdmin string) (err error) {
 		return err
 	}
 	program, err := app.New(app.Options{Store: db, Secrets: box, Now: app.Clock,
-		Directory: app.FromSettings(db), Database: &admin.Database{Path: configPath, Version: db.SchemaVersion}})
+		Directory: app.FromSettings(db, box), Database: &admin.Database{Path: configPath, Version: db.SchemaVersion}})
 	if err != nil {
 		return err
 	}

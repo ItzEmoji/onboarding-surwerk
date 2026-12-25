@@ -21,6 +21,9 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 15 | Titel wie «Geheimhaltungs-vereinbarung» enthalten den Bindestrich aus dem Modell. | Der Auftrag verlangt die genauen Beschriftungen, und die BPMN-Datei hat Vorrang. |
 | 16 | Änderungen an Einstellungen und Feiertagen verschieben bereits laufende Zeitereignisse nicht. | Ein einmal berechneter Termin bleibt nachvollziehbar. |
 | 17 | Eingaben werden auf Plausibilität geprüft: Seriennummern (5–30 Zeichen, Buchstaben, Ziffern, Bindestrich, mindestens eine Ziffer, gespeichert in Grossbuchstaben), Personennamen ohne Ziffern, Vertragsdaten höchstens 1 Jahr zurück und 2 Jahre voraus, Unterschrifts- und Unterweisungsdaten höchstens 1 Jahr alt und nicht in der Zukunft, letzter Arbeitstag nicht vor dem Eintritt. | Tippfehler fallen sofort auf. Der Server prüft immer, der Browser zusätzlich schon beim Ausfüllen. Eine ungültige IBAN wird wie verlangt nur markiert. |
+| 18 | Auch Gruppen müssen in der Ziel-OU liegen, damit das Programm Mitglieder hinzufügt oder entfernt. | Eine Mitgliedschaft wird am Gruppenobjekt gespeichert, und ausserhalb der OU wird nichts verändert. Bleibt beim Austritt eine fremde Gruppe übrig, wird das Konto trotzdem gesperrt; der Schritt meldet die Gruppe und lässt sich nach der Bereinigung von Hand wiederholen. |
+| 19 | Bei einer Wiederholung findet `T_AD` das Konto über die Personalnummer. Ein Konto mit anderem Namen oder ein bereits benutztes Konto wird nicht übernommen. | Der Schritt setzt ein neues Passwort. Das darf nie das Konto einer anderen Person treffen, etwa wenn eine neue Datenbank wieder bei derselben Nummer beginnt. |
+| 20 | Der Standort steht im AD im Attribut `physicalDeliveryOfficeName` («Büro»). | Der Standort bezeichnet ein Gebäude und keine Adresse. |
 
 ## Möglichkeiten
 

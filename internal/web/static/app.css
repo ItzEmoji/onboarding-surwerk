@@ -54,6 +54,7 @@ input:hover, select:hover, textarea:hover { border-color: var(--brand); }
 [aria-invalid=true] { border: 2px solid var(--red); }
 .check { display: flex; gap: .75rem; align-items: flex-start; padding: .75rem; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); cursor: pointer; }
 .check input { width: 1.35rem; min-height: 1.35rem; height: 1.35rem; margin: .1rem 0 0; flex: none; }
+.check small { font-weight: 400; color: var(--soft); }
 .stack { display: grid; gap: 1.1rem; max-width: 34rem; }
 .stack > button { justify-self: start; }
 .stack.grid { grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); max-width: 48rem; }

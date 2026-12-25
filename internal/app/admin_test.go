@@ -17,7 +17,7 @@ import (
 )
 
 var adminPages = []string{"benutzer", "zugang", "rollenprofile", "abteilungen", "standorte", "kostenstellen", "geraete",
-	"prozess", "feiertage", "ldap", "mail", "postausgang", "api", "datenbank", "demo", "protokoll"}
+	"prozess", "feiertage", "ldap", "verzeichnis", "mail", "postausgang", "api", "datenbank", "demo", "protokoll"}
 
 func TestAdministrationIsForAdministratorsOnly(t *testing.T) {
 	server := startDemo(t)
@@ -73,6 +73,14 @@ func TestAdministration_LastAdministratorStays(t *testing.T) {
 		"role_HR": {"true"}, "active": {"true"}}, http.StatusOK, "Mia Neu")
 }
 
+func TestAdministration_DirectorySearch(t *testing.T) {
+	b := open(t, startDemo(t), "admin")
+	b.get("/verwaltung/verzeichnis?suche=meier", http.StatusOK, "username=hans.meier")
+	b.get("/verwaltung/verzeichnis?art=gruppen&suche=gg_", http.StatusOK, "GG_Buero")
+	b.get("/verwaltung/verzeichnis?suche=niemand", http.StatusOK, "Keine Treffer")
+	b.get("/verwaltung/benutzer/neu?name=Mia+Neu&username=mia.neu", http.StatusOK, `value="mia.neu"`)
+}
+
 func TestDemoReset(t *testing.T) {
 	b := open(t, startDemo(t), "admin")
 	b.post("/verwaltung/standorte/neu", url.Values{"name": {"Werk Süd"}, "active": {"true"}}, http.StatusOK, "Werk Süd")
@@ -90,11 +98,11 @@ func TestEmptySystem_FirstAdministratorAndSamples(t *testing.T) {
 		t.Fatal(err)
 	}
 	clock := func() time.Time { return now }
-	program, err := New(Options{Store: data, Secrets: box, Now: clock, Directory: FromSettings(data)})
+	program, err := New(Options{Store: data, Secrets: box, Now: clock, Directory: FromSettings(data, box)})
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := &admin.Service{Store: data, Secrets: box, Now: clock, Directory: FromSettings(data)}
+	service := &admin.Service{Store: data, Secrets: box, Now: clock, Directory: FromSettings(data, box)}
 	password, err := service.EnsureAdmin(ctx, "Chef")
 	if err != nil {
 		t.Fatal(err)
@@ -115,8 +123,23 @@ func TestEmptySystem_FirstAdministratorAndSamples(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := FromSettings(data)(ctx); err == nil {
+	if _, err := FromSettings(data, box)(ctx); err == nil {
 		t.Error("the program fell back to the simulation")
+	}
+	err = data.Update(ctx, func(tx *store.Tx) error {
+		for key, value := range map[string]string{settings.LDAPHost: "dc01.surrwerk.local", settings.LDAPBaseDN: "DC=surrwerk,DC=local",
+			settings.LDAPTargetOU: "OU=Surrwerk,DC=surrwerk,DC=local", settings.LDAPBindUser: "svc", settings.LDAPPassword: box.Encrypt("dienst")} {
+			if err := tx.Settings.Insert(&model.Setting{Key: key, Value: value}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d, err := FromSettings(data, box)(ctx); err != nil || d.Simulated() {
+		t.Errorf("complete settings do not lead to the real directory (error %v)", err)
 	}
 }
 
