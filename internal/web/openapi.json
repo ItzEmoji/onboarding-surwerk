@@ -1,0 +1,23 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Surrwerk Tickets API",
+    "version": "1",
+    "description": "REST-API für Ein- und Austritte der Surrwerk AG.",
+    "license": { "name": "GPL-3.0" }
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "operationId": "health",
+        "summary": "Zustand des Programms",
+        "responses": {
+          "200": {
+            "description": "Das Programm läuft.",
+            "content": { "application/json": { "schema": { "type": "object" } } }
+          }
+        }
+      }
+    }
+  }
+}
