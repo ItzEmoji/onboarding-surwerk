@@ -34,13 +34,17 @@ func main() {
 		fmt.Println(version.Version)
 		return
 	}
+	start := func(ctx context.Context) error { return run(ctx, *configPath, *newAdmin) }
+	if *demoMode {
+		start = func(ctx context.Context) error { return runDemo(ctx, *port) }
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	start := func() error { return run(ctx, *configPath, *newAdmin) }
-	if *demoMode {
-		start = func() error { return runDemo(ctx, *port) }
+	isService, err := runAsService(start)
+	if !isService && err == nil {
+		err = start(ctx)
 	}
-	if err := start(); err != nil {
+	if err != nil {
 		fmt.Fprintln(os.Stderr, "Fehler:", err)
 		stop()
 		os.Exit(1)

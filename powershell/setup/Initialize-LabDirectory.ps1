@@ -1,0 +1,93 @@
+#Requires -Version 7.0
+#Requires -Modules ActiveDirectory
+
+<#
+.SYNOPSIS
+    Richtet die Labor-OU, die Demo-Gruppen und das Dienstkonto im Active Directory ein.
+.DESCRIPTION
+    Vorher einen Snapshot der VM erstellen. Das Skript ändert das Active Directory:
+    - eine OU, gegen versehentliches Löschen geschützt
+    - darin die Gruppen der Demo-Rollenprofile
+    - ein Dienstkonto ausserhalb der OU, damit es seine eigenen Rechte nicht ändern kann
+    - Rechte des Dienstkontos nur auf dieser OU: Benutzer anlegen, die verwendeten Attribute schreiben, Passwörter setzen
+      und Gruppenmitglieder ändern. Löschen darf es nichts.
+
+    Was schon besteht, bleibt unverändert. Das Skript löscht nichts.
+.PARAMETER OuName
+    Name der OU direkt unter der Domäne.
+.PARAMETER ServiceAccount
+    Anmeldename des Dienstkontos.
+.EXAMPLE
+    ./Initialize-LabDirectory.ps1 -WhatIf
+#>
+[CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
+param(
+    [ValidatePattern('^[\w -]+$')] [string] $OuName = 'Surrwerk',
+    [ValidatePattern('^[a-z0-9-]{1,20}$')] [string] $ServiceAccount = 'svc-surrwerk',
+    [string[]] $Groups = @('GG_Buero', 'GG_Drucker', 'GG_Finanzen', 'GG_Entwicklung', 'GG_Werkstatt', 'GG_Hochvolt')
+)
+
+$ErrorActionPreference = 'Stop'
+$domain = Get-ADDomain
+$ou = "OU=$OuName,$($domain.DistinguishedName)"
+
+if (Get-ADOrganizationalUnit -Filter "Name -eq '$OuName'" -SearchBase $domain.DistinguishedName -SearchScope OneLevel) {
+    "OU besteht: $ou"
+} elseif ($PSCmdlet.ShouldProcess($ou, 'OU anlegen')) {
+    New-ADOrganizationalUnit -Name $OuName -Path $domain.DistinguishedName -ProtectedFromAccidentalDeletion $true
+}
+
+foreach ($group in $Groups) {
+    $existing = Get-ADGroup -Filter "SamAccountName -eq '$group'"
+    if ($existing) {
+        "Gruppe besteht: $($existing.DistinguishedName)"
+        if ($existing.DistinguishedName -notlike "*,$ou") {
+            Write-Warning "$group liegt ausserhalb der OU. Das Ticketsystem kann diese Gruppe nicht vergeben."
+        }
+    } elseif ($PSCmdlet.ShouldProcess("$group in $ou", 'Gruppe anlegen')) {
+        New-ADGroup -Name $group -SamAccountName $group -GroupScope Global -GroupCategory Security -Path $ou `
+            -Description 'Surrwerk Tickets, Rollenprofil'
+    }
+}
+
+if (Get-ADUser -Filter "SamAccountName -eq '$ServiceAccount'") {
+    "Dienstkonto besteht: $ServiceAccount"
+} elseif ($PSCmdlet.ShouldProcess("$ServiceAccount in $($domain.UsersContainer)", 'Dienstkonto anlegen')) {
+    $random = [byte[]]::new(24)
+    [Security.Cryptography.RandomNumberGenerator]::Fill($random)
+    $password = [Convert]::ToBase64String($random) + 'aA1!' # contains every class that the policy may want
+    New-ADUser -Name $ServiceAccount -SamAccountName $ServiceAccount -UserPrincipalName "$ServiceAccount@$($domain.DNSRoot)" `
+        -Path $domain.UsersContainer -Description 'LDAP-Zugriff von Surrwerk Tickets, nur auf die eigene OU' `
+        -AccountPassword (ConvertTo-SecureString $password -AsPlainText -Force) -Enabled $true `
+        -PasswordNeverExpires $true -CannotChangePassword $true
+    "Dienstkonto: $ServiceAccount@$($domain.DNSRoot)"
+    "Passwort, wird nur jetzt angezeigt: $password"
+}
+
+if ($PSCmdlet.ShouldProcess($ou, "Rechte an $ServiceAccount delegieren")) {
+    $account = "$($domain.NetBIOSName)\$ServiceAccount"
+    # The attributes that internal/directory/ldap.go writes.
+    $attributes = 'givenName', 'sn', 'displayName', 'title', 'department', 'physicalDeliveryOfficeName', 'manager', 'mail',
+        'employeeID', 'sAMAccountName', 'userPrincipalName', 'userAccountControl', 'pwdLastSet'
+    $rights = @(
+        @('/I:T', "${account}:CC;user")                          # create users in the OU and below
+        @('/I:S', "${account}:RP;;user")                         # read users, including memberOf
+        @('/I:S', "${account}:CA;Reset Password;user")
+        @('/I:S', "${account}:RPWP;member;group")
+    )
+    foreach ($attribute in $attributes) { $rights += , @('/I:S', "${account}:WP;$attribute;user") }
+    foreach ($right in $rights) {
+        & dsacls.exe $ou $right[0] /G $right[1] | Out-Null
+        if ($LASTEXITCODE) { throw "Das Recht $($right[1]) konnte nicht vergeben werden (dsacls $LASTEXITCODE)." }
+    }
+    "Rechte vergeben auf $ou"
+}
+
+@"
+
+Werte für Administration → Active Directory:
+  Server:      $($domain.PDCEmulator)
+  Basis-DN:    $($domain.DistinguishedName)
+  Ziel-OU:     $ou
+  Dienstkonto: $ServiceAccount@$($domain.DNSRoot)
+"@
