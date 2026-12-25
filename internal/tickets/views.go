@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ItzEmoji/onboarding-surwerk/internal/calendar"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/iban"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/process"
@@ -384,7 +385,7 @@ func (w *work) describeCase(view *CaseView, actor Actor) (err error) {
 // OnboardingFields returns the input fields for a new onboarding.
 func (s *Service) OnboardingFields(ctx context.Context) (fields []Field, err error) {
 	err = s.Store.View(ctx, func(tx *store.Tx) (err error) {
-		fields, err = masterFields(tx)
+		fields, err = masterFields(tx, calendar.Today(s.Now()))
 		return err
 	})
 	return fields, err
@@ -407,7 +408,7 @@ func (s *Service) OffboardingFields(ctx context.Context) (fields []Field, err er
 			Options: options(employees, func(e model.Employee) (string, string, bool) {
 				return e.PersonnelNo, e.Name() + " (" + e.PersonnelNo + ")", !busy[e.ID]
 			})}
-		fields = append([]Field{person}, dateFields()...)
+		fields = append([]Field{person}, dateFields(calendar.Today(s.Now()))...)
 		return err
 	})
 	return fields, err

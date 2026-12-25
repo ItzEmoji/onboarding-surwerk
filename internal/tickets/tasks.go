@@ -34,7 +34,7 @@ func only(fields ...Field) func(*work) ([]Field, error) {
 var tasks = map[string]task{
 	"T_Stamm": {role: model.RoleHR,
 		instruction: "Erfassen Sie alle Stammdaten vollständig. Sie werden nur hier eingegeben und an alle weiteren Schritte übergeben.",
-		fields:      func(w *work) ([]Field, error) { return masterFields(w.Tx) }, apply: (*work).applyMaster},
+		fields:      func(w *work) ([]Field, error) { return masterFields(w.Tx, w.today()) }, apply: (*work).applyMaster},
 	"T_Rolle": {role: model.RoleSupervisor,
 		instruction: "Wählen Sie das Rollenprofil. Es bestimmt Rechte, Software und Zutritte.",
 		fields: func(w *work) ([]Field, error) {
@@ -61,27 +61,30 @@ var tasks = map[string]task{
 		}},
 	"T_NDA": {role: model.RoleDevelopment,
 		instruction: "Lassen Sie die Geheimhaltungsvereinbarung unterzeichnen und erfassen Sie das Datum der Unterschrift.",
-		fields:      only(Field{Name: "ndaDate", Label: "Unterzeichnet am", Kind: DateField, Required: true}),
+		fields: func(w *work) ([]Field, error) {
+			return []Field{pastField("ndaDate", "Unterzeichnet am", w.today())}, nil
+		},
 		apply: func(w *work, values map[string]string) error {
 			w.employee.NDADate = model.Date(values["ndaDate"])
-			return w.notInFuture("ndaDate", w.employee.NDADate)
+			return nil
 		}},
 	"T_HV": {role: model.RoleDevelopment,
 		instruction: "Führen Sie die Hochvolt-Sicherheitsunterweisung durch. Ohne diese Bestätigung gibt es keinen Zutritt zum Hochvoltbereich.",
-		fields: only(
-			Field{Name: "trainingDate", Label: "Unterweisung durchgeführt am", Kind: DateField, Required: true},
-			Field{Name: "trainingBy", Label: "Durchgeführt von", Kind: TextField, Required: true}),
+		fields: func(w *work) ([]Field, error) {
+			return []Field{pastField("trainingDate", "Unterweisung durchgeführt am", w.today()),
+				personField("trainingBy", "Durchgeführt von")}, nil
+		},
 		apply: func(w *work, values map[string]string) error {
 			w.employee.TrainingDate = model.Date(values["trainingDate"])
 			w.employee.TrainingBy = values["trainingBy"]
-			return w.notInFuture("trainingDate", w.employee.TrainingDate)
+			return nil
 		}},
 	"T_Badge": {role: model.RoleFacility,
 		instruction: "Programmieren Sie den Badge am Badge-Rechner genau mit diesen Zutritten. Der Rechner hat kein Netzwerk, übertragen Sie die Angaben von Hand.",
 		fields:      only(confirm("Der Badge ist mit den aufgeführten Zutritten programmiert")), details: (*work).badgeDetails},
 	"T_Kaffee": {role: model.RoleFacility,
 		instruction: "Aktivieren Sie das Kaffeeguthaben und weisen Sie einen Arbeitsplatz zu.",
-		fields: only(Field{Name: "workplace", Label: "Arbeitsplatz", Kind: TextField, Required: true, Help: "z. B. 2. OG, Platz 14"},
+		fields: only(textField("workplace", "Arbeitsplatz", "z. B. 2. OG, Platz 14"),
 			confirm("Das Kaffeeguthaben ist aktiviert")),
 		apply: func(w *work, values map[string]string) error {
 			w.employee.Workplace = values["workplace"]
@@ -138,7 +141,7 @@ var tasks = map[string]task{
 
 	"T2_Datum": {role: model.RoleHR,
 		instruction: "Erfassen Sie das Austrittsdatum und den letzten Arbeitstag.",
-		fields:      only(dateFields()...), apply: (*work).applyDates},
+		fields:      func(w *work) ([]Field, error) { return dateFields(w.today()), nil }, apply: (*work).applyDates},
 	"T2_Fin": {role: model.RoleFinance,
 		instruction: "Erstellen Sie die Schlussabrechnung und schliessen Sie das Spesenkonto.",
 		fields:      only(confirm("Schlussabrechnung ist erstellt, Spesenkonto ist geschlossen")),
@@ -165,13 +168,6 @@ var tasks = map[string]task{
 		apply: func(w *work, _ map[string]string) error {
 			return w.moveDevices(model.DeviceIssued, model.DeviceInStock)
 		}},
-}
-
-func (w *work) notInFuture(field string, day model.Date) error {
-	if day > w.today() {
-		return invalidField(field, "Das Datum darf nicht in der Zukunft liegen")
-	}
-	return nil
 }
 
 func (w *work) applyMaster(values map[string]string) error {
@@ -237,6 +233,9 @@ func (w *work) applyDates(values map[string]string) error {
 	exit, last := model.Date(values["exitDate"]), model.Date(values["lastWorkDay"])
 	if last > exit {
 		return invalidField("lastWorkDay", "Der letzte Arbeitstag darf nicht nach dem Austrittsdatum liegen")
+	}
+	if last < w.employee.EntryDate {
+		return invalidField("lastWorkDay", "Der letzte Arbeitstag darf nicht vor dem Eintritt am %s liegen", w.employee.EntryDate.Swiss())
 	}
 	w.Case.ExitDate, w.Case.LastWorkDay = exit, last
 	return w.Log("T2_Datum", "Austritt am %s, letzter Arbeitstag am %s", exit.Swiss(), last.Swiss())
@@ -442,8 +441,8 @@ func (w *work) deliveryFields() ([]Field, error) {
 	for _, kind := range missing {
 		modelName, serialName := deviceField(kind)
 		fields = append(fields,
-			Field{Name: modelName, Label: string(kind) + ": Modell", Kind: TextField, Required: true},
-			Field{Name: serialName, Label: string(kind) + ": Seriennummer", Kind: TextField, Required: true})
+			textField(modelName, string(kind)+": Modell", "Hersteller und Typ"),
+			serialField(serialName, string(kind)+": Seriennummer"))
 	}
 	return fields, err
 }

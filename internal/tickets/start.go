@@ -31,7 +31,7 @@ func (s *Service) StartOnboarding(ctx context.Context, actor Actor, input map[st
 	}
 	err = s.start(ctx, actor, model.Onboarding, func(tx *store.Tx) (int64, func(*work) error, error) {
 		started = Started{} // the transaction may run again
-		fields, err := masterFields(tx)
+		fields, err := masterFields(tx, calendar.Today(s.Now()))
 		if err != nil {
 			return 0, nil, err
 		}
@@ -82,7 +82,7 @@ func (s *Service) StartOffboarding(ctx context.Context, actor Actor, input map[s
 	}
 	err = s.start(ctx, actor, model.Offboarding, func(tx *store.Tx) (int64, func(*work) error, error) {
 		started = Started{}
-		fields := append(dateFields(),
+		fields := append(dateFields(calendar.Today(s.Now())),
 			Field{Name: "personnelNumber", Label: "Personalnummer", Kind: TextField},
 			Field{Name: "login", Label: "Anmeldename", Kind: TextField})
 		values, problems := check(fields, input)

@@ -215,7 +215,7 @@ const entry = "2027-02-01"
 // hired returns the case number of a complete onboarding.
 func (f *fixture) hired(first string) string {
 	f.t.Helper()
-	number := f.onboard(demo.Person(first, "Brunner", "Verwaltung", "2027-01-12"))
+	number := f.onboard(demo.Person(first, "Brunner", "Verwaltung", "2027-01-08"))
 	f.do(number, "T_KST", "T_Konten", "T_Aufsetzen", "T_Rolle", "T_Einf", "T_Badge", "T_Kaffee", "T_Personal", "T_Begr")
 	if status := f.view(number).Status; status != model.CaseDone {
 		f.t.Fatalf("the onboarding has status %s, want done", status)
@@ -533,6 +533,66 @@ func TestComplete_ChecksInputOnTheServer(t *testing.T) {
 	wantCode(t, f.complete(demo.Admin, number, "T_KST", map[string]string{"costCenter": "1000"}), tickets.Conflict)
 }
 
+func TestComplete_RejectsImplausibleText(t *testing.T) {
+	f := setup(t, 0)
+	number := f.onboard(demo.Person("Noah", "Steiner", "Entwicklung", entry))
+	f.do(number, "T_Budget", "T_Rolle", "T_Einf", "T_NDA")
+	delivery := func(field, value string) map[string]string {
+		input := demo.Answers("I_Lieferung", number, "2027-01-12")
+		input[field] = value
+		return input
+	}
+	cases := map[string]struct {
+		element, field string
+		input          map[string]string
+	}{
+		"serial number is a word":       {"I_Lieferung", "laptopSerial", delivery("laptopSerial", "irgendetwas")},
+		"serial number with spaces":     {"I_Lieferung", "laptopSerial", delivery("laptopSerial", "LT 1234")},
+		"serial number too short":       {"I_Lieferung", "phoneSerial", delivery("phoneSerial", "A1")},
+		"serial number too long":        {"I_Lieferung", "phoneSerial", delivery("phoneSerial", strings.Repeat("1", 31))},
+		"same serial number twice":      {"I_Lieferung", "phoneSerial", delivery("phoneSerial", "lt-"+number)},
+		"model without letters":         {"I_Lieferung", "laptopModel", delivery("laptopModel", "---")},
+		"trainer with digits":           {"T_HV", "trainingBy", map[string]string{"trainingDate": "2027-01-12", "trainingBy": "Sven 123"}},
+		"training more than a year ago": {"T_HV", "trainingDate", map[string]string{"trainingDate": "2020-01-12", "trainingBy": "Sven Arnold"}},
+	}
+	for name, test := range cases {
+		t.Run(name, func(t *testing.T) {
+			if known := wantCode(t, f.complete(demo.Admin, number, test.element, test.input), tickets.Invalid); known.Field != test.field {
+				t.Errorf("the error names field %q, want %q", known.Field, test.field)
+			}
+		})
+	}
+	if err := f.complete(demo.Admin, number, "I_Lieferung", delivery("laptopSerial", "pf-4k7x21")); err != nil {
+		t.Fatal(err)
+	}
+	f.wantHistory(number, "Seriennummer PF-4K7X21")
+}
+
+func TestStart_RejectsImplausibleMasterData(t *testing.T) {
+	f := setup(t, 1)
+	for name, test := range map[string]struct{ field, value string }{
+		"digits in the name":    {"lastName", "Müller3"},
+		"symbols as function":   {"function", "??"},
+		"year mistyped":         {"entryDate", "2207-02-01"},
+		"entry long ago":        {"entryDate", "2017-02-01"},
+		"workload over maximum": {"workload", "120"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			input := demo.Person("Lea", "Müller", "Finanzen", entry)
+			input[test.field] = test.value
+			_, err := f.service.StartOnboarding(f.ctx, f.as("anna.keller"), input)
+			if known := wantCode(t, err, tickets.Invalid); known.Field != test.field {
+				t.Errorf("the error names field %q, want %q", known.Field, test.field)
+			}
+		})
+	}
+	for _, name := range []string{"D'Angelo", "Hohenstein-Gruber", "von der Mühll", "Łukasz", "St. Clair"} {
+		if _, err := f.service.StartOnboarding(f.ctx, f.as("anna.keller"), demo.Person("Zoë", name, "Finanzen", entry)); err != nil {
+			t.Errorf("the real name %q was rejected: %v", name, err)
+		}
+	}
+}
+
 func TestLDAPFailure_StopsOnlyItsPath_AndCanBeRetried(t *testing.T) {
 	f := setup(t, 1)
 	f.directory.offline = true
@@ -690,6 +750,10 @@ func TestOffboarding_ChecksDatesAndPerson(t *testing.T) {
 	if known := wantCode(t, err, tickets.Invalid); known.Field != "lastWorkDay" {
 		t.Errorf("the error names field %q, want lastWorkDay", known.Field)
 	}
+	_, err = f.service.StartOffboarding(f.ctx, hr, map[string]string{"login": "marco.brunner", "exitDate": "2027-01-07", "lastWorkDay": "2027-01-07"})
+	if known := wantCode(t, err, tickets.Invalid); known.Field != "lastWorkDay" {
+		t.Errorf("leaving before the entry: the error names field %q, want lastWorkDay", known.Field)
+	}
 	_, err = f.service.StartOffboarding(f.ctx, hr, map[string]string{"login": "niemand"})
 	wantCode(t, err, tickets.NotFound)
 	_, err = f.service.StartOffboarding(f.ctx, hr, nil)
@@ -819,7 +883,7 @@ func TestTickets_AreSortedByUrgencyAndMarkedOverdue(t *testing.T) {
 func TestEveryElementIsImplemented(t *testing.T) {
 	f := setup(t, 0)
 	visited := map[string]bool{}
-	input := demo.Person("Noah", "Steiner", "Entwicklung", "2027-01-12")
+	input := demo.Person("Noah", "Steiner", "Entwicklung", "2027-01-08")
 	input["iban"] = ""
 	number := f.onboard(input)
 	f.do(number, "T_KST", "I_IBAN", "T_Konten", "T_Budget", "I_Lieferung", "T_Aufsetzen", "T_Rolle", "T_Einf", "T_NDA", "T_HV",

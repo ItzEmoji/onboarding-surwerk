@@ -1,8 +1,11 @@
 package tickets
 
 import (
+	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
@@ -37,9 +40,90 @@ type Field struct {
 	Value    string    `json:"value,omitempty"`
 	Help     string    `json:"help,omitempty"`
 	Max      int       `json:"max,omitempty"` // numbers only
+
+	// Limits of text fields. The browser checks them while typing, the server
+	// checks them again.
+	Pattern   string `json:"pattern,omitempty"`
+	Rule      string `json:"rule,omitempty"` // the pattern in words, for the error message
+	MinLength int    `json:"minLength,omitempty"`
+	MaxLength int    `json:"maxLength,omitempty"`
+	// Limits of date fields.
+	Earliest model.Date `json:"earliest,omitempty"`
+	Latest   model.Date `json:"latest,omitempty"`
+
+	upper bool // store in capitals
 }
 
 const maxText = 200
+
+// The patterns work in Go and in the pattern attribute of HTML.
+const (
+	namePattern   = `\p{L}[\p{L}\p{M} .'’\-]*`
+	textPattern   = `.*[\p{L}\p{N}].*[\p{L}\p{N}].*`
+	serialPattern = `[A-Za-z0-9\-]*[0-9][A-Za-z0-9\-]*`
+)
+
+// personField accepts the name of a person.
+func personField(name, label string) Field {
+	return Field{Name: name, Label: label, Kind: TextField, Required: true, Pattern: namePattern, MaxLength: 100,
+		Rule: "Bitte nur Buchstaben, Leerzeichen, Bindestrich, Apostroph und Punkt eingeben"}
+}
+
+// textField accepts a short description with at least two letters or digits.
+func textField(name, label, help string) Field {
+	return Field{Name: name, Label: label, Kind: TextField, Required: true, Pattern: textPattern, MinLength: 2, MaxLength: 100, Help: help,
+		Rule: "Bitte einen aussagekräftigen Text eingeben"}
+}
+
+// serialField accepts the serial number of a device.
+func serialField(name, label string) Field {
+	return Field{Name: name, Label: label, Kind: TextField, Required: true, Pattern: serialPattern, MinLength: 5, MaxLength: 30,
+		Rule: "Bitte nur Buchstaben, Ziffern und Bindestrich eingeben, mit mindestens einer Ziffer",
+		Help: "Steht auf dem Gerät, z. B. PF-4K7X21", upper: true}
+}
+
+// around limits a contract date to one year back and two years ahead, which
+// catches typing mistakes such as 2207 instead of 2027.
+func around(field Field, today model.Date) Field {
+	field.Earliest, field.Latest = addYears(today, -1), addYears(today, 2)
+	return field
+}
+
+// pastField accepts a day within the last year.
+func pastField(name, label string, today model.Date) Field {
+	return Field{Name: name, Label: label, Kind: DateField, Required: true, Earliest: addYears(today, -1), Latest: today}
+}
+
+func addYears(day model.Date, years int) model.Date {
+	return model.DateOf(day.At(12, 0, time.UTC).AddDate(years, 0, 0))
+}
+
+// checkText returns what is wrong with the content of a text field.
+func (f Field) checkText(value string) string {
+	length := utf8.RuneCountInString(value)
+	switch {
+	case length < f.MinLength:
+		return fmt.Sprintf("%s: Bitte mindestens %d Zeichen eingeben", f.Label, f.MinLength)
+	case f.MaxLength > 0 && length > f.MaxLength:
+		return fmt.Sprintf("%s: Bitte höchstens %d Zeichen eingeben", f.Label, f.MaxLength)
+	case f.Pattern != "" && !regexp.MustCompile("^(?:"+f.Pattern+")$").MatchString(value):
+		return f.Label + ": " + f.Rule
+	}
+	return ""
+}
+
+func (f Field) checkDate(value string) string {
+	day, err := model.ParseDate(value)
+	switch {
+	case err != nil:
+		return f.Label + ": Bitte ein Datum im Format JJJJ-MM-TT eingeben"
+	case f.Earliest != "" && day < f.Earliest:
+		return f.Label + ": Das Datum darf nicht vor dem " + f.Earliest.Swiss() + " liegen"
+	case f.Latest != "" && day > f.Latest:
+		return f.Label + ": Das Datum darf nicht nach dem " + f.Latest.Swiss() + " liegen"
+	}
+	return ""
+}
 
 // problem says what is wrong with one value. An incomplete value is missing or
 // names something unknown; any other problem is a mistake in the format.
@@ -69,9 +153,12 @@ func check(fields []Field, input map[string]string) (values map[string]string, p
 		case utf8.RuneCountInString(value) > maxText:
 			message = field.Label + ": Der Text ist zu lang"
 		case field.Kind == DateField:
-			if _, err := model.ParseDate(value); err != nil {
-				message = field.Label + ": Bitte ein Datum im Format JJJJ-MM-TT eingeben"
+			message = field.checkDate(value)
+		case field.Kind == TextField:
+			if field.upper {
+				value = strings.ToUpper(value)
 			}
+			message = field.checkText(value)
 		case field.Kind == NumberField:
 			if number, err := strconv.Atoi(value); err != nil || number < 1 || number > field.Max {
 				message = field.Label + ": Bitte eine ganze Zahl von 1 bis " + strconv.Itoa(field.Max) + " eingeben"
@@ -119,7 +206,7 @@ func userOptions(tx *store.Tx, role model.Role) ([]Option, error) {
 }
 
 // masterFields are the fields of T_Stamm. Starting a case uses the same ones.
-func masterFields(tx *store.Tx) ([]Field, error) {
+func masterFields(tx *store.Tx, today model.Date) ([]Field, error) {
 	departments, err := tx.Departments.Find(store.Eq{"active": true})
 	if err != nil {
 		return nil, err
@@ -130,10 +217,10 @@ func masterFields(tx *store.Tx) ([]Field, error) {
 	}
 	supervisors, err := userOptions(tx, model.RoleSupervisor)
 	return []Field{
-		{Name: "firstName", Label: "Vorname", Kind: TextField, Required: true},
-		{Name: "lastName", Label: "Nachname", Kind: TextField, Required: true},
-		{Name: "entryDate", Label: "Eintrittsdatum", Kind: DateField, Required: true},
-		{Name: "function", Label: "Funktion", Kind: TextField, Required: true},
+		personField("firstName", "Vorname"),
+		personField("lastName", "Nachname"),
+		around(Field{Name: "entryDate", Label: "Eintrittsdatum", Kind: DateField, Required: true}, today),
+		textField("function", "Funktion", ""),
 		{Name: "department", Label: "Abteilung", Kind: SelectField, Required: true,
 			Options: options(departments, func(d model.Department) (string, string, bool) { return d.Name, d.Name, true })},
 		{Name: "supervisor", Label: "Vorgesetzte/r", Kind: SelectField, Required: true, Options: supervisors},
@@ -145,10 +232,10 @@ func masterFields(tx *store.Tx) ([]Field, error) {
 	}, err
 }
 
-func dateFields() []Field {
+func dateFields(today model.Date) []Field {
 	return []Field{
-		{Name: "exitDate", Label: "Austrittsdatum", Kind: DateField, Required: true, Help: "Ende des Arbeitsvertrags"},
-		{Name: "lastWorkDay", Label: "Letzter Arbeitstag", Kind: DateField, Required: true,
-			Help: "Kann wegen Ferien oder Freistellung vor dem Austrittsdatum liegen"},
+		around(Field{Name: "exitDate", Label: "Austrittsdatum", Kind: DateField, Required: true, Help: "Ende des Arbeitsvertrags"}, today),
+		around(Field{Name: "lastWorkDay", Label: "Letzter Arbeitstag", Kind: DateField, Required: true,
+			Help: "Kann wegen Ferien oder Freistellung vor dem Austrittsdatum liegen"}, today),
 	}
 }
