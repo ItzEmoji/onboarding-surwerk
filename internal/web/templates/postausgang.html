@@ -1,0 +1,18 @@
+{{define "content"}}
+<div class="admin">
+{{template "adminnav" .Data}}
+<section>
+<h1>{{.Data.Title}}</h1>
+{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}
+{{if .Data.Content}}<div class="table"><table>
+  <thead><tr><th>Nachricht</th><th>Empfänger</th><th>Erstellt</th><th>Status</th></tr></thead>
+  <tbody>{{range .Data.Content}}<tr>
+    <td><details><summary>{{.Subject}}</summary><p>{{.Body}}</p></details></td>
+    <td>{{join .To ", "}}{{if .Cc}}<small>Kopie: {{join .Cc ", "}}</small>{{end}}</td>
+    <td>{{datetime .CreatedAt}}</td>
+    <td>{{template "status" .Status}}{{if .Error}}<small>{{.Error}}</small>{{end}}
+      {{if .CanSend}}<form method="post" action="/verwaltung/postausgang/{{.ID}}/senden"><button>Senden</button></form>{{end}}</td></tr>{{end}}</tbody>
+</table></div>{{else}}<div class="empty"><h2>Noch keine Nachrichten</h2><p>Erinnerungen und Statusmeldungen erscheinen hier, sobald ein Vorgang sie auslöst.</p></div>{{end}}
+</section>
+</div>
+{{end}}

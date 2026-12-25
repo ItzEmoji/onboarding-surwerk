@@ -4,6 +4,7 @@ package demo
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 
@@ -53,7 +54,8 @@ var holidays = []model.Holiday{
 
 func insertAll[T any](table store.Table[T], rows []T) error {
 	for _, row := range rows { // row is a copy, so the sample data stays unchanged
-		if err := table.Insert(&row); err != nil {
+		// Loading the samples into a system that is already set up keeps what is there.
+		if err := table.Insert(&row); err != nil && !errors.Is(err, store.ErrConflict) {
 			return err
 		}
 	}

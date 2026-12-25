@@ -20,9 +20,11 @@ var files embed.FS
 
 // Options are the services behind the pages.
 type Options struct {
-	Tickets   *tickets.Service
-	Admin     *admin.Service
-	ResetDemo func(ctx context.Context) error // set only in demo mode
+	Tickets  *tickets.Service
+	Admin    *admin.Service
+	LoadDemo func(ctx context.Context) error // adds the sample data, or resets it in demo mode
+	Demo     bool
+	Database *admin.Database // nil in demo mode
 }
 
 // Server answers all HTTP requests.
@@ -52,6 +54,9 @@ func New(options Options) (*Server, error) {
 	mux.HandleFunc("GET /login", s.loginPage)
 	mux.HandleFunc("POST /login", s.login)
 	mux.HandleFunc("POST /logout", s.logout)
+	for _, route := range adminRoutes() {
+		mux.HandleFunc(route.pattern, s.page(adminOnly(route.handler)))
+	}
 	for _, route := range s.pageRoutes() {
 		mux.HandleFunc(route.pattern, s.page(route.handler))
 	}

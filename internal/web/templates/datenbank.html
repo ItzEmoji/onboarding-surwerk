@@ -1,0 +1,17 @@
+{{define "content"}}
+<div class="admin">
+{{template "adminnav" .Data}}
+<section>
+<h1>{{.Data.Title}}</h1>
+{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}
+{{with .Data.Content}}{{if .Path}}
+<dl class="details"><div><dt>Konfigurationsdatei</dt><dd>{{.Path}}</dd></div><div><dt>Schema-Version</dt><dd>{{.Version}}</dd></div></dl>
+<h2>Verbindung</h2>
+<form method="post" action="/verwaltung/datenbank" class="stack">
+  {{template "fields" .Form}}
+  <div class="actions"><button class="primary" name="action" value="save">Testen und speichern</button><button name="action" value="test">Nur testen</button></div>
+</form>
+{{else}}<div class="empty"><h2>Keine Datenbank im Demo-Modus</h2><p>Alle Daten liegen im Arbeitsspeicher und gehen beim Beenden verloren.</p></div>{{end}}{{end}}
+</section>
+</div>
+{{end}}

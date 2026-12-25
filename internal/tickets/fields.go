@@ -22,6 +22,11 @@ const (
 	NumberField  FieldKind = "number"
 	SelectField  FieldKind = "select"
 	ConfirmField FieldKind = "checkbox" // must be ticked
+	// These kinds appear in the administration only.
+	SwitchField   FieldKind = "switch" // may be ticked
+	LongField     FieldKind = "textarea"
+	PasswordField FieldKind = "password"
+	TimeField     FieldKind = "time"
 )
 
 // Option is one choice of a select field.
@@ -63,20 +68,20 @@ const (
 	serialPattern = `[A-Za-z0-9\-]*[0-9][A-Za-z0-9\-]*`
 )
 
-// personField accepts the name of a person.
-func personField(name, label string) Field {
+// PersonField accepts the name of a person.
+func PersonField(name, label string) Field {
 	return Field{Name: name, Label: label, Kind: TextField, Required: true, Pattern: namePattern, MaxLength: 100,
 		Rule: "Bitte nur Buchstaben, Leerzeichen, Bindestrich, Apostroph und Punkt eingeben"}
 }
 
-// textField accepts a short description with at least two letters or digits.
-func textField(name, label, help string) Field {
+// ShortField accepts a short text with at least two letters or digits.
+func ShortField(name, label, help string) Field {
 	return Field{Name: name, Label: label, Kind: TextField, Required: true, Pattern: textPattern, MinLength: 2, MaxLength: 100, Help: help,
 		Rule: "Bitte einen aussagekräftigen Text eingeben"}
 }
 
-// serialField accepts the serial number of a device.
-func serialField(name, label string) Field {
+// SerialField accepts the serial number of a device.
+func SerialField(name, label string) Field {
 	return Field{Name: name, Label: label, Kind: TextField, Required: true, Pattern: serialPattern, MinLength: 5, MaxLength: 30,
 		Rule: "Bitte nur Buchstaben, Ziffern und Bindestrich eingeben, mit mindestens einer Ziffer",
 		Help: "Steht auf dem Gerät, z. B. PF-4K7X21", upper: true}
@@ -134,6 +139,15 @@ type problem struct {
 
 func (p problem) err() error { return invalidField(p.field, "%s", p.message) }
 
+// Check cleans the values of a form and returns the first problem.
+func Check(fields []Field, input map[string]string) (map[string]string, error) {
+	values, problems := check(fields, input)
+	if len(problems) > 0 {
+		return values, problems[0].err()
+	}
+	return values, nil
+}
+
 // check cleans the values and returns the first problem of every field.
 func check(fields []Field, input map[string]string) (values map[string]string, problems []problem) {
 	values = map[string]string{}
@@ -143,6 +157,8 @@ func check(fields []Field, input map[string]string) (values map[string]string, p
 		value := strings.TrimSpace(input[field.Name])
 		message, incomplete := "", false
 		switch {
+		case field.Kind == SwitchField:
+			value = strconv.FormatBool(value == "true")
 		case value == "" || field.Kind == ConfirmField && value != "true":
 			if field.Required {
 				message, incomplete = field.Label+": Bitte ausfüllen", true
@@ -150,7 +166,7 @@ func check(fields []Field, input map[string]string) (values map[string]string, p
 			if field.Kind == ConfirmField {
 				message = field.Label + ": Bitte bestätigen"
 			}
-		case utf8.RuneCountInString(value) > maxText:
+		case utf8.RuneCountInString(value) > max(maxText, field.MaxLength):
 			message = field.Label + ": Der Text ist zu lang"
 		case field.Kind == DateField:
 			message = field.checkDate(value)
@@ -217,10 +233,10 @@ func masterFields(tx *store.Tx, today model.Date) ([]Field, error) {
 	}
 	supervisors, err := userOptions(tx, model.RoleSupervisor)
 	return []Field{
-		personField("firstName", "Vorname"),
-		personField("lastName", "Nachname"),
+		PersonField("firstName", "Vorname"),
+		PersonField("lastName", "Nachname"),
 		around(Field{Name: "entryDate", Label: "Eintrittsdatum", Kind: DateField, Required: true}, today),
-		textField("function", "Funktion", ""),
+		ShortField("function", "Funktion", ""),
 		{Name: "department", Label: "Abteilung", Kind: SelectField, Required: true,
 			Options: options(departments, func(d model.Department) (string, string, bool) { return d.Name, d.Name, true })},
 		{Name: "supervisor", Label: "Vorgesetzte/r", Kind: SelectField, Required: true, Options: supervisors},

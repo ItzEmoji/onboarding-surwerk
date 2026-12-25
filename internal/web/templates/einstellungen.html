@@ -1,0 +1,17 @@
+{{define "content"}}
+<div class="admin">
+{{template "adminnav" .Data}}
+<section>
+<h1>{{.Data.Title}}</h1>
+{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}
+<form method="post" action="/verwaltung/{{.Data.Current}}" class="stack">
+  {{template "fields" .Data.Content}}
+  <button class="primary">Speichern</button>
+</form>
+{{if eq .Data.Current "ldap"}}<h2>Verbindung testen</h2><p>Der Test verwendet die gespeicherten Einstellungen.</p>
+<form method="post" action="/verwaltung/ldap/test"><button>Verbindung testen</button></form>{{end}}
+{{if eq .Data.Current "mail"}}<h2>Testnachricht</h2><p>Der Test verwendet die gespeicherten Einstellungen.</p>
+<form method="post" action="/verwaltung/mail/test" class="actions"><div class="field"><label for="to">Empfänger</label><input id="to" name="to" type="email" required></div><button>Testnachricht senden</button></form>{{end}}
+</section>
+</div>
+{{end}}

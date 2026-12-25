@@ -21,6 +21,7 @@
       <a href="/neu/eintritt" {{if eq .Path "/neu/eintritt"}}aria-current="page"{{end}}>Neuer Eintritt</a>
       <a href="/neu/austritt" {{if eq .Path "/neu/austritt"}}aria-current="page"{{end}}>Neuer Austritt</a>
       {{end}}
+      {{if .IsAdmin}}<a href="/verwaltung" {{if under .Path "/verwaltung"}}aria-current="page"{{end}}>Administration</a>{{end}}
     </nav>
     <form method="post" action="/logout" class="account">
       <span>{{.User.Name}}</span>
@@ -51,8 +52,8 @@
 {{range .Fields}}
 {{$bad := and $form.ErrorField (eq .Name $form.ErrorField)}}
 {{$kind := printf "%s" .Kind}}
-{{if eq $kind "checkbox"}}
-<label class="check"><input type="checkbox" name="{{.Name}}" value="true" {{if eq .Value "true"}}checked{{end}} {{if .Required}}required{{end}} {{if $bad}}aria-invalid="true"{{end}}><span>{{.Label}}</span></label>
+{{if or (eq $kind "checkbox") (eq $kind "switch")}}
+<label class="check"><input type="checkbox" name="{{.Name}}" value="true" {{if eq .Value "true"}}checked{{end}} {{if .Required}}required{{end}} {{if $bad}}aria-invalid="true"{{end}}><span>{{.Label}}{{if .Help}}<small>{{.Help}}</small>{{end}}</span></label>
 {{else}}
 <div class="field">
   <label for="f-{{.Name}}">{{.Label}}{{if not .Required}} <span class="optional">(freiwillig)</span>{{end}}</label>
@@ -63,7 +64,7 @@
     {{range .Options}}<option value="{{.Value}}" {{if eq .Value $value}}selected{{end}}>{{.Label}}</option>{{end}}
   </select>
   {{else if eq $kind "textarea"}}
-  <textarea id="f-{{.Name}}" name="{{.Name}}" rows="5" {{if .Required}}required{{end}} {{if .Help}}aria-describedby="h-{{.Name}}"{{end}} {{if $bad}}aria-invalid="true"{{end}}>{{.Value}}</textarea>
+  <textarea id="f-{{.Name}}" name="{{.Name}}" rows="5" {{if .MaxLength}}maxlength="{{.MaxLength}}"{{end}} {{if .Required}}required{{end}} {{if .Help}}aria-describedby="h-{{.Name}}"{{end}} {{if $bad}}aria-invalid="true"{{end}}>{{.Value}}</textarea>
   {{else}}
   <input id="f-{{.Name}}" name="{{.Name}}" type="{{$kind}}" value="{{.Value}}" {{if eq $kind "password"}}autocomplete="new-password"{{else}}autocomplete="off"{{end}} {{if .Max}}min="1" max="{{.Max}}"{{end}} {{if .Pattern}}pattern="{{.Pattern}}" title="{{.Rule}}"{{end}} {{if .MinLength}}minlength="{{.MinLength}}"{{end}} {{if .MaxLength}}maxlength="{{.MaxLength}}"{{end}} {{if .Earliest}}min="{{.Earliest}}"{{end}} {{if .Latest}}max="{{.Latest}}"{{end}} {{if .Required}}required{{end}} {{if .Help}}aria-describedby="h-{{.Name}}"{{end}} {{if $bad}}aria-invalid="true"{{end}}>
   {{end}}
@@ -71,4 +72,11 @@
 </div>
 {{end}}
 {{end}}
+{{end}}
+
+{{define "adminnav"}}
+<nav class="sections" aria-label="Administration">
+  {{$current := .Current}}{{range .Links}}<a href="/verwaltung/{{.Key}}" {{if eq .Key $current}}aria-current="page"{{end}}>{{.Title}}</a>
+  {{end}}
+</nav>
 {{end}}

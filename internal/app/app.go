@@ -7,12 +7,15 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/admin"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/demo"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/directory"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/notify"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/secret"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/settings"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/tickets"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/web"
@@ -22,7 +25,9 @@ import (
 type App struct {
 	Tickets *tickets.Service
 	Handler http.Handler
+	mail    *notify.Service
 	wake    chan struct{}
+	working sync.Mutex // timers and jobs allow one worker at a time
 }
 
 // Options select the parts that differ between normal operation and demo mode.
@@ -32,6 +37,7 @@ type Options struct {
 	Now       func() time.Time
 	Directory func(ctx context.Context) (directory.Directory, error)
 	ResetDemo func(ctx context.Context) error // demo mode only
+	Database  *admin.Database                 // not in demo mode
 }
 
 // Clock returns the current time with the precision that MySQL can store.
@@ -42,10 +48,18 @@ func New(options Options) (*App, error) {
 	a := &App{wake: make(chan struct{}, 1)}
 	a.Tickets = &tickets.Service{Store: options.Store, Secrets: options.Secrets, Now: options.Now,
 		Directory: options.Directory, Wake: a.wakeUp}
+	a.mail = &notify.Service{Store: options.Store, Secrets: options.Secrets, Now: options.Now}
+	loadDemo := a.loadDemo
+	if options.ResetDemo != nil {
+		loadDemo = options.ResetDemo
+	}
 	server, err := web.New(web.Options{
-		Tickets:   a.Tickets,
-		Admin:     &admin.Service{Store: options.Store, Secrets: options.Secrets, Directory: options.Directory, Now: options.Now},
-		ResetDemo: options.ResetDemo,
+		Tickets: a.Tickets,
+		Admin: &admin.Service{Store: options.Store, Secrets: options.Secrets, Directory: options.Directory,
+			Mail: a.mail, Now: options.Now},
+		LoadDemo: loadDemo,
+		Demo:     options.ResetDemo != nil,
+		Database: options.Database,
 	})
 	if err != nil {
 		return nil, err
@@ -82,6 +96,57 @@ func simulated(data store.Store) func(context.Context) (directory.Directory, err
 	return func(context.Context) (directory.Directory, error) { return directory.Simulation{Store: data}, nil }
 }
 
+// FromSettings returns the directory that the administrator has configured. It
+// never falls back to the simulation: a step that only pretends to work would
+// be worse than one that fails.
+func FromSettings(data store.Store) func(context.Context) (directory.Directory, error) {
+	return func(ctx context.Context) (directory.Directory, error) {
+		var values settings.Values
+		err := data.View(ctx, func(tx *store.Tx) (err error) {
+			values, err = settings.Load(tx)
+			return err
+		})
+		if err != nil {
+			return nil, err
+		}
+		if !values.Bool(settings.LDAPSimulation) {
+			return nil, errors.New("Die Verbindung zu Active Directory ist in dieser Version noch nicht verfügbar. Bitte den Simulationsmodus einschalten.")
+		}
+		return directory.Simulation{Store: data}, nil
+	}
+}
+
+// loadDemo adds the sample data to an empty system. The samples run through
+// the whole process, so they must not reach a real directory.
+func (a *App) loadDemo(ctx context.Context) error {
+	a.working.Lock()
+	defer a.working.Unlock()
+	d, err := a.Tickets.Directory(ctx)
+	if err != nil {
+		return err
+	}
+	if !d.Simulated() {
+		return &tickets.Error{Code: tickets.Conflict, Message: "Beispieldaten können nur im Simulationsmodus geladen werden"}
+	}
+	err = a.Tickets.Store.View(ctx, func(tx *store.Tx) error {
+		cases, err := tx.Cases.Latest(nil, 1)
+		if len(cases) > 0 {
+			return &tickets.Error{Code: tickets.Conflict, Message: "Beispieldaten können nur geladen werden, solange es noch keine Vorgänge gibt"}
+		}
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	return demo.Load(ctx, a.Tickets)
+}
+
+func (a *App) runDue(ctx context.Context) error {
+	a.working.Lock()
+	defer a.working.Unlock()
+	return a.Tickets.RunDue(ctx)
+}
+
 func (a *App) wakeUp() {
 	select {
 	case a.wake <- struct{}{}:
@@ -92,16 +157,27 @@ func (a *App) wakeUp() {
 // Work runs timers and jobs until the context ends. It looks for due work
 // after every change and at the given interval.
 func (a *App) Work(ctx context.Context, interval time.Duration) {
+	// A slow mail server must not hold up the process.
+	mails := make(chan struct{})
+	go func() {
+		defer close(mails)
+		repeat(ctx, nil, interval, a.mail.SendDue)
+	}()
+	repeat(ctx, a.wake, interval, a.runDue)
+	<-mails
+}
+
+func repeat(ctx context.Context, wake <-chan struct{}, interval time.Duration, work func(context.Context) error) {
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 	for {
-		if err := a.Tickets.RunDue(ctx); err != nil && !errors.Is(err, context.Canceled) {
+		if err := work(ctx); err != nil && !errors.Is(err, context.Canceled) {
 			slog.Error("Hintergrundarbeit fehlgeschlagen", "fehler", err)
 		}
 		select {
 		case <-ctx.Done():
 			return
-		case <-a.wake:
+		case <-wake:
 		case <-ticker.C:
 		}
 	}

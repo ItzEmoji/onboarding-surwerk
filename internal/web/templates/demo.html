@@ -1,0 +1,16 @@
+{{define "content"}}
+<div class="admin">
+{{template "adminnav" .Data}}
+<section>
+<h1>{{.Data.Title}}</h1>
+{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}
+<h2>Zeitereignisse</h2>
+<p>Wartende Zeitereignisse lösen Sie auf der Seite des Vorgangs mit «Jetzt auslösen» aus. Jede Auslösung steht im Verlauf.</p>
+<p><a href="/vorgaenge?status=running">Laufende Vorgänge öffnen</a></p>
+<h2>Beispieldaten</h2>
+{{if .Data.Content}}<p>Setzt alles auf den Anfangszustand zurück. Ihre Änderungen in dieser Demo gehen verloren.</p>
+{{else}}<p>Legt Beispielvorgänge und Benutzer mit dem öffentlich bekannten Passwort «demo» an. Nur für Testsysteme, und nur solange es noch keine Vorgänge gibt.</p>{{end}}
+<form method="post" action="/verwaltung/demo/laden"><button class="primary">{{if .Data.Content}}Beispieldaten zurücksetzen{{else}}Beispieldaten laden{{end}}</button></form>
+</section>
+</div>
+{{end}}
