@@ -1,0 +1,19 @@
+{{define "content"}}
+<h1>Vorgänge</h1>
+<form method="get" class="filter">
+  <div class="field"><label for="suche">Nummer oder Name</label><input id="suche" name="suche" type="search" value="{{.Data.Text}}"></div>
+  <div class="field"><label for="typ">Art</label><select id="typ" name="typ">
+    <option value="">Alle</option><option value="EIN" {{if eq .Data.Type "EIN"}}selected{{end}}>Eintritt</option><option value="AUS" {{if eq .Data.Type "AUS"}}selected{{end}}>Austritt</option></select></div>
+  <div class="field"><label for="status">Status</label><select id="status" name="status">
+    <option value="">Alle</option><option value="running" {{if eq .Data.Status "running"}}selected{{end}}>Läuft</option><option value="done" {{if eq .Data.Status "done"}}selected{{end}}>Abgeschlossen</option><option value="cancelled" {{if eq .Data.Status "cancelled"}}selected{{end}}>Abgebrochen</option></select></div>
+  <button>Suchen</button>
+</form>
+{{if .Data.Rows}}
+<div class="table"><table>
+  <thead><tr><th>Person</th><th>Vorgang</th><th>Art</th><th>Gestartet</th><th>Status</th></tr></thead>
+  <tbody>{{range .Data.Rows}}<tr>
+    <td><a class="rowlink" href="/vorgaenge/{{.Number}}">{{.Employee}}</a>{{if .IBANFlag}}{{template "ibanflag"}}{{end}}</td>
+    <td>{{.Number}}</td><td>{{casetype .Type}}</td><td>{{day .CreatedAt}}</td><td>{{template "status" (casestatus .Status)}}</td></tr>{{end}}</tbody>
+</table></div>
+{{else}}<div class="empty"><h2>Keine Vorgänge gefunden</h2><p>Ändern Sie die Suche. Sie sehen Vorgänge, in denen Ihr Team ein Ticket hat oder hatte.</p></div>{{end}}
+{{end}}

@@ -1,0 +1,16 @@
+{{define "content"}}
+<section class="login">
+  <img src="/static/icon.svg" alt="" width="56" height="56">
+  <h1>Surrwerk Tickets</h1>
+  <p>Ein- und Austritte der Surrwerk AG</p>
+  <form method="post" action="/login">
+    {{if .Data.Error}}<p class="problem" role="alert">{{.Data.Error}}</p>{{end}}
+    <div class="field"><label for="username">Benutzername</label>
+      <input id="username" name="username" value="{{.Data.Username}}" autocomplete="username" autocapitalize="none" required autofocus></div>
+    <div class="field"><label for="password">Passwort</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required></div>
+    <button class="primary">Anmelden</button>
+  </form>
+  {{if .Demo}}<p class="help">Demo: zum Beispiel <kbd>anna.keller</kbd> (HR) oder <kbd>admin</kbd>, Passwort <kbd>demo</kbd></p>{{end}}
+</section>
+{{end}}

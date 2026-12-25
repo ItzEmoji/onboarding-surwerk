@@ -37,16 +37,17 @@ func (d memoryData) clone() memoryData {
 
 // NewMemory returns an empty in-memory store.
 func NewMemory() *Memory {
-	m := &Memory{}
-	m.Reset()
-	return m
+	return &Memory{data: memoryData{map[string]map[int64]any{}, map[string]int64{}, map[string]int64{}}}
 }
 
-// Reset removes all data.
-func (m *Memory) Reset() {
+// CopyFrom replaces all data with the data of another store in one step.
+func (m *Memory) CopyFrom(other *Memory) {
+	other.mu.RLock()
+	copied := other.data.clone()
+	other.mu.RUnlock()
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.data = memoryData{map[string]map[int64]any{}, map[string]int64{}, map[string]int64{}}
+	m.data = copied
 }
 
 // Update implements Store.

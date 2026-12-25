@@ -1,0 +1,24 @@
+{{define "content"}}
+{{with .Data.Audit}}
+<p class="back no-print"><a href="/vorgaenge/{{.CaseNumber}}">Vorgang {{.CaseNumber}}</a></p>
+<article class="audit">
+  <h1>Audit-Nachweis: Austritt {{.EmployeeName}}</h1>
+  {{if .Simulated}}<p class="problem"><strong>Simuliert.</strong> Das Active Directory wurde nicht verändert. Dieser Nachweis dient nur der Demonstration.</p>{{end}}
+  <dl class="details">
+    <div><dt>Vorgang</dt><dd>{{.CaseNumber}}</dd></div>
+    <div><dt>Personalnummer</dt><dd>{{.PersonnelNo}}</dd></div>
+    <div><dt>AD-Konto</dt><dd>{{.Login}}</dd></div>
+    <div><dt>objectGUID</dt><dd>{{.ObjectGUID}}</dd></div>
+    <div><dt>Konto deaktiviert am</dt><dd>{{datetime .DisabledAt}}</dd></div>
+    <div><dt>Entfernte Gruppen</dt><dd>{{if .RemovedGroups}}{{join .RemovedGroups ", "}}{{else}}Keine{{end}}</dd></div>
+  </dl>
+  <h2>Kontrolle nach der Sperrung</h2>
+  <p>Am {{datetime .ReadBackAt}} aus dem Verzeichnis zurückgelesen: Konto {{if .Enabled}}aktiv{{else}}deaktiviert{{end}}, verbliebene Gruppen: {{if .GroupsAfter}}{{join .GroupsAfter ", "}}{{else}}keine{{end}}.</p>
+  <h2>Erledigte Tickets</h2>
+  <div class="table"><table><thead><tr><th>Ticket</th><th>Team</th><th>Erledigt von</th><th>Zeitpunkt</th></tr></thead>
+  <tbody>{{range .Tickets}}<tr><td>{{.Title}}<small>{{.Number}}</small></td><td>{{.Role}}</td><td>{{.CompletedBy}}</td><td>{{datetime .CompletedAt}}</td></tr>{{end}}</tbody></table></div>
+  <p>Nachweis erstellt am {{datetime .CompletedAt}}.</p>
+</article>
+<button class="primary no-print" data-print>Drucken</button>
+{{end}}
+{{end}}

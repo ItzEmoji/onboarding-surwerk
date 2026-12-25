@@ -1,4 +1,3 @@
-// Package web serves the German user interface and the REST API.
 package web
 
 import (

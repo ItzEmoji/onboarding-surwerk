@@ -1,0 +1,34 @@
+{{define "content"}}
+<h1>Meine Tickets</h1>
+{{if .Data.Overdue}}<p class="lead"><strong class="late">{{.Data.Overdue}} überfällig</strong>, das dringendste steht zuoberst.</p>{{end}}
+<form method="get" class="filter">
+  <div class="field"><label for="vorgang">Vorgang</label>
+    <input id="vorgang" name="vorgang" type="search" value="{{.Data.Filter.Case}}" placeholder="EIN-2027-0001"></div>
+  <div class="field"><label for="status">Status</label>
+    <select id="status" name="status">
+      <option value="">Zu erledigen</option>
+      {{range .Data.Statuses}}<option {{if eq (printf "%s" .) $.Data.Filter.Status}}selected{{end}}>{{.}}</option>{{end}}
+      <option value="alle" {{if eq .Data.Filter.Status "alle"}}selected{{end}}>Alle</option>
+    </select></div>
+  <button>Filtern</button>
+</form>
+{{if .Data.Rows}}
+<div class="table"><table>
+  <thead><tr><th>Aufgabe</th><th>Person</th><th>Fällig</th><th>Status</th><th>Zuständig</th></tr></thead>
+  <tbody>
+  {{range .Data.Rows}}
+  <tr>
+    <td><a class="rowlink" href="/tickets/{{.Number}}">{{.Title}}</a><small>{{.Number}}</small>{{if .IBANFlag}}{{template "ibanflag"}}{{end}}</td>
+    <td>{{.Employee}}</td>
+    <td>{{day .DueAt}}{{if .Overdue}}<strong class="late">Überfällig</strong>{{end}}</td>
+    <td>{{template "status" .Status}}</td>
+    <td>{{if .Assignee}}{{.Assignee}}{{else}}Team {{.Role}}{{end}}</td>
+  </tr>
+  {{end}}
+  </tbody>
+</table></div>
+{{else}}
+<div class="empty"><h2>Nichts zu tun</h2>
+<p>Hier erscheinen Tickets, sobald ein Vorgang bei Ihnen angekommen ist. Mit dem Filter «Alle» sehen Sie auch erledigte.</p></div>
+{{end}}
+{{end}}

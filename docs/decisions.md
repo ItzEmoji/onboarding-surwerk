@@ -20,6 +20,7 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 14 | Ein Austritt ist nur für Personen möglich, deren Eintritt im System abgeschlossen ist. | Nur für sie sind `objectGUID`, Geräte und Kostenstelle bekannt. |
 | 15 | Titel wie «Geheimhaltungs-vereinbarung» enthalten den Bindestrich aus dem Modell. | Der Auftrag verlangt die genauen Beschriftungen, und die BPMN-Datei hat Vorrang. |
 | 16 | Änderungen an Einstellungen und Feiertagen verschieben bereits laufende Zeitereignisse nicht. | Ein einmal berechneter Termin bleibt nachvollziehbar. |
+| 17 | Eingaben werden auf Plausibilität geprüft: Seriennummern (5–30 Zeichen, Buchstaben, Ziffern, Bindestrich, mindestens eine Ziffer, gespeichert in Grossbuchstaben), Personennamen ohne Ziffern, Vertragsdaten höchstens 1 Jahr zurück und 2 Jahre voraus, Unterschrifts- und Unterweisungsdaten höchstens 1 Jahr alt und nicht in der Zukunft, letzter Arbeitstag nicht vor dem Eintritt. | Tippfehler fallen sofort auf. Der Server prüft immer, der Browser zusätzlich schon beim Ausfüllen. Eine ungültige IBAN wird wie verlangt nur markiert. |
 
 ## Möglichkeiten
 
