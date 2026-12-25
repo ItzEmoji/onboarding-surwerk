@@ -1,0 +1,47 @@
+# Testprotokoll
+
+Es stehen nur Ergebnisse hier, die wirklich beobachtet wurden. Umgebung: Windows 11 Pro (Entwicklungsrechner ohne Domäne),
+Go 1.27.5, MySQL 8.4.13, PowerShell 7.7.1.
+
+## Automatische Tests
+
+| Prüfung | Erwartet | Beobachtet | Datum |
+|---|---|---|---|
+| `go test ./...` mit MySQL | alle bestanden | alle bestanden | 25.12.2026 |
+| `golangci-lint run` | keine Meldung | 0 Meldungen | 25.12.2026 |
+| Tests mit Race Detector und MySQL (GitHub Actions, Linux) | bestanden | bestanden (Pull Request 13) | 25.12.2026 |
+| Vergleich mit dem BPMN-Modell | Definition und Modell gleich | gleich | 25.12.2026 |
+| Beide Prozesse nur über die REST-API | bis zum Ende | bis zum Ende | 25.12.2026 |
+| Release-Archiv aus einem sauberen Checkout | ZIP und Prüfsumme | beide erstellt, Inhalt vollständig | 25.12.2026 |
+
+Welcher Test welches Element abdeckt, steht in [prozess.md](prozess.md).
+
+## Von Hand geprüft
+
+| Nr. | Testfall | Erwartet | Beobachtet | Datum |
+|---|---|---|---|---|
+| 1 | Eintritt im Browser (Edge), jedes Team mit eigener Anmeldung | endet mit «Erledigt» | erledigt, keine Fehler im Browser | 25.12.2026 |
+| 2 | Start mit falscher IBAN-Prüfziffer | Hinweis, andere Pfade laufen weiter, Finanzen erhält ein Ticket | wie erwartet, nach der Korrektur weiter | 25.12.2026 |
+| 3 | Initialpasswort | wird der IT im Ticket angezeigt | angezeigt | 25.12.2026 |
+| 4 | Austritt derselben Person im Browser | Konto gesperrt, Gruppen entfernt, Nachweis | GG_Buero und GG_Drucker entfernt, zurückgelesen: deaktiviert, keine Gruppen (Simulation) | 25.12.2026 |
+| 5 | Neustart mit MySQL und offenen Vorgängen; drei Fristen laufen während des Stillstands ab | Tickets unverändert, Fristen lösen je einmal aus | Tickets unverändert, drei Erinnerungen im Postausgang | 25.12.2026 |
+| 6 | `Initialize-Database.ps1` zweimal | zweiter Lauf ändert die Konfiguration nicht | unverändert; Programm startet mit dem eingeschränkten Benutzer. Ohne Administratorprüfung und mit ersetztem `icacls` | 25.12.2026 |
+| 7 | Sicherung und Wiederherstellung in eine zweite Datenbank | alle Tabellen vorhanden | 21 von 21 Tabellen | 25.12.2026 |
+| 8 | `New-Onboarding.ps1`: einzelne Person, CSV, `-WhatIf`, doppelte Person, Server aus | Vorgang oder verständliche Meldung | wie erwartet | 25.12.2026 |
+| 9 | `Start-Offboarding.ps1`: vorhandene und unbekannte Person | Vorgang oder verständliche Meldung | wie erwartet | 25.12.2026 |
+| 10 | `Test-Iban` gegen die gemeinsame Liste | gleiches Ergebnis wie der Server | keine Abweichung | 25.12.2026 |
+| 11 | `Test-Prerequisites.ps1` | Liste ohne Änderungen | Liste vollständig | 25.12.2026 |
+
+## Noch offen
+
+Diese Punkte sind **nicht geprüft**. Sie brauchen den Server oder zusätzliche Software.
+
+| Prüfung | Vorgehen |
+|---|---|
+| Pester-Tests | Pester 5 installieren, `Invoke-Pester powershell/tests` |
+| Skripte auf PowerShell 7.0 | Testfälle 8 bis 11 mit `pwsh` 7.0 wiederholen |
+| Echtes Active Directory über LDAPS | Snapshot, `Initialize-LabDirectory.ps1`, dann `TestRealAD` und je ein Ein- und Austritt |
+| `Initialize-LabDirectory.ps1`, `Initialize-LdapsCertificate.ps1` | zuerst mit `-WhatIf`, dann zweimal ausführen |
+| Windows-Dienst | `Install-TicketService.ps1`, Server neu starten, offene Vorgänge prüfen, `Uninstall-TicketService.ps1` |
+| Versand über einen echten SMTP-Server | Administration → Benachrichtigungen → Testnachricht |
+| Installation nach README auf einem neuen Windows Server 2025 | alle Schritte der Reihe nach |

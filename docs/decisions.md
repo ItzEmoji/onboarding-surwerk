@@ -28,6 +28,9 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 22 | Die Beschreibung unter `/api/docs` ist ohne Einschränkung lesbar. | Sie enthält keine Daten und steht auch im öffentlichen Quellcode. |
 | 23 | `GET /api/v1/health` prüft das Active Directory höchstens einmal pro Minute. | Eine Überwachung mit falschem Passwort könnte sonst das Dienstkonto sperren. |
 | 24 | Zustände heissen in der API englisch (`open`, `done` …). | Texte der Oberfläche können sich ändern, ohne dass Skripte brechen. |
+| 25 | Der Dienst läuft unter dem virtuellen Konto `NT SERVICE\SurrwerkTickets`. | Es hat kein Passwort, das jemand verwalten muss, und keine Administratorrechte. Die Alternative LocalSystem dürfte auf einem Domänencontroller alles. |
+| 26 | Das Dienstkonto für LDAPS liegt ausserhalb der Ziel-OU und erhält nur einzelne Rechte darauf. | Es kann seine eigenen Rechte nicht ändern und nichts löschen. |
+| 27 | Das LDAPS-Zertifikat im Labor ist selbst signiert. | Eine eigene Zertifizierungsstelle wäre für ein Labor zu viel. Geprüft wird das Zertifikat trotzdem, über die CA-Datei. |
 
 ## Möglichkeiten
 
