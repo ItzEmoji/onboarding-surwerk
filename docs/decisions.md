@@ -12,6 +12,14 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 6 | Beide Speicher lesen die Spalten aus den `db`-Tags der Datentypen, statt SQL für jede Tabelle von Hand zu schreiben. | Eine Spalte steht im Go-Code nur an einer Stelle. Ein ORM wäre schwerer zu erklären. |
 | 7 | Transaktionen laufen mit `READ COMMITTED`. | Nach dem Warten auf eine Sperre muss eine Transaktion den neuen Stand sehen; der MySQL-Standard zeigt den alten. |
 | 8 | Stammdaten werden deaktiviert statt gelöscht. | Alte Vorgänge verweisen weiterhin auf sie. |
+| 9 | Werkstattzutritt gilt wie Hochvoltzutritt: Profile mit einem von beiden sind nur für die Entwicklung wählbar. | Beides braucht laut Modell die bestätigte Unterweisung, und die gibt es nur auf dem Pfad der Entwicklung. |
+| 10 | `T_Lager` reserviert vorhandene Geräte sofort, auch wenn nur eines der beiden an Lager ist. | Sonst könnte ein anderer Vorgang das Gerät nehmen, während das zweite bestellt wird. |
+| 11 | Eine falsche Korrektur der IBAN durchläuft die Schleife `G_Test` → `G_IBANJoin` und erzeugt ein neues Ticket. | So bleibt der Pfad «Nein» des Modells in Gebrauch. |
+| 12 | Schlägt ein automatischer Schritt fehl, erhält die IT ein Ticket. Es abzuschliessen bedeutet «Erneut versuchen». | Der Prozess lässt sich damit ganz über die API steuern, ohne zusätzlichen Endpunkt. |
+| 13 | Das Initialpasswort wird genau einmal angezeigt und dabei gelöscht. | Wörtlich nach Auftrag. Geht es verloren, setzt die IT im AD ein neues. |
+| 14 | Ein Austritt ist nur für Personen möglich, deren Eintritt im System abgeschlossen ist. | Nur für sie sind `objectGUID`, Geräte und Kostenstelle bekannt. |
+| 15 | Titel wie «Geheimhaltungs-vereinbarung» enthalten den Bindestrich aus dem Modell. | Der Auftrag verlangt die genauen Beschriftungen, und die BPMN-Datei hat Vorrang. |
+| 16 | Änderungen an Einstellungen und Feiertagen verschieben bereits laufende Zeitereignisse nicht. | Ein einmal berechneter Termin bleibt nachvollziehbar. |
 
 ## Möglichkeiten
 
