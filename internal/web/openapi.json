@@ -4,17 +4,1399 @@
     "title": "Surrwerk Tickets API",
     "version": "1",
     "description": "REST-API für Ein- und Austritte der Surrwerk AG.",
-    "license": { "name": "GPL-3.0" }
+    "license": {
+      "name": "GPL-3.0"
+    }
   },
   "paths": {
     "/api/v1/health": {
       "get": {
         "operationId": "health",
-        "summary": "Zustand des Programms",
+        "summary": "Zustand von Programm, Speicher und Active Directory",
+        "description": "Die Verbindung zum Active Directory wird höchstens einmal pro Minute geprüft.",
+        "x-powershell": "Invoke-RestMethod -Uri 'http://localhost:8080/api/v1/health'",
         "responses": {
           "200": {
-            "description": "Das Programm läuft.",
-            "content": { "application/json": { "schema": { "type": "object" } } }
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/onboardings": {
+      "post": {
+        "operationId": "startOnboarding",
+        "summary": "Einen Eintritt starten",
+        "description": "Vollständige Stammdaten erledigen den ersten Schritt gleich mit. Fehlt etwas, erhält HR ein Ticket. Läuft für die Person mit diesem Eintrittsdatum schon ein Eintritt, kommt 409 mit dessen Nummer zurück.",
+        "x-powershell": "$body = @{\n    firstName  = 'Lea'\n    lastName   = 'Müller'\n    entryDate  = '2027-02-01'\n    function   = 'Sachbearbeiterin'\n    department = 'Finanzen'\n    supervisor = 'hans.meier'\n    workload   = 80\n    location   = 'Hauptsitz'\n    iban       = 'CH9300762011623852957'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Method Post -Uri 'http://localhost:8080/api/v1/onboardings' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Onboarding"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Started"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/offboardings": {
+      "post": {
+        "operationId": "startOffboarding",
+        "summary": "Einen Austritt starten",
+        "description": "Die Person wird mit personnelNumber oder login angegeben. Läuft für sie schon ein Vorgang, kommt 409 mit dessen Nummer zurück.",
+        "x-powershell": "$body = @{\n    login       = 'lea.mueller'\n    exitDate    = '2027-06-30'\n    lastWorkDay = '2027-06-25'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Method Post -Uri 'http://localhost:8080/api/v1/offboardings' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Offboarding"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Started"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/cases": {
+      "get": {
+        "operationId": "listCases",
+        "summary": "Vorgänge auflisten",
+        "x-powershell": "(Invoke-RestMethod -Uri 'http://localhost:8080/api/v1/cases?type=onboarding&status=running').cases",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "onboarding",
+                "offboarding"
+              ]
+            },
+            "description": "Nur diese Art"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "running",
+                "done",
+                "cancelled"
+              ]
+            },
+            "description": "Nur dieser Zustand"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "cases"
+                  ],
+                  "properties": {
+                    "cases": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Case"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/cases/{caseNumber}": {
+      "get": {
+        "operationId": "showCase",
+        "summary": "Einen Vorgang mit Tickets, geplanten Schritten und Verlauf anzeigen",
+        "x-powershell": "Invoke-RestMethod -Uri 'http://localhost:8080/api/v1/cases/EIN-2026-0001'",
+        "parameters": [
+          {
+            "name": "caseNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/tickets": {
+      "get": {
+        "operationId": "listTickets",
+        "summary": "Tickets auflisten",
+        "description": "Ohne status erscheint alles, was noch zu tun ist. status=all zeigt auch abgeschlossene Tickets.",
+        "x-powershell": "(Invoke-RestMethod -Uri 'http://localhost:8080/api/v1/tickets?case=EIN-2026-0001&lane=IT').tickets",
+        "parameters": [
+          {
+            "name": "case",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Vorgangsnummer oder ein Teil davon"
+          },
+          {
+            "name": "lane",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "HR",
+                "Fachabteilung",
+                "IT",
+                "Hausdienst",
+                "Finanzen",
+                "Entwicklung",
+                "Einführungsperson"
+              ]
+            },
+            "description": "Nur dieses Team"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "open",
+                "in_progress",
+                "done",
+                "failed",
+                "cancelled"
+              ]
+            },
+            "description": "Nur dieser Zustand"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "tickets"
+                  ],
+                  "properties": {
+                    "tickets": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Ticket"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/tickets/{ticketNumber}": {
+      "get": {
+        "operationId": "showTicket",
+        "summary": "Ein Ticket mit den Feldern anzeigen, die es zum Erledigen braucht",
+        "x-powershell": "Invoke-RestMethod -Uri 'http://localhost:8080/api/v1/tickets/TICKETNUMMER'",
+        "parameters": [
+          {
+            "name": "ticketNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/tickets/{ticketNumber}/complete": {
+      "post": {
+        "operationId": "completeTicket",
+        "summary": "Ein Ticket erledigen",
+        "description": "In fields stehen die Felder des Tickets. Bei einem fehlgeschlagenen automatischen Schritt startet der Aufruf ohne Felder einen neuen Versuch.",
+        "x-powershell": "$body = @{\n    actor  = 'Hans Meier'\n    fields = @{ roleProfile = 'Büro Standard' }\n} | ConvertTo-Json\n\nInvoke-RestMethod -Method Post -Uri 'http://localhost:8080/api/v1/tickets/TICKETNUMMER/complete' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
+        "parameters": [
+          {
+            "name": "ticketNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Completion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/tickets/{ticketNumber}/comments": {
+      "post": {
+        "operationId": "commentTicket",
+        "summary": "Einen Kommentar hinzufügen",
+        "x-powershell": "$body = @{ actor = 'Hans Meier'; text = 'Laptop kommt am Montag.' } | ConvertTo-Json\n\nInvoke-RestMethod -Method Post -Uri 'http://localhost:8080/api/v1/tickets/TICKETNUMMER/comments' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
+        "parameters": [
+          {
+            "name": "ticketNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Comment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/role-profiles": {
+      "get": {
+        "operationId": "listRoleProfiles",
+        "summary": "Verfügbare Rollenprofile auflisten",
+        "x-powershell": "(Invoke-RestMethod -Uri 'http://localhost:8080/api/v1/role-profiles').roleProfiles",
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "roleProfiles"
+                  ],
+                  "properties": {
+                    "roleProfiles": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/RoleProfile"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "bad_request",
+                  "invalid",
+                  "forbidden",
+                  "disabled",
+                  "not_found",
+                  "conflict",
+                  "unsupported_media_type",
+                  "unavailable",
+                  "internal"
+                ]
+              },
+              "message": {
+                "type": "string",
+                "description": "Text auf Deutsch"
+              },
+              "field": {
+                "type": "string"
+              },
+              "caseNumber": {
+                "type": "string",
+                "description": "Bei einem Konflikt: der bestehende Vorgang"
+              }
+            }
+          }
+        }
+      },
+      "Health": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status",
+          "version",
+          "storage",
+          "directory"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          },
+          "version": {
+            "type": "string"
+          },
+          "storage": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          },
+          "directory": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "simulated",
+              "error"
+            ]
+          }
+        }
+      },
+      "Onboarding": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "firstName",
+          "lastName"
+        ],
+        "properties": {
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "entryDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "function": {
+            "type": "string"
+          },
+          "department": {
+            "type": "string",
+            "description": "Name der Abteilung"
+          },
+          "supervisor": {
+            "type": "string",
+            "description": "Benutzername der vorgesetzten Person"
+          },
+          "workload": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Pensum in Prozent"
+          },
+          "location": {
+            "type": "string",
+            "description": "Name des Standorts"
+          },
+          "iban": {
+            "type": "string"
+          },
+          "actor": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Name für den Verlauf, wird nicht geprüft"
+          }
+        }
+      },
+      "Offboarding": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "personnelNumber": {
+            "type": "string"
+          },
+          "login": {
+            "type": "string"
+          },
+          "exitDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "lastWorkDay": {
+            "type": "string",
+            "format": "date"
+          },
+          "actor": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Name für den Verlauf, wird nicht geprüft"
+          }
+        }
+      },
+      "Started": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "caseNumber",
+          "personnelNumber",
+          "status",
+          "url",
+          "warnings"
+        ],
+        "properties": {
+          "caseNumber": {
+            "type": "string"
+          },
+          "personnelNumber": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "cancelled"
+            ]
+          },
+          "url": {
+            "type": "string"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Detail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label",
+          "value"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        }
+      },
+      "Case": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "caseNumber",
+          "type",
+          "status",
+          "employee",
+          "createdAt",
+          "ibanInvalid",
+          "url"
+        ],
+        "properties": {
+          "caseNumber": {
+            "type": "string",
+            "example": "EIN-2026-0001"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "onboarding",
+              "offboarding"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "cancelled"
+            ]
+          },
+          "employee": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "ibanInvalid": {
+            "type": "boolean",
+            "description": "Die IBAN hat die Prüfung nicht bestanden"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "Ticket": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ticketNumber",
+          "caseNumber",
+          "employee",
+          "element",
+          "title",
+          "lane",
+          "status",
+          "createdAt",
+          "dueAt",
+          "overdue",
+          "completedAt",
+          "url"
+        ],
+        "properties": {
+          "ticketNumber": {
+            "type": "string"
+          },
+          "caseNumber": {
+            "type": "string"
+          },
+          "employee": {
+            "type": "string"
+          },
+          "element": {
+            "type": "string",
+            "description": "BPMN-ID des Schritts",
+            "example": "T_Rolle"
+          },
+          "title": {
+            "type": "string"
+          },
+          "lane": {
+            "type": "string",
+            "enum": [
+              "HR",
+              "Fachabteilung",
+              "IT",
+              "Hausdienst",
+              "Finanzen",
+              "Entwicklung",
+              "Einführungsperson"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "in_progress",
+              "done",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "assignee": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "completedBy": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string",
+            "description": "Ursache, wenn ein automatischer Schritt fehlgeschlagen ist"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "CaseDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "caseNumber",
+          "type",
+          "status",
+          "employee",
+          "createdAt",
+          "ibanInvalid",
+          "url",
+          "details",
+          "tickets",
+          "steps",
+          "timers",
+          "history",
+          "audit"
+        ],
+        "properties": {
+          "caseNumber": {
+            "type": "string",
+            "example": "EIN-2026-0001"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "onboarding",
+              "offboarding"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "cancelled"
+            ]
+          },
+          "employee": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "ibanInvalid": {
+            "type": "boolean",
+            "description": "Die IBAN hat die Prüfung nicht bestanden"
+          },
+          "url": {
+            "type": "string"
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Detail"
+            }
+          },
+          "tickets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Ticket"
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "element",
+                "name",
+                "state"
+              ],
+              "properties": {
+                "element": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "done",
+                    "active",
+                    "planned",
+                    "skipped"
+                  ]
+                }
+              }
+            }
+          },
+          "timers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "element",
+                "name",
+                "dueAt"
+              ],
+              "properties": {
+                "element": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "dueAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "nullable": true
+                }
+              }
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "at",
+                "actor",
+                "text"
+              ],
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "nullable": true
+                },
+                "actor": {
+                  "type": "string"
+                },
+                "element": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "audit": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "login",
+              "simulated",
+              "disabledAt",
+              "readBackAt",
+              "enabled",
+              "removedGroups",
+              "groupsAfter",
+              "completedAt"
+            ],
+            "properties": {
+              "login": {
+                "type": "string"
+              },
+              "simulated": {
+                "type": "boolean"
+              },
+              "disabledAt": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              },
+              "readBackAt": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "removedGroups": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "groupsAfter": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "completedAt": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              }
+            },
+            "nullable": true,
+            "description": "Nachweis nach einem abgeschlossenen Austritt"
+          }
+        }
+      },
+      "Field": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "label",
+          "type",
+          "required"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "date",
+              "number",
+              "select",
+              "checkbox"
+            ]
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "label"
+              ],
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "value": {
+            "type": "string"
+          },
+          "help": {
+            "type": "string"
+          },
+          "max": {
+            "type": "integer"
+          },
+          "pattern": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "minLength": {
+            "type": "integer"
+          },
+          "maxLength": {
+            "type": "integer"
+          },
+          "earliest": {
+            "type": "string",
+            "format": "date"
+          },
+          "latest": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "TicketDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ticketNumber",
+          "caseNumber",
+          "employee",
+          "element",
+          "title",
+          "lane",
+          "status",
+          "createdAt",
+          "dueAt",
+          "overdue",
+          "completedAt",
+          "url",
+          "instruction",
+          "details",
+          "fields",
+          "comments",
+          "canComplete",
+          "initialPasswordWaiting"
+        ],
+        "properties": {
+          "ticketNumber": {
+            "type": "string"
+          },
+          "caseNumber": {
+            "type": "string"
+          },
+          "employee": {
+            "type": "string"
+          },
+          "element": {
+            "type": "string",
+            "description": "BPMN-ID des Schritts",
+            "example": "T_Rolle"
+          },
+          "title": {
+            "type": "string"
+          },
+          "lane": {
+            "type": "string",
+            "enum": [
+              "HR",
+              "Fachabteilung",
+              "IT",
+              "Hausdienst",
+              "Finanzen",
+              "Entwicklung",
+              "Einführungsperson"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "in_progress",
+              "done",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "assignee": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "completedBy": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string",
+            "description": "Ursache, wenn ein automatischer Schritt fehlgeschlagen ist"
+          },
+          "url": {
+            "type": "string"
+          },
+          "instruction": {
+            "type": "string"
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Detail"
+            }
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Field"
+            }
+          },
+          "comments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "author",
+                "text",
+                "createdAt"
+              ],
+              "properties": {
+                "author": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "nullable": true
+                }
+              }
+            }
+          },
+          "canComplete": {
+            "type": "boolean"
+          },
+          "initialPasswordWaiting": {
+            "type": "boolean",
+            "description": "Das Initialpasswort wartet in der Weboberfläche"
+          }
+        }
+      },
+      "Completion": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Name für den Verlauf, wird nicht geprüft"
+          },
+          "fields": {
+            "type": "object",
+            "description": "Die Felder aus GET /api/v1/tickets/{ticketNumber}",
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "Comment": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "actor": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Name für den Verlauf, wird nicht geprüft"
+          }
+        }
+      },
+      "RoleProfile": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "groups",
+          "software",
+          "floors",
+          "workshop",
+          "chargingStation",
+          "highVoltage",
+          "requiresTraining"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "software": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "floors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "workshop": {
+            "type": "boolean"
+          },
+          "chargingStation": {
+            "type": "boolean"
+          },
+          "highVoltage": {
+            "type": "boolean"
+          },
+          "requiresTraining": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "responses": {
+      "Error": {
+        "description": "Fehler",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
           }
         }
       }

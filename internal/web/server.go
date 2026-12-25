@@ -30,9 +30,11 @@ type Options struct {
 // Server answers all HTTP requests.
 type Server struct {
 	Options
-	pages    pages
-	sessions *sessions
-	handler  http.Handler
+	pages     pages
+	sessions  *sessions
+	handler   http.Handler
+	endpoints []endpointDoc
+	directory directoryState
 }
 
 // maxBody limits what a client can send.
@@ -45,6 +47,9 @@ func New(options Options) (*Server, error) {
 		return nil, err
 	}
 	s := &Server{Options: options, pages: parsed, sessions: newSessions(options.Tickets.Now)}
+	if s.endpoints, err = describeEndpoints(); err != nil {
+		return nil, err
+	}
 	static, err := fs.Sub(files, "static")
 	if err != nil {
 		return nil, err
@@ -61,8 +66,13 @@ func New(options Options) (*Server, error) {
 		mux.HandleFunc(route.pattern, s.page(route.handler))
 	}
 	for _, route := range apiRoutes() {
-		mux.HandleFunc(route.method+" "+route.path, route.handler)
+		mux.HandleFunc(route.method+" "+route.path, s.api(route.handler))
 	}
+	mux.HandleFunc("GET /api/docs", s.apiDocs)
+	mux.HandleFunc("GET /api/openapi.json", openAPIFile)
+	mux.HandleFunc("/api/", s.api(func(*apiRequest) error {
+		return apiProblem(tickets.NotFound, "Diesen Endpunkt gibt es nicht, oder er unterstützt diese Methode nicht")
+	}))
 	mux.HandleFunc("/", s.page(func(*request) error {
 		return &tickets.Error{Code: tickets.NotFound, Message: "Diese Seite gibt es nicht"}
 	}))
@@ -154,12 +164,18 @@ func statusOf(code tickets.Code) int {
 	switch code {
 	case tickets.Invalid:
 		return http.StatusUnprocessableEntity
-	case tickets.Forbidden:
+	case tickets.Forbidden, codeDisabled:
 		return http.StatusForbidden
 	case tickets.NotFound:
 		return http.StatusNotFound
 	case tickets.Conflict:
 		return http.StatusConflict
+	case codeBadRequest:
+		return http.StatusBadRequest
+	case codeMediaType:
+		return http.StatusUnsupportedMediaType
+	case codeUnavailable:
+		return http.StatusServiceUnavailable
 	}
 	return http.StatusInternalServerError
 }

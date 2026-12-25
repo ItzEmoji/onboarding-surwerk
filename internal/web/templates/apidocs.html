@@ -1,0 +1,19 @@
+{{define "content"}}
+<h1>REST-API</h1>
+<p class="lead">Der ganze Prozess lässt sich ohne Weboberfläche steuern. Die Beispiele sind für PowerShell 7.0 und können direkt kopiert werden.</p>
+<ul>
+  <li>Es braucht keine Anmeldung. Erlaubt sind nur der Server selbst und die Adressen, welche die Administration freigegeben hat.</li>
+  <li><code>POST</code> verlangt <code>application/json; charset=utf-8</code>. Ohne den Zusatz kann PowerShell 7.0 Umlaute falsch senden.</li>
+  <li>Mit dem freiwilligen Feld <code>actor</code> steht ein Name im Verlauf, mit dem Hinweis «über API, nicht geprüft».</li>
+  <li>Fehler haben immer die Form <code>{"error": {"code": "…", "message": "…", "field": "…"}}</code>.</li>
+  <li>IBANs sind maskiert. Das Initialpasswort zeigt nur die Weboberfläche.</li>
+</ul>
+<p><a href="/api/openapi.json">OpenAPI-Datei</a></p>
+{{range $i, $doc := .Data}}
+<section class="endpoint">
+  <h2><span class="method">{{.Method}}</span> <code>{{.Path}}</code></h2>
+  <p>{{.Summary}}.{{if .Description}} {{.Description}}{{end}}</p>
+  <div class="example"><pre id="b-{{$i}}" tabindex="0"><code>{{.Example}}</code></pre><button type="button" data-copy="b-{{$i}}" aria-label="Beispiel für {{.Method}} {{.Path}} kopieren">Kopieren</button></div>
+</section>
+{{end}}
+{{end}}
