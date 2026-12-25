@@ -24,6 +24,10 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 18 | Auch Gruppen müssen in der Ziel-OU liegen, damit das Programm Mitglieder hinzufügt oder entfernt. | Eine Mitgliedschaft wird am Gruppenobjekt gespeichert, und ausserhalb der OU wird nichts verändert. Bleibt beim Austritt eine fremde Gruppe übrig, wird das Konto trotzdem gesperrt; der Schritt meldet die Gruppe und lässt sich nach der Bereinigung von Hand wiederholen. |
 | 19 | Bei einer Wiederholung findet `T_AD` das Konto über die Personalnummer. Ein Konto mit anderem Namen oder ein bereits benutztes Konto wird nicht übernommen. | Der Schritt setzt ein neues Passwort. Das darf nie das Konto einer anderen Person treffen, etwa wenn eine neue Datenbank wieder bei derselben Nummer beginnt. |
 | 20 | Der Standort steht im AD im Attribut `physicalDeliveryOfficeName` («Büro»). | Der Standort bezeichnet ein Gebäude und keine Adresse. |
+| 21 | Die API antwortet nur dem Server selbst und freigegebenen Adressen. Als «Server selbst» gelten Loopback und alle eigenen Adressen des Rechners. | Ein Skript auf dem Server, das den Rechnernamen verwendet, kommt mit der Netzwerkadresse des Servers an. |
+| 22 | Die Beschreibung unter `/api/docs` ist ohne Einschränkung lesbar. | Sie enthält keine Daten und steht auch im öffentlichen Quellcode. |
+| 23 | `GET /api/v1/health` prüft das Active Directory höchstens einmal pro Minute. | Eine Überwachung mit falschem Passwort könnte sonst das Dienstkonto sperren. |
+| 24 | Zustände heissen in der API englisch (`open`, `done` …). | Texte der Oberfläche können sich ändern, ohne dass Skripte brechen. |
 
 ## Möglichkeiten
 

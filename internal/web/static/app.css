@@ -155,3 +155,10 @@ td summary { color: var(--brand); padding: 0; }
   main { padding: 0; max-width: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.endpoint h2 { overflow-wrap: anywhere; }
+.endpoint > p { max-width: 44rem; }
+.method { display: inline-block; min-width: 3.6rem; padding: .1rem .5rem; border-radius: 4px; background: var(--brand); color: #fff; font-size: .9rem; text-align: center; }
+.example { display: grid; gap: .5rem; justify-items: start; max-width: 60rem; }
+.example pre { width: 100%; margin: 0; padding: 1rem; overflow-x: auto; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; font-size: .92rem; line-height: 1.5; }
+code, pre { font-family: "Cascadia Mono", Consolas, monospace; font-size: .95em; }

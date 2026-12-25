@@ -23,6 +23,15 @@ func TestOpenAPI_IsValidAndMatchesRoutes(t *testing.T) {
 			described = append(described, method+" "+path)
 		}
 	}
+	docs, err := describeEndpoints()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range docs {
+		if d.Summary == "" || d.Example == "" {
+			t.Errorf("%s %s has no summary or no example", d.Method, d.Path)
+		}
+	}
 	for _, r := range apiRoutes() {
 		registered = append(registered, r.method+" "+r.path)
 	}
