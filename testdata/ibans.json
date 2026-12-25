@@ -1,0 +1,19 @@
+[
+  { "iban": "CH9300762011623852957", "valid": true, "why": "Beispiel aus dem Auftrag" },
+  { "iban": "ch93 0076 2011 6238 5295 7", "valid": true, "why": "Leerzeichen und Kleinbuchstaben" },
+  { "iban": "DE89370400440532013000", "valid": true, "why": "Deutschland" },
+  { "iban": "GB82WEST12345698765432", "valid": true, "why": "Buchstaben im Kontoteil" },
+  { "iban": "NO9386011117947", "valid": true, "why": "kürzeste Länge" },
+  { "iban": "MT84MALT011000012345MTLCAST001S", "valid": true, "why": "Malta, 31 Zeichen" },
+  { "iban": "CH9300762011623852958", "valid": false, "why": "falsche Prüfsumme" },
+  { "iban": "CH3900762011623852957", "valid": false, "why": "vertauschte Prüfziffern" },
+  { "iban": "CH930076201162385295", "valid": false, "why": "zu kurz" },
+  { "iban": "CH93007620116238529570", "valid": false, "why": "zu lang" },
+  { "iban": "CH93-0076-2011-6238-5295-7", "valid": false, "why": "Bindestriche" },
+  { "iban": "CH93007620116238529Ö7", "valid": false, "why": "Umlaut" },
+  { "iban": "CHAB00762011623852957", "valid": false, "why": "Buchstaben als Prüfziffern" },
+  { "iban": "ZZ9300762011623852957", "valid": false, "why": "unbekanntes Land" },
+  { "iban": "1234", "valid": false, "why": "kein Ländercode" },
+  { "iban": "CH", "valid": false, "why": "nur Ländercode" },
+  { "iban": "", "valid": false, "why": "leer" }
+]
