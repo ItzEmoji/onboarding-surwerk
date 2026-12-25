@@ -343,3 +343,23 @@ func TestProgress_ShowsDoneActivePlannedAndSkippedSteps(t *testing.T) {
 		t.Error("gateways are not steps that users need to see")
 	}
 }
+
+func TestSections_ShowEveryStepOnce(t *testing.T) {
+	for _, caseType := range []model.CaseType{model.Onboarding, model.Offboarding} {
+		steps := Progress(For(caseType), nil)
+		shown := map[string]int{}
+		for _, section := range Sections(caseType, steps) {
+			for _, step := range section.Steps {
+				shown[step.ID]++
+			}
+		}
+		for _, step := range steps {
+			if shown[step.ID] != 1 {
+				t.Errorf("%s appears %d times on the case page, want once", step.ID, shown[step.ID])
+			}
+		}
+		if len(shown) != len(steps) {
+			t.Errorf("the case page shows %d steps, the process has %d", len(shown), len(steps))
+		}
+	}
+}
