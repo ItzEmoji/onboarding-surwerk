@@ -16,7 +16,7 @@ import (
 )
 
 //go:embed templates static
-var files embed.FS
+var embedded embed.FS
 
 // Options are the services behind the pages.
 type Options struct {
@@ -25,6 +25,7 @@ type Options struct {
 	LoadDemo func(ctx context.Context) error // adds the sample data, or resets it in demo mode
 	Demo     bool
 	Database *admin.Database // nil in demo mode
+	Assets   fs.FS           // templates and static files for development; nil uses the embedded ones
 }
 
 // Server answers all HTTP requests.
@@ -42,7 +43,11 @@ const maxBody = 1 << 20
 
 // New prepares the pages and routes.
 func New(options Options) (*Server, error) {
-	parsed, err := parsePages()
+	var files fs.FS = embedded
+	if options.Assets != nil {
+		files = options.Assets
+	}
+	parsed, err := parsePages(files)
 	if err != nil {
 		return nil, err
 	}

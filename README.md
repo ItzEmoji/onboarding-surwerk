@@ -104,6 +104,7 @@ Protokoll und Schlüssel. Vorlage ist [config.example.toml](config.example.toml)
 | `--config <Pfad>` | andere Konfigurationsdatei |
 | `--demo` | Demo-Modus, nur auf diesem Computer erreichbar |
 | `--port <Port>` | Port für den Demo-Modus, Standard 8080 |
+| `--assets <Ordner>` | nur mit `--demo`, für die Entwicklung: Vorlagen und Stile bei jedem Aufruf aus einem Ordner lesen, z. B. `internal/web` |
 | `--create-admin <Name>` | Administrator einrichten oder sein Passwort zurücksetzen |
 | `--version` | Version anzeigen |
 

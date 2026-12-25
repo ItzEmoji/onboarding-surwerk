@@ -25,7 +25,7 @@ type browser struct {
 
 func startDemo(t *testing.T) *httptest.Server {
 	t.Helper()
-	program, err := NewDemo(context.Background(), func() time.Time { return now })
+	program, err := NewDemo(context.Background(), func() time.Time { return now }, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
