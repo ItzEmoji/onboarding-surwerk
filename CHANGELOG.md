@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.1](https://github.com/ItzEmoji/onboarding-surwerk/compare/v0.1.0...v0.1.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **admin:** open list entries for editing with MySQL ([4e1662d](https://github.com/ItzEmoji/onboarding-surwerk/commit/4e1662db27a498a8192580d12c7b87f3af28d402))
+* **admin:** open list entries for editing with MySQL ([5bd88bf](https://github.com/ItzEmoji/onboarding-surwerk/commit/5bd88bf26d4eb0834bfb7a069d5b12b71d67525e))
+* **ps:** grant the rights of the service account ([78affab](https://github.com/ItzEmoji/onboarding-surwerk/commit/78affab253d77402fa6e84e45bb7a450f6135735))
+* **ps:** grant the rights of the service account ([c28e6c3](https://github.com/ItzEmoji/onboarding-surwerk/commit/c28e6c30c92f1a51a2b5dfb8e436a28e4cfd3e74))
+
 ## 0.1.0 (2026-12-25)
 
 
