@@ -5,6 +5,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"sync"
@@ -38,6 +39,7 @@ type Options struct {
 	Directory func(ctx context.Context) (directory.Directory, error)
 	ResetDemo func(ctx context.Context) error // demo mode only
 	Database  *admin.Database                 // not in demo mode
+	Assets    fs.FS                           // demo mode only, see web.Options
 }
 
 // Clock returns the current time with the precision that MySQL can store.
@@ -60,6 +62,7 @@ func New(options Options) (*App, error) {
 		LoadDemo: loadDemo,
 		Demo:     options.ResetDemo != nil,
 		Database: options.Database,
+		Assets:   options.Assets,
 	})
 	if err != nil {
 		return nil, err
@@ -69,8 +72,9 @@ func New(options Options) (*App, error) {
 }
 
 // NewDemo returns the program in demo mode: data in memory and a simulated
-// directory. It contains no code path to a database or an LDAP server.
-func NewDemo(ctx context.Context, now func() time.Time) (*App, error) {
+// directory. It contains no code path to a database or an LDAP server. The
+// assets are nil, except during work on the web interface.
+func NewDemo(ctx context.Context, now func() time.Time, assets fs.FS) (*App, error) {
 	box, err := secret.NewBox(secret.NewKey())
 	if err != nil {
 		return nil, err
@@ -89,7 +93,7 @@ func NewDemo(ctx context.Context, now func() time.Time) (*App, error) {
 	if err := reset(ctx); err != nil {
 		return nil, err
 	}
-	return New(Options{Store: data, Secrets: box, Now: now, Directory: simulated(data), ResetDemo: reset})
+	return New(Options{Store: data, Secrets: box, Now: now, Directory: simulated(data), ResetDemo: reset, Assets: assets})
 }
 
 func simulated(data store.Store) func(context.Context) (directory.Directory, error) {

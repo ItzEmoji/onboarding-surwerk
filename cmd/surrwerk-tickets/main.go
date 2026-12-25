@@ -8,6 +8,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net"
 	"os"
@@ -28,15 +29,20 @@ func main() {
 	showVersion := flag.Bool("version", false, "Version anzeigen und beenden")
 	demoMode := flag.Bool("demo", false, "Demo mit Beispieldaten starten, ohne Datenbank und Active Directory")
 	port := flag.Int("port", 8080, "Port für den Demo-Modus")
+	assets := flag.String("assets", "", "Nur mit --demo: Vorlagen und Stile bei jedem Aufruf aus diesem Ordner lesen, z. B. internal/web")
 	newAdmin := flag.String("create-admin", "", "Administrator mit diesem Benutzernamen einrichten und beenden")
 	flag.Parse()
 	if *showVersion {
 		fmt.Println(version.Version)
 		return
 	}
+	if *assets != "" && !*demoMode {
+		fmt.Fprintln(os.Stderr, "Fehler: --assets ist nur zusammen mit --demo erlaubt")
+		os.Exit(2)
+	}
 	start := func(ctx context.Context) error { return run(ctx, *configPath, *newAdmin) }
 	if *demoMode {
-		start = func(ctx context.Context) error { return runDemo(ctx, *port) }
+		start = func(ctx context.Context) error { return runDemo(ctx, *port, *assets) }
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
@@ -53,8 +59,12 @@ func main() {
 
 // runDemo needs no configuration, no rights and no other service. It listens
 // on this computer only.
-func runDemo(ctx context.Context, port int) error {
-	program, err := app.NewDemo(ctx, app.Clock)
+func runDemo(ctx context.Context, port int, assets string) error {
+	var files fs.FS
+	if assets != "" {
+		files = os.DirFS(assets)
+	}
+	program, err := app.NewDemo(ctx, app.Clock, files)
 	if err != nil {
 		return err
 	}

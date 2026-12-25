@@ -152,7 +152,7 @@ func TestEmptySystem_FirstAdministratorAndSamples(t *testing.T) {
 }
 
 func TestWork_StopsWithTheContext(t *testing.T) {
-	program, err := NewDemo(context.Background(), func() time.Time { return now })
+	program, err := NewDemo(context.Background(), func() time.Time { return now }, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

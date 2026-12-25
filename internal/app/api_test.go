@@ -43,7 +43,7 @@ func startAPI(t *testing.T) *apiClient {
 	start := now
 	c.clock.Store(&start)
 	var err error
-	c.program, err = NewDemo(context.Background(), func() time.Time { return *c.clock.Load() })
+	c.program, err = NewDemo(context.Background(), func() time.Time { return *c.clock.Load() }, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

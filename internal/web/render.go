@@ -55,7 +55,7 @@ func toText(value any) string {
 }
 
 // parsePages combines every page with the layout and the shared parts.
-func parsePages() (pages, error) {
+func parsePages(files fs.FS) (pages, error) {
 	parsed := pages{}
 	names, err := fs.Glob(files, "templates/*.html")
 	if err != nil {
@@ -93,9 +93,17 @@ func (r *request) render(status int, page, title string, data any) {
 	if r.session != "" {
 		f.Flash = r.server.sessions.takeFlash(r.session)
 	}
+	templates := r.server.pages
+	if r.server.Assets != nil { // development: show changes after a reload
+		var err error
+		if templates, err = parsePages(r.server.Assets); err != nil {
+			http.Error(r.w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+	}
 	// Render first and send afterwards, so that an error does not leave half a page.
 	var buffer bytes.Buffer
-	if err := r.server.pages[page].Execute(&buffer, f); err != nil {
+	if err := templates[page].Execute(&buffer, f); err != nil {
 		slog.Error("Seite kann nicht dargestellt werden", "seite", page, "fehler", err)
 		http.Error(r.w, "Es ist ein interner Fehler aufgetreten.", http.StatusInternalServerError)
 		return
