@@ -4,7 +4,6 @@ package app
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -178,7 +177,7 @@ func repeat(ctx context.Context, wake <-chan struct{}, interval time.Duration, w
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 	for {
-		if err := work(ctx); err != nil && !errors.Is(err, context.Canceled) {
+		if err := work(ctx); err != nil && ctx.Err() == nil {
 			slog.Error("Hintergrundarbeit fehlgeschlagen", "fehler", err)
 		}
 		select {
