@@ -1,8 +1,7 @@
 {{define "content"}}
-<h1>{{.Title}}</h1>
-<p class="lead">{{.Data.Intro}}</p>
+<header class="pagehead"><div><h1>{{.Title}}</h1><p class="lead">{{.Data.Intro}}</p></div></header>
 {{if .Data.ExistingCase}}<p class="notice"><a href="/vorgaenge/{{.Data.ExistingCase}}">Bestehenden Vorgang {{.Data.ExistingCase}} öffnen</a></p>{{end}}
-<form method="post" action="{{.Data.Action}}" class="stack grid">
+<form method="post" action="{{.Data.Action}}" class="stack grid card">
   {{template "fields" .Data.Form}}
   <button class="primary">{{.Data.Button}}</button>
 </form>

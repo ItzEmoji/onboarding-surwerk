@@ -14,18 +14,24 @@ import (
 
 type adminLink struct{ Key, Title string }
 
+type adminGroup struct {
+	Title string
+	Links []adminLink
+}
+
 // adminLinks is the navigation of the administration.
-var adminLinks = []adminLink{
-	{"benutzer", "Benutzer und Rollen"}, {"zugang", "Anmeldung über AD"}, {"rollenprofile", "Rollenprofile"},
-	{"abteilungen", "Abteilungen"}, {"standorte", "Standorte"}, {"kostenstellen", "Kostenstellen"}, {"geraete", "Geräte"},
-	{"prozess", "Prozess"}, {"feiertage", "Feiertage"}, {"ldap", "Active Directory"},
-	{"verzeichnis", "Suche im AD"}, {"mail", "Benachrichtigungen"},
-	{"postausgang", "Postausgang"}, {"api", "API"}, {"datenbank", "Datenbank"}, {"demo", "Demo"}, {"protokoll", "Protokoll"},
+var adminLinks = []adminGroup{
+	{"Personen", []adminLink{{"benutzer", "Benutzer und Rollen"}, {"rollenprofile", "Rollenprofile"}, {"zugang", "Anmeldung über AD"}}},
+	{"Stammdaten", []adminLink{{"abteilungen", "Abteilungen"}, {"standorte", "Standorte"}, {"kostenstellen", "Kostenstellen"},
+		{"geraete", "Geräte"}, {"feiertage", "Feiertage"}}},
+	{"Ablauf", []adminLink{{"prozess", "Prozess"}, {"mail", "Benachrichtigungen"}, {"postausgang", "Postausgang"}}},
+	{"System", []adminLink{{"ldap", "Active Directory"}, {"verzeichnis", "Suche im AD"}, {"api", "API"},
+		{"datenbank", "Datenbank"}, {"demo", "Demo"}, {"protokoll", "Protokoll"}}},
 }
 
 // adminData is the frame of every page in the administration.
 type adminData struct {
-	Links   []adminLink
+	Groups  []adminGroup
 	Current string
 	Title   string
 	Help    string
@@ -64,9 +70,11 @@ func adminRoutes() []pageRoute {
 
 func (r *request) renderAdmin(status int, page, key, help string, content any) error {
 	title := key
-	for _, link := range adminLinks {
-		if link.Key == key {
-			title = link.Title
+	for _, group := range adminLinks {
+		for _, link := range group.Links {
+			if link.Key == key {
+				title = link.Title
+			}
 		}
 	}
 	r.render(status, page, title, adminData{adminLinks, key, title, help, content})

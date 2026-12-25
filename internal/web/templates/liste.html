@@ -1,11 +1,9 @@
 {{define "content"}}
 <div class="admin">
-{{template "adminnav" .Data}}
+{{template "adminhead" .Data}}
 <section>
-<h1>{{.Data.Title}}</h1>
-{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}
+<header class="pagehead"><div><h1>{{.Data.Title}}</h1>{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}</div><a class="button" href="/verwaltung/{{.Data.Content.Key}}/neu">{{.Data.Content.Singular}} hinzufügen</a></header>
 {{with .Data.Content}}{{$section := .}}
-<p><a class="button" href="/verwaltung/{{.Key}}/neu">{{.Singular}} hinzufügen</a></p>
 {{if .Rows}}<div class="table"><table>
   <thead><tr>{{range .Columns}}<th>{{.}}</th>{{end}}</tr></thead>
   <tbody>{{range .Rows}}{{$id := .ID}}<tr>{{range $i, $cell := .Cells}}<td>{{if eq $i 0}}<a class="rowlink" href="/verwaltung/{{$section.Key}}/{{$id}}">{{$cell}}</a>{{else}}{{$cell}}{{end}}</td>{{end}}</tr>{{end}}</tbody>

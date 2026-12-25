@@ -1,5 +1,5 @@
 {{define "content"}}
-<h1>Das hat nicht geklappt</h1>
-<p class="problem" role="alert">{{.Data}}</p>
-<p><a href="/tickets">Zurück zu meinen Tickets</a></p>
+<header class="pagehead"><h1>Das hat nicht geklappt</h1></header>
+<p class="problem" role="alert">{{template "icon" "alert"}}<span>{{.Data}}</span></p>
+<p><a class="button secondary" href="/tickets">Zurück zu meinen Tickets</a></p>
 {{end}}

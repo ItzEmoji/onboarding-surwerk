@@ -46,34 +46,12 @@ func correctable(err error) (*tickets.Error, bool) {
 	return known, ok
 }
 
-type inboxData struct {
-	Rows     []tickets.TicketRow
-	Filter   tickets.TicketFilter
-	Statuses []model.TicketStatus
-	Overdue  int
-}
-
-func (r *request) inbox() error {
-	filter := tickets.TicketFilter{Case: r.FormValue("vorgang"), Status: r.FormValue("status")}
-	rows, err := r.server.Tickets.Tickets(r.Context(), r.actor(), filter)
-	if err != nil {
-		return err
-	}
-	data := inboxData{Rows: rows, Filter: filter, Statuses: []model.TicketStatus{model.TicketOpen, model.TicketInProgress,
-		model.TicketFailed, model.TicketDone, model.TicketCancelled}}
-	for _, row := range rows {
-		if row.Overdue {
-			data.Overdue++
-		}
-	}
-	r.render(http.StatusOK, "tickets", "Meine Tickets", data)
-	return nil
-}
-
 type ticketData struct {
 	tickets.TicketView
 	Form       form
 	Password   string
+	Due        string
+	Stage      stage
 	CanTake    bool
 	CanRelease bool
 }
@@ -88,6 +66,7 @@ func (r *request) ticket() error {
 
 func (r *request) showTicket(status int, view tickets.TicketView, form form, password string) error {
 	r.render(status, "ticket", view.Title, ticketData{TicketView: view, Form: form, Password: password,
+		Due: relativeDay(view.DueAt, r.server.Tickets.Now()), Stage: stageOf(view.TicketRow),
 		CanTake:    view.Status == model.TicketOpen && !view.Personal,
 		CanRelease: view.Status == model.TicketInProgress && view.AssigneeID == r.user.ID && !view.Personal})
 	return nil

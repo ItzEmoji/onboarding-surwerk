@@ -1,9 +1,8 @@
 {{define "content"}}
 <div class="admin">
-{{template "adminnav" .Data}}
+{{template "adminhead" .Data}}
 <section>
-<h1>{{.Data.Title}}</h1>
-{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}
+<header class="pagehead"><div><h1>{{.Data.Title}}</h1>{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}</div></header>
 {{if .Data.Content}}<div class="table"><table>
   <thead><tr><th>Nachricht</th><th>Empfänger</th><th>Erstellt</th><th>Status</th></tr></thead>
   <tbody>{{range .Data.Content}}<tr>

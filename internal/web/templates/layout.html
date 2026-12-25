@@ -3,42 +3,85 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>{{.Title}} – Surrwerk Tickets</title>
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <script src="/static/theme.js"></script>
+  <link rel="preload" href="/static/fonts/barlow-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/barlow-600-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/app.css">
   <script src="/static/app.js" defer></script>
 </head>
 <body>
+  {{template "icons"}}
   <a class="skip" href="#inhalt">Zum Inhalt springen</a>
-  {{if .Demo}}<p class="demo-banner">Demo-Modus – Daten werden nicht gespeichert</p>{{end}}
   {{if .User.ID}}
   <header class="topbar">
-    <a class="brand" href="/tickets"><img src="/static/icon.svg" alt="" width="28" height="28">Surrwerk Tickets</a>
-    <nav aria-label="Hauptnavigation">
-      <a href="/tickets" {{if eq .Path "/tickets"}}aria-current="page"{{end}}>Meine Tickets</a>
-      <a href="/vorgaenge" {{if eq .Path "/vorgaenge"}}aria-current="page"{{end}}>Vorgänge</a>
-      {{if .StartsCases}}
-      <a href="/neu/eintritt" {{if eq .Path "/neu/eintritt"}}aria-current="page"{{end}}>Neuer Eintritt</a>
-      <a href="/neu/austritt" {{if eq .Path "/neu/austritt"}}aria-current="page"{{end}}>Neuer Austritt</a>
-      {{end}}
-      {{if .IsAdmin}}<a href="/verwaltung" {{if under .Path "/verwaltung"}}aria-current="page"{{end}}>Administration</a>{{end}}
-    </nav>
-    <form method="post" action="/logout" class="account">
-      <span>{{.User.Name}}</span>
-      <button class="quiet">Abmelden</button>
-    </form>
+    <a class="brand" href="/tickets">{{template "bolt"}}<span>Surrwerk Tickets</span></a>
+    <form class="find" method="get" action="/vorgaenge" role="search">
+      <label class="hidden" for="topsearch">Vorgang suchen, Nummer oder Name</label>{{template "icon" "search"}}
+      <input id="topsearch" name="suche" type="search" placeholder="Vorgang suchen"></form>
+    {{template "demo" .}}
+    <details class="menu"><summary><span class="avatar" aria-hidden="true">{{initials .User.Name}}</span><span class="name">{{.User.Name}}</span>{{template "icon" "down"}}</summary>
+      <div class="panel">
+        <p><strong>{{.User.Name}}</strong><small>{{range $i, $role := .User.Roles}}{{if $i}}, {{end}}{{$role}}{{end}}</small></p>
+        {{template "theme"}}
+        <form method="post" action="/logout"><button class="plain">{{template "icon" "leave"}}Abmelden</button></form>
+      </div></details>
   </header>
+  <div class="shell">
+    <nav class="side" aria-label="Hauptnavigation">
+      <a href="/tickets" {{if under .Path "/tickets"}}aria-current="page"{{end}}>{{template "icon" "inbox"}}<span>Meine Tickets</span></a>
+      <a href="/vorgaenge" {{if under .Path "/vorgaenge"}}aria-current="page"{{end}}>{{template "icon" "cases"}}<span>Vorgänge</span></a>
+      {{if .StartsCases}}<h2>Starten</h2>
+      <a href="/neu/eintritt" {{if eq .Path "/neu/eintritt"}}aria-current="page"{{end}}>{{template "icon" "in"}}<span>Neuer Eintritt</span></a>
+      <a href="/neu/austritt" {{if eq .Path "/neu/austritt"}}aria-current="page"{{end}}>{{template "icon" "out"}}<span>Neuer Austritt</span></a>{{end}}
+      {{if .IsAdmin}}<h2>System</h2>
+      <a href="/verwaltung" {{if under .Path "/verwaltung"}}aria-current="page"{{end}}>{{template "icon" "admin"}}<span>Admini&shy;stration</span></a>{{end}}
+    </nav>
+    <main id="inhalt" tabindex="-1">
+      {{if .Flash}}<p class="notice" role="status">{{template "icon" "done"}}<span>{{.Flash}}</span></p>{{end}}
+      {{template "content" .}}
+    </main>
+  </div>
+  {{else}}
+  <header class="topbar guest"><a class="brand" href="/login">{{template "bolt"}}<span>Surrwerk Tickets</span></a>{{template "demo" .}}{{template "theme"}}</header>
+  <main id="inhalt" tabindex="-1" class="guest">{{template "content" .}}</main>
   {{end}}
-  <main id="inhalt" tabindex="-1">
-    {{if .Flash}}<p class="notice" role="status">{{.Flash}}</p>{{end}}
-    {{template "content" .}}
-  </main>
 </body>
 </html>
 
+{{define "bolt"}}<svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.2 2 4.5 13.6h6.1L9.4 22l10.1-12h-6.3z"/></svg>{{end}}
+{{define "icon"}}<svg class="icon" aria-hidden="true"><use href="#i-{{.}}"/></svg>{{end}}
+{{define "demo"}}{{if .Demo}}<p class="demo">{{template "icon" "demo"}}<span>Demo-Modus – Daten werden nicht gespeichert</span></p>{{end}}{{end}}
+
+{{define "theme"}}<fieldset class="theme"><legend>Darstellung</legend>
+  <label><input type="radio" name="theme" value="system"><span>System</span></label><label><input type="radio" name="theme" value="light"><span>Hell</span></label><label><input type="radio" name="theme" value="dark"><span>Dunkel</span></label></fieldset>{{end}}
+
+{{define "icons"}}<svg class="icons" width="0" height="0" aria-hidden="true">
+  <symbol id="i-inbox" viewBox="0 0 20 20"><path d="M3 11.5 5.2 4h9.6l2.2 7.5V16H3zM3 11.5h4l1 2h4l1-2h4"/></symbol>
+  <symbol id="i-cases" viewBox="0 0 20 20"><circle cx="4.5" cy="10" r="2"/><circle cx="15.5" cy="4.5" r="2"/><circle cx="15.5" cy="15.5" r="2"/><path d="M6.5 10H9V4.5h4.5M9 10v5.5h4.5"/></symbol>
+  <symbol id="i-in" viewBox="0 0 20 20"><circle cx="8" cy="6.5" r="3"/><path d="M2.5 16.5c0-3 2.4-4.8 5.5-4.8 1.2 0 2.3.3 3.2.8M15 11.5v6M12 14.5h6"/></symbol>
+  <symbol id="i-out" viewBox="0 0 20 20"><circle cx="8" cy="6.5" r="3"/><path d="M2.5 16.5c0-3 2.4-4.8 5.5-4.8 1.2 0 2.3.3 3.2.8M12 14.5h6"/></symbol>
+  <symbol id="i-admin" viewBox="0 0 20 20"><path d="M3 6h7M14 6h3M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 20 20"><circle cx="9" cy="9" r="5.5"/><path d="m13 13 4 4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 20 20"><path d="M10 3 2.5 16.5h15zM10 8v4M10 14.2v.3"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.8 1.8"/></symbol>
+  <symbol id="i-done" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="m7 10.2 2.1 2.1L13.2 8"/></symbol>
+  <symbol id="i-leave" viewBox="0 0 20 20"><path d="M8 3.5H4v13h4M8.5 10H17M13.8 6.8 17 10l-3.2 3.2"/></symbol>
+  <symbol id="i-demo" viewBox="0 0 20 20"><path d="M7.5 3h5M8.5 3v5L4 16.5h12L11.5 8V3M6 13h8"/></symbol>
+  <symbol id="i-down" viewBox="0 0 20 20"><path d="m6 8 4 4 4-4"/></symbol>
+  <symbol id="i-list" viewBox="0 0 20 20"><path d="M3 5.5h14M3 10h14M3 14.5h14"/></symbol>
+  <symbol id="i-board" viewBox="0 0 20 20"><path d="M3 4h4v12H3zM8 4h4v8H8zM13 4h4v5h-4z"/></symbol>
+  <symbol id="i-auto" viewBox="0 0 20 20"><path d="M11.5 2.5 4.5 11.3h4.4L8 17.5l7.3-9h-4.6z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 20 20"><path d="M4.5 9h11v7.5h-11zM7 9V6.5a3 3 0 0 1 6 0V9"/></symbol>
+</svg>{{end}}
+
 {{define "status"}}<span class="status {{slug .}}">{{.}}</span>{{end}}
 
-{{define "ibanflag"}}<strong class="flag">{{ibanwarning}}</strong>{{end}}
+{{define "ibanflag"}}<strong class="flag">{{template "icon" "alert"}}{{ibanwarning}}</strong>{{end}}
+
+{{define "stage"}}{{if .Path}}<span class="stage"><span>{{.Path}} <small>{{.Position}}/{{.Length}}</small></span><span class="cable" aria-hidden="true">{{range .Steps}}<i class="{{.}}"></i>{{end}}</span></span>{{end}}{{end}}
 
 {{define "details"}}
 <dl class="details">
@@ -48,25 +91,25 @@
 
 {{define "fields"}}
 {{$form := .}}
-{{if .Error}}<p class="problem" role="alert">{{.Error}}</p>{{end}}
+{{if .Error}}<p class="problem" role="alert" id="form-error">{{template "icon" "alert"}}<span>{{.Error}}</span></p>{{end}}
 {{range .Fields}}
 {{$bad := and $form.ErrorField (eq .Name $form.ErrorField)}}
 {{$kind := printf "%s" .Kind}}
 {{if or (eq $kind "checkbox") (eq $kind "switch")}}
-<label class="check"><input type="checkbox" name="{{.Name}}" value="true" {{if eq .Value "true"}}checked{{end}} {{if .Required}}required{{end}} {{if $bad}}aria-invalid="true"{{end}}><span>{{.Label}}{{if .Help}}<small>{{.Help}}</small>{{end}}</span></label>
+<label class="check"><input type="checkbox" name="{{.Name}}" value="true" {{if eq .Value "true"}}checked{{end}} {{if .Required}}required{{end}} {{if $bad}}aria-invalid="true" aria-describedby="form-error"{{end}}><span>{{.Label}}{{if .Help}}<small>{{.Help}}</small>{{end}}</span></label>
 {{else}}
 <div class="field">
   <label for="f-{{.Name}}">{{.Label}}{{if not .Required}} <span class="optional">(freiwillig)</span>{{end}}</label>
   {{if eq $kind "select"}}
   {{$value := .Value}}
-  <select id="f-{{.Name}}" name="{{.Name}}" {{if .Required}}required{{end}} {{if .Help}}aria-describedby="h-{{.Name}}"{{end}} {{if $bad}}aria-invalid="true"{{end}}>
+  <select id="f-{{.Name}}" name="{{.Name}}" {{if .Required}}required{{end}} {{if or .Help $bad}}aria-describedby="{{if $bad}}form-error{{end}} {{if .Help}}h-{{.Name}}{{end}}"{{end}} {{if $bad}}aria-invalid="true"{{end}}>
     <option value="">Bitte wählen</option>
     {{range .Options}}<option value="{{.Value}}" {{if eq .Value $value}}selected{{end}}>{{.Label}}</option>{{end}}
   </select>
   {{else if eq $kind "textarea"}}
-  <textarea id="f-{{.Name}}" name="{{.Name}}" rows="5" {{if .MaxLength}}maxlength="{{.MaxLength}}"{{end}} {{if .Required}}required{{end}} {{if .Help}}aria-describedby="h-{{.Name}}"{{end}} {{if $bad}}aria-invalid="true"{{end}}>{{.Value}}</textarea>
+  <textarea id="f-{{.Name}}" name="{{.Name}}" rows="5" {{if .MaxLength}}maxlength="{{.MaxLength}}"{{end}} {{if .Required}}required{{end}} {{if or .Help $bad}}aria-describedby="{{if $bad}}form-error{{end}} {{if .Help}}h-{{.Name}}{{end}}"{{end}} {{if $bad}}aria-invalid="true"{{end}}>{{.Value}}</textarea>
   {{else}}
-  <input id="f-{{.Name}}" name="{{.Name}}" type="{{$kind}}" value="{{.Value}}" {{if eq $kind "password"}}autocomplete="new-password"{{else}}autocomplete="off"{{end}} {{if .Max}}min="1" max="{{.Max}}"{{end}} {{if .Pattern}}pattern="{{.Pattern}}" title="{{.Rule}}"{{end}} {{if .MinLength}}minlength="{{.MinLength}}"{{end}} {{if .MaxLength}}maxlength="{{.MaxLength}}"{{end}} {{if .Earliest}}min="{{.Earliest}}"{{end}} {{if .Latest}}max="{{.Latest}}"{{end}} {{if .Required}}required{{end}} {{if .Help}}aria-describedby="h-{{.Name}}"{{end}} {{if $bad}}aria-invalid="true"{{end}}>
+  <input id="f-{{.Name}}" name="{{.Name}}" type="{{$kind}}" value="{{.Value}}" {{if eq $kind "password"}}autocomplete="new-password"{{else}}autocomplete="off"{{end}} {{if .Max}}min="1" max="{{.Max}}"{{end}} {{if .Pattern}}pattern="{{.Pattern}}" title="{{.Rule}}"{{end}} {{if .MinLength}}minlength="{{.MinLength}}"{{end}} {{if .MaxLength}}maxlength="{{.MaxLength}}"{{end}} {{if .Earliest}}min="{{.Earliest}}"{{end}} {{if .Latest}}max="{{.Latest}}"{{end}} {{if .Required}}required{{end}} {{if or .Help $bad}}aria-describedby="{{if $bad}}form-error{{end}} {{if .Help}}h-{{.Name}}{{end}}"{{end}} {{if $bad}}aria-invalid="true"{{end}}>
   {{end}}
   {{if .Help}}<p class="help" id="h-{{.Name}}">{{.Help}}</p>{{end}}
 </div>
@@ -74,9 +117,7 @@
 {{end}}
 {{end}}
 
-{{define "adminnav"}}
-<nav class="sections" aria-label="Administration">
-  {{$current := .Current}}{{range .Links}}<a href="/verwaltung/{{.Key}}" {{if eq .Key $current}}aria-current="page"{{end}}>{{.Title}}</a>
-  {{end}}
-</nav>
+{{define "adminhead"}}
+<details class="sections" open><summary>Bereich: {{.Title}}{{template "icon" "down"}}</summary>
+  <nav aria-label="Administration">{{$current := .Current}}{{range .Groups}}<h2>{{.Title}}</h2><ul>{{range .Links}}<li><a href="/verwaltung/{{.Key}}" {{if eq .Key $current}}aria-current="page"{{end}}>{{.Title}}</a></li>{{end}}</ul>{{end}}</nav></details>
 {{end}}

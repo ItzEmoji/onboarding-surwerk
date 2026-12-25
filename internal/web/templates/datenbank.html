@@ -1,13 +1,12 @@
 {{define "content"}}
 <div class="admin">
-{{template "adminnav" .Data}}
+{{template "adminhead" .Data}}
 <section>
-<h1>{{.Data.Title}}</h1>
-{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}
+<header class="pagehead"><div><h1>{{.Data.Title}}</h1>{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}</div></header>
 {{with .Data.Content}}{{if .Path}}
 <dl class="details"><div><dt>Konfigurationsdatei</dt><dd>{{.Path}}</dd></div><div><dt>Schema-Version</dt><dd>{{.Version}}</dd></div></dl>
 <h2>Verbindung</h2>
-<form method="post" action="/verwaltung/datenbank" class="stack">
+<form method="post" action="/verwaltung/datenbank" class="stack card">
   {{template "fields" .Form}}
   <div class="actions"><button class="primary" name="action" value="save">Testen und speichern</button><button name="action" value="test">Nur testen</button></div>
 </form>

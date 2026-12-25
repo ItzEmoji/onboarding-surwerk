@@ -1,34 +1,41 @@
-{{define "content"}}
-<h1>Meine Tickets</h1>
-{{if .Data.Overdue}}<p class="lead"><strong class="late">{{.Data.Overdue}} überfällig</strong>, das dringendste steht zuoberst.</p>{{end}}
+{{define "content"}}{{with .Data}}
+<header class="pagehead"><div><h1>Meine Tickets</h1>
+  <p class="lead">{{.Total}} {{if eq .Total 1}}Ticket{{else}}Tickets{{end}}{{if .Overdue}}, <strong class="late">{{template "icon" "alert"}}{{.Overdue}} überfällig</strong>{{end}}<span data-new-count></span></p></div>
+  <nav class="switch" aria-label="Ansicht"><a href="/tickets" {{if not .Board}}aria-current="true"{{end}}>{{template "icon" "list"}}Liste</a><a href="/tickets?ansicht=board" {{if .Board}}aria-current="true"{{end}}>{{template "icon" "board"}}Board</a></nav></header>
 <form method="get" class="filter">
-  <div class="field"><label for="vorgang">Vorgang</label>
-    <input id="vorgang" name="vorgang" type="search" value="{{.Data.Filter.Case}}" placeholder="EIN-2027-0001"></div>
+  <div class="field"><label for="vorgang">Vorgang</label><input id="vorgang" name="vorgang" type="search" value="{{.Filter.Case}}" placeholder="EIN-2027-0001"></div>
+  {{if .Board}}<input type="hidden" name="ansicht" value="board">{{else}}
   <div class="field"><label for="status">Status</label>
-    <select id="status" name="status">
+    <select id="status" name="status" data-submit>
       <option value="">Zu erledigen</option>
-      {{range .Data.Statuses}}<option {{if eq (printf "%s" .) $.Data.Filter.Status}}selected{{end}}>{{.}}</option>{{end}}
-      <option value="alle" {{if eq .Data.Filter.Status "alle"}}selected{{end}}>Alle</option>
-    </select></div>
+      {{range .Statuses}}<option {{if eq (printf "%s" .) $.Data.Filter.Status}}selected{{end}}>{{.}}</option>{{end}}
+      <option value="alle" {{if eq .Filter.Status "alle"}}selected{{end}}>Alle</option>
+    </select></div>{{end}}
   <button>Filtern</button>
 </form>
-{{if .Data.Rows}}
-<div class="table"><table>
-  <thead><tr><th>Aufgabe</th><th>Person</th><th>Fällig</th><th>Status</th><th>Zuständig</th></tr></thead>
-  <tbody>
-  {{range .Data.Rows}}
-  <tr>
-    <td><a class="rowlink" href="/tickets/{{.Number}}">{{.Title}}</a><small>{{.Number}}</small>{{if .IBANFlag}}{{template "ibanflag"}}{{end}}</td>
-    <td>{{.Employee}}</td>
-    <td>{{day .DueAt}}{{if .Overdue}}<strong class="late">Überfällig</strong>{{end}}</td>
+{{if .Board}}
+<div class="board" data-inbox {{if .Complete}}data-complete{{end}} data-user="{{$.User.Username}}">{{range .Groups}}<section class="column"><h2>{{.Title}} <span>{{len .Rows}}</span></h2>
+  {{if .Rows}}<ul>{{range .Rows}}<li class="ticketcard" {{if not .Closed}}data-ticket="{{.Number}}@{{.CreatedAt.Unix}}"{{end}}><a class="rowlink" href="/tickets/{{.Number}}">{{.Title}}</a> <span class="new" hidden>Neu</span>
+    <p>{{.Employee}}<small>{{.Number}}</small></p>{{if .IBANFlag}}{{template "ibanflag"}}{{end}}
+    <p class="foot"><span>{{if .Overdue}}<strong class="late">{{template "icon" "alert"}}Überfällig {{.Due}}</strong>{{else if .Due}}{{template "icon" "clock"}} {{.Due}}{{end}}</span><span>{{if .Assignee}}{{.Assignee}}{{else if .CompletedBy}}{{.CompletedBy}}{{else}}Team {{.Role}}{{end}}</span></p>
+    {{if .CanTake}}<form method="post" action="/tickets/{{.Number}}/uebernehmen"><button aria-label="Ticket {{.Number}} übernehmen">Übernehmen</button></form>{{end}}</li>{{end}}</ul>
+  {{else}}<p class="none">Keine Tickets</p>{{end}}</section>{{end}}</div>
+{{else if .Groups}}
+<div class="table tickets" data-inbox {{if .Complete}}data-complete{{end}} data-user="{{$.User.Username}}"><table>
+  <thead><tr><th>Aufgabe</th><th>Person</th><th class="wide">Stelle im Ablauf</th><th>Fällig</th><th>Status</th><th class="medium">Zuständig</th></tr></thead>
+  {{range .Groups}}<tbody>
+  <tr class="group{{if .Late}} late{{end}}"><th colspan="6" scope="rowgroup">{{if .Late}}{{template "icon" "alert"}}{{end}}{{.Title}} <span>{{len .Rows}}</span></th></tr>
+  {{range .Rows}}<tr {{if not .Closed}}data-ticket="{{.Number}}@{{.CreatedAt.Unix}}"{{end}}>
+    <td><a class="rowlink" href="/tickets/{{.Number}}">{{.Title}}</a> <span class="new" hidden>Neu</span><small>{{.Number}}</small>{{if .IBANFlag}}{{template "ibanflag"}}{{end}}</td>
+    <td class="nowrap">{{.Employee}}</td>
+    <td class="wide">{{template "stage" .Stage}}</td>
+    <td class="nowrap">{{if .Overdue}}<strong class="late">Überfällig {{.Due}}</strong><small>{{day .DueAt}}</small>{{else if .Due}}{{.Due}}{{if not .DueAt.IsZero}}<small>{{day .DueAt}}</small>{{end}}{{else}}{{day .DueAt}}{{end}}</td>
     <td>{{template "status" .Status}}</td>
-    <td>{{if .Assignee}}{{.Assignee}}{{else}}Team {{.Role}}{{end}}</td>
-  </tr>
-  {{end}}
-  </tbody>
+    <td class="medium">{{if .Assignee}}{{.Assignee}}{{else if .CompletedBy}}{{.CompletedBy}}{{else}}Team {{.Role}}{{end}}</td>
+  </tr>{{end}}
+  </tbody>{{end}}
 </table></div>
 {{else}}
-<div class="empty"><h2>Nichts zu tun</h2>
+<div class="empty">{{template "icon" "done"}}<h2>Nichts zu tun</h2>
 <p>Hier erscheinen Tickets, sobald ein Vorgang bei Ihnen angekommen ist. Mit dem Filter «Alle» sehen Sie auch erledigte.</p></div>
-{{end}}
-{{end}}
+{{end}}{{end}}{{end}}

@@ -34,6 +34,13 @@ var functions = template.FuncMap{
 	"machine": func(t time.Time) string { return t.UTC().Format(time.RFC3339) },
 	"join":    strings.Join,
 	"under":   strings.HasPrefix,
+	"initials": func(name string) string {
+		letters := ""
+		for _, part := range strings.Fields(name) {
+			letters += string([]rune(part)[:1])
+		}
+		return letters
+	},
 	"casetype": func(t model.CaseType) string {
 		if t == model.Offboarding {
 			return "Austritt"
