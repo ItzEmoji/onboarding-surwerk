@@ -72,7 +72,7 @@ var tasks = map[string]task{
 		instruction: "Führen Sie die Hochvolt-Sicherheitsunterweisung durch. Ohne diese Bestätigung gibt es keinen Zutritt zum Hochvoltbereich.",
 		fields: func(w *work) ([]Field, error) {
 			return []Field{pastField("trainingDate", "Unterweisung durchgeführt am", w.today()),
-				personField("trainingBy", "Durchgeführt von")}, nil
+				PersonField("trainingBy", "Durchgeführt von")}, nil
 		},
 		apply: func(w *work, values map[string]string) error {
 			w.employee.TrainingDate = model.Date(values["trainingDate"])
@@ -84,7 +84,7 @@ var tasks = map[string]task{
 		fields:      only(confirm("Der Badge ist mit den aufgeführten Zutritten programmiert")), details: (*work).badgeDetails},
 	"T_Kaffee": {role: model.RoleFacility,
 		instruction: "Aktivieren Sie das Kaffeeguthaben und weisen Sie einen Arbeitsplatz zu.",
-		fields: only(textField("workplace", "Arbeitsplatz", "z. B. 2. OG, Platz 14"),
+		fields: only(ShortField("workplace", "Arbeitsplatz", "z. B. 2. OG, Platz 14"),
 			confirm("Das Kaffeeguthaben ist aktiviert")),
 		apply: func(w *work, values map[string]string) error {
 			w.employee.Workplace = values["workplace"]
@@ -441,8 +441,8 @@ func (w *work) deliveryFields() ([]Field, error) {
 	for _, kind := range missing {
 		modelName, serialName := deviceField(kind)
 		fields = append(fields,
-			textField(modelName, string(kind)+": Modell", "Hersteller und Typ"),
-			serialField(serialName, string(kind)+": Seriennummer"))
+			ShortField(modelName, string(kind)+": Modell", "Hersteller und Typ"),
+			SerialField(serialName, string(kind)+": Seriennummer"))
 	}
 	return fields, err
 }

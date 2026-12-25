@@ -33,6 +33,7 @@ var functions = template.FuncMap{
 	},
 	"machine": func(t time.Time) string { return t.UTC().Format(time.RFC3339) },
 	"join":    strings.Join,
+	"under":   strings.HasPrefix,
 	"casetype": func(t model.CaseType) string {
 		if t == model.Offboarding {
 			return "Austritt"
@@ -87,7 +88,7 @@ type frame struct {
 }
 
 func (r *request) render(status int, page, title string, data any) {
-	f := frame{Title: title, User: r.user, Path: r.URL.Path, Demo: r.server.ResetDemo != nil, Version: version.Version,
+	f := frame{Title: title, User: r.user, Path: r.URL.Path, Demo: r.server.Demo, Version: version.Version,
 		IsAdmin: isAdmin(r.user), StartsCases: startsCases(r.user), Data: data}
 	if r.session != "" {
 		f.Flash = r.server.sessions.takeFlash(r.session)

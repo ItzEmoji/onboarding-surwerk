@@ -126,7 +126,21 @@ summary { cursor: pointer; font-weight: 600; color: var(--red); padding: .5rem 0
 .login h1 { margin-top: 1rem; }
 .login form { display: grid; gap: 1.1rem; margin: 1.5rem 0; }
 
+.admin { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 2.5rem; align-items: start; }
+.sections { display: grid; gap: .1rem; }
+.sections a { color: var(--ink); padding: .5rem .75rem; min-height: 0; }
+.sections a:hover { background: var(--tint); color: var(--ink); }
+.sections a[aria-current] { background: var(--tint); color: var(--brand-dark); }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin-top: 1.5rem; }
+.button { display: inline-block; font-weight: 600; padding: .6rem 1.1rem; border-radius: 6px; background: var(--brand); color: #fff; text-decoration: none; }
+.button:hover { background: var(--brand-dark); color: #fff; }
+.admin .table { margin-top: 1rem; }
+td details p { white-space: pre-wrap; margin: .5rem 0 0; }
+td summary { color: var(--brand); padding: 0; }
+
 @media (max-width: 52rem) {
+  .admin { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  .sections { display: flex; flex-wrap: wrap; }
   .columns, .process { grid-template-columns: minmax(0, 1fr); }
   .path:not(.parallel) ol { grid-template-columns: 1fr; }
   main { padding: 1.5rem 1rem 3rem; }

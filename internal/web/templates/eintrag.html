@@ -1,0 +1,18 @@
+{{define "content"}}
+<div class="admin">
+{{template "adminnav" .Data}}
+<section>
+<h1>{{.Data.Title}}</h1>
+{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}
+{{with .Data.Content}}
+<h2>{{if .ID}}{{.Singular}} bearbeiten{{else}}{{.Singular}} hinzufügen{{end}}</h2>
+<form method="post" action="/verwaltung/{{.Key}}/{{if .ID}}{{.ID}}{{else}}neu{{end}}" class="stack">
+  {{template "fields" .Form}}
+  <button class="primary">Speichern</button>
+</form>
+<div class="actions"><a href="/verwaltung/{{.Key}}">Abbrechen</a>
+{{if and .ID .CanDelete}}<form method="post" action="/verwaltung/{{.Key}}/{{.ID}}/loeschen"><button class="destructive">Löschen</button></form>{{end}}</div>
+{{end}}
+</section>
+</div>
+{{end}}

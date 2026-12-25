@@ -14,10 +14,10 @@ import (
 	"os/signal"
 	"strconv"
 
+	"github.com/ItzEmoji/onboarding-surwerk/internal/admin"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/app"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/config"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/demo"
-	"github.com/ItzEmoji/onboarding-surwerk/internal/directory"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/secret"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/version"
@@ -28,6 +28,7 @@ func main() {
 	showVersion := flag.Bool("version", false, "Version anzeigen und beenden")
 	demoMode := flag.Bool("demo", false, "Demo mit Beispieldaten starten, ohne Datenbank und Active Directory")
 	port := flag.Int("port", 8080, "Port für den Demo-Modus")
+	newAdmin := flag.String("create-admin", "", "Administrator mit diesem Benutzernamen einrichten und beenden")
 	flag.Parse()
 	if *showVersion {
 		fmt.Println(version.Version)
@@ -35,7 +36,7 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	start := func() error { return run(ctx, *configPath) }
+	start := func() error { return run(ctx, *configPath, *newAdmin) }
 	if *demoMode {
 		start = func() error { return runDemo(ctx, *port) }
 	}
@@ -68,7 +69,7 @@ func runDemo(ctx context.Context, port int) error {
 	return program.Serve(ctx, listener, "", "")
 }
 
-func run(ctx context.Context, configPath string) (err error) {
+func run(ctx context.Context, configPath, newAdmin string) (err error) {
 	cfg, err := config.Load(configPath)
 	if err != nil {
 		return err
@@ -90,8 +91,15 @@ func run(ctx context.Context, configPath string) (err error) {
 	if err != nil {
 		return err
 	}
+	if newAdmin != "" {
+		password, err := (&admin.Service{Store: db, Secrets: box, Now: app.Clock}).EnsureAdmin(ctx, newAdmin)
+		if err == nil {
+			fmt.Printf("Administrator: %s\nPasswort: %s\nBitte nach der ersten Anmeldung ändern.\n", newAdmin, password)
+		}
+		return err
+	}
 	program, err := app.New(app.Options{Store: db, Secrets: box, Now: app.Clock,
-		Directory: func(context.Context) (directory.Directory, error) { return directory.Simulation{Store: db}, nil }})
+		Directory: app.FromSettings(db), Database: &admin.Database{Path: configPath, Version: db.SchemaVersion}})
 	if err != nil {
 		return err
 	}

@@ -14,6 +14,7 @@ import (
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/directory"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/notify"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/secret"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/settings"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
@@ -24,6 +25,7 @@ type Service struct {
 	Store     store.Store
 	Secrets   *secret.Box
 	Directory func(ctx context.Context) (directory.Directory, error)
+	Mail      *notify.Service
 	Now       func() time.Time
 }
 
