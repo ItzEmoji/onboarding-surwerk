@@ -1,0 +1,48 @@
+{{define "content"}}
+{{with .Data}}
+<p class="back"><a href="/vorgaenge">Vorgänge</a></p>
+<h1>{{casetype .Type}} {{.Employee}}</h1>
+<p class="meta">{{template "status" (casestatus .Status)}} <span>{{.Number}}</span> <span>Gestartet am {{datetime .CreatedAt}}</span>
+  {{if not .ClosedAt.IsZero}}<span>Beendet am {{datetime .ClosedAt}}</span>{{end}}</p>
+{{if .IBANFlag}}<p>{{template "ibanflag"}}</p>{{end}}
+{{if .CancelReason}}<p class="problem"><strong>Abgebrochen:</strong> {{.CancelReason}}</p>{{end}}
+{{if .Audit}}<p class="notice">Alle Zugänge sind entzogen. <a href="/vorgaenge/{{.Number}}/nachweis">Audit-Nachweis öffnen</a></p>{{end}}
+{{if .Timers}}
+<section class="timers"><h2>Wartet auf einen Zeitpunkt</h2>
+  <ul>{{range .Timers}}<li><span><strong>{{.Name}}</strong> {{datetime .DueAt}}</span>
+    {{if $.IsAdmin}}<form method="post" action="/vorgaenge/{{$.Data.Number}}/timer/{{.ID}}"><button>Jetzt auslösen</button></form>{{end}}</li>{{end}}</ul>
+</section>
+{{end}}
+<section aria-labelledby="ablauf"><h2 id="ablauf">Ablauf</h2>
+  <div class="process">
+  {{range .Sections}}<div class="path {{if .Parallel}}parallel{{end}}"><h3>{{.Title}}</h3><ol>
+    {{range .Steps}}<li class="step {{slug .State}}"><span>{{.Name}}</span><small>{{.State}}{{if eq (printf "%s" .State) "Läuft"}}, {{.Lane}}{{end}}</small></li>{{end}}
+  </ol></div>{{end}}
+  </div>
+</section>
+<section><h2>Tickets</h2>
+{{if .Tickets}}<div class="table"><table>
+  <thead><tr><th>Aufgabe</th><th>Team</th><th>Zuständig</th><th>Fällig</th><th>Status</th></tr></thead>
+  <tbody>{{range .Tickets}}<tr>
+    <td>{{if .Visible}}<a class="rowlink" href="/tickets/{{.Number}}">{{.Title}}</a>{{else}}{{.Title}}{{end}}<small>{{.Number}}</small></td>
+    <td>{{.Role}}</td><td>{{if .Assignee}}{{.Assignee}}{{else if .CompletedBy}}{{.CompletedBy}}{{else}}Noch niemand{{end}}</td>
+    <td>{{day .DueAt}}{{if .Overdue}}<strong class="late">Überfällig</strong>{{end}}</td><td>{{template "status" .Status}}</td></tr>{{end}}</tbody>
+</table></div>{{else}}<p>Noch keine Tickets.</p>{{end}}
+</section>
+<div class="columns">
+  <section><h2>Verlauf</h2>
+    <ol class="history">{{range .History}}<li><time datetime="{{machine .At}}">{{datetime .At}}</time><p>{{.Text}}</p><small>{{.Actor}}</small></li>{{end}}</ol>
+  </section>
+  <section><h2>Stammdaten</h2>{{template "details" .Details}}
+  {{if and $.IsAdmin (eq (printf "%s" .Status) "running")}}
+  <details class="danger"><summary>Vorgang abbrechen</summary>
+    <form method="post" action="/vorgaenge/{{.Number}}/abbrechen" class="stack">
+      <p>Offene Tickets werden geschlossen und reservierte Geräte freigegeben. Änderungen im Active Directory bleiben bestehen und werden im Verlauf aufgelistet.</p>
+      <div class="field"><label for="reason">Grund</label><input id="reason" name="reason" required></div>
+      <button class="destructive">Vorgang endgültig abbrechen</button>
+    </form></details>
+  {{end}}
+  </section>
+</div>
+{{end}}
+{{end}}

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}} – Surrwerk Tickets</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#inhalt">Zum Inhalt springen</a>
+  {{if .Demo}}<p class="demo-banner">Demo-Modus – Daten werden nicht gespeichert</p>{{end}}
+  {{if .User.ID}}
+  <header class="topbar">
+    <a class="brand" href="/tickets"><img src="/static/icon.svg" alt="" width="28" height="28">Surrwerk Tickets</a>
+    <nav aria-label="Hauptnavigation">
+      <a href="/tickets" {{if eq .Path "/tickets"}}aria-current="page"{{end}}>Meine Tickets</a>
+      <a href="/vorgaenge" {{if eq .Path "/vorgaenge"}}aria-current="page"{{end}}>Vorgänge</a>
+      {{if .StartsCases}}
+      <a href="/neu/eintritt" {{if eq .Path "/neu/eintritt"}}aria-current="page"{{end}}>Neuer Eintritt</a>
+      <a href="/neu/austritt" {{if eq .Path "/neu/austritt"}}aria-current="page"{{end}}>Neuer Austritt</a>
+      {{end}}
+    </nav>
+    <form method="post" action="/logout" class="account">
+      <span>{{.User.Name}}</span>
+      <button class="quiet">Abmelden</button>
+    </form>
+  </header>
+  {{end}}
+  <main id="inhalt" tabindex="-1">
+    {{if .Flash}}<p class="notice" role="status">{{.Flash}}</p>{{end}}
+    {{template "content" .}}
+  </main>
+</body>
+</html>
+
+{{define "status"}}<span class="status {{slug .}}">{{.}}</span>{{end}}
+
+{{define "ibanflag"}}<strong class="flag">{{ibanwarning}}</strong>{{end}}
+
+{{define "details"}}
+<dl class="details">
+  {{range .}}<div><dt>{{.Label}}</dt><dd>{{.Value}}</dd></div>{{end}}
+</dl>
+{{end}}
+
+{{define "fields"}}
+{{$form := .}}
+{{if .Error}}<p class="problem" role="alert">{{.Error}}</p>{{end}}
+{{range .Fields}}
+{{$bad := and $form.ErrorField (eq .Name $form.ErrorField)}}
+{{$kind := printf "%s" .Kind}}
+{{if eq $kind "checkbox"}}
+<label class="check"><input type="checkbox" name="{{.Name}}" value="true" {{if eq .Value "true"}}checked{{end}} {{if .Required}}required{{end}} {{if $bad}}aria-invalid="true"{{end}}><span>{{.Label}}</span></label>
+{{else}}
+<div class="field">
+  <label for="f-{{.Name}}">{{.Label}}{{if not .Required}} <span class="optional">(freiwillig)</span>{{end}}</label>
+  {{if eq $kind "select"}}
+  {{$value := .Value}}
+  <select id="f-{{.Name}}" name="{{.Name}}" {{if .Required}}required{{end}} {{if .Help}}aria-describedby="h-{{.Name}}"{{end}} {{if $bad}}aria-invalid="true"{{end}}>
+    <option value="">Bitte wählen</option>
+    {{range .Options}}<option value="{{.Value}}" {{if eq .Value $value}}selected{{end}}>{{.Label}}</option>{{end}}
+  </select>
+  {{else if eq $kind "textarea"}}
+  <textarea id="f-{{.Name}}" name="{{.Name}}" rows="5" {{if .Required}}required{{end}} {{if .Help}}aria-describedby="h-{{.Name}}"{{end}} {{if $bad}}aria-invalid="true"{{end}}>{{.Value}}</textarea>
+  {{else}}
+  <input id="f-{{.Name}}" name="{{.Name}}" type="{{$kind}}" value="{{.Value}}" {{if eq $kind "password"}}autocomplete="new-password"{{else}}autocomplete="off"{{end}} {{if .Max}}min="1" max="{{.Max}}"{{end}} {{if .Pattern}}pattern="{{.Pattern}}" title="{{.Rule}}"{{end}} {{if .MinLength}}minlength="{{.MinLength}}"{{end}} {{if .MaxLength}}maxlength="{{.MaxLength}}"{{end}} {{if .Earliest}}min="{{.Earliest}}"{{end}} {{if .Latest}}max="{{.Latest}}"{{end}} {{if .Required}}required{{end}} {{if .Help}}aria-describedby="h-{{.Name}}"{{end}} {{if $bad}}aria-invalid="true"{{end}}>
+  {{end}}
+  {{if .Help}}<p class="help" id="h-{{.Name}}">{{.Help}}</p>{{end}}
+</div>
+{{end}}
+{{end}}
+{{end}}

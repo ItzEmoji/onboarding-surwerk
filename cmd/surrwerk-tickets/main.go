@@ -9,9 +9,16 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"os"
+	"os/signal"
+	"strconv"
 
+	"github.com/ItzEmoji/onboarding-surwerk/internal/app"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/config"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/demo"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/directory"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/secret"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/version"
 )
@@ -19,15 +26,46 @@ import (
 func main() {
 	configPath := flag.String("config", config.DefaultPath, "Pfad zur Konfigurationsdatei")
 	showVersion := flag.Bool("version", false, "Version anzeigen und beenden")
+	demoMode := flag.Bool("demo", false, "Demo mit Beispieldaten starten, ohne Datenbank und Active Directory")
+	port := flag.Int("port", 8080, "Port für den Demo-Modus")
 	flag.Parse()
 	if *showVersion {
 		fmt.Println(version.Version)
 		return
 	}
-	if err := run(context.Background(), *configPath); err != nil {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	start := func() error { return run(ctx, *configPath) }
+	if *demoMode {
+		start = func() error { return runDemo(ctx, *port) }
+	}
+	if err := start(); err != nil {
 		fmt.Fprintln(os.Stderr, "Fehler:", err)
+		stop()
 		os.Exit(1)
 	}
+}
+
+// runDemo needs no configuration, no rights and no other service. It listens
+// on this computer only.
+func runDemo(ctx context.Context, port int) error {
+	program, err := app.NewDemo(ctx, app.Clock)
+	if err != nil {
+		return err
+	}
+	listener, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)))
+	if err != nil {
+		return fmt.Errorf("Port %d ist belegt, mit --port einen anderen wählen: %w", port, err)
+	}
+	fmt.Printf("Demo-Modus: http://%s\nBeenden mit Ctrl+C. Passwort für alle Benutzer: %s\n\n", listener.Addr(), demo.Password)
+	for _, user := range demo.Users {
+		roles := "ohne Team, kann Einführungsperson sein"
+		if len(user.Roles) > 0 {
+			roles = string(user.Roles[0])
+		}
+		fmt.Printf("  %-12s  %s (%s)\n", user.Username, user.Name, roles)
+	}
+	return program.Serve(ctx, listener, "", "")
 }
 
 func run(ctx context.Context, configPath string) (err error) {
@@ -48,8 +86,21 @@ func run(ctx context.Context, configPath string) (err error) {
 	if err := db.Migrate(ctx); err != nil {
 		return err
 	}
-	slog.Info("Datenbank bereit")
-	return nil
+	box, err := secret.NewBox(cfg.Security.SecretKey)
+	if err != nil {
+		return err
+	}
+	program, err := app.New(app.Options{Store: db, Secrets: box, Now: app.Clock,
+		Directory: func(context.Context) (directory.Directory, error) { return directory.Simulation{Store: db}, nil }})
+	if err != nil {
+		return err
+	}
+	listener, err := net.Listen("tcp", cfg.Server.Listen)
+	if err != nil {
+		return err
+	}
+	slog.Info("Gestartet", "adresse", listener.Addr().String(), "version", version.Version)
+	return program.Serve(ctx, listener, cfg.Server.TLSCert, cfg.Server.TLSKey)
 }
 
 // setupLog writes the log to the console and, if configured, to a file.
