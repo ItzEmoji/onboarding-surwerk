@@ -1,0 +1,295 @@
+package store
+
+import (
+	"context"
+	"errors"
+	"os"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/go-sql-driver/mysql"
+
+	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
+)
+
+// forEachStore runs the same test against both implementations.
+func forEachStore(t *testing.T, test func(*testing.T, Store)) {
+	t.Run("Memory", func(t *testing.T) { test(t, NewMemory()) })
+	t.Run("MySQL", func(t *testing.T) { test(t, openTestMySQL(t)) })
+}
+
+func openTestMySQL(t *testing.T) *MySQL {
+	t.Helper()
+	dsn := os.Getenv("SURRWERK_TEST_DSN")
+	if dsn == "" {
+		t.Skip("SURRWERK_TEST_DSN is not set: the MySQL part of the storage tests does not run")
+	}
+	cfg, err := mysql.ParseDSN(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	db, err := OpenMySQL(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	// Every test starts with an empty schema of its own.
+	for _, statement := range []string{
+		"DROP DATABASE IF EXISTS " + cfg.DBName,
+		"CREATE DATABASE " + cfg.DBName,
+	} {
+		if _, err := db.db.ExecContext(ctx, statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+	db.db.SetMaxIdleConns(0) // drop connections that point at the old database
+	db.db.SetMaxIdleConns(2)
+	if err := db.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
+	return db
+}
+
+func update(t *testing.T, s Store, fn func(*Tx) error) {
+	t.Helper()
+	if err := s.Update(context.Background(), fn); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func newCase(tx *Tx, number string) (model.Case, error) {
+	employee := model.Employee{FirstName: "Lea", LastName: "Müller"}
+	if err := tx.Employees.Insert(&employee); err != nil {
+		return model.Case{}, err
+	}
+	c := model.Case{Number: number, Type: model.Onboarding, Status: model.CaseRunning,
+		EmployeeID: employee.ID, CreatedAt: time.Now()}
+	return c, tx.Cases.Insert(&c)
+}
+
+func TestStore_SavesAndReturnsAllKindsOfFields(t *testing.T) {
+	forEachStore(t, func(t *testing.T, s Store) {
+		at := time.Date(2027, 2, 1, 7, 30, 0, 123456000, time.UTC)
+		update(t, s, func(tx *Tx) error {
+			employee := model.Employee{FirstName: "Zoë", LastName: "Müller", EntryDate: "2027-02-01", Workload: 80, IBANInvalid: true}
+			if err := tx.Employees.Insert(&employee); err != nil {
+				return err
+			}
+			c := model.Case{Number: "EIN-2027-0001", EmployeeID: employee.ID, CreatedAt: at}
+			if err := tx.Cases.Insert(&c); err != nil {
+				return err
+			}
+			token := model.Token{CaseID: c.ID, StartedAt: at}
+			if err := tx.Tokens.Insert(&token); err != nil {
+				return err
+			}
+			return tx.Tickets.Insert(&model.Ticket{Number: "EIN-2027-0001-01", CaseID: c.ID, TokenID: token.ID,
+				Data: map[string]string{"ort": "Zürich"}, CreatedAt: at})
+		})
+		err := s.View(context.Background(), func(tx *Tx) error {
+			employee, err := One(tx.Employees, Eq{"first_name": "Zoë"})
+			if err != nil {
+				return err
+			}
+			if employee.EntryDate != "2027-02-01" || employee.Workload != 80 || !employee.IBANInvalid || employee.PersonnelNo != "" {
+				t.Errorf("employee came back changed: %+v", employee)
+			}
+			ticket, err := One(tx.Tickets, Eq{"number": "EIN-2027-0001-01"})
+			if err != nil {
+				return err
+			}
+			if ticket.Data["ort"] != "Zürich" || !ticket.CreatedAt.Equal(at) || !ticket.DueAt.IsZero() {
+				t.Errorf("ticket came back changed: %+v", ticket)
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	})
+}
+
+func TestStore_ErrorRollsBackEverything(t *testing.T) {
+	forEachStore(t, func(t *testing.T, s Store) {
+		failure := errors.New("stop")
+		err := s.Update(context.Background(), func(tx *Tx) error {
+			if err := tx.Locations.Insert(&model.Location{Name: "Hauptsitz"}); err != nil {
+				return err
+			}
+			if _, err := tx.Next("nummer"); err != nil {
+				return err
+			}
+			return failure
+		})
+		if !errors.Is(err, failure) {
+			t.Fatalf("got error %v, want %v", err, failure)
+		}
+		update(t, s, func(tx *Tx) error {
+			if found, err := tx.Locations.Find(nil); err != nil || len(found) != 0 {
+				t.Errorf("found %v (error %v) after rollback, want nothing", found, err)
+			}
+			if value, err := tx.Next("nummer"); err != nil || value != 1 {
+				t.Errorf("counter is %d (error %v) after rollback, want 1", value, err)
+			}
+			return nil
+		})
+	})
+}
+
+func TestStore_FindUpdateDeleteAndLatest(t *testing.T) {
+	forEachStore(t, func(t *testing.T, s Store) {
+		update(t, s, func(tx *Tx) error {
+			for _, name := range []string{"A", "B", "C"} {
+				if err := tx.Locations.Insert(&model.Location{Name: name, Active: name != "B"}); err != nil {
+					return err
+				}
+			}
+			active, err := tx.Locations.Find(Eq{"active": true})
+			if err != nil || len(active) != 2 || active[0].Name != "A" || active[1].Name != "C" {
+				t.Errorf("active locations = %v (error %v), want A and C", active, err)
+			}
+			latest, err := tx.Locations.Latest(nil, 2)
+			if err != nil || len(latest) != 2 || latest[0].Name != "C" {
+				t.Errorf("latest = %v (error %v), want C and B", latest, err)
+			}
+			if err := tx.Locations.Update(active[0]); err != nil {
+				t.Errorf("saving an unchanged row failed: %v", err)
+			}
+			if err := tx.Locations.Delete(active[0].ID); err != nil {
+				return err
+			}
+			if _, err := tx.Locations.Get(active[0].ID); !errors.Is(err, ErrNotFound) {
+				t.Errorf("deleted row: got error %v, want ErrNotFound", err)
+			}
+			if err := tx.Locations.Update(active[0]); !errors.Is(err, ErrNotFound) {
+				t.Errorf("update of a deleted row: got error %v, want ErrNotFound", err)
+			}
+			return nil
+		})
+	})
+}
+
+func TestStore_UniqueColumnRejectsDuplicatesButAllowsManyEmpty(t *testing.T) {
+	forEachStore(t, func(t *testing.T, s Store) {
+		update(t, s, func(tx *Tx) error {
+			for range 2 {
+				if err := tx.Employees.Insert(&model.Employee{}); err != nil {
+					t.Errorf("employee without personnel number: %v", err)
+				}
+			}
+			if without, err := tx.Employees.Find(Eq{"personnel_no": ""}); err != nil || len(without) != 2 {
+				t.Errorf("found %d employees without number (error %v), want 2", len(without), err)
+			}
+			if err := tx.Users.Insert(&model.User{Username: "hans.meier"}); err != nil {
+				return err
+			}
+			if err := tx.Users.Insert(&model.User{Username: "hans.meier"}); !errors.Is(err, ErrConflict) {
+				t.Errorf("second user with the same name: got error %v, want ErrConflict", err)
+			}
+			return nil
+		})
+	})
+}
+
+func TestStore_ReturnedRowsAreIndependentCopies(t *testing.T) {
+	forEachStore(t, func(t *testing.T, s Store) {
+		update(t, s, func(tx *Tx) error {
+			profile := model.RoleProfile{Name: "Büro", Groups: []string{"GG_Buero"}}
+			if err := tx.RoleProfiles.Insert(&profile); err != nil {
+				return err
+			}
+			profile.Groups[0] = "changed"
+			stored, err := tx.RoleProfiles.Get(profile.ID)
+			if err != nil {
+				return err
+			}
+			if stored.Groups[0] != "GG_Buero" {
+				t.Errorf("stored group is %q, want GG_Buero", stored.Groups[0])
+			}
+			return nil
+		})
+	})
+}
+
+// Two paths that change the same case at the same time must not lose a change.
+func TestStore_LockSerialisesChangesToOneCase(t *testing.T) {
+	forEachStore(t, func(t *testing.T, s Store) {
+		var c model.Case
+		update(t, s, func(tx *Tx) (err error) {
+			c, err = newCase(tx, "EIN-2027-0001")
+			return err
+		})
+		const writers = 8
+		var group sync.WaitGroup
+		for range writers {
+			group.Go(func() {
+				err := s.Update(context.Background(), func(tx *Tx) error {
+					// This earlier read must not freeze the view of the data.
+					if _, err := tx.Cases.Find(nil); err != nil {
+						return err
+					}
+					locked, err := tx.Cases.Lock(c.ID)
+					if err != nil {
+						return err
+					}
+					locked.TicketCount++
+					return tx.Cases.Update(locked)
+				})
+				if err != nil {
+					t.Error(err)
+				}
+			})
+		}
+		group.Wait()
+		update(t, s, func(tx *Tx) error {
+			stored, err := tx.Cases.Get(c.ID)
+			if err == nil && stored.TicketCount != writers {
+				t.Errorf("ticket count is %d, want %d", stored.TicketCount, writers)
+			}
+			return err
+		})
+	})
+}
+
+func TestStore_CounterGivesEveryNumberOnce(t *testing.T) {
+	forEachStore(t, func(t *testing.T, s Store) {
+		const callers = 10
+		numbers := make(chan int64, callers)
+		var group sync.WaitGroup
+		for range callers {
+			group.Go(func() {
+				var number int64
+				err := s.Update(context.Background(), func(tx *Tx) (err error) {
+					number, err = tx.Next("EIN-2027")
+					return err
+				})
+				if err != nil {
+					t.Error(err)
+				}
+				numbers <- number
+			})
+		}
+		group.Wait()
+		close(numbers)
+		seen := map[int64]bool{}
+		for number := range numbers {
+			if seen[number] || number < 1 || number > callers {
+				t.Errorf("number %d is a duplicate or out of range", number)
+			}
+			seen[number] = true
+		}
+	})
+}
+
+func TestMySQL_MigrationsCanRunAgain(t *testing.T) {
+	db := openTestMySQL(t)
+	if err := db.Migrate(context.Background()); err != nil {
+		t.Fatalf("second run: %v", err)
+	}
+	version, err := db.SchemaVersion(context.Background())
+	if err != nil || version == "" {
+		t.Errorf("schema version = %q (error %v), want the newest file name", version, err)
+	}
+}
