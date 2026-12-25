@@ -1,0 +1,243 @@
+package tickets
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/ItzEmoji/onboarding-surwerk/internal/calendar"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/iban"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
+)
+
+// IBANWarning marks an invalid number in tickets, lists and API responses.
+const IBANWarning = "IBAN ungültig – bitte prüfen"
+
+// Started is the result of starting a case.
+type Started struct {
+	CaseNumber  string
+	PersonnelNo string
+	Status      model.CaseStatus
+	Warnings    []string
+}
+
+// StartOnboarding starts a case for a new employee (S_Start). Complete master
+// data also completes T_Stamm. Otherwise HR gets a ticket with what is known.
+func (s *Service) StartOnboarding(ctx context.Context, actor Actor, input map[string]string) (started Started, err error) {
+	if !actor.has(model.RoleHR) && !actor.has(model.RoleAdmin) {
+		return started, fail(Forbidden, "Nur HR kann einen Eintritt starten")
+	}
+	err = s.start(ctx, actor, model.Onboarding, func(tx *store.Tx) (int64, func(*work) error, error) {
+		started = Started{} // the transaction may run again
+		fields, err := masterFields(tx)
+		if err != nil {
+			return 0, nil, err
+		}
+		values, problems := check(fields, input)
+		var missing []string
+		for _, p := range problems {
+			if !p.incomplete || p.field == "firstName" || p.field == "lastName" {
+				return 0, nil, p.err()
+			}
+			missing = append(missing, p.message)
+		}
+		if err := noOpenOnboarding(tx, values); err != nil {
+			return 0, nil, err
+		}
+		employee := model.Employee{FirstName: values["firstName"], LastName: values["lastName"]}
+		if err := tx.Employees.Insert(&employee); err != nil {
+			return 0, nil, err
+		}
+		return employee.ID, func(w *work) error {
+			if len(missing) == 0 {
+				if err := w.completeFirst("T_Stamm", values, actor); err != nil {
+					return err
+				}
+			} else {
+				if err := w.fillMaster(values); err != nil {
+					return err
+				}
+				if err := w.keepInput("T_Stamm", values); err != nil {
+					return err
+				}
+				started.Warnings = append(started.Warnings, "Stammdaten unvollständig, HR erhält ein Ticket. "+strings.Join(missing, "; "))
+			}
+			if w.employee.IBANInvalid {
+				started.Warnings = append(started.Warnings, IBANWarning+" ("+iban.Check(w.employee.IBAN).Error()+")")
+			}
+			started.CaseNumber, started.PersonnelNo, started.Status = w.Case.Number, w.employee.PersonnelNo, w.Case.Status
+			return nil
+		}, nil
+	})
+	return started, err
+}
+
+// StartOffboarding starts a case for an existing employee (S2_Start). The input
+// names the person by personnelNumber or login and may contain both dates.
+func (s *Service) StartOffboarding(ctx context.Context, actor Actor, input map[string]string) (started Started, err error) {
+	if !actor.has(model.RoleHR) && !actor.has(model.RoleAdmin) {
+		return started, fail(Forbidden, "Nur HR kann einen Austritt starten")
+	}
+	err = s.start(ctx, actor, model.Offboarding, func(tx *store.Tx) (int64, func(*work) error, error) {
+		started = Started{}
+		fields := append(dateFields(),
+			Field{Name: "personnelNumber", Label: "Personalnummer", Kind: TextField},
+			Field{Name: "login", Label: "Anmeldename", Kind: TextField})
+		values, problems := check(fields, input)
+		for _, p := range problems {
+			if !p.incomplete {
+				return 0, nil, p.err()
+			}
+		}
+		employee, err := findEmployee(tx, values)
+		if err != nil {
+			return 0, nil, err
+		}
+		return employee.ID, func(w *work) error {
+			dates := map[string]string{"exitDate": values["exitDate"], "lastWorkDay": values["lastWorkDay"]}
+			var err error
+			if len(problems) == 0 {
+				err = w.completeFirst("T2_Datum", dates, actor)
+			} else {
+				started.Warnings = append(started.Warnings, "Austrittsdatum oder letzter Arbeitstag fehlt, HR erhält ein Ticket")
+				err = w.keepInput("T2_Datum", dates)
+			}
+			started.CaseNumber, started.PersonnelNo, started.Status = w.Case.Number, w.employee.PersonnelNo, w.Case.Status
+			return err
+		}, nil
+	})
+	return started, err
+}
+
+// start creates the case and puts it on the start event. prepare finds or
+// creates the employee and returns what happens after the start.
+func (s *Service) start(ctx context.Context, actor Actor, caseType model.CaseType,
+	prepare func(*store.Tx) (employeeID int64, after func(*work) error, err error)) error {
+	err := s.Store.Update(ctx, func(tx *store.Tx) error {
+		// One start at a time, so that two equal requests cannot both pass the
+		// check for duplicates.
+		if _, err := tx.Next("lock:start"); err != nil {
+			return err
+		}
+		employeeID, after, err := prepare(tx)
+		if err != nil {
+			return err
+		}
+		year := calendar.Today(s.Now())[:4]
+		number, err := tx.Next(fmt.Sprintf("case:%s-%s", caseType, year))
+		if err != nil {
+			return err
+		}
+		c := model.Case{Number: fmt.Sprintf("%s-%s-%04d", caseType, year, number), Type: caseType,
+			Status: model.CaseRunning, EmployeeID: employeeID, CreatedAt: s.Now()}
+		if err := tx.Cases.Insert(&c); err != nil {
+			return err
+		}
+		w, err := s.newWork(tx, &c, actor)
+		if err != nil {
+			return err
+		}
+		if err := w.Log("", "Vorgang %s gestartet", c.Number); err != nil {
+			return err
+		}
+		if err := w.engine().Start(&w.Run); err != nil {
+			return err
+		}
+		if err := after(w); err != nil {
+			return err
+		}
+		return w.save()
+	})
+	if err == nil && s.Wake != nil {
+		s.Wake()
+	}
+	return err
+}
+
+func (w *work) firstTicket(element string) (model.Ticket, error) {
+	return store.One(w.Tx.Tickets, store.Eq{"case_id": w.Case.ID, "element": element})
+}
+
+func (w *work) completeFirst(element string, values map[string]string, actor Actor) error {
+	ticket, err := w.firstTicket(element)
+	if err != nil {
+		return err
+	}
+	return w.complete(ticket, values, actor)
+}
+
+// keepInput stores incomplete input on the open ticket, so that HR continues
+// where the caller stopped. The IBAN stays on the employee only.
+func (w *work) keepInput(element string, values map[string]string) error {
+	ticket, err := w.firstTicket(element)
+	if err != nil {
+		return err
+	}
+	ticket.Data = withoutIBAN(values)
+	ticket.DueAt = w.dueAt(element)
+	return w.Tx.Tickets.Update(ticket)
+}
+
+// noOpenOnboarding prevents a second case for the same person and entry date.
+func noOpenOnboarding(tx *store.Tx, values map[string]string) error {
+	running, err := tx.Cases.Find(store.Eq{"type": model.Onboarding, "status": model.CaseRunning})
+	if err != nil {
+		return err
+	}
+	for _, c := range running {
+		employee, err := tx.Employees.Get(c.EmployeeID)
+		if err != nil {
+			return err
+		}
+		if strings.EqualFold(employee.FirstName, values["firstName"]) && strings.EqualFold(employee.LastName, values["lastName"]) &&
+			employee.EntryDate == model.Date(values["entryDate"]) {
+			return &Error{Code: Conflict, CaseNumber: c.Number,
+				Message: fmt.Sprintf("Für %s läuft mit diesem Eintrittsdatum bereits der Vorgang %s", employee.Name(), c.Number)}
+		}
+	}
+	return nil
+}
+
+// findEmployee looks for the person who leaves. A person with a running case
+// cannot leave: the onboarding must end first, and one offboarding is enough.
+func findEmployee(tx *store.Tx, values map[string]string) (employee model.Employee, err error) {
+	where, field := store.Eq{"personnel_no": values["personnelNumber"]}, "personnelNumber"
+	if values["personnelNumber"] == "" {
+		where, field = store.Eq{"login": strings.ToLower(values["login"])}, "login"
+	}
+	if values[field] == "" {
+		return employee, invalidField("personnelNumber", "Bitte die Personalnummer oder den Anmeldenamen angeben")
+	}
+	found, err := tx.Employees.Find(where)
+	if err != nil {
+		return employee, err
+	}
+	if len(found) == 0 {
+		return employee, &Error{Code: NotFound, Field: field, Message: fmt.Sprintf("«%s» ist nicht bekannt", values[field])}
+	}
+	employee = found[len(found)-1]
+	running, err := store.One(tx.Cases, store.Eq{"employee_id": employee.ID, "status": model.CaseRunning})
+	if err == nil {
+		return employee, &Error{Code: Conflict, CaseNumber: running.Number,
+			Message: fmt.Sprintf("Für %s läuft bereits der Vorgang %s", employee.Name(), running.Number)}
+	}
+	if !errors.Is(err, store.ErrNotFound) {
+		return employee, err
+	}
+	if !employee.Active {
+		return employee, fail(Conflict, "%s ist nicht mehr angestellt", employee.Name())
+	}
+	return employee, nil
+}
+
+func withoutIBAN(values map[string]string) map[string]string {
+	kept := map[string]string{}
+	for name, value := range values {
+		if name != "iban" && value != "" {
+			kept[name] = value
+		}
+	}
+	return kept
+}

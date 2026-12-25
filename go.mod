@@ -6,6 +6,7 @@ require (
 	github.com/BurntSushi/toml v1.6.0
 	github.com/getkin/kin-openapi v0.154.0
 	github.com/go-sql-driver/mysql v1.11.0
+	golang.org/x/crypto v0.62.0
 	golang.org/x/text v0.45.0
 )
 
