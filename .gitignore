@@ -1,0 +1,7 @@
+/out/
+/config.toml
+*.exe
+*.log
+*.pfx
+*.key
+coverage.out
