@@ -45,8 +45,7 @@ if ($existing) {
     $certificate = $existing
 } elseif ($PSCmdlet.ShouldProcess($name, "Selbst signiertes Zertifikat für $Years Jahre erstellen und Active Directory neu laden")) {
     $certificate = New-SelfSignedCertificate -DnsName $name -CertStoreLocation Cert:\LocalMachine\My -NotAfter (Get-Date).AddYears($Years) `
-        -KeyAlgorithm RSA -KeyLength 3072 -HashAlgorithm SHA256 -KeyExportPolicy NonExportable -FriendlyName 'Surrwerk LDAPS (Labor)' `
-        -TextExtension "2.5.29.37={text}$serverAuthentication"
+        -KeyAlgorithm RSA -KeyLength 3072 -HashAlgorithm SHA256 -KeyExportPolicy NonExportable -FriendlyName 'Surrwerk LDAPS (Labor)'
     # The domain controller only uses a certificate that it trusts itself.
     $public = [Security.Cryptography.X509Certificates.X509Certificate2]::new($certificate.RawData)
     $store = [Security.Cryptography.X509Certificates.X509Store]::new('Root', 'LocalMachine')
