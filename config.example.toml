@@ -1,0 +1,23 @@
+# Kopieren nach C:\ProgramData\SurrwerkTickets\config.toml und anpassen.
+# Die Datei enthält Zugangsdaten: nur für Administratoren und das Dienstkonto lesbar machen.
+
+[server]
+listen = ":8080"
+# TLS ist optional. Beide Pfade setzen, um HTTPS einzuschalten.
+tls_cert = ""
+tls_key = ""
+
+[database]
+host = "127.0.0.1"
+port = 3306
+name = "surrwerk"
+user = "surrwerk_app"
+password = ""
+
+[log]
+level = "info" # debug, info, warn, error
+path = 'C:\ProgramData\SurrwerkTickets\surrwerk.log'
+
+[security]
+# 32 zufällige Bytes als Base64. Verschlüsselt gespeicherte Passwörter in der Datenbank.
+secret_key = ""
