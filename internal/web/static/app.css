@@ -163,6 +163,7 @@ input:hover, select:hover, textarea:hover { border-color: var(--text); }
 /* Content */
 .card { padding: 1.25rem 1.5rem 1.5rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); }
 .card > h2:first-child { margin-top: 0; }
+.columns aside .card { padding-inline: 1.15rem; }
 .card + .card, .card + .columns { margin-top: 1rem; }
 .columns { display: grid; grid-template-columns: minmax(0, 1fr) clamp(19rem, 24%, 22rem); gap: 1rem; align-items: start; }
 .columns > div > section:first-child > h2:first-child { margin-top: 0; }
@@ -339,7 +340,8 @@ td form { margin-top: .5rem; }
   main { padding: 1.25rem 1.25rem 3rem; }
   .wide { display: none; }
   .columns { grid-template-columns: minmax(0, 1fr) 15rem; }
-  .columns aside .details div { grid-template-columns: 1fr; gap: 0; }
+  .columns.case { grid-template-columns: minmax(0, 1fr); }
+  .columns:not(.case) aside .details div { grid-template-columns: 1fr; gap: 0; }
   .card { padding: 1rem 1.15rem 1.15rem; }
   .admin { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
   .sections summary { display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; padding: .4rem .9rem; background: var(--surface); border: 1px solid var(--edge); border-radius: var(--radius); color: var(--text); }
