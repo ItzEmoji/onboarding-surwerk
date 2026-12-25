@@ -151,7 +151,9 @@ func linkClass(l link, all []link, steps map[string]process.Step) string {
 	if from.State == process.StateSkipped || to.State == process.StateSkipped {
 		return "skipped"
 	}
-	if from.State != process.StateDone && !(to.AttachedTo == from.ID && reached(to)) || !reached(to) || l.back() {
+	// A reminder starts while the step it belongs to is still open.
+	left := from.State == process.StateDone || to.AttachedTo == from.ID
+	if !left || !reached(to) || l.back() {
 		return "planned"
 	}
 	if l.choice {
