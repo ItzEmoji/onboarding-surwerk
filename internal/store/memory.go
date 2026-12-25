@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"maps"
 	"reflect"
 	"slices"
@@ -23,12 +24,17 @@ type memoryData struct {
 	tables   map[string]map[int64]any
 	lastID   map[string]int64
 	counters map[string]int64
+	readOnly bool
 }
+
+// errReadOnly matches MySQL, which refuses changes and row locks in a
+// read-only transaction. Without it, tests would miss such mistakes.
+var errReadOnly = errors.New("Änderung oder Sperre in einer Transaktion, die nur liest")
 
 // clone copies the maps. The rows need no copy, because they are never changed
 // after they were stored.
 func (d memoryData) clone() memoryData {
-	copied := memoryData{map[string]map[int64]any{}, maps.Clone(d.lastID), maps.Clone(d.counters)}
+	copied := memoryData{tables: map[string]map[int64]any{}, lastID: maps.Clone(d.lastID), counters: maps.Clone(d.counters)}
 	for name, rows := range d.tables {
 		copied.tables[name] = maps.Clone(rows)
 	}
@@ -37,7 +43,7 @@ func (d memoryData) clone() memoryData {
 
 // NewMemory returns an empty in-memory store.
 func NewMemory() *Memory {
-	return &Memory{data: memoryData{map[string]map[int64]any{}, map[string]int64{}, map[string]int64{}}}
+	return &Memory{data: memoryData{tables: map[string]map[int64]any{}, lastID: map[string]int64{}, counters: map[string]int64{}}}
 }
 
 // CopyFrom replaces all data with the data of another store in one step.
@@ -72,7 +78,9 @@ func (m *Memory) View(ctx context.Context, fn func(*Tx) error) error {
 	}
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	return fn(memoryTx(&m.data))
+	view := m.data
+	view.readOnly = true
+	return fn(memoryTx(&view))
 }
 
 // Ping implements Store.
@@ -103,6 +111,9 @@ func memoryTx(data *memoryData) *Tx {
 		Audits:       newMemoryTable[model.AuditRecord](data, "audit_records"),
 		Simulated:    newMemoryTable[model.SimulatedAccount](data, "simulated_accounts"),
 		Next: func(name string) (int64, error) {
+			if data.readOnly {
+				return 0, errReadOnly
+			}
 			data.counters[name]++
 			return data.counters[name], nil
 		},
@@ -129,9 +140,18 @@ func (t memoryTable[T]) Get(id int64) (T, error) {
 	return t.copy(row.(T))
 }
 
-func (t memoryTable[T]) Lock(id int64) (T, error) { return t.Get(id) }
+func (t memoryTable[T]) Lock(id int64) (T, error) {
+	if t.data.readOnly {
+		var zero T
+		return zero, errReadOnly
+	}
+	return t.Get(id)
+}
 
 func (t memoryTable[T]) Insert(row *T) error {
+	if t.data.readOnly {
+		return errReadOnly
+	}
 	t.data.lastID[t.schema.table]++
 	id := t.data.lastID[t.schema.table]
 	reflect.ValueOf(row).Elem().Field(0).SetInt(id)
@@ -139,6 +159,9 @@ func (t memoryTable[T]) Insert(row *T) error {
 }
 
 func (t memoryTable[T]) Update(row T) error {
+	if t.data.readOnly {
+		return errReadOnly
+	}
 	id := reflect.ValueOf(row).Field(0).Int()
 	if _, ok := t.rows()[id]; !ok {
 		return ErrNotFound
@@ -171,6 +194,9 @@ func (t memoryTable[T]) put(id int64, row T) error {
 }
 
 func (t memoryTable[T]) Delete(id int64) error {
+	if t.data.readOnly {
+		return errReadOnly
+	}
 	if _, ok := t.rows()[id]; !ok {
 		return ErrNotFound
 	}

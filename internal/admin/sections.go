@@ -35,12 +35,6 @@ type Section struct {
 // describe connects a table with its list and its form.
 func describe[T any](s Section, table func(*store.Tx) store.Table[T], row func(T) Row,
 	form func(*store.Tx, T) ([]tickets.Field, error), apply func(*store.Tx, *T, map[string]string) error) Section {
-	load := func(tx *store.Tx, id int64) (entry T, err error) {
-		if id != 0 {
-			entry, err = table(tx).Lock(id)
-		}
-		return entry, err
-	}
 	s.rows = func(tx *store.Tx) (rows []Row, err error) {
 		entries, err := table(tx).Find(nil)
 		for _, entry := range entries {
@@ -48,17 +42,22 @@ func describe[T any](s Section, table func(*store.Tx) store.Table[T], row func(T
 		}
 		return rows, err
 	}
-	s.form = func(tx *store.Tx, id int64) ([]tickets.Field, error) {
-		entry, err := load(tx, id)
-		if err != nil {
-			return nil, err
+	s.form = func(tx *store.Tx, id int64) (fields []tickets.Field, err error) {
+		var entry T
+		if id != 0 {
+			// Get, not Lock: showing a form is a transaction that only reads.
+			if entry, err = table(tx).Get(id); err != nil {
+				return nil, err
+			}
 		}
 		return form(tx, entry)
 	}
-	s.save = func(tx *store.Tx, id int64, values map[string]string) error {
-		entry, err := load(tx, id)
-		if err != nil {
-			return err
+	s.save = func(tx *store.Tx, id int64, values map[string]string) (err error) {
+		var entry T
+		if id != 0 {
+			if entry, err = table(tx).Lock(id); err != nil {
+				return err
+			}
 		}
 		if err := apply(tx, &entry, values); err != nil {
 			return err

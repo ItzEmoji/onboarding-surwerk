@@ -283,6 +283,24 @@ func TestStore_CounterGivesEveryNumberOnce(t *testing.T) {
 	})
 }
 
+func TestStore_ViewRefusesChangesAndLocks(t *testing.T) {
+	forEachStore(t, func(t *testing.T, s Store) {
+		location := model.Location{Name: "Hauptsitz"}
+		update(t, s, func(tx *Tx) error { return tx.Locations.Insert(&location) })
+		for name, fn := range map[string]func(*Tx) error{
+			"Lock":   func(tx *Tx) error { _, err := tx.Locations.Lock(location.ID); return err },
+			"Insert": func(tx *Tx) error { return tx.Locations.Insert(&model.Location{Name: "Werk"}) },
+			"Update": func(tx *Tx) error { return tx.Locations.Update(location) },
+			"Delete": func(tx *Tx) error { return tx.Locations.Delete(location.ID) },
+			"Next":   func(tx *Tx) error { _, err := tx.Next("test"); return err },
+		} {
+			if err := s.View(context.Background(), fn); err == nil {
+				t.Errorf("%s worked in a transaction that only reads", name)
+			}
+		}
+	})
+}
+
 func TestMySQL_MigrationsCanRunAgain(t *testing.T) {
 	db := openTestMySQL(t)
 	if err := db.Migrate(context.Background()); err != nil {
