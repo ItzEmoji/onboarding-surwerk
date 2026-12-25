@@ -72,7 +72,6 @@ if ($PSCmdlet.ShouldProcess($ou, "Rechte an $ServiceAccount delegieren")) {
     $rights = @(
         @('/I:T', "${account}:CC;user")                          # create users in the OU and below
         @('/I:S', "${account}:RP;;user")                         # read users, including memberOf
-        @('/I:S', "${account}:CA;Reset Password;user")
         @('/I:S', "${account}:RPWP;member;group")
     )
     foreach ($attribute in $attributes) { $rights += , @('/I:S', "${account}:WP;$attribute;user") }
@@ -80,6 +79,15 @@ if ($PSCmdlet.ShouldProcess($ou, "Rechte an $ServiceAccount delegieren")) {
         & dsacls.exe $ou $right[0] /G $right[1] | Out-Null
         if ($LASTEXITCODE) { throw "Das Recht $($right[1]) konnte nicht vergeben werden (dsacls $LASTEXITCODE)." }
     }
+    # dsacls knows this right only by its name in the language of the server, so it is set by its fixed ID.
+    $resetPassword = [guid]'00299570-246d-11d0-a768-00aa006e0529'
+    $userClass = [guid]'bf967aba-0de6-11d0-a285-00aa003049e2'
+    $sid = (Get-ADUser $ServiceAccount).SID
+    $entry = [DirectoryServices.DirectoryEntry]::new("LDAP://$ou")
+    $entry.Options.SecurityMasks = 'Dacl'
+    $entry.ObjectSecurity.AddAccessRule([DirectoryServices.ActiveDirectoryAccessRule]::new(
+            $sid, 'ExtendedRight', 'Allow', $resetPassword, 'Descendents', $userClass))
+    $entry.CommitChanges()
     "Rechte vergeben auf $ou"
 }
 
