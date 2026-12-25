@@ -1,0 +1,34 @@
+package web
+
+import (
+	"context"
+	"slices"
+	"testing"
+
+	"github.com/getkin/kin-openapi/openapi3"
+)
+
+// TestOpenAPI_IsValidAndMatchesRoutes is what "make check-api" runs.
+func TestOpenAPI_IsValidAndMatchesRoutes(t *testing.T) {
+	doc, err := openapi3.NewLoader().LoadFromData(openAPI)
+	if err != nil {
+		t.Fatalf("openapi.json cannot be read: %v", err)
+	}
+	if err := doc.Validate(context.Background()); err != nil {
+		t.Fatalf("openapi.json is not valid: %v", err)
+	}
+	var described, registered []string
+	for path, item := range doc.Paths.Map() {
+		for method := range item.Operations() {
+			described = append(described, method+" "+path)
+		}
+	}
+	for _, r := range apiRoutes() {
+		registered = append(registered, r.method+" "+r.path)
+	}
+	slices.Sort(described)
+	slices.Sort(registered)
+	if !slices.Equal(described, registered) {
+		t.Errorf("the API description does not match the code\ndescribed:  %v\nregistered: %v", described, registered)
+	}
+}
