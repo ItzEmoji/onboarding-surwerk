@@ -69,21 +69,25 @@ if ($PSCmdlet.ShouldProcess($ou, "Rechte an $ServiceAccount delegieren")) {
     # The attributes that internal/directory/ldap.go writes.
     $attributes = 'givenName', 'sn', 'displayName', 'title', 'department', 'physicalDeliveryOfficeName', 'manager', 'mail',
         'employeeID', 'sAMAccountName', 'userPrincipalName', 'userAccountControl', 'pwdLastSet'
-    $rights = @(
-        @('/I:T', "${account}:CC;user")                          # create users in the OU and below
-        @('/I:S', "${account}:RP;;user")                         # read users, including memberOf
-        @('/I:S', "${account}:RPWP;member;group")
-    )
-    foreach ($attribute in $attributes) { $rights += , @('/I:S', "${account}:WP;$attribute;user") }
-    foreach ($right in $rights) {
-        & dsacls.exe $ou $right[0] /G $right[1] | Out-Null
-        if ($LASTEXITCODE) { throw "Das Recht $($right[1]) konnte nicht vergeben werden (dsacls $LASTEXITCODE)." }
+    # Permission and where it applies: T is the OU and everything below, S only the objects below.
+    $rights = [ordered]@{
+        "${account}:CC;user"           = '/I:T' # create users
+        "${account}:RP;;user"          = '/I:S' # read users, including memberOf
+        "${account}:RPWP;member;group" = '/I:S'
+    }
+    foreach ($attribute in $attributes) { $rights["${account}:WP;$attribute;user"] = '/I:S' }
+    foreach ($right in $rights.GetEnumerator()) {
+        $output = & dsacls.exe $ou $right.Value /G $right.Key
+        if ($LASTEXITCODE) {
+            throw "Das Recht $($right.Key) konnte nicht vergeben werden (dsacls $LASTEXITCODE): $($output -join ' ')"
+        }
     }
     # dsacls knows this right only by its name in the language of the server, so it is set by its fixed ID.
     $resetPassword = [guid]'00299570-246d-11d0-a768-00aa006e0529'
     $userClass = [guid]'bf967aba-0de6-11d0-a285-00aa003049e2'
     $sid = (Get-ADUser $ServiceAccount).SID
-    $entry = [DirectoryServices.DirectoryEntry]::new("LDAP://$ou")
+    # PowerShell hides the .NET members of a directory entry; psbase gives access to them.
+    $entry = [DirectoryServices.DirectoryEntry]::new("LDAP://$ou").psbase
     $entry.Options.SecurityMasks = 'Dacl'
     $entry.ObjectSecurity.AddAccessRule([DirectoryServices.ActiveDirectoryAccessRule]::new(
             $sid, 'ExtendedRight', 'Allow', $resetPassword, 'Descendents', $userClass))
