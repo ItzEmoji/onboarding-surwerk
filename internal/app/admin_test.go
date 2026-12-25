@@ -46,6 +46,14 @@ func TestAdministration_ListsAndLog(t *testing.T) {
 	b.get("/verwaltung/protokoll?suche=Einkauf", http.StatusOK, "Abteilung «Einkauf» angelegt")
 }
 
+func TestAdministration_EveryListEntryCanBeOpened(t *testing.T) {
+	b := open(t, startDemo(t), "admin")
+	for _, section := range admin.Sections {
+		b.get("/verwaltung/"+section.Key+"/1", http.StatusOK, "</form>")
+		b.get("/verwaltung/"+section.Key+"/neu", http.StatusOK, "</form>")
+	}
+}
+
 func TestAdministration_SettingsAreCheckedAndSecretsHidden(t *testing.T) {
 	b := open(t, startDemo(t), "admin")
 	b.get("/verwaltung/mail", http.StatusOK, "Noch nicht gesetzt")
