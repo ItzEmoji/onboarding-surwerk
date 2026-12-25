@@ -13,12 +13,22 @@
     {{if $.IsAdmin}}<form method="post" action="/vorgaenge/{{$.Data.Number}}/timer/{{.ID}}"><button>Jetzt auslösen</button></form>{{end}}</li>{{end}}</ul>
 </section>
 {{end}}
-<section class="card" aria-labelledby="ablauf"><h2 id="ablauf">Ablauf</h2>
+<section class="card workflow" aria-labelledby="ablauf">
+  <header><h2 id="ablauf">Ablauf</h2>
+    <ul class="legend"><li class="done">{{template "icon" "done"}}Erledigt</li><li class="open">{{template "icon" "open"}}Offen</li><li class="planned">{{template "icon" "planned"}}Geplant</li></ul>
+    <div class="zoom" role="group" aria-label="Ansicht des Ablaufs" hidden><button data-zoom="open">Offene Schritte</button><button data-zoom="all">Ganzer Ablauf</button><button data-zoom="out" aria-label="Verkleinern">{{template "icon" "minus"}}</button><button data-zoom="in" aria-label="Vergrössern">{{template "icon" "plus"}}</button></div></header>
+  {{with .Graph}}{{$g := .}}<div class="canvas" tabindex="0" role="region" aria-label="Ablauf als Grafik, mit den Pfeiltasten verschiebbar" data-canvas>
+  <svg width="{{.Width}}" height="{{.Height}}" viewBox="0 0 {{.Width}} {{.Height}}">
+    <g aria-hidden="true">{{range .Links}}<path class="{{.Class}}" d="{{.Path}}"/>{{end}}{{range .Links}}{{if .Label}}<text class="{{.Class}}" x="{{.TextX}}" y="{{.TextY}}">{{.Label}}</text>{{end}}{{end}}</g>
+    {{range .Nodes}}<foreignObject x="{{.X}}" y="{{.Y}}" width="{{$g.NodeWidth}}" height="{{$g.NodeHeight}}">{{if .Link}}<a href="{{.Link}}" class="node {{.Class}}" title="{{.Name}}" draggable="false">{{template "node" .}}</a>{{else}}<div class="node {{.Class}}" title="{{.Name}}">{{template "node" .}}</div>{{end}}</foreignObject>
+    {{end}}</svg></div>{{end}}
+  <details><summary>Alle Schritte als Liste</summary>
   <div class="process">
   {{range .Sections}}<div class="path {{if .Parallel}}parallel{{end}}"><h3>{{.Title}}</h3><ol>
     {{range .Steps}}<li class="step {{slug .State}}"><span>{{.Name}}</span><small>{{.State}}{{if eq (printf "%s" .State) "Läuft"}}, {{.Lane}}{{end}}</small></li>{{end}}
   </ol></div>{{end}}
   </div>
+  </details>
 </section>
 <div class="columns">
   <div>
@@ -48,3 +58,5 @@
 </div>
 {{end}}
 {{end}}
+
+{{define "node"}}{{template "icon" .Icon}}<span><b>{{.Name}}</b><small>{{.Note}}</small></span>{{end}}

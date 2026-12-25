@@ -41,8 +41,7 @@
   <aside>
     <section class="card" aria-labelledby="ticketangaben"><h2 id="ticketangaben">Ticket</h2>
       <dl class="details"><div><dt>Zuständig</dt><dd>{{if .Assignee}}{{.Assignee}}{{else}}Team {{.Role}}{{end}}</dd></div>
-      <div><dt>Fällig</dt><dd>{{day .DueAt}}{{if not (or .CompletedBy .DueAt.IsZero)}}<small>{{.Due}}</small>{{end}}</dd></div>
-      {{if .Stage.Path}}<div><dt>Stelle im Ablauf</dt><dd>{{template "stage" .Stage}}</dd></div>{{end}}</dl></section>
+      <div><dt>Fällig</dt><dd>{{day .DueAt}}{{if not (or .CompletedBy .DueAt.IsZero)}}<small>{{.Due}}</small>{{end}}</dd></div></dl></section>
     <section class="card" aria-labelledby="angaben"><h2 id="angaben">Angaben <small class="readonly">{{template "icon" "lock"}}nur lesbar</small></h2>
     {{template "details" .Details}}</section>
   </aside>

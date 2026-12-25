@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-25T17:57:43.335Z",
+  "generatedAt": "2026-12-25T18:17:31.815Z",
   "title": "Design System: Surrwerk Tickets",
   "extensions": {
     "colorMeta": {
@@ -160,7 +160,7 @@
       "kind": "chip",
       "description": "Compact, always with the word.",
       "html": "<span class=\"ds-status\">Offen</span>",
-      "css": ".ds-status{display:inline-block;padding:.1rem .55rem;border-radius:4px;font:600 .875rem Barlow,sans-serif;background:var(--open);color:var(--on-open)}"
+      "css": ".ds-status{display:inline-block;padding:.1rem .55rem;border-radius:4px;font:600 .875rem Barlow,sans-serif;background:var(--accent-tint);color:var(--on-accent-tint)}"
     },
     {
       "name": "Navigation item",
@@ -175,22 +175,22 @@
       "kind": "custom",
       "description": "Where a ticket is in its process.",
       "html": "<span class=\"ds-line\"><i class=\"ds-before\"></i><i class=\"ds-here\"></i><i></i><i></i></span>",
-      "css": ".ds-line{display:flex;align-items:center} .ds-line i{width:.65rem;height:3px;background:var(--edge);opacity:.6} .ds-line .ds-before{background:var(--accent-line);opacity:1} .ds-line .ds-here{box-sizing:border-box;width:.7rem;height:.7rem;border:3px solid var(--accent-line);border-radius:50%;background:var(--surface);opacity:1}"
+      "css": ".ds-line{display:flex;align-items:center} .ds-line i{width:.65rem;height:3px;background:var(--edge);opacity:.6} .ds-line .ds-before{background:var(--good-line);opacity:1} .ds-line .ds-here{box-sizing:border-box;width:.7rem;height:.7rem;border:3px solid var(--accent-line);border-radius:50%;background:var(--surface);opacity:1}"
     }
   ],
   "narrative": {
     "northStar": "Hochvolt",
-    "overview": "High-voltage cables in electric vehicles are orange, so that everyone sees at once which line is live. This design uses the same convention: neutral grey surfaces, and orange only for what is live, which is the current page, the main action and the line that a process has already travelled.\n\nThe interface is a tool that people use between other work. It is dense, calm and familiar: a top bar, a side navigation, lists that can be scanned, and one obvious action per page. Light and dark mode are equal; both are designed, neither is derived.",
+    "overview": "High-voltage cables in electric vehicles are orange, so that everyone sees at once which line is live. This design uses the same convention: neutral grey surfaces, and orange only for what is live, which is the current page, the main action and the steps that are open now. Green marks the way a process has already gone.\n\nThe interface is a tool that people use between other work. It is dense, calm and familiar: a top bar, a side navigation, lists that can be scanned, and one obvious action per page. Light and dark mode are equal; both are designed, neither is derived.",
     "keyCharacteristics": [
       "Neutral surfaces, one accent",
-      "The process line as the recurring picture, from the small line in the list to the full progress view",
+      "The process line as the recurring picture, from the small line in the list to the workflow graph",
       "Words and icons carry every state, colour supports them",
       "Compact rows, but controls of 44 px"
     ],
     "rules": [
       {
         "name": "The Live Line Rule",
-        "body": "Orange means live: current page, main action, travelled path. It never decorates and never means a warning.",
+        "body": "Orange means live: current page, main action, open step. Green means done. Orange never decorates and never means a warning.",
         "section": "colors"
       },
       {
@@ -215,6 +215,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "14838304ff0e901c0842e66f5041913b4854e12b3975ea77880e587bd1ab2ab0"
+    "digest": "0617a65d8b0cc2b2eac5c9d92f4d91bd5760f6e9840148d5d937192dc36f3f5f"
   }
 }
