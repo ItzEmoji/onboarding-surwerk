@@ -7,3 +7,8 @@ linters:
       rules:
         - name: exported
         - name: package-comments
+    staticcheck:
+      checks:
+        - all
+        # German error messages start with a noun, and nouns are capitalised.
+        - -ST1005

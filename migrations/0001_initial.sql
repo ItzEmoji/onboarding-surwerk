@@ -1,0 +1,242 @@
+-- Initial schema. Accent and case matter in comparisons, as they do in Go.
+
+CREATE TABLE IF NOT EXISTS users (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(100) NOT NULL UNIQUE,
+  name VARCHAR(200) NOT NULL,
+  email VARCHAR(200) NOT NULL,
+  password_hash VARCHAR(100) NOT NULL,
+  roles JSON NOT NULL,
+  active BOOLEAN NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs;
+
+CREATE TABLE IF NOT EXISTS departments (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(200) NOT NULL UNIQUE,
+  is_development BOOLEAN NOT NULL,
+  active BOOLEAN NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs;
+
+CREATE TABLE IF NOT EXISTS locations (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(200) NOT NULL UNIQUE,
+  active BOOLEAN NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs;
+
+CREATE TABLE IF NOT EXISTS cost_centers (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  number VARCHAR(50) NOT NULL UNIQUE,
+  name VARCHAR(200) NOT NULL,
+  active BOOLEAN NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs;
+
+CREATE TABLE IF NOT EXISTS holidays (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  day DATE NOT NULL UNIQUE,
+  name VARCHAR(200) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs;
+
+CREATE TABLE IF NOT EXISTS role_profiles (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(200) NOT NULL UNIQUE,
+  ad_groups JSON NOT NULL,
+  software JSON NOT NULL,
+  floors JSON NOT NULL,
+  workshop BOOLEAN NOT NULL,
+  charging_station BOOLEAN NOT NULL,
+  high_voltage BOOLEAN NOT NULL,
+  active BOOLEAN NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs;
+
+CREATE TABLE IF NOT EXISTS employees (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  personnel_no VARCHAR(20) NULL UNIQUE,
+  first_name VARCHAR(100) NOT NULL,
+  last_name VARCHAR(100) NOT NULL,
+  job_function VARCHAR(200) NOT NULL,
+  department_id BIGINT NULL,
+  supervisor_id BIGINT NULL,
+  location_id BIGINT NULL,
+  workload INT NOT NULL,
+  entry_date DATE NULL,
+  iban VARCHAR(100) NOT NULL,
+  iban_invalid BOOLEAN NOT NULL,
+  role_profile_id BIGINT NULL,
+  introducer_id BIGINT NULL,
+  cost_center_id BIGINT NULL,
+  workplace VARCHAR(200) NOT NULL,
+  nda_date DATE NULL,
+  training_date DATE NULL,
+  training_by VARCHAR(200) NOT NULL,
+  login VARCHAR(20) NOT NULL,
+  mail VARCHAR(200) NOT NULL,
+  object_guid VARCHAR(64) NULL UNIQUE,
+  initial_password VARCHAR(500) NOT NULL,
+  active BOOLEAN NOT NULL,
+  FOREIGN KEY (department_id) REFERENCES departments (id),
+  FOREIGN KEY (supervisor_id) REFERENCES users (id),
+  FOREIGN KEY (location_id) REFERENCES locations (id),
+  FOREIGN KEY (role_profile_id) REFERENCES role_profiles (id),
+  FOREIGN KEY (introducer_id) REFERENCES users (id),
+  FOREIGN KEY (cost_center_id) REFERENCES cost_centers (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs;
+
+CREATE TABLE IF NOT EXISTS cases (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  number VARCHAR(20) NOT NULL UNIQUE,
+  type VARCHAR(3) NOT NULL,
+  status VARCHAR(20) NOT NULL,
+  employee_id BIGINT NOT NULL,
+  exit_date DATE NULL,
+  last_work_day DATE NULL,
+  ticket_count INT NOT NULL,
+  created_at DATETIME(6) NOT NULL,
+  closed_at DATETIME(6) NULL,
+  cancel_reason TEXT NOT NULL,
+  FOREIGN KEY (employee_id) REFERENCES employees (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs;
+
+CREATE TABLE IF NOT EXISTS process_tokens (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  case_id BIGINT NOT NULL,
+  element VARCHAR(30) NOT NULL,
+  via VARCHAR(30) NOT NULL,
+  active BOOLEAN NOT NULL,
+  started_at DATETIME(6) NOT NULL,
+  ended_at DATETIME(6) NULL,
+  FOREIGN KEY (case_id) REFERENCES cases (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs;
+
+CREATE TABLE IF NOT EXISTS tickets (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  number VARCHAR(25) NOT NULL UNIQUE,
+  case_id BIGINT NOT NULL,
+  token_id BIGINT NOT NULL,
+  element VARCHAR(30) NOT NULL,
+  title VARCHAR(200) NOT NULL,
+  role VARCHAR(30) NOT NULL,
+  assignee_id BIGINT NULL,
+  personal BOOLEAN NOT NULL,
+  status VARCHAR(20) NOT NULL,
+  data JSON NOT NULL,
+  error TEXT NOT NULL,
+  due_at DATETIME(6) NULL,
+  created_at DATETIME(6) NOT NULL,
+  completed_at DATETIME(6) NULL,
+  completed_by VARCHAR(200) NOT NULL,
+  INDEX (status),
+  FOREIGN KEY (case_id) REFERENCES cases (id),
+  FOREIGN KEY (token_id) REFERENCES process_tokens (id),
+  FOREIGN KEY (assignee_id) REFERENCES users (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs;
+
+CREATE TABLE IF NOT EXISTS comments (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  ticket_id BIGINT NOT NULL,
+  author VARCHAR(200) NOT NULL,
+  text TEXT NOT NULL,
+  created_at DATETIME(6) NOT NULL,
+  FOREIGN KEY (ticket_id) REFERENCES tickets (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs;
+
+CREATE TABLE IF NOT EXISTS timers (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  case_id BIGINT NOT NULL,
+  token_id BIGINT NOT NULL,
+  element VARCHAR(30) NOT NULL,
+  due_at DATETIME(6) NOT NULL,
+  status VARCHAR(20) NOT NULL,
+  INDEX (status, due_at),
+  FOREIGN KEY (case_id) REFERENCES cases (id),
+  FOREIGN KEY (token_id) REFERENCES process_tokens (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs;
+
+CREATE TABLE IF NOT EXISTS jobs (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  case_id BIGINT NOT NULL,
+  token_id BIGINT NOT NULL,
+  element VARCHAR(30) NOT NULL,
+  status VARCHAR(20) NOT NULL,
+  attempts INT NOT NULL,
+  error TEXT NOT NULL,
+  created_at DATETIME(6) NOT NULL,
+  INDEX (status),
+  FOREIGN KEY (case_id) REFERENCES cases (id),
+  FOREIGN KEY (token_id) REFERENCES process_tokens (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs;
+
+CREATE TABLE IF NOT EXISTS devices (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  kind VARCHAR(20) NOT NULL,
+  model VARCHAR(200) NOT NULL,
+  serial VARCHAR(100) NOT NULL UNIQUE,
+  status VARCHAR(20) NOT NULL,
+  employee_id BIGINT NULL,
+  FOREIGN KEY (employee_id) REFERENCES employees (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs;
+
+CREATE TABLE IF NOT EXISTS outbox_messages (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  case_id BIGINT NULL,
+  recipients JSON NOT NULL,
+  cc JSON NOT NULL,
+  subject VARCHAR(300) NOT NULL,
+  body TEXT NOT NULL,
+  status VARCHAR(20) NOT NULL,
+  attempts INT NOT NULL,
+  error TEXT NOT NULL,
+  created_at DATETIME(6) NOT NULL,
+  sent_at DATETIME(6) NULL,
+  INDEX (status),
+  FOREIGN KEY (case_id) REFERENCES cases (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs;
+
+CREATE TABLE IF NOT EXISTS settings (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL UNIQUE,
+  value TEXT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs;
+
+CREATE TABLE IF NOT EXISTS audit_log (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  at DATETIME(6) NOT NULL,
+  case_id BIGINT NULL,
+  element VARCHAR(30) NOT NULL,
+  actor VARCHAR(200) NOT NULL,
+  text TEXT NOT NULL,
+  FOREIGN KEY (case_id) REFERENCES cases (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs;
+
+CREATE TABLE IF NOT EXISTS audit_records (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  case_id BIGINT NOT NULL UNIQUE,
+  case_number VARCHAR(20) NOT NULL,
+  employee_name VARCHAR(200) NOT NULL,
+  personnel_no VARCHAR(20) NOT NULL,
+  login VARCHAR(20) NOT NULL,
+  object_guid VARCHAR(64) NOT NULL,
+  removed_groups JSON NOT NULL,
+  disabled_at DATETIME(6) NULL,
+  read_back_at DATETIME(6) NULL,
+  enabled BOOLEAN NOT NULL,
+  groups_after JSON NOT NULL,
+  simulated BOOLEAN NOT NULL,
+  tickets JSON NOT NULL,
+  completed_at DATETIME(6) NULL,
+  FOREIGN KEY (case_id) REFERENCES cases (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs;
+
+CREATE TABLE IF NOT EXISTS simulated_accounts (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  guid VARCHAR(64) NOT NULL UNIQUE,
+  login VARCHAR(20) NOT NULL UNIQUE,
+  name VARCHAR(200) NOT NULL,
+  employee_no VARCHAR(20) NOT NULL,
+  enabled BOOLEAN NOT NULL,
+  ad_groups JSON NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs;
+
+CREATE TABLE IF NOT EXISTS counters (
+  name VARCHAR(100) PRIMARY KEY,
+  value BIGINT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs;

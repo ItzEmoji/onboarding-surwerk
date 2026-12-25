@@ -1,0 +1,406 @@
+// Package model contains the data types that all other packages share. The db
+// tags name the MySQL columns: "null" stores the zero value as NULL, "unique"
+// rejects duplicates and "json" stores the field as a JSON document.
+package model
+
+import (
+	"slices"
+	"strings"
+	"time"
+)
+
+// Date is a calendar day in the form 2027-02-01. Entry and exit dates have no
+// time zone, so they must not be stored as points in time.
+type Date string
+
+// ParseDate checks the text and returns it as a Date.
+func ParseDate(text string) (Date, error) {
+	if _, err := time.Parse(time.DateOnly, text); err != nil {
+		return "", err
+	}
+	return Date(text), nil
+}
+
+// DateOf returns the calendar day of t in the location of t.
+func DateOf(t time.Time) Date { return Date(t.Format(time.DateOnly)) }
+
+// At returns the given clock time on this day.
+func (d Date) At(hour, minute int, loc *time.Location) time.Time {
+	day, err := time.Parse(time.DateOnly, string(d))
+	if err != nil {
+		return time.Time{}
+	}
+	return time.Date(day.Year(), day.Month(), day.Day(), hour, minute, 0, 0, loc)
+}
+
+// Swiss returns the date as 01.02.2027.
+func (d Date) Swiss() string {
+	day, err := time.Parse(time.DateOnly, string(d))
+	if err != nil {
+		return ""
+	}
+	return day.Format("02.01.2006")
+}
+
+// Role is a team or function that receives tickets.
+type Role string
+
+// The roles of the process. The new employee and the supplier have none.
+const (
+	RoleHR          Role = "HR"
+	RoleSupervisor  Role = "Fachabteilung"
+	RoleIT          Role = "IT"
+	RoleFacility    Role = "Hausdienst"
+	RoleFinance     Role = "Finanzen"
+	RoleDevelopment Role = "Entwicklung"
+	RoleAdmin       Role = "Administrator"
+	// RoleIntroducer belongs to a single ticket, not to a user account: any
+	// active user can be chosen as introduction person.
+	RoleIntroducer Role = "Einführungsperson"
+)
+
+// AssignableRoles lists the roles a user account can have.
+var AssignableRoles = []Role{RoleHR, RoleSupervisor, RoleIT, RoleFacility, RoleFinance, RoleDevelopment, RoleAdmin}
+
+// User is a person who can log in.
+type User struct {
+	ID           int64  `db:"id"`
+	Username     string `db:"username,unique"`
+	Name         string `db:"name"`
+	Email        string `db:"email"`
+	PasswordHash string `db:"password_hash"`
+	Roles        []Role `db:"roles,json"`
+	Active       bool   `db:"active"`
+}
+
+// Has reports whether the user has the role.
+func (u User) Has(role Role) bool { return slices.Contains(u.Roles, role) }
+
+// Department is a unit of the company. IsDevelopment decides gateway G_Entw.
+type Department struct {
+	ID            int64  `db:"id"`
+	Name          string `db:"name,unique"`
+	IsDevelopment bool   `db:"is_development"`
+	Active        bool   `db:"active"`
+}
+
+// Location is a site of the company.
+type Location struct {
+	ID     int64  `db:"id"`
+	Name   string `db:"name,unique"`
+	Active bool   `db:"active"`
+}
+
+// CostCenter is assigned in T_KST.
+type CostCenter struct {
+	ID     int64  `db:"id"`
+	Number string `db:"number,unique"`
+	Name   string `db:"name"`
+	Active bool   `db:"active"`
+}
+
+// Holiday is a day that does not count as a working day.
+type Holiday struct {
+	ID   int64  `db:"id"`
+	Day  Date   `db:"day,unique"`
+	Name string `db:"name"`
+}
+
+// RoleProfile defines rights, software and access for a function.
+type RoleProfile struct {
+	ID              int64    `db:"id"`
+	Name            string   `db:"name,unique"`
+	Groups          []string `db:"ad_groups,json"`
+	Software        []string `db:"software,json"`
+	Floors          []string `db:"floors,json"`
+	Workshop        bool     `db:"workshop"`
+	ChargingStation bool     `db:"charging_station"`
+	HighVoltage     bool     `db:"high_voltage"`
+	Active          bool     `db:"active"`
+}
+
+// NeedsTraining reports whether the profile contains access that requires the
+// confirmed high-voltage training from T_HV.
+func (p RoleProfile) NeedsTraining() bool { return p.HighVoltage || p.Workshop }
+
+// Employee is the person a case is about.
+type Employee struct {
+	ID              int64  `db:"id"`
+	PersonnelNo     string `db:"personnel_no,null,unique"`
+	FirstName       string `db:"first_name"`
+	LastName        string `db:"last_name"`
+	Function        string `db:"job_function"`
+	DepartmentID    int64  `db:"department_id,null"`
+	SupervisorID    int64  `db:"supervisor_id,null"`
+	LocationID      int64  `db:"location_id,null"`
+	Workload        int    `db:"workload"`
+	EntryDate       Date   `db:"entry_date,null"`
+	IBAN            string `db:"iban"`
+	IBANInvalid     bool   `db:"iban_invalid"`
+	RoleProfileID   int64  `db:"role_profile_id,null"`
+	IntroducerID    int64  `db:"introducer_id,null"`
+	CostCenterID    int64  `db:"cost_center_id,null"`
+	Workplace       string `db:"workplace"`
+	NDADate         Date   `db:"nda_date,null"`
+	TrainingDate    Date   `db:"training_date,null"`
+	TrainingBy      string `db:"training_by"`
+	Login           string `db:"login"`
+	Mail            string `db:"mail"`
+	ObjectGUID      string `db:"object_guid,null,unique"`
+	InitialPassword string `db:"initial_password"` // encrypted, only until T_Personal
+	Active          bool   `db:"active"`
+}
+
+// Name returns the full name.
+func (e Employee) Name() string { return strings.TrimSpace(e.FirstName + " " + e.LastName) }
+
+// Trained reports whether the high-voltage training is confirmed.
+func (e Employee) Trained() bool { return e.TrainingDate != "" && e.TrainingBy != "" }
+
+// CaseType distinguishes the two processes and is the prefix of the number.
+type CaseType string
+
+// The two processes.
+const (
+	Onboarding  CaseType = "EIN"
+	Offboarding CaseType = "AUS"
+)
+
+// CaseStatus is the state of a whole case.
+type CaseStatus string
+
+// The states of a case.
+const (
+	CaseRunning   CaseStatus = "running"
+	CaseDone      CaseStatus = "done"
+	CaseCancelled CaseStatus = "cancelled"
+)
+
+// Case is one run of a process for one person (Vorgang).
+type Case struct {
+	ID           int64      `db:"id"`
+	Number       string     `db:"number,unique"`
+	Type         CaseType   `db:"type"`
+	Status       CaseStatus `db:"status"`
+	EmployeeID   int64      `db:"employee_id"`
+	ExitDate     Date       `db:"exit_date,null"`
+	LastWorkDay  Date       `db:"last_work_day,null"`
+	TicketCount  int        `db:"ticket_count"`
+	CreatedAt    time.Time  `db:"created_at"`
+	ClosedAt     time.Time  `db:"closed_at,null"`
+	CancelReason string     `db:"cancel_reason"`
+}
+
+// Token marks a visited element of the process. Ended tokens stay stored, so
+// the tokens of a case are also the trace of its path through the model.
+type Token struct {
+	ID        int64     `db:"id"`
+	CaseID    int64     `db:"case_id"`
+	Element   string    `db:"element"`
+	Via       string    `db:"via"` // the element it came from; a join needs it
+	Active    bool      `db:"active"`
+	StartedAt time.Time `db:"started_at"`
+	EndedAt   time.Time `db:"ended_at,null"`
+}
+
+// TicketStatus is the state of a ticket.
+type TicketStatus string
+
+// The states of a ticket, as shown in the interface.
+const (
+	TicketOpen       TicketStatus = "Offen"
+	TicketInProgress TicketStatus = "In Bearbeitung"
+	TicketDone       TicketStatus = "Erledigt"
+	TicketFailed     TicketStatus = "Fehlgeschlagen"
+	TicketCancelled  TicketStatus = "Abgebrochen"
+)
+
+// Closed reports whether nobody has to work on the ticket any more.
+func (s TicketStatus) Closed() bool { return s == TicketDone || s == TicketCancelled }
+
+// Ticket is one piece of work for one team or person.
+type Ticket struct {
+	ID          int64             `db:"id"`
+	Number      string            `db:"number,unique"`
+	CaseID      int64             `db:"case_id"`
+	TokenID     int64             `db:"token_id"`
+	Element     string            `db:"element"`
+	Title       string            `db:"title"`
+	Role        Role              `db:"role"`
+	AssigneeID  int64             `db:"assignee_id,null"`
+	Personal    bool              `db:"personal"` // addressed to one person, not to a team
+	Status      TicketStatus      `db:"status"`
+	Data        map[string]string `db:"data,json"`
+	Error       string            `db:"error"`
+	DueAt       time.Time         `db:"due_at,null"`
+	CreatedAt   time.Time         `db:"created_at"`
+	CompletedAt time.Time         `db:"completed_at,null"`
+	CompletedBy string            `db:"completed_by"`
+}
+
+// Comment is a remark on a ticket.
+type Comment struct {
+	ID        int64     `db:"id"`
+	TicketID  int64     `db:"ticket_id"`
+	Author    string    `db:"author"`
+	Text      string    `db:"text"`
+	CreatedAt time.Time `db:"created_at"`
+}
+
+// TimerStatus is the state of a timer.
+type TimerStatus string
+
+// The states of a timer.
+const (
+	TimerWaiting   TimerStatus = "waiting"
+	TimerFired     TimerStatus = "fired"
+	TimerCancelled TimerStatus = "cancelled"
+)
+
+// Timer lets a token wait until a point in time.
+type Timer struct {
+	ID      int64       `db:"id"`
+	CaseID  int64       `db:"case_id"`
+	TokenID int64       `db:"token_id"` // for a boundary event: the token of the task
+	Element string      `db:"element"`
+	DueAt   time.Time   `db:"due_at"`
+	Status  TimerStatus `db:"status"`
+}
+
+// JobStatus is the state of a job.
+type JobStatus string
+
+// The states of a job.
+const (
+	JobPending   JobStatus = "pending"
+	JobRunning   JobStatus = "running"
+	JobDone      JobStatus = "done"
+	JobFailed    JobStatus = "failed"
+	JobCancelled JobStatus = "cancelled"
+)
+
+// Job is an automatic step that talks to Active Directory. It is stored first
+// and executed by a worker outside the database transaction.
+type Job struct {
+	ID        int64     `db:"id"`
+	CaseID    int64     `db:"case_id"`
+	TokenID   int64     `db:"token_id"`
+	Element   string    `db:"element"`
+	Status    JobStatus `db:"status"`
+	Attempts  int       `db:"attempts"`
+	Error     string    `db:"error"`
+	CreatedAt time.Time `db:"created_at"`
+}
+
+// DeviceKind is laptop or phone.
+type DeviceKind string
+
+// The device kinds every employee receives.
+const (
+	Laptop DeviceKind = "Laptop"
+	Phone  DeviceKind = "Mobiltelefon"
+)
+
+// DeviceKinds lists the kinds in display order.
+var DeviceKinds = []DeviceKind{Laptop, Phone}
+
+// DeviceStatus is the state of a device in the inventory.
+type DeviceStatus string
+
+// The states of a device.
+const (
+	DeviceInStock  DeviceStatus = "An Lager"
+	DeviceReserved DeviceStatus = "Reserviert"
+	DeviceIssued   DeviceStatus = "Ausgegeben"
+	DeviceRetired  DeviceStatus = "Ausgemustert"
+)
+
+// Device is one laptop or phone in the inventory.
+type Device struct {
+	ID         int64        `db:"id"`
+	Kind       DeviceKind   `db:"kind"`
+	Model      string       `db:"model"`
+	Serial     string       `db:"serial,unique"`
+	Status     DeviceStatus `db:"status"`
+	EmployeeID int64        `db:"employee_id,null"`
+}
+
+// MessageStatus is the state of an outbox message.
+type MessageStatus string
+
+// The states of a message.
+const (
+	MessageStored MessageStatus = "Gespeichert" // SMTP is off
+	MessageQueued MessageStatus = "Wartet"
+	MessageSent   MessageStatus = "Gesendet"
+	MessageFailed MessageStatus = "Fehlgeschlagen"
+)
+
+// Message is an internal notification in the outbox.
+type Message struct {
+	ID        int64         `db:"id"`
+	CaseID    int64         `db:"case_id,null"`
+	To        []string      `db:"recipients,json"`
+	Cc        []string      `db:"cc,json"`
+	Subject   string        `db:"subject"`
+	Body      string        `db:"body"`
+	Status    MessageStatus `db:"status"`
+	Attempts  int           `db:"attempts"`
+	Error     string        `db:"error"`
+	CreatedAt time.Time     `db:"created_at"`
+	SentAt    time.Time     `db:"sent_at,null"`
+}
+
+// Setting is one value the administrator can change.
+type Setting struct {
+	ID    int64  `db:"id"`
+	Key   string `db:"name,unique"`
+	Value string `db:"value"`
+}
+
+// LogEntry is one line of the audit log. Entries with a case ID are also the
+// history of that case.
+type LogEntry struct {
+	ID      int64     `db:"id"`
+	At      time.Time `db:"at"`
+	CaseID  int64     `db:"case_id,null"`
+	Element string    `db:"element"`
+	Actor   string    `db:"actor"`
+	Text    string    `db:"text"`
+}
+
+// AuditRecord is the proof from T2_Audit that all access was removed.
+type AuditRecord struct {
+	ID            int64         `db:"id"`
+	CaseID        int64         `db:"case_id,unique"`
+	CaseNumber    string        `db:"case_number"`
+	EmployeeName  string        `db:"employee_name"`
+	PersonnelNo   string        `db:"personnel_no"`
+	Login         string        `db:"login"`
+	ObjectGUID    string        `db:"object_guid"`
+	RemovedGroups []string      `db:"removed_groups,json"`
+	DisabledAt    time.Time     `db:"disabled_at,null"`
+	ReadBackAt    time.Time     `db:"read_back_at,null"`
+	Enabled       bool          `db:"enabled"`
+	GroupsAfter   []string      `db:"groups_after,json"`
+	Simulated     bool          `db:"simulated"`
+	Tickets       []AuditTicket `db:"tickets,json"`
+	CompletedAt   time.Time     `db:"completed_at,null"`
+}
+
+// AuditTicket states who completed a ticket and when.
+type AuditTicket struct {
+	Number, Title, Role, CompletedBy string
+	CompletedAt                      time.Time
+}
+
+// SimulatedAccount is an account of the simulated directory.
+type SimulatedAccount struct {
+	ID         int64    `db:"id"`
+	GUID       string   `db:"guid,unique"`
+	Login      string   `db:"login,unique"`
+	Name       string   `db:"name"`
+	EmployeeNo string   `db:"employee_no"`
+	Enabled    bool     `db:"enabled"`
+	Groups     []string `db:"ad_groups,json"`
+}
