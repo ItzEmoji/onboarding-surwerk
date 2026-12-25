@@ -1,0 +1,7 @@
+* text=auto
+*.go text eol=lf
+*.sql text eol=lf
+*.sh text eol=lf
+Makefile text eol=lf
+*.ps1 text eol=crlf
+*.bpmn text eol=lf
