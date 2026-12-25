@@ -1,6 +1,6 @@
 ---
 name: Surrwerk Tickets
-description: Calm, dense ticket system in which orange marks the live line of a process
+description: Calm, dense ticket system in which orange marks what is open and green what is done
 colors:
   ground: "#f3f4f6"
   surface: "#ffffff"
@@ -73,14 +73,14 @@ components:
 
 **Creative North Star: "Hochvolt"**
 
-High-voltage cables in electric vehicles are orange, so that everyone sees at once which line is live. This design uses the same convention: neutral grey surfaces, and orange only for what is live, which is the current page, the main action and the line that a process has already travelled.
+High-voltage cables in electric vehicles are orange, so that everyone sees at once which line is live. This design uses the same convention: neutral grey surfaces, and orange only for what is live, which is the current page, the main action and the steps that are open now. Green marks the way a process has already gone.
 
 The interface is a tool that people use between other work. It is dense, calm and familiar: a top bar, a side navigation, lists that can be scanned, and one obvious action per page. Light and dark mode are equal; both are designed, neither is derived.
 
 **Key Characteristics:**
 
 - Neutral surfaces, one accent
-- The process line as the recurring picture, from the small line in the list to the full progress view
+- The process line as the recurring picture, from the small line in the list to the workflow graph
 - Words and icons carry every state, colour supports them
 - Compact rows, but controls of 44 px
 
@@ -91,7 +91,7 @@ Cool neutrals with one orange. The values live in `internal/web/static/app.css` 
 ### Primary
 
 - **Hochvolt orange** (`accent`): the fill of the main action and the logo. Its text is always dark (`on-accent`).
-- **Line orange** (`accent-line`): lines, dots and check marks. Darker in light mode, to keep 3:1 against white.
+- **Line orange** (`accent-line`): the edge of open steps, dots and check boxes. Darker in light mode, to keep 3:1 against white.
 - **Text orange** (`accent-text`): links. Reaches 4.5:1 on every surface.
 - **Orange tint** (`accent-tint`): the current item in a navigation or a switch.
 
@@ -104,11 +104,11 @@ Cool neutrals with one orange. The values live in `internal/web/static/app.css` 
 
 ### Status
 
-Each status has a pair of background and text: `open` blue, `busy` violet, `good` green, `bad` red, `warn` yellow, `neutral` grey.
+Each status has a pair of background and text: open is the orange tint, `busy` violet, `good` green, `bad` red, `warn` yellow, `neutral` grey. `good-line` is the green for lines and edges.
 
 ### Named Rules
 
-**The Live Line Rule.** Orange means live: current page, main action, travelled path. It never decorates and never means a warning.
+**The Live Line Rule.** Orange means live: current page, main action, open step. Green means done. Orange never decorates and never means a warning.
 
 **The Two Signals Rule.** No state is shown by colour alone. A word or an icon always says the same.
 
@@ -146,7 +146,9 @@ Controls 5px, cards 8px, status labels 4px. Circles belong to people and to step
 - **"Neu":** outlined, to differ from status labels. It disappears once the person has opened the ticket in this browser.
 - **Fields:** label above, help below, error with icon at the top of the form and a thick red edge at the field.
 - **Read-only details:** no fields and no edges, with a lock and "nur lesbar".
-- **Process line (signature):** filled dot for done, open ring for current, thin ring for planned, dashed ring for not needed.
+- **Workflow graph (signature):** the case page draws the process as boxes and lines. Green box and line for done, orange box for open, grey for planned, dashed for not needed, red for failed; each with icon and word. It can be dragged, scrolled and zoomed, and starts at the open steps. The same steps exist as a list.
+- **Process line:** the small version in the ticket list: green for before, orange ring for the ticket, grey for after.
+- **Ticket page:** shows only what the person needs for this task. The process belongs to the case page.
 - **Empty states:** dashed edge, a sentence on what happens next.
 - **Focus:** 3px blue outline with 2px distance, the only blue line in the interface.
 

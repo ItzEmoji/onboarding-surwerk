@@ -51,7 +51,6 @@ type ticketData struct {
 	Form       form
 	Password   string
 	Due        string
-	Stage      stage
 	CanTake    bool
 	CanRelease bool
 }
@@ -66,7 +65,7 @@ func (r *request) ticket() error {
 
 func (r *request) showTicket(status int, view tickets.TicketView, form form, password string) error {
 	r.render(status, "ticket", view.Title, ticketData{TicketView: view, Form: form, Password: password,
-		Due: relativeDay(view.DueAt, r.server.Tickets.Now()), Stage: stageOf(view.TicketRow),
+		Due:        relativeDay(view.DueAt, r.server.Tickets.Now()),
 		CanTake:    view.Status == model.TicketOpen && !view.Personal,
 		CanRelease: view.Status == model.TicketInProgress && view.AssigneeID == r.user.ID && !view.Personal})
 	return nil
@@ -151,6 +150,7 @@ func (r *request) caseList() error {
 type caseData struct {
 	tickets.CaseView
 	Sections []process.Section
+	Graph    graph
 }
 
 func (r *request) casePage() error {
@@ -158,7 +158,7 @@ func (r *request) casePage() error {
 	if err != nil {
 		return err
 	}
-	r.render(http.StatusOK, "vorgang", view.Number+" "+view.Employee, caseData{view, process.Sections(view.Type, view.Steps)})
+	r.render(http.StatusOK, "vorgang", view.Number+" "+view.Employee, caseData{view, process.Sections(view.Type, view.Steps), newGraph(view)})
 	return nil
 }
 
