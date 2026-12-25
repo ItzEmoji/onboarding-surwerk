@@ -5,6 +5,7 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"sync"
@@ -99,7 +100,7 @@ func simulated(data store.Store) func(context.Context) (directory.Directory, err
 // FromSettings returns the directory that the administrator has configured. It
 // never falls back to the simulation: a step that only pretends to work would
 // be worse than one that fails.
-func FromSettings(data store.Store) func(context.Context) (directory.Directory, error) {
+func FromSettings(data store.Store, box *secret.Box) func(context.Context) (directory.Directory, error) {
 	return func(ctx context.Context) (directory.Directory, error) {
 		var values settings.Values
 		err := data.View(ctx, func(tx *store.Tx) (err error) {
@@ -109,10 +110,16 @@ func FromSettings(data store.Store) func(context.Context) (directory.Directory, 
 		if err != nil {
 			return nil, err
 		}
-		if !values.Bool(settings.LDAPSimulation) {
-			return nil, errors.New("Die Verbindung zu Active Directory ist in dieser Version noch nicht verfügbar. Bitte den Simulationsmodus einschalten.")
+		if values.Bool(settings.LDAPSimulation) {
+			return directory.Simulation{Store: data}, nil
 		}
-		return directory.Simulation{Store: data}, nil
+		password, err := box.Decrypt(values[settings.LDAPPassword])
+		if err != nil {
+			return nil, fmt.Errorf("Passwort des Dienstkontos: %w", err)
+		}
+		return directory.NewLDAP(directory.Config{Host: values[settings.LDAPHost], Port: values.Int(settings.LDAPPort),
+			CAFile: values[settings.LDAPCAFile], BaseDN: values[settings.LDAPBaseDN], TargetOU: values[settings.LDAPTargetOU],
+			BindUser: values[settings.LDAPBindUser], Password: password})
 	}
 }
 

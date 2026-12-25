@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/config"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/directory"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/settings"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
@@ -114,6 +115,21 @@ func (s *Service) TestDirectory(ctx context.Context) (string, error) {
 		return "Der Simulationsmodus ist aktiv. Es wurde keine Verbindung zu einem Server aufgebaut.", nil
 	}
 	return "Verbindung, Anmeldung und Ziel-OU sind in Ordnung.", d.Check(ctx)
+}
+
+// SearchDirectory looks up people or groups and reports whether the results
+// come from the simulation.
+func (s *Service) SearchDirectory(ctx context.Context, text string, groups bool) (found []directory.Entry, simulated bool, err error) {
+	d, err := s.Directory(ctx)
+	if err != nil || text == "" {
+		return nil, err == nil && d.Simulated(), err
+	}
+	if groups {
+		found, err = d.FindGroups(ctx, text)
+	} else {
+		found, err = d.FindUsers(ctx, text)
+	}
+	return found, d.Simulated(), err
 }
 
 // TestMail sends a message with the stored settings.
