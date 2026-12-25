@@ -118,10 +118,12 @@ Protokoll und Schlüssel. Vorlage ist [config.example.toml](config.example.toml)
 ./powershell/Start-Offboarding.ps1 -Person lea.mueller -ExitDate 2027-06-30 -LastWorkDay 2027-06-25
 ```
 
+Ein Austritt ist nur für Personen möglich, deren Eintritt im System abgeschlossen ist.
+
 Der ganze Prozess lässt sich auch ohne Weboberfläche steuern:
 
 ```powershell
-Invoke-RestMethod http://localhost:8080/api/v1/cases
+(Invoke-RestMethod http://localhost:8080/api/v1/cases).cases | Format-Table caseNumber, employee, status
 ```
 
 Alle Endpunkte mit kopierbaren Beispielen zeigt das Programm unter `/api/docs`. Die API braucht keine Anmeldung und

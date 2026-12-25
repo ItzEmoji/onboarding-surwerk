@@ -31,6 +31,7 @@ Welcher Test welches Element abdeckt, steht in [prozess.md](prozess.md).
 | 9 | `Start-Offboarding.ps1`: vorhandene und unbekannte Person | Vorgang oder verständliche Meldung | wie erwartet | 25.12.2026 |
 | 10 | `Test-Iban` gegen die gemeinsame Liste | gleiches Ergebnis wie der Server | keine Abweichung | 25.12.2026 |
 | 11 | `Test-Prerequisites.ps1` | Liste ohne Änderungen | Liste vollständig | 25.12.2026 |
+| 12 | Befehle aus README und demo.md im entpackten Release-Archiv, Demo-Modus | Vorgänge starten | gestartet; Austritt vor abgeschlossenem Eintritt richtig abgelehnt | 25.12.2026 |
 
 ## Noch offen
 
