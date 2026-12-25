@@ -1,0 +1,30 @@
+# Abhängigkeiten
+
+Alle Lizenzen sind mit GPLv3 vereinbar.
+
+## Im Programm enthalten
+
+| Modul | Version | Lizenz | Zweck |
+|---|---|---|---|
+| github.com/go-sql-driver/mysql | 1.11.0 | MPL-2.0 | Datenbanktreiber |
+| filippo.io/edwards25519 | 1.2.0 | BSD-3-Clause | vom Datenbanktreiber benötigt |
+| github.com/BurntSushi/toml | 1.6.0 | MIT | Konfigurationsdatei |
+| github.com/go-ldap/ldap/v3 | 3.4.15 | MIT | Active Directory über LDAPS |
+| github.com/go-asn1-ber/asn1-ber | 1.5.8 | MIT | von go-ldap benötigt |
+| github.com/Azure/go-ntlmssp | 0.1.1 | MIT | von go-ldap benötigt |
+| github.com/google/uuid | 1.6.0 | BSD-3-Clause | von go-ldap benötigt |
+| golang.org/x/crypto | 0.62.0 | BSD-3-Clause | bcrypt für Passwörter |
+| golang.org/x/sys | 0.51.0 | BSD-3-Clause | Windows-Dienst |
+| golang.org/x/text | 0.45.0 | BSD-3-Clause | Umlaute und Akzente in Anmeldenamen |
+
+## Nur für Tests
+
+| Modul | Version | Lizenz | Zweck |
+|---|---|---|---|
+| github.com/getkin/kin-openapi | 0.154.0 | MIT | prüft die API-Beschreibung |
+| github.com/go-openapi/jsonpointer | 0.22.5 | Apache-2.0 | von kin-openapi benötigt |
+| github.com/go-openapi/swag/jsonname | 0.25.5 | Apache-2.0 | von kin-openapi benötigt |
+| github.com/santhosh-tekuri/jsonschema/v6 | 6.0.3 | Apache-2.0 | von kin-openapi benötigt |
+| go.yaml.in/yaml/v4 | 4.0.0 | Apache-2.0 | von kin-openapi benötigt |
+
+Liste erneuern: `go list -m all` zeigt alle Module, `go version -m surrwerk-tickets.exe` die im Programm enthaltenen.
