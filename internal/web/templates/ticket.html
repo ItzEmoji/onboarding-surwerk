@@ -1,16 +1,16 @@
 {{define "content"}}
 {{with .Data}}
-<p class="back"><a href="/tickets">Meine Tickets</a> / <a href="/vorgaenge/{{.CaseNumber}}">Vorgang {{.CaseNumber}}</a></p>
-<h1>{{.Title}}</h1>
-<p class="meta">{{template "status" .Status}} <span>{{.Number}}</span>
-  <span>{{if .Assignee}}{{.Assignee}}{{else}}Team {{.Role}}{{end}}</span>
-  {{if not .DueAt.IsZero}}<span>Fällig am {{day .DueAt}}</span>{{end}}{{if .Overdue}}<strong class="late">Überfällig</strong>{{end}}</p>
-{{if .IBANFlag}}<p>{{template "ibanflag"}}</p>{{end}}
+<nav class="crumbs" aria-label="Pfad" data-opened="{{.Number}}@{{.CreatedAt.Unix}}" data-user="{{$.User.Username}}"><a href="/tickets">Meine Tickets</a><a href="/vorgaenge/{{.CaseNumber}}">Vorgang {{.CaseNumber}}</a><span aria-current="page">{{.Number}}</span></nav>
+<header class="pagehead"><div><h1>{{.Title}}</h1>
+<p class="meta">{{template "status" .Status}}{{if .Overdue}}<strong class="late">{{template "icon" "alert"}}Überfällig {{.Due}}</strong>{{end}}{{if .IBANFlag}}{{template "ibanflag"}}{{end}}</p></div>
+{{if .CanTake}}<form method="post" action="/tickets/{{.Number}}/uebernehmen"><button title="Zeigt dem Team, dass Sie daran arbeiten.">Übernehmen</button></form>{{end}}
+{{if .CanRelease}}<form method="post" action="/tickets/{{.Number}}/freigeben"><button>Wieder freigeben</button></form>{{end}}</header>
 <div class="columns">
-  <section class="work" aria-labelledby="aufgabe">
+  <div>
+  <section class="card" aria-labelledby="aufgabe">
     <h2 id="aufgabe">Was ist zu tun?</h2>
     <p>{{.Instruction}}</p>
-    {{if .Error}}<p class="problem"><strong>Ursache:</strong> {{.Error}}</p>{{end}}
+    {{if .Error}}<p class="problem">{{template "icon" "alert"}}<span><strong>Ursache:</strong> {{.Error}}</span></p>{{end}}
     {{if .Password}}
     <div class="secret" role="status"><p>Initialpasswort, wird nur dieses eine Mal angezeigt:</p><kbd>{{.Password}}</kbd>
       <p>Bei der ersten Anmeldung muss es geändert werden.</p></div>
@@ -26,23 +26,26 @@
     <form method="post" action="/tickets/{{.Number}}/erledigen"><button class="primary">Erneut versuchen</button></form>
     {{else if .CompletedBy}}
     <dl class="details">{{range .Fields}}{{if .Value}}<div><dt>{{.Label}}</dt><dd>{{if eq .Value "true"}}Bestätigt{{else}}{{.Value}}{{end}}</dd></div>{{end}}{{end}}</dl>
-    <p>Erledigt von {{.CompletedBy}} am {{datetime .CompletedAt}}.</p>
+    <p class="completed">{{template "icon" "done"}}Erledigt von {{.CompletedBy}} am {{datetime .CompletedAt}}.</p>
     {{end}}
-    {{if .CanTake}}<form method="post" action="/tickets/{{.Number}}/uebernehmen" class="secondary"><button>Übernehmen</button> <span class="help">Zeigt dem Team, dass Sie daran arbeiten.</span></form>{{end}}
-    {{if .CanRelease}}<form method="post" action="/tickets/{{.Number}}/freigeben" class="secondary"><button>Wieder freigeben</button></form>{{end}}
   </section>
-  <section aria-labelledby="angaben">
-    <h2 id="angaben">Angaben</h2>
-    {{template "details" .Details}}
+  <section id="kommentare" class="card">
+    <h2>Kommentare</h2>
+    {{range .Comments}}<article class="comment"><span class="avatar" aria-hidden="true">{{initials .Author}}</span><div><small><strong>{{.Author}}</strong> {{datetime .CreatedAt}}</small><p>{{.Text}}</p></div></article>{{end}}
+    <form method="post" action="/tickets/{{.Number}}/kommentar" class="stack">
+      <div class="field"><label for="text">Neuer Kommentar</label><textarea id="text" name="text" rows="3" maxlength="2000" required></textarea></div>
+      <button>Kommentar speichern</button>
+    </form>
   </section>
+  </div>
+  <aside>
+    <section class="card" aria-labelledby="ticketangaben"><h2 id="ticketangaben">Ticket</h2>
+      <dl class="details"><div><dt>Zuständig</dt><dd>{{if .Assignee}}{{.Assignee}}{{else}}Team {{.Role}}{{end}}</dd></div>
+      <div><dt>Fällig</dt><dd>{{day .DueAt}}{{if not (or .CompletedBy .DueAt.IsZero)}}<small>{{.Due}}</small>{{end}}</dd></div>
+      {{if .Stage.Path}}<div><dt>Stelle im Ablauf</dt><dd>{{template "stage" .Stage}}</dd></div>{{end}}</dl></section>
+    <section class="card" aria-labelledby="angaben"><h2 id="angaben">Angaben <small class="readonly">{{template "icon" "lock"}}nur lesbar</small></h2>
+    {{template "details" .Details}}</section>
+  </aside>
 </div>
-<section id="kommentare">
-  <h2>Kommentare</h2>
-  {{range .Comments}}<article class="comment"><p>{{.Text}}</p><small>{{.Author}}, {{datetime .CreatedAt}}</small></article>{{end}}
-  <form method="post" action="/tickets/{{.Number}}/kommentar" class="stack">
-    <div class="field"><label for="text">Neuer Kommentar</label><textarea id="text" name="text" rows="3" maxlength="2000" required></textarea></div>
-    <button>Kommentar speichern</button>
-  </form>
-</section>
 {{end}}
 {{end}}

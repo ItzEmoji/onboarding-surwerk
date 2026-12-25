@@ -1,9 +1,8 @@
 {{define "content"}}
 <div class="admin">
-{{template "adminnav" .Data}}
+{{template "adminhead" .Data}}
 <section>
-<h1>{{.Data.Title}}</h1>
-{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}
+<header class="pagehead"><div><h1>{{.Data.Title}}</h1>{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}</div></header>
 <h2>Zeitereignisse</h2>
 <p>Wartende Zeitereignisse lösen Sie auf der Seite des Vorgangs mit «Jetzt auslösen» aus. Jede Auslösung steht im Verlauf.</p>
 <p><a href="/vorgaenge?status=running">Laufende Vorgänge öffnen</a></p>

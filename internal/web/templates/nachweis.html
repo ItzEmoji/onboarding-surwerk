@@ -1,9 +1,9 @@
 {{define "content"}}
 {{with .Data.Audit}}
-<p class="back no-print"><a href="/vorgaenge/{{.CaseNumber}}">Vorgang {{.CaseNumber}}</a></p>
-<article class="audit">
-  <h1>Audit-Nachweis: Austritt {{.EmployeeName}}</h1>
-  {{if .Simulated}}<p class="problem"><strong>Simuliert.</strong> Das Active Directory wurde nicht verändert. Dieser Nachweis dient nur der Demonstration.</p>{{end}}
+<nav class="crumbs" aria-label="Pfad"><a href="/vorgaenge">Vorgänge</a><a href="/vorgaenge/{{.CaseNumber}}">Vorgang {{.CaseNumber}}</a><span aria-current="page">Audit-Nachweis</span></nav>
+<article class="audit card">
+  <header class="pagehead"><h1>Audit-Nachweis: Austritt {{.EmployeeName}}</h1><button class="primary no-print" data-print>Drucken</button></header>
+  {{if .Simulated}}<p class="problem simulated">{{template "icon" "demo"}}<span><strong>Simuliert.</strong> Das Active Directory wurde nicht verändert. Dieser Nachweis dient nur der Demonstration.</span></p>{{end}}
   <dl class="details">
     <div><dt>Vorgang</dt><dd>{{.CaseNumber}}</dd></div>
     <div><dt>Personalnummer</dt><dd>{{.PersonnelNo}}</dd></div>
@@ -19,6 +19,5 @@
   <tbody>{{range .Tickets}}<tr><td>{{.Title}}<small>{{.Number}}</small></td><td>{{.Role}}</td><td>{{.CompletedBy}}</td><td>{{datetime .CompletedAt}}</td></tr>{{end}}</tbody></table></div>
   <p>Nachweis erstellt am {{datetime .CompletedAt}}.</p>
 </article>
-<button class="primary no-print" data-print>Drucken</button>
 {{end}}
 {{end}}

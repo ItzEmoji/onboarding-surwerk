@@ -5,3 +5,4 @@
 Makefile text eol=lf
 *.ps1 text eol=crlf
 *.bpmn text eol=lf
+*.woff2 binary

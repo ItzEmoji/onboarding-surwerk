@@ -1,14 +1,13 @@
 {{define "content"}}
 <div class="admin">
-{{template "adminnav" .Data}}
+{{template "adminhead" .Data}}
 <section>
-<h1>{{.Data.Title}}</h1>
-{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}
+<header class="pagehead"><div><h1>{{.Data.Title}}</h1>{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}</div></header>
 {{with .Data.Content}}
 <h2>{{if .ID}}{{.Singular}} bearbeiten{{else}}{{.Singular}} hinzufügen{{end}}</h2>
 {{if eq .Key "rollenprofile"}}<p class="help">Genaue Gruppennamen finden Sie unter <a href="/verwaltung/verzeichnis?art=gruppen" target="_blank">Suche im AD</a> (neuer Tab).</p>
 {{else if and (eq .Key "benutzer") (not .ID)}}<p class="help">Bestehende AD-Konten finden Sie unter <a href="/verwaltung/verzeichnis">Suche im AD</a>.</p>{{end}}
-<form method="post" action="/verwaltung/{{.Key}}/{{if .ID}}{{.ID}}{{else}}neu{{end}}" class="stack">
+<form method="post" action="/verwaltung/{{.Key}}/{{if .ID}}{{.ID}}{{else}}neu{{end}}" class="stack card">
   {{template "fields" .Form}}
   <button class="primary">Speichern</button>
 </form>

@@ -1,9 +1,8 @@
 {{define "content"}}
 <div class="admin">
-{{template "adminnav" .Data}}
+{{template "adminhead" .Data}}
 <section>
-<h1>{{.Data.Title}}</h1>
-{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}
+<header class="pagehead"><div><h1>{{.Data.Title}}</h1>{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}</div></header>
 {{with .Data.Content}}
 <form method="get" class="filter"><div class="field"><label for="suche">Text, Person oder Vorgang</label><input id="suche" name="suche" type="search" value="{{.Text}}"></div><button>Filtern</button></form>
 {{if .Rows}}<div class="table"><table><thead><tr><th>Zeitpunkt</th><th>Person</th><th>Vorgang</th><th>Ereignis</th></tr></thead>

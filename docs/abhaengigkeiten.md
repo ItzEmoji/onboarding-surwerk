@@ -17,6 +17,9 @@ Alle Lizenzen sind mit GPLv3 vereinbar.
 | golang.org/x/sys | 0.51.0 | BSD-3-Clause | Windows-Dienst |
 | golang.org/x/text | 0.45.0 | BSD-3-Clause | Umlaute und Akzente in Anmeldenamen |
 
+Dazu kommt die Schrift [Barlow](https://github.com/jpt/barlow) in `internal/web/static/fonts`, Lizenz SIL Open Font License 1.1
+([OFL.txt](../internal/web/static/fonts/OFL.txt)). Die Symbole sind selbst gezeichnet.
+
 ## Nur für Tests
 
 | Modul | Version | Lizenz | Zweck |
