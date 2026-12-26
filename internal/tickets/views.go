@@ -25,7 +25,7 @@ type TicketRow struct {
 	Assignee   string
 	Overdue    bool
 	IBANFlag   bool // only for roles that may know about it
-	Visible    bool // false: the actor may see that it exists, but not open it
+	Own        bool // false: the actor may only read it
 }
 
 // TicketView is everything on the page of one ticket.
@@ -114,11 +114,11 @@ func (l *lookup) flagged(c model.Case) bool {
 func (l *lookup) ticket(ticket model.Ticket) TicketRow {
 	c := l.cases[ticket.CaseID]
 	return TicketRow{Ticket: ticket, CaseNumber: c.Number, Employee: l.employees[c.EmployeeID].Name(),
-		Assignee: l.users[ticket.AssigneeID].Name, IBANFlag: l.flagged(c), Visible: l.actor.seesTicket(ticket),
+		Assignee: l.users[ticket.AssigneeID].Name, IBANFlag: l.flagged(c), Own: l.actor.owns(ticket),
 		Overdue: !ticket.Status.Closed() && !ticket.DueAt.IsZero() && ticket.DueAt.Before(l.now)}
 }
 
-// Tickets returns the tickets the actor may see, the most urgent first.
+// Tickets returns the tickets the actor may work on, the most urgent first.
 func (s *Service) Tickets(ctx context.Context, actor Actor, filter TicketFilter) (rows []TicketRow, err error) {
 	err = s.Store.View(ctx, func(tx *store.Tx) error {
 		l, err := s.newLookup(tx, actor)
@@ -130,7 +130,7 @@ func (s *Service) Tickets(ctx context.Context, actor Actor, filter TicketFilter)
 			row := l.ticket(ticket)
 			statusFits := filter.Status == AllStatuses || string(ticket.Status) == filter.Status ||
 				filter.Status == "" && !ticket.Status.Closed()
-			if row.Visible && statusFits && (filter.Lane == "" || strings.EqualFold(string(ticket.Role), filter.Lane)) &&
+			if row.Own && statusFits && (filter.Lane == "" || strings.EqualFold(string(ticket.Role), filter.Lane)) &&
 				strings.Contains(strings.ToLower(row.CaseNumber), strings.ToLower(strings.TrimSpace(filter.Case))) {
 				rows = append(rows, row)
 			}
@@ -152,10 +152,11 @@ func (s *Service) Tickets(ctx context.Context, actor Actor, filter TicketFilter)
 	return rows, err
 }
 
-// Ticket returns one ticket with its input fields.
+// Ticket returns one ticket with its input fields. Everyone may read it; the
+// view tells what the actor may do with it.
 func (s *Service) Ticket(ctx context.Context, actor Actor, number string) (view TicketView, err error) {
 	err = s.Store.View(ctx, func(tx *store.Tx) error {
-		ticket, err := visibleTicket(tx, actor, number)
+		ticket, err := findTicket(tx, number)
 		if err != nil {
 			return err
 		}
@@ -175,7 +176,14 @@ func (s *Service) Ticket(ctx context.Context, actor Actor, number string) (view 
 		if view.Comments, err = tx.Comments.Find(store.Eq{"ticket_id": ticket.ID}); err != nil {
 			return err
 		}
-		return w.describe(&view, ticket, actor)
+		if err := w.describe(&view, ticket, actor); err != nil {
+			return err
+		}
+		if ticket.Element == "I_IBAN" && !actor.seesIBAN() {
+			// The instruction and the comments say what is wrong with the account.
+			view.Instruction, view.Comments = "Finanzen klärt und erfasst hier die IBAN des Lohnkontos.", nil
+		}
+		return nil
 	})
 	return view, err
 }
@@ -184,11 +192,11 @@ func (w *work) describe(view *TicketView, ticket model.Ticket, actor Actor) erro
 	task, manual := tasks[ticket.Element]
 	if !manual {
 		view.Instruction = "Dieser automatische Schritt ist fehlgeschlagen. Beheben Sie die Ursache und starten Sie ihn erneut."
-		view.CanRetry = ticket.Status == model.TicketFailed
+		view.CanRetry = view.Own && ticket.Status == model.TicketFailed
 		return nil
 	}
 	view.Instruction = task.instruction
-	view.CanComplete = !ticket.Status.Closed()
+	view.CanComplete = view.Own && !ticket.Status.Closed()
 	view.HasPassword = ticket.Element == "T_Personal" && view.CanComplete && w.employee.InitialPassword != ""
 	fields, err := task.fields(w)
 	if err != nil {
@@ -258,7 +266,7 @@ func (w *work) masterDetails() ([]Detail, error) {
 	return details, nil
 }
 
-// Cases returns the cases the actor may see, newest first. The text is searched
+// Cases returns all cases, newest first. The text is searched
 // in number and name.
 func (s *Service) Cases(ctx context.Context, actor Actor, text, caseType, status string) (rows []CaseRow, err error) {
 	text = strings.ToLower(strings.TrimSpace(text))
@@ -267,20 +275,9 @@ func (s *Service) Cases(ctx context.Context, actor Actor, text, caseType, status
 		if err != nil {
 			return err
 		}
-		tickets, err := tx.Tickets.Find(nil)
-		if err != nil {
-			return err
-		}
-		involved := map[int64]bool{}
-		for _, ticket := range tickets {
-			if actor.seesTicket(ticket) {
-				involved[ticket.CaseID] = true
-			}
-		}
 		for _, c := range l.cases {
 			row := CaseRow{c, l.employees[c.EmployeeID].Name(), l.flagged(c)}
-			if (actor.seesAllCases() || involved[c.ID]) &&
-				(caseType == "" || string(c.Type) == caseType) && (status == "" || string(c.Status) == status) &&
+			if (caseType == "" || string(c.Type) == caseType) && (status == "" || string(c.Status) == status) &&
 				strings.Contains(strings.ToLower(row.Number+" "+row.Employee), text) {
 				rows = append(rows, row)
 			}
@@ -310,14 +307,8 @@ func (s *Service) Case(ctx context.Context, actor Actor, number string) (view Ca
 		if err != nil {
 			return err
 		}
-		involved := false
 		for _, ticket := range tickets {
-			row := l.ticket(ticket)
-			involved = involved || row.Visible
-			view.Tickets = append(view.Tickets, row)
-		}
-		if !actor.seesAllCases() && !involved {
-			return fail(Forbidden, "Ihr Team hat in diesem Vorgang kein Ticket")
+			view.Tickets = append(view.Tickets, l.ticket(ticket))
 		}
 		w, err := s.newWork(tx, &c, actor)
 		if err != nil {

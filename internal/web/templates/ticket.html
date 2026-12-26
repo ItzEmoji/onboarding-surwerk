@@ -1,10 +1,11 @@
 {{define "content"}}
 {{with .Data}}
-<nav class="crumbs" aria-label="Pfad" data-opened="{{.Number}}@{{.CreatedAt.Unix}}" data-user="{{$.User.Username}}"><a href="/tickets">Meine Tickets</a><a href="/vorgaenge/{{.CaseNumber}}">Vorgang {{.CaseNumber}}</a><span aria-current="page">{{.Number}}</span></nav>
+<nav class="crumbs" aria-label="Pfad" data-opened="{{.Number}}@{{.CreatedAt.Unix}}" data-user="{{$.User.Username}}">{{if .Own}}<a href="/tickets">Meine Tickets</a>{{else}}<a href="/vorgaenge">Vorgänge</a>{{end}}<a href="/vorgaenge/{{.CaseNumber}}">Vorgang {{.CaseNumber}}</a><span aria-current="page">{{.Number}}</span></nav>
 <header class="pagehead"><div><h1>{{.Title}}</h1>
 <p class="meta">{{template "status" .Status}}{{if .Overdue}}<strong class="late">{{template "icon" "alert"}}Überfällig {{.Due}}</strong>{{end}}{{if .IBANFlag}}{{template "ibanflag"}}{{end}}</p></div>
 {{if .CanTake}}<form method="post" action="/tickets/{{.Number}}/uebernehmen"><button title="Zeigt dem Team, dass Sie daran arbeiten.">Übernehmen</button></form>{{end}}
 {{if .CanRelease}}<form method="post" action="/tickets/{{.Number}}/freigeben"><button>Wieder freigeben</button></form>{{end}}</header>
+{{if not .Own}}<p class="notice reading">{{template "icon" "lock"}}<span><strong>Nur lesbar.</strong> Sie können dieses Ticket ansehen, aber nicht ändern.</span></p>{{end}}
 <div class="columns">
   <div>
   <section class="card" aria-labelledby="aufgabe">
@@ -32,10 +33,10 @@
   <section id="kommentare" class="card">
     <h2>Kommentare</h2>
     {{range .Comments}}<article class="comment"><span class="avatar" aria-hidden="true">{{initials .Author}}</span><div><small><strong>{{.Author}}</strong> {{datetime .CreatedAt}}</small><p>{{.Text}}</p></div></article>{{end}}
-    <form method="post" action="/tickets/{{.Number}}/kommentar" class="stack">
+    {{if .Own}}<form method="post" action="/tickets/{{.Number}}/kommentar" class="stack">
       <div class="field"><label for="text">Neuer Kommentar</label><textarea id="text" name="text" rows="3" maxlength="2000" required></textarea></div>
       <button>Kommentar speichern</button>
-    </form>
+    </form>{{else if not .Comments}}<p>Keine Kommentare.</p>{{end}}
   </section>
   </div>
   <aside>

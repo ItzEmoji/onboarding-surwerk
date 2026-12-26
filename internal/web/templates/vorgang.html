@@ -36,7 +36,7 @@
   {{if .Tickets}}<div class="table"><table>
     <thead><tr><th>Aufgabe</th><th>Team</th><th class="medium">Zuständig</th><th>Fällig</th><th>Status</th></tr></thead>
     <tbody>{{range .Tickets}}<tr>
-      <td>{{if .Visible}}<a class="rowlink" href="/tickets/{{.Number}}">{{.Title}}</a>{{else}}{{.Title}}{{end}}<small>{{.Number}}</small></td>
+      <td><a class="rowlink" href="/tickets/{{.Number}}">{{.Title}}</a><small>{{.Number}}</small></td>
       <td>{{.Role}}</td><td class="medium">{{if .Assignee}}{{.Assignee}}{{else if .CompletedBy}}{{.CompletedBy}}{{else}}Noch niemand{{end}}</td>
       <td class="nowrap">{{day .DueAt}}{{if .Overdue}}<strong class="late">Überfällig</strong>{{end}}</td><td>{{template "status" .Status}}</td></tr>{{end}}</tbody>
   </table></div>{{else}}<p>Noch keine Tickets.</p>{{end}}

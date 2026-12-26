@@ -87,8 +87,9 @@ var system = Actor{name: "System"}
 
 func (a Actor) has(role model.Role) bool { return a.api || a.user != nil && a.user.Has(role) }
 
-// seesTicket is the rule that every team sees only its own tickets.
-func (a Actor) seesTicket(ticket model.Ticket) bool {
+// owns is the rule that every team changes only its own tickets. Everyone who
+// is logged in may read all of them.
+func (a Actor) owns(ticket model.Ticket) bool {
 	if a.has(model.RoleAdmin) {
 		return true
 	}
@@ -97,9 +98,6 @@ func (a Actor) seesTicket(ticket model.Ticket) bool {
 	}
 	return ticket.AssigneeID == a.user.ID || !ticket.Personal && a.user.Has(ticket.Role)
 }
-
-// seesAllCases reports whether the actor may open cases without an own ticket.
-func (a Actor) seesAllCases() bool { return a.has(model.RoleHR) || a.has(model.RoleAdmin) }
 
 // seesIBAN reports whether the actor may know about the bank account at all.
 func (a Actor) seesIBAN() bool {

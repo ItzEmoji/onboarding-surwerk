@@ -453,18 +453,28 @@ func TestOnboarding_WithoutTraining_RefusesWorkshopAccess(t *testing.T) {
 	}
 }
 
-func TestPermissions_TeamsSeeOnlyTheirOwnTickets(t *testing.T) {
+func TestPermissions_EveryoneReadsButOnlyTheTeamChanges(t *testing.T) {
 	f := setup(t, 1)
 	number := f.onboard(demo.Person("Lea", "Müller", "Finanzen", entry))
 	finance := f.ticket(number, "T_KST").Number
-	if _, err := f.service.Ticket(f.ctx, f.as("beat.huber"), finance); err == nil {
-		t.Error("Hausdienst can open a Finanzen ticket")
+	for username, own := range map[string]bool{"beat.huber": false, "petra.wolf": false, "monika.graf": true, demo.Admin: true} {
+		view, err := f.service.Ticket(f.ctx, f.as(username), finance)
+		if err != nil {
+			t.Fatalf("%s cannot read the ticket: %v", username, err)
+		}
+		if view.Own != own || view.CanComplete != own {
+			t.Errorf("%s: own %t, can complete %t, want %t", username, view.Own, view.CanComplete, own)
+		}
 	}
 	wantCode(t, f.service.Complete(f.ctx, f.as("beat.huber"), finance, map[string]string{"costCenter": "1000"}), tickets.Forbidden)
 	wantCode(t, f.service.Take(f.ctx, f.users["beat.huber"], finance), tickets.Forbidden)
 	wantCode(t, f.service.Comment(f.ctx, f.as("beat.huber"), finance, "Hallo"), tickets.Forbidden)
-	if _, err := f.service.Case(f.ctx, f.as("beat.huber"), number); err == nil {
-		t.Error("Hausdienst can open a case in which it has no ticket yet")
+	wantCode(t, f.service.Release(f.ctx, f.users["beat.huber"], finance), tickets.Forbidden)
+	if _, err := f.service.Case(f.ctx, f.as("beat.huber"), number); err != nil {
+		t.Errorf("Hausdienst cannot read a case in which it has no ticket yet: %v", err)
+	}
+	if rows, err := f.service.Cases(f.ctx, f.as("beat.huber"), number, "", ""); err != nil || len(rows) != 1 {
+		t.Errorf("Hausdienst finds %d cases (error %v), want 1", len(rows), err)
 	}
 	// The other supervisor is not responsible for this person.
 	wantCode(t, f.complete("petra.wolf", number, "T_Rolle", map[string]string{"roleProfile": demo.OfficeProfile}), tickets.Forbidden)
@@ -482,6 +492,57 @@ func TestPermissions_TeamsSeeOnlyTheirOwnTickets(t *testing.T) {
 		if err != nil || !slices.Equal(got, want) {
 			t.Errorf("%s sees %v (error %v), want %v", username, got, err, want)
 		}
+	}
+}
+
+// Everyone may read every ticket, but the bank account stays with three roles.
+func TestReading_KeepsTheIBANProtected(t *testing.T) {
+	f := setup(t, 1)
+	input := demo.Person("Elif", "Yilmaz", "Finanzen", entry)
+	input["iban"] = "CH00"
+	number := f.onboard(input)
+	f.do(number, "T_KST")
+	correction := f.ticket(number, "I_IBAN").Number
+	if err := f.service.Comment(f.ctx, f.as("monika.graf"), correction, "Neue Nummer: CH93"); err != nil {
+		t.Fatal(err)
+	}
+	for username, want := range map[string]bool{"anna.keller": true, "monika.graf": true, demo.Admin: true, "reto.frei": false, "hans.meier": false} {
+		view, err := f.service.Ticket(f.ctx, f.as(username), correction)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := map[string]bool{
+			"number":   slices.ContainsFunc(view.Fields, func(field tickets.Field) bool { return field.Value != "" }),
+			"result":   strings.Contains(view.Instruction, "nicht bestanden"),
+			"comments": len(view.Comments) > 0,
+			"marker":   view.IBANFlag,
+		}
+		for name, seen := range got {
+			if seen != want {
+				t.Errorf("%s sees the %s: %t, want %t", username, name, seen, want)
+			}
+		}
+	}
+}
+
+// Two people can open the same ticket at once. What one of them sees must not
+// appear on the page of the other.
+func TestReading_DoesNotShareFieldsBetweenPeople(t *testing.T) {
+	f := setup(t, 1)
+	input := demo.Person("Elif", "Yilmaz", "Finanzen", entry)
+	input["iban"] = "CH00"
+	number := f.onboard(input)
+	f.do(number, "T_KST")
+	correction := f.ticket(number, "I_IBAN").Number
+	other, err := f.service.Ticket(f.ctx, f.as("reto.frei"), correction)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.service.Ticket(f.ctx, f.as("monika.graf"), correction); err != nil {
+		t.Fatal(err)
+	}
+	if value := other.Fields[0].Value; value != "" {
+		t.Errorf("the page of IT got the IBAN %q from the page of Finanzen", value)
 	}
 }
 
