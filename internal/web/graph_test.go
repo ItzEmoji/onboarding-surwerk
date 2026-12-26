@@ -84,3 +84,32 @@ func TestGraph_ShowsTheWayTaken(t *testing.T) {
 		t.Errorf("the line after the open step is %s", got)
 	}
 }
+
+func TestSettle_CancelledCaseShowsNothingAsDoneThatNobodyDid(t *testing.T) {
+	view := tickets.CaseView{Steps: process.Progress(process.For(model.Onboarding),
+		[]model.Token{{Element: "T_KST"}, {Element: "T_Rolle"}, {Element: "B_Frist"}})}
+	view.Type = model.Onboarding
+	view.Tickets = make([]tickets.TicketRow, 2)
+	view.Tickets[0].Element, view.Tickets[0].Status = "T_KST", model.TicketDone
+	view.Tickets[1].Element, view.Tickets[1].Status = "T_Rolle", model.TicketCancelled
+
+	states := func() map[string]process.State {
+		all := map[string]process.State{}
+		for _, step := range settle(view) {
+			all[step.ID] = step.State
+		}
+		return all
+	}
+	view.Status = model.CaseRunning
+	if got := states(); got["T_Rolle"] != process.StateDone {
+		t.Errorf("a running case must stay as it is, got %q", got["T_Rolle"])
+	}
+	view.Status = model.CaseCancelled
+	got := states()
+	for id, want := range map[string]process.State{"T_KST": process.StateDone, "T_Rolle": stateCancelled,
+		"B_Frist": stateCancelled, "T_Einf": process.StateSkipped} {
+		if got[id] != want {
+			t.Errorf("%s: got %q, want %q", id, got[id], want)
+		}
+	}
+}
