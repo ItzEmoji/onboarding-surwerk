@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.2.0](https://github.com/ItzEmoji/onboarding-surwerk/compare/v0.1.1...v0.2.0) (2026-12-26)
+
+
+### Features
+
+* let everyone read all cases and tickets ([e805b08](https://github.com/ItzEmoji/onboarding-surwerk/commit/e805b08bc4f5da6d1822bf1c513b50f5c61d198f))
+* let everyone read all cases and tickets ([bf81aae](https://github.com/ItzEmoji/onboarding-surwerk/commit/bf81aaea641aaa1c809d188136913e032b973226))
+* **web:** animate the workflow graph ([d14c927](https://github.com/ItzEmoji/onboarding-surwerk/commit/d14c9272d93c5f6fd9436503d2b4bd0ddced7aa4))
+* **web:** animate the workflow graph ([43e3974](https://github.com/ItzEmoji/onboarding-surwerk/commit/43e397431403702d382d1567019f049311907012))
+* **web:** play the workflow by itself, with a personal setting ([82f03de](https://github.com/ItzEmoji/onboarding-surwerk/commit/82f03deff189f3716ea87d13ba36925b63c6a837))
+* **web:** play the workflow by itself, with a personal setting ([b2a509c](https://github.com/ItzEmoji/onboarding-surwerk/commit/b2a509c37365ebcb8cfc40371c080afd85084dd0))
+* **web:** read templates from disk during development ([5969102](https://github.com/ItzEmoji/onboarding-surwerk/commit/596910251b94a860f5bfc68774518784944c8725))
+* **web:** read templates from disk during development ([286374d](https://github.com/ItzEmoji/onboarding-surwerk/commit/286374d8967c09c6a557580fc543bee0f3f83f41))
+* **web:** redesign all pages in the direction "Hochvolt" ([cc8c4d9](https://github.com/ItzEmoji/onboarding-surwerk/commit/cc8c4d90c01e453d7cbcc83dbd819c133adc744a))
+* **web:** redesign all pages in the direction "Hochvolt" ([6f3b1a4](https://github.com/ItzEmoji/onboarding-surwerk/commit/6f3b1a4cdd427b492f65b29fee8adea0b4ff4aec))
+* **web:** show the process as a workflow graph ([dcd5367](https://github.com/ItzEmoji/onboarding-surwerk/commit/dcd536715e13d41f5cde5fb88437b14ceae1219e))
+* **web:** show the process as a workflow graph ([57fc333](https://github.com/ItzEmoji/onboarding-surwerk/commit/57fc333f65ff8d9603a5623939ef88e13d7c8162))
+
+
+### Bug Fixes
+
+* give every reader of a ticket its own input fields ([ed38c7c](https://github.com/ItzEmoji/onboarding-surwerk/commit/ed38c7cacb1c3ddae540ab28de68d40c4e6da250))
+* **web:** align the theme switch and outline the user menu ([a356ad1](https://github.com/ItzEmoji/onboarding-surwerk/commit/a356ad160956b773238aaced0be0091c7bea1a30))
+* **web:** correct what the final design review found ([a636ecf](https://github.com/ItzEmoji/onboarding-surwerk/commit/a636ecf0f7bdcd3835f96536388416c423a083d5))
+* **web:** correct what the final design review found ([5d9360f](https://github.com/ItzEmoji/onboarding-surwerk/commit/5d9360f2e62ce7c5e598b9f6e8c5c239e3a3358d))
+* **web:** keep the status column visible on tablets ([d80e5ee](https://github.com/ItzEmoji/onboarding-surwerk/commit/d80e5ee46e710b72bf629d7de687d25f33fa5727))
+* **web:** show open steps of a cancelled case as cancelled ([e52f2bf](https://github.com/ItzEmoji/onboarding-surwerk/commit/e52f2bf274b0d3f5557cfd32142ed4dd2e1e059e))
+
 ## [0.1.1](https://github.com/ItzEmoji/onboarding-surwerk/compare/v0.1.0...v0.1.1) (2026-12-25)
 
 
