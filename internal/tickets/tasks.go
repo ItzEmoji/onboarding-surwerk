@@ -2,6 +2,7 @@ package tickets
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -26,8 +27,10 @@ type task struct {
 	apply       func(*work, map[string]string) error
 }
 
+// only returns the same fields for every ticket. Each caller gets a copy,
+// because it fills in the values of its own ticket.
 func only(fields ...Field) func(*work) ([]Field, error) {
-	return func(*work) ([]Field, error) { return fields, nil }
+	return func(*work) ([]Field, error) { return slices.Clone(fields), nil }
 }
 
 // tasks contains every step that people do, with the BPMN ID as key.

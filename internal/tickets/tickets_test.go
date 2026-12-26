@@ -525,6 +525,27 @@ func TestReading_KeepsTheIBANProtected(t *testing.T) {
 	}
 }
 
+// Two people can open the same ticket at once. What one of them sees must not
+// appear on the page of the other.
+func TestReading_DoesNotShareFieldsBetweenPeople(t *testing.T) {
+	f := setup(t, 1)
+	input := demo.Person("Elif", "Yilmaz", "Finanzen", entry)
+	input["iban"] = "CH00"
+	number := f.onboard(input)
+	f.do(number, "T_KST")
+	correction := f.ticket(number, "I_IBAN").Number
+	other, err := f.service.Ticket(f.ctx, f.as("reto.frei"), correction)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.service.Ticket(f.ctx, f.as("monika.graf"), correction); err != nil {
+		t.Fatal(err)
+	}
+	if value := other.Fields[0].Value; value != "" {
+		t.Errorf("the page of IT got the IBAN %q from the page of Finanzen", value)
+	}
+}
+
 func TestTicket_TakeAndRelease(t *testing.T) {
 	f := setup(t, 1)
 	number := f.onboard(demo.Person("Lea", "Müller", "Finanzen", entry))
