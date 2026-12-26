@@ -17,12 +17,12 @@
   <a class="skip" href="#inhalt">Zum Inhalt springen</a>
   {{if .User.ID}}
   <header class="topbar">
-    <a class="brand" href="/tickets">{{template "bolt"}}<span>Surrwerk Tickets</span></a>
+    <a class="brand" href="/tickets" aria-label="Surrwerk Tickets, Startseite">{{template "bolt"}}<span>Surrwerk Tickets</span></a>
     <form class="find" method="get" action="/vorgaenge" role="search">
       <label class="hidden" for="topsearch">Vorgang suchen, Nummer oder Name</label>{{template "icon" "search"}}
       <input id="topsearch" name="suche" type="search" placeholder="Vorgang suchen"></form>
     {{template "demo" .}}
-    <details class="menu"><summary><span class="avatar" aria-hidden="true">{{initials .User.Name}}</span><span class="name">{{.User.Name}}</span>{{template "icon" "down"}}</summary>
+    <details class="menu"><summary aria-label="Konto von {{.User.Name}}"><span class="avatar" aria-hidden="true">{{initials .User.Name}}</span><span class="name">{{.User.Name}}</span>{{template "icon" "down"}}</summary>
       <div class="panel">
         <p><strong>{{.User.Name}}</strong><small>{{range $i, $role := .User.Roles}}{{if $i}}, {{end}}{{$role}}{{end}}</small></p>
         {{template "theme"}}
@@ -33,10 +33,10 @@
     <nav class="side" aria-label="Hauptnavigation">
       <a href="/tickets" {{if under .Path "/tickets"}}aria-current="page"{{end}}>{{template "icon" "inbox"}}<span>Meine Tickets</span></a>
       <a href="/vorgaenge" {{if under .Path "/vorgaenge"}}aria-current="page"{{end}}>{{template "icon" "cases"}}<span>Vorgänge</span></a>
-      {{if .StartsCases}}<h2>Starten</h2>
+      {{if .StartsCases}}<p class="group">Starten</p>
       <a href="/neu/eintritt" {{if eq .Path "/neu/eintritt"}}aria-current="page"{{end}}>{{template "icon" "in"}}<span>Neuer Eintritt</span></a>
       <a href="/neu/austritt" {{if eq .Path "/neu/austritt"}}aria-current="page"{{end}}>{{template "icon" "out"}}<span>Neuer Austritt</span></a>{{end}}
-      {{if .IsAdmin}}<h2>System</h2>
+      {{if .IsAdmin}}<p class="group">System</p>
       <a href="/verwaltung" {{if under .Path "/verwaltung"}}aria-current="page"{{end}}>{{template "icon" "admin"}}<span>Admini&shy;stration</span></a>{{end}}
     </nav>
     <main id="inhalt" tabindex="-1">
@@ -125,5 +125,5 @@
 
 {{define "adminhead"}}
 <details class="sections" open><summary>Bereich: {{.Title}}{{template "icon" "down"}}</summary>
-  <nav aria-label="Administration">{{$current := .Current}}{{range .Groups}}<h2>{{.Title}}</h2><ul>{{range .Links}}<li><a href="/verwaltung/{{.Key}}" {{if eq .Key $current}}aria-current="page"{{end}}>{{.Title}}</a></li>{{end}}</ul>{{end}}</nav></details>
+  <nav aria-label="Administration">{{$current := .Current}}{{range .Groups}}<p class="group">{{.Title}}</p><ul aria-label="{{.Title}}">{{range .Links}}<li><a href="/verwaltung/{{.Key}}" {{if eq .Key $current}}aria-current="page"{{end}}>{{.Title}}</a></li>{{end}}</ul>{{end}}</nav></details>
 {{end}}

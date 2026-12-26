@@ -6,7 +6,7 @@
 {{with .Data.Content}}
 <form method="get" class="filter"><div class="field"><label for="suche">Text, Person oder Vorgang</label><input id="suche" name="suche" type="search" value="{{.Text}}"></div><button>Filtern</button></form>
 {{if .Rows}}<div class="table"><table><thead><tr><th>Zeitpunkt</th><th>Person</th><th>Vorgang</th><th>Ereignis</th></tr></thead>
-<tbody>{{range .Rows}}<tr><td>{{datetime .At}}</td><td>{{.Actor}}</td><td>{{if .CaseNumber}}<a href="/vorgaenge/{{.CaseNumber}}">{{.CaseNumber}}</a>{{end}}</td><td>{{.Text}}</td></tr>{{end}}</tbody></table></div>
+<tbody>{{range .Rows}}<tr><td>{{datetime .At}}</td><td>{{.Actor}}</td><td class="nowrap">{{if .CaseNumber}}<a href="/vorgaenge/{{.CaseNumber}}">{{.CaseNumber}}</a>{{end}}</td><td>{{.Text}}</td></tr>{{end}}</tbody></table></div>
 {{else}}<div class="empty"><h2>Keine Treffer</h2><p>Ändern Sie den Suchtext.</p></div>{{end}}{{end}}
 </section>
 </div>

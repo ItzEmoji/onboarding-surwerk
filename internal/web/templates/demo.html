@@ -9,7 +9,7 @@
 <h2>Beispieldaten</h2>
 {{if .Data.Content}}<p>Setzt alles auf den Anfangszustand zurück. Ihre Änderungen in dieser Demo gehen verloren.</p>
 {{else}}<p>Legt Beispielvorgänge und Benutzer mit dem öffentlich bekannten Passwort «demo» an. Nur für Testsysteme, und nur solange es noch keine Vorgänge gibt.</p>{{end}}
-<form method="post" action="/verwaltung/demo/laden"><button class="primary">{{if .Data.Content}}Beispieldaten zurücksetzen{{else}}Beispieldaten laden{{end}}</button></form>
+<form method="post" action="/verwaltung/demo/laden"><button class="{{if .Data.Content}}destructive{{else}}primary{{end}}">{{if .Data.Content}}Beispieldaten zurücksetzen{{else}}Beispieldaten laden{{end}}</button></form>
 </section>
 </div>
 {{end}}
