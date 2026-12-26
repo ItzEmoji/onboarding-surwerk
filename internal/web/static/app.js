@@ -116,52 +116,146 @@ if (canvas) {
   const overview = Math.max(260, height * Math.min(1, canvas.clientWidth / width) + 40);
   canvas.style.height = (running ? canvas.offsetHeight : Math.min(canvas.offsetHeight, overview)) + "px";
 
-  // zoom keeps the point (x, y) of the canvas where it is.
-  const zoom = (wanted, x = canvas.clientWidth / 2, y = canvas.clientHeight / 2) => {
-    const next = Math.min(1.5, Math.max(0.2, wanted));
-    const left = (canvas.scrollLeft + x) / scale;
-    const top = (canvas.scrollTop + y) / scale;
-    scale = next;
+
+  // The system says whether things may move. The switch overrules it for the graph.
+  const motion = document.querySelector("[data-motion]");
+  let moving = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let performing = false; // "Abspielen" is a clear wish, it moves in any case
+  const move = (value) => {
+    moving = value;
+    canvas.classList.toggle("moving", value);
+    motion.setAttribute("aria-pressed", String(value));
+  };
+  try { move({ ja: true, nein: false }[localStorage.getItem("surrwerk-animation")] ?? moving); } catch { move(moving); }
+
+  // look sets the zoom and the point of the drawing in the middle of the canvas.
+  const look = (x, y, size) => {
+    scale = size;
     drawing.setAttribute("width", width * scale);
     drawing.setAttribute("height", height * scale);
-    canvas.scrollTo(left * scale - x, top * scale - y);
+    canvas.scrollTo(x * scale - canvas.clientWidth / 2, y * scale - canvas.clientHeight / 2);
     canvas.classList.toggle("movable", canvas.scrollWidth > canvas.clientWidth || canvas.scrollHeight > canvas.clientHeight);
   };
-  const showAll = () => zoom(Math.min(1, canvas.clientWidth / width, canvas.clientHeight / height));
-  const showOpen = () => {
-    const boxes = [...drawing.querySelectorAll(".open, .failed")].map((n) => n.parentNode).filter((n) => n.x);
-    if (!boxes.length) { showAll(); return; }
-    let from = Math.min(...boxes.map((b) => b.x.baseVal.value));
-    let to = Math.max(...boxes.map((b) => b.x.baseVal.value + b.width.baseVal.value));
-    let top = Math.min(...boxes.map((b) => b.y.baseVal.value));
-    let bottom = Math.max(...boxes.map((b) => b.y.baseVal.value + b.height.baseVal.value));
-    zoom(Math.min(1, Math.max(0.65, canvas.clientWidth / (to - from + 96))));
-    if ((to - from) * scale > canvas.clientWidth) { // not all fit: show the first one
-      const first = boxes.sort((a, b) => a.x.baseVal.value - b.x.baseVal.value)[0];
-      from = first.x.baseVal.value;
-      to = from + first.width.baseVal.value;
-      top = first.y.baseVal.value;
-      bottom = top + first.height.baseVal.value;
-    }
-    canvas.scrollTo((from + to) / 2 * scale - canvas.clientWidth / 2, (top + bottom) / 2 * scale - canvas.clientHeight / 2);
+  const middle = () => [ // a drawing smaller than the canvas is centred
+    width * scale <= canvas.clientWidth ? width / 2 : (canvas.scrollLeft + canvas.clientWidth / 2) / scale,
+    height * scale <= canvas.clientHeight ? height / 2 : (canvas.scrollTop + canvas.clientHeight / 2) / scale];
+  let frame = 0;
+  let goal = 1; // the zoom at the end of the movement, for several clicks in a row
+  const stop = () => { cancelAnimationFrame(frame); goal = scale; };
+  const glide = (x, y, size, time = 450) => {
+    stop();
+    goal = Math.min(1.5, Math.max(0.2, size));
+    if (!(moving || performing) || time === 0) { look(x, y, goal); return; }
+    const [fromX, fromY] = middle();
+    const fromScale = scale;
+    const target = goal;
+    const start = performance.now();
+    const step = (now) => {
+      const part = Math.min(1, Math.max(0, (now - start) / time));
+      const eased = 1 - (1 - part) ** 3;
+      look(fromX + (x - fromX) * eased, fromY + (y - fromY) * eased, fromScale * (target / fromScale) ** eased);
+      if (part < 1) { frame = requestAnimationFrame(step); }
+    };
+    frame = requestAnimationFrame(step);
   };
-  const actions = { open: showOpen, all: showAll, in: () => zoom(scale * 1.25), out: () => zoom(scale / 1.25) };
+  const showAll = (time) => glide(width / 2, height / 2, Math.min(1, canvas.clientWidth / width, canvas.clientHeight / height), time);
+  const showOpen = (time) => {
+    const boxes = [...drawing.querySelectorAll(".node.open, .node.failed")].map((step) => step.parentNode);
+    if (!boxes.length) { showAll(time); return; }
+    const edges = (list) => [
+      Math.min(...list.map((b) => b.x.baseVal.value)), Math.max(...list.map((b) => b.x.baseVal.value + b.width.baseVal.value)),
+      Math.min(...list.map((b) => b.y.baseVal.value)), Math.max(...list.map((b) => b.y.baseVal.value + b.height.baseVal.value))];
+    let [left, right, top, bottom] = edges(boxes);
+    const size = Math.min(1, Math.max(0.65, canvas.clientWidth / (right - left + 96)));
+    if ((right - left) * size > canvas.clientWidth) { // not all fit: show the first one
+      [left, right, top, bottom] = edges([boxes.sort((a, b) => a.x.baseVal.value - b.x.baseVal.value)[0]]);
+    }
+    glide((left + right) / 2, (top + bottom) / 2, size, time);
+  };
+
+  // power lets the current run along the finished lines: each line is drawn,
+  // then the box at its end lights up. Only the given steps take part.
+  let playing = [];
+  const power = (steps, wait, pace) => {
+    playing.forEach((animation) => animation.cancel());
+    playing = [];
+    if (!(moving || performing)) { return 0; }
+    const lit = steps.filter((step) => step.matches(".done, .open, .failed"));
+    const columns = [...new Set(lit.map((step) => Number(step.dataset.column)))].sort((a, b) => a - b);
+    const run = (element, frames, delay, duration, easing = "ease-out") =>
+      playing.push(element.animate(frames, { delay, duration, easing, fill: "backwards" }));
+    lit.forEach((step) => {
+      const arrival = wait + columns.indexOf(Number(step.dataset.column)) * pace;
+      drawing.querySelectorAll('path[data-to="' + step.dataset.step + '"]').forEach((line) => {
+        if (line.matches(".done")) {
+          run(line, [{ strokeDasharray: "1 1", strokeDashoffset: 1 }, { strokeDasharray: "1 1", strokeDashoffset: 0 }], arrival - pace, pace, "linear");
+        } else if (line.matches(".flow")) {
+          run(line, [{ opacity: 0 }, { opacity: 1 }], arrival, 300);
+        }
+      });
+      run(step, [{ backgroundColor: "var(--surface)", borderColor: "var(--edge)", color: "var(--text)", boxShadow: "0 0 0 0 transparent" }, {}], arrival, 350);
+      run(step.querySelector(".icon"), [{ transform: "scale(0)" }, { transform: "scale(1.45)", offset: 0.6 }, { transform: "scale(1)" }], arrival, 420);
+    });
+    return wait + columns.length * pace + 400;
+  };
+
+  const steps = [...drawing.querySelectorAll(".node")];
+  // What changed since this tab last showed the case? The first visit plays the whole way.
+  const animateNews = () => {
+    const key = "surrwerk-ablauf-" + location.pathname;
+    let before = null;
+    try {
+      before = JSON.parse(sessionStorage.getItem(key));
+      sessionStorage.setItem(key, JSON.stringify(Object.fromEntries(steps.map((step) => [step.dataset.step, step.className]))));
+    } catch { /* storage is blocked: play the whole way */ }
+    const news = before ? steps.filter((step) => before[step.dataset.step] !== step.className) : steps;
+    power(news, 500, before ? 450 : 110);
+  };
+
+  let returning = 0;
+  const play = () => {
+    clearTimeout(returning);
+    performing = true;
+    showAll();
+    const time = power(steps, 600, 220);
+    returning = setTimeout(() => {
+      if (running) { showOpen(); }
+      performing = false;
+    }, time + 500);
+  };
+  const interrupt = () => { clearTimeout(returning); performing = false; stop(); };
+
+  document.querySelector("[data-play]").addEventListener("click", play);
+  motion.addEventListener("click", () => {
+    move(!moving);
+    if (!moving) { playing.forEach((animation) => animation.cancel()); }
+    try { localStorage.setItem("surrwerk-animation", moving ? "ja" : "nein"); } catch { /* storage is blocked */ }
+  });
+  const actions = { open: () => showOpen(), all: () => showAll(), in: () => glide(...middle(), goal * 1.25, 200), out: () => glide(...middle(), goal / 1.25, 200) };
   document.querySelectorAll("[data-zoom]").forEach((button) => {
-    button.addEventListener("click", actions[button.dataset.zoom]);
+    button.addEventListener("click", () => { interrupt(); actions[button.dataset.zoom](); });
     button.parentNode.hidden = false;
     if (button.dataset.zoom === "open") { button.hidden = !running; }
   });
   canvas.addEventListener("wheel", (event) => {
+    interrupt();
     if (!event.ctrlKey) { return; } // the plain wheel scrolls
     event.preventDefault();
     const box = canvas.getBoundingClientRect();
-    zoom(scale * Math.exp(-event.deltaY / 400), event.clientX - box.left, event.clientY - box.top);
+    const size = Math.min(1.5, Math.max(0.2, scale * Math.exp(-event.deltaY / 400)));
+    // The point under the mouse stays where it is.
+    const [x, y] = middle();
+    const right = event.clientX - box.left - canvas.clientWidth / 2;
+    const down = event.clientY - box.top - canvas.clientHeight / 2;
+    look(x + right / scale - right / size, y + down / scale - down / size, size);
+    goal = size;
   }, { passive: false });
 
   let grip = null;
   let moved = false;
   canvas.addEventListener("pointerdown", (event) => {
     moved = false;
+    interrupt();
     if (event.pointerType !== "mouse" || event.button !== 0) { return; } // fingers scroll by themselves
     grip = { x: event.clientX, y: event.clientY, left: canvas.scrollLeft, top: canvas.scrollTop };
   });
@@ -178,5 +272,6 @@ if (canvas) {
   window.addEventListener("pointerup", release);
   window.addEventListener("pointercancel", release);
   canvas.addEventListener("click", (event) => { if (moved) { event.preventDefault(); } }, true); // a drag opens no ticket
-  showOpen();
+  showOpen(0);
+  animateNews();
 }

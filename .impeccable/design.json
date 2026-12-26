@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-25T18:17:31.815Z",
+  "generatedAt": "2026-12-26T10:18:45.393Z",
   "title": "Design System: Surrwerk Tickets",
   "extensions": {
     "colorMeta": {
@@ -209,12 +209,12 @@
       "**Don't** use orange for warnings or decoration.",
       "**Don't** add a second main action to a page.",
       "**Don't** use shadows for cards, or a coloured bar on one side of a box.",
-      "**Don't** move faster or slower than 150 ms for hover, and don't animate anything without a function."
+      "**Don't** animate anything without a function. Hover takes 150 ms; only the workflow graph moves longer, because its motion shows the way of the process. Motion that does not end needs a switch. The system setting for reduced motion is the default of that switch."
     ]
   },
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "0617a65d8b0cc2b2eac5c9d92f4d91bd5760f6e9840148d5d937192dc36f3f5f"
+    "digest": "53a98435a258afe87297a5b9f58f831dbd993a2f996fa0c44b252e7c906a6d76"
   }
 }
