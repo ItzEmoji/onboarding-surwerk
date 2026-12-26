@@ -138,7 +138,6 @@ if (canvas) {
   const overview = Math.max(260, height * Math.min(1, canvas.clientWidth / width) + 40);
   canvas.style.height = (running ? canvas.offsetHeight : Math.min(canvas.offsetHeight, overview)) + "px";
 
-  let performing = false; // "Abspielen" is a clear wish, it moves in any case
   canvas.classList.toggle("moving", animated());
 
   // look sets the zoom and the point of the drawing in the middle of the canvas.
@@ -158,7 +157,7 @@ if (canvas) {
   const glide = (x, y, size, time = 450) => {
     stop();
     goal = Math.min(1.5, Math.max(0.2, size));
-    if (!(animated() || performing) || time === 0) { look(x, y, goal); return; }
+    if (!animated() || time === 0) { look(x, y, goal); return; }
     const [fromX, fromY] = middle();
     const fromScale = scale;
     const target = goal;
@@ -215,17 +214,12 @@ if (canvas) {
   let returning = 0;
   const play = () => {
     clearTimeout(returning);
-    performing = true;
     showAll();
     const time = power(steps, 600, 220);
-    returning = setTimeout(() => {
-      if (running) { showOpen(); }
-      performing = false;
-    }, time + 500);
+    if (running) { returning = setTimeout(showOpen, time + 500); }
   };
-  const interrupt = () => { clearTimeout(returning); performing = false; stop(); };
+  const interrupt = () => { clearTimeout(returning); stop(); };
 
-  document.querySelector("[data-play]").addEventListener("click", play);
   motion.addEventListener("change", () => {
     canvas.classList.toggle("moving", animated());
     if (animated()) { play(); return; }
