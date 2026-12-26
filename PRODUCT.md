@@ -85,6 +85,6 @@ The process model is the product. A ticket appears because the running BPMN proc
 
 ## Accessibility & Inclusion
 
-- WCAG 2.2 AA in light and dark mode, full keyboard operation, visible focus, reduced motion respected.
+- WCAG 2.2 AA in light and dark mode, full keyboard operation, visible focus. The workflow graph plays by itself until the person switches animations off; other motion respects the reduced-motion setting.
 - Works from 768 px (tablet) to 1920 px (projector) and remains usable on a phone.
 - Readable from a distance on a projector.

@@ -26,6 +26,8 @@
       <div class="panel">
         <p><strong>{{.User.Name}}</strong><small>{{range $i, $role := .User.Roles}}{{if $i}}, {{end}}{{$role}}{{end}}</small></p>
         {{template "theme"}}
+        <fieldset class="theme" data-animation="{{.User.Username}}"><legend>Animationen</legend>
+          <label><input type="radio" name="animation" value="ja" checked><span>Ein</span></label><label><input type="radio" name="animation" value="nein"><span>Aus</span></label></fieldset>
         <form method="post" action="/logout"><button class="plain">{{template "icon" "leave"}}Abmelden</button></form>
       </div></details>
   </header>
