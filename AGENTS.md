@@ -1,0 +1,290 @@
+# Guide for AI agents
+
+Read this before you change anything. It explains what the project is, how the code fits together, which rules must
+never break, and how to make the most common changes. Detailed documents are linked where they matter.
+
+## 1. The project in short
+
+Surrwerk Tickets is a ticket system for the onboarding and offboarding processes of the fictional Surrwerk AG. A BPMN
+model defines both processes. The program runs them: when a process reaches a human task, the responsible team gets a
+ticket; automatic steps run by themselves, including creating and disabling Active Directory accounts.
+
+- **It is a school project** (Swiss ICT module M431). It is presented and graded, not used in production. Somebody must
+  be able to explain every part, so clear code beats clever code, and small beats complete.
+- **The BPMN file is the source of truth:** [`docs/bpmn/Onboarding_Surrwerk.bpmn`](docs/bpmn/Onboarding_Surrwerk.bpmn).
+  A test compares it with the code.
+- **Stack:** Go (version in [`go.mod`](go.mod)), `net/http`, `html/template`, plain CSS and JavaScript, MySQL 8.4,
+  LDAPS, PowerShell 7.0. One Windows binary with everything embedded. No Node, no Docker, no web framework, no ORM.
+- **Target:** one Windows Server 2025 that is also the domain controller. Tests and demo mode need none of that.
+
+### Words you need
+
+| Term | Meaning |
+|---|---|
+| Vorgang (case) | One run of a process for one person. `EIN-2027-0001` is an onboarding, `AUS-2027-0001` an offboarding |
+| Ticket | One piece of work in a case, e.g. `EIN-2027-0001-03`. It exists only once the process has reached its task |
+| Element | A node of the BPMN model, always named by its ID: `T_Rolle`, `G_Join1`, `I_IBAN`. Offboarding IDs contain a `2`: `T2_Sperren` |
+| Token | Marks where a case is. Ended tokens stay stored and are the trace of the path |
+| Job | An automatic step that talks to AD. Stored first, executed later by the worker |
+| Timer | Makes a token wait until a point in time |
+| Role | The team that receives a ticket: HR, Fachabteilung, IT, Hausdienst, Finanzen, Entwicklung, Administrator |
+
+## 2. Commands
+
+Run everything from the root of the repository. The development computer runs Windows and has no `make`, `gcc` or `gh`,
+so use the plain commands.
+
+| Purpose | Command |
+|---|---|
+| All tests | `go test ./...` |
+| One test | `go test ./internal/tickets -run TestReminder_B_Frist` |
+| Static check | `go vet ./...` |
+| Lint, if installed (CI always runs it) | `golangci-lint run` |
+| Check the API description | `go test -count=1 -run TestOpenAPI ./internal/web` |
+| Build | `go build -o out/surrwerk-tickets.exe ./cmd/surrwerk-tickets` |
+| Demo | `go run ./cmd/surrwerk-tickets --demo` |
+| Demo while working on templates and CSS | `go run ./cmd/surrwerk-tickets --demo --assets internal/web` |
+| Release archive | `go run ./tools/dist` (**deletes the whole `out/` folder first**) |
+| PowerShell tests | `Invoke-Pester powershell/tests` (needs Pester 5) |
+
+**Demo mode** needs no database, AD or configuration. It listens on <http://127.0.0.1:8080> (`--port` changes that) and
+keeps its data in memory. The password of every user is `demo`:
+
+| User | Role | User | Role |
+|---|---|---|---|
+| `admin` | Administrator | `beat.huber` | Hausdienst |
+| `anna.keller` | HR | `monika.graf` | Finanzen |
+| `hans.meier`, `petra.wolf` | Fachabteilung | `sven.arnold` | Entwicklung |
+| `reto.frei` | IT | `lina.vogt` | no team |
+
+With `--assets`, templates and static files are read from disk, so a reload shows changes. Go code still needs a restart.
+
+**Tests that are off by default:**
+
+- MySQL: set `SURRWERK_TEST_DSN`. The tests **drop and recreate the database named in it**. Only ever use an empty test database.
+- Real AD: `SURRWERK_TEST_AD=yes`. This changes a real domain. Never switch it on without being asked to.
+- The race detector (`go test -race ./...`) needs a C compiler and runs in CI.
+
+If you could not run one of these, say so. Do not claim that it passed.
+
+## 3. Architecture
+
+```text
+Browser ─┐
+         ├─> internal/web ──> internal/tickets ──> internal/process   (engine and definitions)
+Scripts ─┘        │                 │
+                  │                 ├──> internal/store       MySQL or memory
+                  │                 └──> internal/directory   LDAPS or simulation
+                  └─> internal/admin
+internal/app connects the parts and runs the background worker
+```
+
+| Path | Contents |
+|---|---|
+| `cmd/surrwerk-tickets` | Entry point, flags, Windows service |
+| `internal/model` | Data types. Their `db` tags define the columns |
+| `internal/process` | Both processes as data (`onboarding.go`, `offboarding.go`), the token engine, progress and sections for display |
+| `internal/tickets` | **All business rules**: starting, completing, permissions, fields, notifications, the worker for timers and jobs |
+| `internal/store` | `Store` interface with a MySQL and an in-memory version, migrations runner |
+| `internal/directory` | `Directory` interface with an LDAPS and a simulated version, login names, passwords |
+| `internal/admin` | Login, users, master data, saving settings |
+| `internal/settings` | Definition, default and validation of every setting |
+| `internal/web` | Pages, REST API, templates, CSS, JavaScript, `openapi.json`, the workflow graph |
+| `internal/app` | Wiring, demo mode, background work, end-to-end tests over HTTP |
+| `internal/demo` | Sample data for demo mode **and tests** |
+| `internal/calendar`, `iban`, `secret`, `notify`, `config`, `version` | Working days and Swiss time, IBAN check, encryption, outbox and SMTP, `config.toml`, version |
+| `migrations` | SQL files, embedded in the binary |
+| `powershell` | Scripts that call the API, `setup/` for the server, `tests/` |
+| `testdata/ibans.json` | IBAN examples shared by the Go and PowerShell tests |
+| `tools/dist` | Builds the release archive |
+
+### How a ticket is completed
+
+1. The web page or API handler calls `tickets.Service.Complete`.
+2. `onTicket` checks that the ticket exists, that the actor may change it and that it is open.
+3. `change` opens a transaction and **locks the case**, then checks the ticket again.
+4. `complete` validates the input against the fields of the task and runs its `apply` function.
+5. The engine ends the token and moves on until every path waits for a ticket, timer, job or join.
+6. Everything is saved in one transaction: ticket, tokens, follow-up tickets and history. Then the worker is woken.
+
+### How an automatic AD step runs
+
+`T_AD`, `T_Rechte` and `T2_Sperren` only store a job. The worker (`RunDue` in `internal/tickets/worker.go`) claims the job
+in one transaction, calls the directory **without an open transaction**, and records the result in another. If the step
+fails, IT gets a ticket with the status "Fehlgeschlagen"; completing that ticket means "try again". Other paths continue.
+A job that was interrupted by a restart runs again, so every directory operation must be repeatable.
+
+All other automatic steps run directly inside the transaction, in `work.Automatic` (`internal/tickets/behaviour.go`).
+
+## 4. Rules that must not break
+
+**Process**
+
+1. The code follows the BPMN model: elements, names, lanes, flows. Never change `onboarding.go` or `offboarding.go` to
+   something the model does not contain, and never change the model without being asked to.
+2. Ticket titles are the exact labels from the model, including odd hyphens such as "Geheimhaltungs-vereinbarung".
+3. No workshop or high-voltage access without the confirmed training from `T_HV`. This is checked in several places
+   (`applyProfile`, `badgeDetails`, `grantRights`). Nobody can bypass it, not even an administrator or the API.
+4. Offboarding ends only after the account state was read back and shows that the account is disabled and has no groups.
+
+**Data and transactions**
+
+5. Every change to a running case goes through `Service.change`, because the lock makes a join continue exactly once.
+6. A function passed to `Store.Update` may run again after a deadlock. It must have no effects outside the transaction
+   and must reset variables that it fills outside.
+7. Never call LDAP or SMTP inside a transaction, and never start a transaction inside another one. The in-memory store
+   uses one lock, so nesting them blocks forever.
+8. Never edit a migration that has been released. Add a new file.
+9. The audit log is only ever appended to. Master data is deactivated, not deleted, because old cases refer to it. Only
+   sections with `CanDelete` in `internal/admin/sections.go` allow deleting.
+
+**Privacy and security**
+
+10. Only HR, Finanzen and administrators may know about the IBAN, including whether its check failed. Everywhere else
+    it is masked or missing. History lines are hidden from other teams **by the word "IBAN" in their text**, so every
+    history line about the bank account must contain that word.
+11. The initial password is encrypted, shown exactly once, and never returned by the API or written to a log.
+12. Everybody who is logged in may read all cases and tickets. Only the responsible team and administrators may change
+    them. The server checks this; hiding a button is not enough.
+13. The API has no login by design. Keep its protections in `guard`: caller address, host name, JSON only, no CORS.
+    Never trust headers such as `X-Forwarded-For`.
+14. LDAP uses LDAPS with certificate verification, always. The program changes nothing outside the target OU and never
+    deletes AD objects. A failed connection never falls back to the simulation.
+15. Demo mode must not contain any way to reach a real database or LDAP server.
+16. The Content Security Policy allows no inline styles, inline scripts or external sources. Do not loosen it.
+17. Never commit secrets, `config.toml`, keys or certificates.
+
+**Out of scope:** messages to the new employee, budget rejection, test transfers, Exchange, real ERP, bank, supplier or
+badge interfaces, a general workflow engine or process editor. Write other ideas into
+[`docs/decisions.md`](docs/decisions.md) under "Möglichkeiten" instead of building them.
+
+## 5. Conventions
+
+### Language
+
+| What | Language |
+|---|---|
+| Interface texts, error messages, log messages, history | German, Swiss spelling: **ss, never ß**. Address people as "Sie", quote with «» |
+| Documentation in `docs/` and `README.md` | German, Swiss spelling |
+| Code, comments, tests, commits, pull requests | English |
+| `AGENTS.md`, `PRODUCT.md`, `DESIGN.md` | English |
+
+URLs of pages are German (`/vorgaenge`, `/verwaltung`), the REST API is English (`/api/v1/cases`, status `open`).
+
+### Go
+
+- Every package and exported identifier has a doc comment; the linter checks it. Other comments explain why, not what.
+- Take the time from `Service.Now`, never from `time.Now()` in business logic. Store UTC, calculate in `calendar.Zone`.
+- Use `model.Date` for calendar days and `time.Time` for points in time.
+- Return `*tickets.Error` (through `fail` or `invalidField`) for problems the user can solve. Its message is shown as it
+  is. Every other error becomes a general message, and the details go to the server log.
+- German error messages may start with a capital letter. The linter is configured for that.
+- Validate on the server with `Field` and `Check`. The browser checks are only a convenience.
+- Avoid new dependencies. If one is necessary, its license must fit GPLv3; explain it in `docs/decisions.md` and list it
+  in `docs/abhaengigkeiten.md`.
+
+### Web interface
+
+Read [`PRODUCT.md`](PRODUCT.md) and [`DESIGN.md`](DESIGN.md) before you change how something looks.
+
+- Colours only as custom properties from the top of `internal/web/static/app.css`, each with a light and a dark value.
+- Orange means live or open, green means done. No state is shown by colour alone.
+- One primary button per page. Pages must work without JavaScript, by keyboard, and from 768 to 1920 px.
+- Fonts and icons are local. Icons are symbols in `layout.html`, used with `{{template "icon" "name"}}`.
+- Shared parts (`fields`, `details`, `status`, `ibanflag`) are defined in `layout.html`. Use them again.
+
+### PowerShell
+
+Scripts must run on PowerShell 7.0: no features from later versions. Every script has `#Requires -Version 7.0`,
+comment-based help and, if it changes something, `-WhatIf`. Scripts in `powershell/setup` change a real server. Never run
+them without explicit permission.
+
+### Tests
+
+- Write the test with the code. For a bug, first write a test that fails because of it.
+- `go test ./...` must pass without setup, configuration or internet access.
+- Never wait with `time.Sleep`; move the test clock. Never weaken or skip a test to make it pass.
+- Check what a user would notice: ticket status, history, account state. Name the scenario, and the BPMN ID if there is one:
+  `TestOnboarding_WithoutTraining_RefusesWorkshopAccess`.
+
+| To test | Start from |
+|---|---|
+| Business rules | `setup` in `internal/tickets/tickets_test.go`: in-memory store, controllable clock, directory with faults |
+| Pages | `startDemo` and `open` in `internal/app/app_test.go`: a logged-in browser |
+| REST API | `internal/app/api_test.go` |
+| Storage | `forEachStore` in `internal/store/store_test.go`: runs against both stores |
+| Engine only | `internal/process/engine_test.go` |
+
+`TestEveryPageRendersForEveryRole` follows every link as every demo user, so a linked page is covered automatically.
+
+## 6. Recipes
+
+**Change what a ticket asks or does.** Edit its entry in the `tasks` map in `internal/tickets/tasks.go`: `role`,
+`instruction`, `fields`, `details` (read-only information) and `apply` (what completing it changes). The web form and the
+API both use it. Then update the tests, `openapi.json` if an example changes, and the user guide.
+
+**Follow a change of the BPMN model.** Only if the model itself was changed on request:
+
+1. Elements and flows in `internal/process/onboarding.go` or `offboarding.go`
+2. The behaviour: `tasks` for human tasks and message events, `Automatic`, `Decide` or `DueAt` in `behaviour.go`, and
+   `runJob` in `worker.go` if the step talks to AD
+3. The section in `internal/process/progress.go` and the position in `graphPlaces` in `internal/web/graph.go`
+4. A default due date in `dueOffsets` in `internal/settings/settings.go`, if a ticket needs one
+5. The table in `docs/prozess.md`
+
+Tests fail if an element, its behaviour, its section or its place in the graph is missing.
+
+**Add a column.** Add the field with its `db` tag in `internal/model/model.go`, and a new file such as
+`migrations/0002_short_name.sql`. Statements are separated by a semicolon at the end of a line. MySQL cannot roll back
+schema changes, so a file must be repeatable; put an `ALTER TABLE` alone in its own file. A new **table** also needs a
+field in `store.Tx` and an entry in both `memoryTx` and `mysqlTx`. Run the storage tests with MySQL, because the
+in-memory store does not notice a missing migration.
+
+**Add a setting.** Add a key and a `Definition` in `internal/settings/settings.go`. The administration shows it
+automatically in its group. Check whether it needs its own validation, and describe it in `docs/admin.md`.
+
+**Add a page.** Add the handler and its route in `pageRoutes` (`server.go`) or `adminRoutes` (`admin.go`), and a template
+that defines `content`. Page handlers require a login, admin routes also the administrator role. Link the page.
+
+**Add an API endpoint.** Only if a process step is impossible without it. Add it to `apiRoutes` in `internal/web/api.go`
+and to `openapi.json`, with a summary and an `x-powershell` example. A test compares the two.
+
+## 7. Git and pull requests
+
+- Never commit to `main`. Use one branch per subtask from the current `main`: `feat/short-name`, `fix/short-name`, `docs/short-name`.
+- [Conventional Commits](https://www.conventionalcommits.org/) with a body that says what changed and why:
+  `fix(web): show open steps of a cancelled case as cancelled`. Common scopes: `process`, `db`, `ldap`, `api`, `web`,
+  `admin`, `ps`, `service`, `config`.
+- Every commit is signed with the GPG key that is already configured. If signing fails, stop and report the error. Never
+  use `--no-gpg-sign`, create a key or ask for the passphrase.
+- Pull requests need green checks and are merged with a **merge commit**. No squash and no rebase, because they would
+  replace the signed commits. No force-push to `main`.
+- release-please maintains `CHANGELOG.md`, `version.json` and the release pull request. Do not edit these files, and
+  never merge the release pull request; the owner decides about releases.
+- Do not change or move `LICENSE.md`.
+
+## 8. Before you say it is done
+
+- [ ] `go vet ./...` and `go test ./...` pass
+- [ ] Changed Go files are formatted with `gofmt`
+- [ ] New behaviour has a test
+- [ ] Visible changes were checked in demo mode, in light and dark, as the affected role
+- [ ] The affected documents are updated (see below)
+- [ ] An important decision has an entry in `docs/decisions.md`
+- [ ] The report names everything that was not tested, such as MySQL, real AD or the Windows service
+
+## 9. Where to read more
+
+| Question | Document |
+|---|---|
+| What does each BPMN element do, and which test covers it? | [`docs/prozess.md`](docs/prozess.md) |
+| Why was it built this way? | [`docs/decisions.md`](docs/decisions.md): read it before you "fix" something that looks odd |
+| Who are the users, and what matters to them? | [`PRODUCT.md`](PRODUCT.md) |
+| How should it look? | [`DESIGN.md`](DESIGN.md) |
+| How is it installed and operated? | [`README.md`](README.md), [`docs/admin.md`](docs/admin.md) |
+| How do the teams use it? | [`docs/benutzerhandbuch.md`](docs/benutzerhandbuch.md) |
+| How is it presented? | [`docs/demo.md`](docs/demo.md) |
+| What was really tested, and what is still open? | [`docs/testprotokoll.md`](docs/testprotokoll.md): enter only results you have observed |
+| What was the original assignment? | [`docs/prompts/`](docs/prompts/): background; later decisions replace parts of it |
+
+If this file and the code disagree, the code is right. Correct this file in the same branch.
