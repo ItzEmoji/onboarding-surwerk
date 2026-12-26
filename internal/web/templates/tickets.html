@@ -27,7 +27,7 @@
   <tr class="group{{if .Late}} late{{end}}"><th colspan="6" scope="rowgroup">{{if .Late}}{{template "icon" "alert"}}{{end}}{{.Title}} <span>{{len .Rows}}</span></th></tr>
   {{range .Rows}}<tr {{if not .Closed}}data-ticket="{{.Number}}@{{.CreatedAt.Unix}}"{{end}}>
     <td><a class="rowlink" href="/tickets/{{.Number}}">{{.Title}}</a> <span class="new" hidden>Neu</span><small>{{.Number}}</small>{{if .IBANFlag}}{{template "ibanflag"}}{{end}}</td>
-    <td class="nowrap">{{.Employee}}</td>
+    <td class="person">{{.Employee}}</td>
     <td class="wide">{{template "stage" .Stage}}</td>
     <td class="nowrap">{{if .Overdue}}<strong class="late">Überfällig {{.Due}}</strong><small>{{day .DueAt}}</small>{{else if .Due}}{{.Due}}{{if not .DueAt.IsZero}}<small>{{day .DueAt}}</small>{{end}}{{else}}{{day .DueAt}}{{end}}</td>
     <td>{{template "status" .Status}}</td>

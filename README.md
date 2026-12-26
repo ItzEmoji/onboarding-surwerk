@@ -7,7 +7,13 @@ Active Directory, und jeder Austritt endet mit einem Nachweis.
 > Schulprojekt für das Modul M431, **nicht für den produktiven Einsatz bestimmt**. Anmeldung und REST-API sind bewusst
 > einfach gehalten.
 
-![Ein laufender Eintritt](docs/bilder/vorgang.png)
+![Ein laufender Eintritt, helle Darstellung](docs/bilder/vorgang.png)
+
+![Derselbe Eintritt, dunkle Darstellung](docs/bilder/vorgang-dunkel.png)
+
+| Hell | Dunkel |
+|---|---|
+| ![Ticketliste, hell](docs/bilder/meine-tickets.png) | ![Ticketliste, dunkel](docs/bilder/meine-tickets-dunkel.png) |
 
 ## In einer Minute ausprobieren
 
@@ -24,6 +30,8 @@ Benutzer der anderen Teams. Beim Beenden gehen alle Daten verloren. Das Drehbuch
 ## Funktionen
 
 - Eintritt und Austritt genau nach BPMN-Modell, mit parallelen Pfaden, Fristen und Schleifen
+- Ablauf jedes Vorgangs als bewegliche Grafik: Grün ist erledigt, Orange ist offen
+- Helle und dunkle Darstellung
 - Eigene Ticketliste für HR, Fachabteilung, Entwicklung, IT, Hausdienst und Finanzen
 - AD-Konto, Gruppen und Sperrung über LDAPS, oder als Simulation (Standard)
 - IBAN-Prüfung, Geräteinventar, Badge-Zeitfenster, Erinnerungen

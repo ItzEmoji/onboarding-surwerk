@@ -196,6 +196,39 @@ func (l *link) draw() {
 	l.TextX, l.TextY = x2-gapX/2, (y1+y2)/2
 }
 
+// stateCancelled marks a step that was open when its case was cancelled.
+const stateCancelled process.State = "Abgebrochen"
+
+// settle corrects the steps of a cancelled case. The process only knows that
+// they are over, but what was still open is not done.
+func settle(view tickets.CaseView) []process.Step {
+	if view.Status != model.CaseCancelled {
+		return view.Steps
+	}
+	open, states := map[string]bool{}, map[string]process.Step{}
+	for _, ticket := range view.Tickets { // the last ticket counts
+		open[ticket.Element] = ticket.Status == model.TicketCancelled
+	}
+	for _, step := range view.Steps {
+		states[step.ID] = step
+		if step.Trigger == process.Timer {
+			open[step.ID] = true // unless the process went on from here
+		}
+	}
+	for _, l := range links(process.For(view.Type)) {
+		if states[l.from].Trigger == process.Timer && reached(states[l.to]) {
+			open[l.from] = false
+		}
+	}
+	steps := slices.Clone(view.Steps)
+	for i, step := range steps {
+		if step.State == process.StateDone && open[step.ID] {
+			steps[i].State = stateCancelled
+		}
+	}
+	return steps
+}
+
 func describeNode(step process.Step, view tickets.CaseView) node {
 	n := node{Step: step}
 	automatic := step.Kind == process.ServiceTask || step.Kind == process.SendTask
@@ -212,6 +245,8 @@ func describeNode(step process.Step, view tickets.CaseView) node {
 		}
 	case process.StateSkipped:
 		n.Class, n.Icon, n.Note = "skipped", "skip", "Nicht nötig"
+	case stateCancelled:
+		n.Class, n.Icon, n.Note = "skipped", "skip", "Abgebrochen"
 	default:
 		n.Class, n.Icon, n.Note = "planned", "planned", "Geplant"
 		if automatic {

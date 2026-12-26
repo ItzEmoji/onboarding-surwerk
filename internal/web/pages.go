@@ -158,6 +158,7 @@ func (r *request) casePage() error {
 	if err != nil {
 		return err
 	}
+	view.Steps = settle(view)
 	r.render(http.StatusOK, "vorgang", view.Number+" "+view.Employee, caseData{view, process.Sections(view.Type, view.Steps), newGraph(view)})
 	return nil
 }
