@@ -209,7 +209,7 @@
       "**Don't** use orange for warnings or decoration.",
       "**Don't** add a second main action to a page.",
       "**Don't** use shadows for cards, or a coloured bar on one side of a box.",
-      "**Don't** animate anything without a function. Hover takes 150 ms; only the workflow graph moves longer, because its motion shows the way of the process. Motion that does not end needs a switch. The system setting for reduced motion is the default of that switch."
+      "**Don't** animate anything without a function. Hover takes 150 ms; only the workflow graph moves longer, because its motion shows the way of the process. Motion that does not end needs a switch. It plays by itself until the person switches \"Animationen\" off in the account menu; other motion follows the system setting for reduced motion."
     ]
   },
   "designMdFingerprint": {

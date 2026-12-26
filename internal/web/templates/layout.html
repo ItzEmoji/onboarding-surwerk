@@ -26,6 +26,8 @@
       <div class="panel">
         <p><strong>{{.User.Name}}</strong><small>{{range $i, $role := .User.Roles}}{{if $i}}, {{end}}{{$role}}{{end}}</small></p>
         {{template "theme"}}
+        <fieldset class="theme" data-animation="{{.User.Username}}"><legend>Animationen</legend>
+          <label><input type="radio" name="animation" value="ja" checked><span>Ein</span></label><label><input type="radio" name="animation" value="nein"><span>Aus</span></label></fieldset>
         <form method="post" action="/logout"><button class="plain">{{template "icon" "leave"}}Abmelden</button></form>
       </div></details>
   </header>
@@ -77,7 +79,6 @@
   <symbol id="i-open" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><circle class="dot" cx="10" cy="10" r="2.5"/></symbol>
   <symbol id="i-planned" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/></symbol>
   <symbol id="i-skip" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M7 10h6"/></symbol>
-  <symbol id="i-play" viewBox="0 0 20 20"><path d="M6.5 4.5v11l9-5.5z"/></symbol>
   <symbol id="i-minus" viewBox="0 0 20 20"><path d="M4.5 10h11"/></symbol>
   <symbol id="i-plus" viewBox="0 0 20 20"><path d="M4.5 10h11M10 4.5v11"/></symbol>
   <symbol id="i-lock" viewBox="0 0 20 20"><path d="M4.5 9h11v7.5h-11zM7 9V6.5a3 3 0 0 1 6 0V9"/></symbol>

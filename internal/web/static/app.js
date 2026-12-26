@@ -56,6 +56,28 @@ window.addEventListener("storage", (event) => {
 });
 showTheme();
 
+// Animations are on until this person switches them off in the account menu.
+const motion = document.querySelector("[data-animation]");
+const motionKey = "surrwerk-animation-" + motion?.dataset.animation;
+const animated = () => motion?.querySelector("[value=ja]").checked;
+function showMotion() {
+  let saved = null;
+  try { saved = localStorage.getItem(motionKey); } catch { /* storage is blocked: on */ }
+  motion.querySelector(saved === "nein" ? "[value=nein]" : "[value=ja]").checked = true;
+}
+if (motion) {
+  showMotion();
+  motion.addEventListener("change", () => {
+    try { localStorage.setItem(motionKey, animated() ? "ja" : "nein"); } catch { /* the choice counts for this page only */ }
+  });
+  window.addEventListener("storage", (event) => {
+    if (event.key === motionKey) {
+      showMotion();
+      motion.dispatchEvent(new Event("change"));
+    }
+  });
+}
+
 // Menus close with Escape and with a click next to them.
 document.addEventListener("keydown", (event) => {
   const menu = document.querySelector("details.menu[open]");
@@ -116,17 +138,7 @@ if (canvas) {
   const overview = Math.max(260, height * Math.min(1, canvas.clientWidth / width) + 40);
   canvas.style.height = (running ? canvas.offsetHeight : Math.min(canvas.offsetHeight, overview)) + "px";
 
-
-  // The system says whether things may move. The switch overrules it for the graph.
-  const motion = document.querySelector("[data-motion]");
-  let moving = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let performing = false; // "Abspielen" is a clear wish, it moves in any case
-  const move = (value) => {
-    moving = value;
-    canvas.classList.toggle("moving", value);
-    motion.setAttribute("aria-pressed", String(value));
-  };
-  try { move({ ja: true, nein: false }[localStorage.getItem("surrwerk-animation")] ?? moving); } catch { move(moving); }
+  canvas.classList.toggle("moving", animated());
 
   // look sets the zoom and the point of the drawing in the middle of the canvas.
   const look = (x, y, size) => {
@@ -145,7 +157,7 @@ if (canvas) {
   const glide = (x, y, size, time = 450) => {
     stop();
     goal = Math.min(1.5, Math.max(0.2, size));
-    if (!(moving || performing) || time === 0) { look(x, y, goal); return; }
+    if (!animated() || time === 0) { look(x, y, goal); return; }
     const [fromX, fromY] = middle();
     const fromScale = scale;
     const target = goal;
@@ -179,7 +191,6 @@ if (canvas) {
   const power = (steps, wait, pace) => {
     playing.forEach((animation) => animation.cancel());
     playing = [];
-    if (!(moving || performing)) { return 0; }
     const lit = steps.filter((step) => step.matches(".done, .open, .failed"));
     const columns = [...new Set(lit.map((step) => Number(step.dataset.column)))].sort((a, b) => a - b);
     const run = (element, frames, delay, duration, easing = "ease-out") =>
@@ -200,36 +211,21 @@ if (canvas) {
   };
 
   const steps = [...drawing.querySelectorAll(".node")];
-  // What changed since this tab last showed the case? The first visit plays the whole way.
-  const animateNews = () => {
-    const key = "surrwerk-ablauf-" + location.pathname;
-    let before = null;
-    try {
-      before = JSON.parse(sessionStorage.getItem(key));
-      sessionStorage.setItem(key, JSON.stringify(Object.fromEntries(steps.map((step) => [step.dataset.step, step.className]))));
-    } catch { /* storage is blocked: play the whole way */ }
-    const news = before ? steps.filter((step) => before[step.dataset.step] !== step.className) : steps;
-    power(news, 500, before ? 450 : 110);
-  };
-
   let returning = 0;
   const play = () => {
     clearTimeout(returning);
-    performing = true;
     showAll();
     const time = power(steps, 600, 220);
-    returning = setTimeout(() => {
-      if (running) { showOpen(); }
-      performing = false;
-    }, time + 500);
+    if (running) { returning = setTimeout(showOpen, time + 500); }
   };
-  const interrupt = () => { clearTimeout(returning); performing = false; stop(); };
+  const interrupt = () => { clearTimeout(returning); stop(); };
 
-  document.querySelector("[data-play]").addEventListener("click", play);
-  motion.addEventListener("click", () => {
-    move(!moving);
-    if (!moving) { playing.forEach((animation) => animation.cancel()); }
-    try { localStorage.setItem("surrwerk-animation", moving ? "ja" : "nein"); } catch { /* storage is blocked */ }
+  motion.addEventListener("change", () => {
+    canvas.classList.toggle("moving", animated());
+    if (animated()) { play(); return; }
+    interrupt();
+    playing.forEach((animation) => animation.cancel());
+    showOpen(0);
   });
   const actions = { open: () => showOpen(), all: () => showAll(), in: () => glide(...middle(), goal * 1.25, 200), out: () => glide(...middle(), goal / 1.25, 200) };
   document.querySelectorAll("[data-zoom]").forEach((button) => {
@@ -272,6 +268,14 @@ if (canvas) {
   window.addEventListener("pointerup", release);
   window.addEventListener("pointercancel", release);
   canvas.addEventListener("click", (event) => { if (moved) { event.preventDefault(); } }, true); // a drag opens no ticket
-  showOpen(0);
-  animateNews();
+  if (animated()) {
+    showAll(0);
+    if (document.hidden) { // opened in a background tab: wait until somebody looks
+      document.addEventListener("visibilitychange", play, { once: true });
+    } else {
+      play();
+    }
+  } else {
+    showOpen(0);
+  }
 }

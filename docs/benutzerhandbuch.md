@@ -24,9 +24,10 @@ gestrichelt ist nicht nötig.
 - **Bewegen:** mit der Maus ziehen, scrollen oder die Pfeiltasten verwenden. Auf dem Tablet wischen.
 - **Vergrössern:** mit «+» und «−» oder mit `Ctrl` und dem Mausrad.
 - **Ticket öffnen:** auf das Kästchen klicken. Tickets anderer Teams können Sie ansehen, aber nicht ändern.
-- **Abspielen** zeigt den Weg des Vorgangs von Anfang an. **Animation** schaltet die Bewegung ein oder aus.
+- **Animation:** Beim Öffnen läuft der Weg des Vorgangs einmal von Anfang an ab.
 
-Die Darstellung **Hell**, **Dunkel** oder **System** wählen Sie oben rechts unter Ihrem Namen.
+Oben rechts unter Ihrem Namen wählen Sie die Darstellung **Hell**, **Dunkel** oder **System** und schalten **Animationen**
+ein oder aus. Beides gilt für diesen Browser.
 
 ## HR
 
