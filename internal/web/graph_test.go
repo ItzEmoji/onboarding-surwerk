@@ -48,6 +48,15 @@ func TestGraph_PlacesEveryStepOnce(t *testing.T) {
 	}
 }
 
+func TestGraph_OnlyWaysToOpenStepsAreLive(t *testing.T) {
+	g := testGraph(model.Onboarding, model.Token{Element: "T_Rolle"}, model.Token{Element: "T_Einf", Active: true})
+	for _, l := range g.Links {
+		if want := l.from == "T_Rolle" && l.to == "T_Einf"; l.Live != want {
+			t.Errorf("the line from %s to %s: live is %v", l.from, l.to, l.Live)
+		}
+	}
+}
+
 func TestGraph_ShowsTheWayTaken(t *testing.T) {
 	done := func(ids ...string) (tokens []model.Token) {
 		for _, id := range ids {

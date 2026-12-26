@@ -43,10 +43,15 @@ type link struct {
 	choice   bool   // the link leaves a decision
 	Label    string // the answer to the decision, if it is the only one
 	Class    string
+	Live     bool   // the way to a step that is open now
 	Path     string // SVG path data
 	TextX    int
 	TextY    int
 }
+
+// To and Column tell the animation where the line arrives and when.
+func (l link) To() string  { return l.to }
+func (l link) Column() int { return graphPlaces[l.to].column }
 
 func (l link) back() bool { return graphPlaces[l.to].column <= graphPlaces[l.from].column }
 
@@ -58,6 +63,9 @@ type node struct {
 	Note  string
 	Link  string // the ticket, if this person may open it
 }
+
+// Column is the position from left to right, for the animation.
+func (n node) Column() int { return graphPlaces[n.ID].column }
 
 // graph is the workflow as boxes and lines.
 type graph struct {
@@ -126,6 +134,7 @@ func newGraph(view tickets.CaseView) graph {
 			labelled[l.from+l.Label] = true
 		}
 		l.Class = linkClass(l, all, byID)
+		l.Live = l.Class == "done" && byID[l.to].State == process.StateActive
 		l.draw()
 		g.Links = append(g.Links, l)
 	}

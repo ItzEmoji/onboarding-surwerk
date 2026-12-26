@@ -289,6 +289,14 @@ form.card { margin-top: 0; }
 .open > .icon { color: var(--accent-line); }
 .planned > .icon, .skipped > .icon { color: var(--edge); }
 .dot { fill: currentColor; }
+.canvas foreignObject { overflow: visible; }
+.canvas path.flow { display: none; stroke: var(--accent-line); stroke-width: 6; stroke-linecap: round; stroke-dasharray: .1 27.9; }
+[data-motion][aria-pressed=true] { background: var(--accent-tint); color: var(--on-accent-tint); }
+/* The current flows to the open steps. The script sets "moving": the system decides, the switch overrules it. */
+.canvas.moving path.flow { display: inline; animation: flow 1.1s linear infinite; }
+.canvas.moving .node.open { animation: ring 2.2s ease-out infinite; }
+@keyframes flow { to { stroke-dashoffset: -28; } }
+@keyframes ring { from { box-shadow: 0 0 0 0 var(--accent-line); } 70%, to { box-shadow: 0 0 0 12px transparent; } }
 a.node:hover b { text-decoration: underline; }
 a.node:focus-visible { outline-offset: -3px; }
 
@@ -382,7 +390,7 @@ td form { margin-top: .5rem; }
   .table { overflow: visible; }
   .canvas { display: block; overflow: visible; height: auto !important; max-height: none; }
   .canvas > svg { width: 100%; height: auto; }
-  .zoom, .workflow > details { display: none; }
+  .zoom, .workflow > details, .canvas path.flow { display: none !important; }
   tr, .details div { break-inside: avoid; }
   .status, .problem, .flag { print-color-adjust: exact; }
 }

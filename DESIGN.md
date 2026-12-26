@@ -146,7 +146,7 @@ Controls 5px, cards 8px, status labels 4px. Circles belong to people and to step
 - **"Neu":** outlined, to differ from status labels. It disappears once the person has opened the ticket in this browser.
 - **Fields:** label above, help below, error with icon at the top of the form and a thick red edge at the field.
 - **Read-only details:** no fields and no edges, with a lock and "nur lesbar".
-- **Workflow graph (signature):** the case page draws the process as boxes and lines. Green box and line for done, orange box for open, grey for planned, dashed for not needed, red for failed; each with icon and word. It can be dragged, scrolled and zoomed, and starts at the open steps. The same steps exist as a list.
+- **Workflow graph (signature):** the case page draws the process as boxes and lines. Green box and line for done, orange box for open, grey for planned, dashed for not needed, red for failed; each with icon and word. It can be dragged, scrolled and zoomed, and starts at the open steps. The green line travels to the open steps on the first visit, later only where something changed; pulses then flow towards the open steps until the person switches the animation off. The same steps exist as a list.
 - **Process line:** the small version in the ticket list: green for before, orange ring for the ticket, grey for after.
 - **Ticket page:** shows only what the person needs for this task. The process belongs to the case page.
 - **Empty states:** dashed edge, a sentence on what happens next.
@@ -166,4 +166,4 @@ Controls 5px, cards 8px, status labels 4px. Circles belong to people and to step
 - **Don't** use orange for warnings or decoration.
 - **Don't** add a second main action to a page.
 - **Don't** use shadows for cards, or a coloured bar on one side of a box.
-- **Don't** move faster or slower than 150 ms for hover, and don't animate anything without a function.
+- **Don't** animate anything without a function. Hover takes 150 ms; only the workflow graph moves longer, because its motion shows the way of the process. Motion that does not end needs a switch. The system setting for reduced motion is the default of that switch.
