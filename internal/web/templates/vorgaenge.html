@@ -15,5 +15,5 @@
     <td><a class="rowlink" href="/vorgaenge/{{.Number}}">{{.Employee}}</a> {{if .IBANFlag}}{{template "ibanflag"}}{{end}}</td>
     <td class="nowrap">{{.Number}}</td><td>{{casetype .Type}}</td><td>{{day .CreatedAt}}</td><td>{{template "status" (casestatus .Status)}}</td></tr>{{end}}</tbody>
 </table></div>
-{{else}}<div class="empty"><h2>Keine Vorgänge gefunden</h2><p>Ändern Sie die Suche. Sie sehen Vorgänge, in denen Ihr Team ein Ticket hat oder hatte.</p></div>{{end}}
+{{else}}<div class="empty"><h2>Keine Vorgänge gefunden</h2><p>Ändern Sie die Suche oder die Filter.</p></div>{{end}}
 {{end}}

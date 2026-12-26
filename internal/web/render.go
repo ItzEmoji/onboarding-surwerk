@@ -97,6 +97,9 @@ type frame struct {
 func (r *request) render(status int, page, title string, data any) {
 	f := frame{Title: title, User: r.user, Path: r.URL.Path, Demo: r.server.Demo, Version: version.Version,
 		IsAdmin: isAdmin(r.user), StartsCases: startsCases(r.user), Data: data}
+	if ticket, ok := data.(ticketData); ok && !ticket.Own {
+		f.Path = "/vorgaenge" // the menu entry through which other teams get here
+	}
 	if r.session != "" {
 		f.Flash = r.server.sessions.takeFlash(r.session)
 	}

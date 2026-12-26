@@ -15,11 +15,11 @@ import (
 // shownDetails is the key under which a closed ticket keeps its details.
 const shownDetails = "_details"
 
-// onTicket runs fn on a ticket that the actor may see and that is still open.
+// onTicket runs fn on a ticket that the actor may change and that is still open.
 func (s *Service) onTicket(ctx context.Context, actor Actor, number string, fn func(*work, model.Ticket) error) error {
 	var caseID int64
 	err := s.Store.View(ctx, func(tx *store.Tx) error {
-		ticket, err := visibleTicket(tx, actor, number)
+		ticket, err := ownTicket(tx, actor, number)
 		if err == nil && ticket.Status.Closed() {
 			return fail(Conflict, "Das Ticket %s ist bereits abgeschlossen", number)
 		}
@@ -31,7 +31,7 @@ func (s *Service) onTicket(ctx context.Context, actor Actor, number string, fn f
 	}
 	return s.change(ctx, caseID, actor, func(w *work) error {
 		// Read again: somebody else may have been faster before the lock.
-		ticket, err := visibleTicket(w.Tx, actor, number)
+		ticket, err := ownTicket(w.Tx, actor, number)
 		if err != nil {
 			return err
 		}
@@ -42,12 +42,18 @@ func (s *Service) onTicket(ctx context.Context, actor Actor, number string, fn f
 	})
 }
 
-func visibleTicket(tx *store.Tx, actor Actor, number string) (model.Ticket, error) {
+func findTicket(tx *store.Tx, number string) (model.Ticket, error) {
 	ticket, err := store.One(tx.Tickets, store.Eq{"number": number})
 	if errors.Is(err, store.ErrNotFound) {
 		return ticket, fail(NotFound, "Das Ticket %s gibt es nicht", number)
 	}
-	if err == nil && !actor.seesTicket(ticket) {
+	return ticket, err
+}
+
+// ownTicket returns a ticket that the actor may change.
+func ownTicket(tx *store.Tx, actor Actor, number string) (model.Ticket, error) {
+	ticket, err := findTicket(tx, number)
+	if err == nil && !actor.owns(ticket) {
 		return ticket, fail(Forbidden, "Das Ticket %s gehört zu einem anderen Team", number)
 	}
 	return ticket, err
@@ -144,7 +150,7 @@ func (s *Service) Comment(ctx context.Context, actor Actor, number, text string)
 		return invalidField("text", "Bitte einen Kommentar mit höchstens 2000 Zeichen eingeben")
 	}
 	return s.Store.Update(ctx, func(tx *store.Tx) error {
-		ticket, err := visibleTicket(tx, actor, number)
+		ticket, err := ownTicket(tx, actor, number)
 		if err != nil {
 			return err
 		}

@@ -115,8 +115,19 @@ func TestPagesRespectPermissions(t *testing.T) {
 	finance := open(t, server, "monika.graf")
 	finance.get("/neu/eintritt", http.StatusForbidden, "Nur HR kann Vorgänge starten")
 	finance.post("/neu/eintritt", url.Values{}, http.StatusForbidden, "")
-	finance.get("/tickets/EIN-2027-0006-01", http.StatusForbidden, "")
-	finance.post("/tickets/EIN-2027-0006-01/erledigen", url.Values{}, http.StatusForbidden, "")
+	const foreign = "/tickets/EIN-2027-0006-01"
+	page := finance.get(foreign, http.StatusOK, "Sie können dieses Ticket ansehen, aber nicht ändern")
+	if _, content, found := strings.Cut(page, "<main"); !found || strings.Contains(content, `method="post"`) {
+		t.Error("the page of a foreign ticket offers a change")
+	}
+	if !strings.Contains(page, `<a href="/vorgaenge" aria-current="page"`) {
+		t.Error("the menu does not show a foreign ticket under Vorgänge")
+	}
+	for _, action := range []string{"erledigen", "uebernehmen", "freigeben", "passwort"} {
+		finance.post(foreign+"/"+action, url.Values{}, http.StatusForbidden, "")
+	}
+	finance.post(foreign+"/kommentar", url.Values{"text": {"Test"}}, http.StatusForbidden, "")
+	finance.get("/vorgaenge/EIN-2027-0006", http.StatusOK, `href="`+foreign+`"`)
 	finance.post("/vorgaenge/EIN-2027-0004/abbrechen", url.Values{"reason": {"Test"}}, http.StatusForbidden, "")
 	finance.get("/gibt-es-nicht", http.StatusNotFound, "Diese Seite gibt es nicht")
 	finance.get("/tickets/EIN-2027-9999-01", http.StatusNotFound, "")

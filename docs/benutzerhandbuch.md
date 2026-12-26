@@ -1,7 +1,7 @@
 # Benutzerhandbuch
 
 Nach der Anmeldung zeigt **Meine Tickets** die offenen Aufgaben Ihres Teams, die dringendsten zuerst.
-**Vorgänge** zeigt die Ein- und Austritte. Eine Vorgangsnummer wie `EIN-2027-0001` steht für einen ganzen Eintritt,
+**Vorgänge** zeigt alle Ein- und Austritte. Eine Vorgangsnummer wie `EIN-2027-0001` steht für einen ganzen Eintritt,
 `EIN-2027-0001-03` für ein einzelnes Ticket darin.
 
 ![Ticketliste der IT](bilder/meine-tickets.png)
@@ -23,7 +23,7 @@ gestrichelt ist nicht nötig.
 
 - **Bewegen:** mit der Maus ziehen, scrollen oder die Pfeiltasten verwenden. Auf dem Tablet wischen.
 - **Vergrössern:** mit «+» und «−» oder mit `Ctrl` und dem Mausrad.
-- **Ticket öffnen:** auf das Kästchen klicken, wenn das Ticket Ihrem Team gehört.
+- **Ticket öffnen:** auf das Kästchen klicken. Tickets anderer Teams können Sie ansehen, aber nicht ändern.
 - **Abspielen** zeigt den Weg des Vorgangs von Anfang an. **Animation** schaltet die Bewegung ein oder aus.
 
 Die Darstellung **Hell**, **Dunkel** oder **System** wählen Sie oben rechts unter Ihrem Namen.

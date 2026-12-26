@@ -262,10 +262,7 @@ func describeNode(step process.Step, view tickets.CaseView) node {
 		if ticket.Element != step.ID {
 			continue
 		}
-		n.Link = ""
-		if ticket.Visible {
-			n.Link = "/tickets/" + ticket.Number
-		}
+		n.Link = "/tickets/" + ticket.Number
 		if step.State != process.StateActive {
 			continue
 		}

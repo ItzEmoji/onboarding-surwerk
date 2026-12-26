@@ -66,8 +66,8 @@ func (r *request) ticket() error {
 func (r *request) showTicket(status int, view tickets.TicketView, form form, password string) error {
 	r.render(status, "ticket", view.Title, ticketData{TicketView: view, Form: form, Password: password,
 		Due:        relativeDay(view.DueAt, r.server.Tickets.Now()),
-		CanTake:    view.Status == model.TicketOpen && !view.Personal,
-		CanRelease: view.Status == model.TicketInProgress && view.AssigneeID == r.user.ID && !view.Personal})
+		CanTake:    view.Own && view.Status == model.TicketOpen && !view.Personal,
+		CanRelease: view.Own && view.Status == model.TicketInProgress && view.AssigneeID == r.user.ID && !view.Personal})
 	return nil
 }
 
