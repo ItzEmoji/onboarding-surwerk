@@ -16,6 +16,18 @@ Fragen und Hinweise gehören in die **Kommentare**. Erledigte Tickets lassen sic
 
 Eine Aufgabe erscheint erst als Ticket, wenn sie an der Reihe ist. Vorher steht sie beim Vorgang als «Geplant».
 
+## Den Ablauf ansehen
+
+Die Seite eines Vorgangs zeigt alle Schritte als Grafik. Grün ist erledigt, Orange ist offen, Rot ist fehlgeschlagen,
+gestrichelt ist nicht nötig.
+
+- **Bewegen:** mit der Maus ziehen, scrollen oder die Pfeiltasten verwenden. Auf dem Tablet wischen.
+- **Vergrössern:** mit «+» und «−» oder mit `Ctrl` und dem Mausrad.
+- **Ticket öffnen:** auf das Kästchen klicken, wenn das Ticket Ihrem Team gehört.
+- **Abspielen** zeigt den Weg des Vorgangs von Anfang an. **Animation** schaltet die Bewegung ein oder aus.
+
+Die Darstellung **Hell**, **Dunkel** oder **System** wählen Sie oben rechts unter Ihrem Namen.
+
 ## HR
 
 - **Eintritt starten:** «Neuer Eintritt» wählen und alle Stammdaten erfassen. Sie werden nur hier eingegeben. Die IBAN darf fehlen.
