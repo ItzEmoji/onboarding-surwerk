@@ -33,13 +33,13 @@ func (d Date) At(hour, minute int, loc *time.Location) time.Time {
 	return time.Date(day.Year(), day.Month(), day.Day(), hour, minute, 0, 0, loc)
 }
 
-// Swiss returns the date as 01.02.2027.
-func (d Date) Swiss() string {
+// Long returns the date as 01.02.2027.
+func (d Date) Long() string {
 	day, err := time.Parse(time.DateOnly, string(d))
 	if err != nil {
 		return ""
 	}
-	return day.Format("02.01.2006")
+	return day.Format("2 Jan 2006")
 }
 
 // Role is a team or function that receives tickets.
@@ -176,7 +176,7 @@ const (
 	CaseCancelled CaseStatus = "cancelled"
 )
 
-// Case is one run of a process for one person (Vorgang).
+// Case is one run of a process for one person.
 type Case struct {
 	ID           int64      `db:"id"`
 	Number       string     `db:"number,unique"`

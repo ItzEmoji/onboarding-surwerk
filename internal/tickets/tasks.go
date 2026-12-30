@@ -9,6 +9,7 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/iban"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
 
 // Detail is a read-only line on a ticket.
@@ -36,26 +37,26 @@ func only(fields ...Field) func(*work) ([]Field, error) {
 // tasks contains every step that people do, with the BPMN ID as key.
 var tasks = map[string]task{
 	"T_Stamm": {role: model.RoleHR,
-		instruction: "Erfassen Sie alle Stammdaten vollständig. Sie werden nur hier eingegeben und an alle weiteren Schritte übergeben.",
+		instruction: texts.DoMasterData,
 		fields:      func(w *work) ([]Field, error) { return masterFields(w.Tx, w.today()) }, apply: (*work).applyMaster},
 	"T_Rolle": {role: model.RoleSupervisor,
-		instruction: "Wählen Sie das Rollenprofil. Es bestimmt Rechte, Software und Zutritte.",
+		instruction: texts.DoRoleProfile,
 		fields: func(w *work) ([]Field, error) {
 			profiles, err := w.Tx.RoleProfiles.Find(store.Eq{"active": true})
-			return []Field{{Name: "roleProfile", Label: "Rollenprofil", Kind: SelectField, Required: true,
+			return []Field{{Name: "roleProfile", Label: texts.RoleProfile, Kind: SelectField, Required: true,
 				Options: options(profiles, func(p model.RoleProfile) (string, string, bool) {
 					label := p.Name
 					if p.NeedsTraining() {
-						label += " (nur Entwicklung, mit Hochvolt-Unterweisung)"
+						label += texts.ProfileOnlyDevelopment
 					}
 					return p.Name, label, true
 				})}}, err
 		}, apply: (*work).applyProfile},
 	"T_Einf": {role: model.RoleSupervisor,
-		instruction: "Bestimmen Sie, wer die neue Person am ersten Arbeitstag begrüsst und einführt.",
+		instruction: texts.DoBuddy,
 		fields: func(w *work) ([]Field, error) {
 			users, err := userOptions(w.Tx, "")
-			return []Field{{Name: "introducer", Label: "Einführungsperson", Kind: SelectField, Required: true, Options: users}}, err
+			return []Field{{Name: "introducer", Label: texts.OnboardingBuddy, Kind: SelectField, Required: true, Options: users}}, err
 		},
 		apply: func(w *work, values map[string]string) error {
 			user, err := store.One(w.Tx.Users, store.Eq{"username": values["introducer"]})
@@ -63,19 +64,19 @@ var tasks = map[string]task{
 			return err
 		}},
 	"T_NDA": {role: model.RoleDevelopment,
-		instruction: "Lassen Sie die Geheimhaltungsvereinbarung unterzeichnen und erfassen Sie das Datum der Unterschrift.",
+		instruction: texts.DoNDA,
 		fields: func(w *work) ([]Field, error) {
-			return []Field{pastField("ndaDate", "Unterzeichnet am", w.today())}, nil
+			return []Field{pastField("ndaDate", texts.SignedOn, w.today())}, nil
 		},
 		apply: func(w *work, values map[string]string) error {
 			w.employee.NDADate = model.Date(values["ndaDate"])
 			return nil
 		}},
 	"T_HV": {role: model.RoleDevelopment,
-		instruction: "Führen Sie die Hochvolt-Sicherheitsunterweisung durch. Ohne diese Bestätigung gibt es keinen Zutritt zum Hochvoltbereich.",
+		instruction: texts.DoTraining,
 		fields: func(w *work) ([]Field, error) {
-			return []Field{pastField("trainingDate", "Unterweisung durchgeführt am", w.today()),
-				PersonField("trainingBy", "Durchgeführt von")}, nil
+			return []Field{pastField("trainingDate", texts.TrainedOn, w.today()),
+				PersonField("trainingBy", texts.TrainedBy)}, nil
 		},
 		apply: func(w *work, values map[string]string) error {
 			w.employee.TrainingDate = model.Date(values["trainingDate"])
@@ -83,34 +84,34 @@ var tasks = map[string]task{
 			return nil
 		}},
 	"T_Badge": {role: model.RoleFacility,
-		instruction: "Programmieren Sie den Badge am Badge-Rechner genau mit diesen Zutritten. Der Rechner hat kein Netzwerk, übertragen Sie die Angaben von Hand.",
-		fields:      only(confirm("Der Badge ist mit den aufgeführten Zutritten programmiert")), details: (*work).badgeDetails},
+		instruction: texts.DoBadge,
+		fields:      only(confirm(texts.BadgeDone)), details: (*work).badgeDetails},
 	"T_Kaffee": {role: model.RoleFacility,
-		instruction: "Aktivieren Sie das Kaffeeguthaben und weisen Sie einen Arbeitsplatz zu.",
-		fields: only(ShortField("workplace", "Arbeitsplatz", "z. B. 2. OG, Platz 14"),
-			confirm("Das Kaffeeguthaben ist aktiviert")),
+		instruction: texts.DoCoffee,
+		fields: only(ShortField("workplace", texts.Workplace, texts.WorkplaceHelp),
+			confirm(texts.CoffeeDone)),
 		apply: func(w *work, values map[string]string) error {
 			w.employee.Workplace = values["workplace"]
 			return nil
 		}},
 	"T_Budget": {role: model.RoleFinance,
-		instruction: "Geben Sie das Budget für die fehlenden Geräte frei. Danach wird automatisch bestellt.",
-		fields:      only(Field{Name: "amount", Label: "Betrag in CHF", Kind: NumberField, Required: true, Max: 100000}),
+		instruction: texts.DoBudget,
+		fields:      only(Field{Name: "amount", Label: texts.AmountCHF, Kind: NumberField, Required: true, Max: 100000}),
 		details: func(w *work) ([]Detail, error) {
 			missing, err := w.missingDevices()
-			return []Detail{{"Zu bestellen", joinKinds(missing)}}, err
+			return []Detail{{texts.ToOrder, joinKinds(missing)}}, err
 		}},
 	"I_Lieferung": {role: model.RoleIT,
-		instruction: "Die Bestellung ist unterwegs. Erfassen Sie den Wareneingang, sobald die Geräte eingetroffen sind. Sie werden ins Inventar aufgenommen und für diese Person reserviert.",
+		instruction: texts.DoDelivery,
 		fields:      (*work).deliveryFields, apply: (*work).applyDelivery},
 	"T_Aufsetzen": {role: model.RoleIT,
-		instruction: "Setzen Sie die Geräte auf und installieren Sie die Software.",
-		fields:      only(confirm("Laptop und Mobiltelefon sind aufgesetzt")), details: (*work).setupDetails},
+		instruction: texts.DoSetUp,
+		fields:      only(confirm(texts.SetUpDone)), details: (*work).setupDetails},
 	"T_KST": {role: model.RoleFinance,
-		instruction: "Weisen Sie die Kostenstelle zu.",
+		instruction: texts.DoCostCentre,
 		fields: func(w *work) ([]Field, error) {
 			centers, err := w.Tx.CostCenters.Find(store.Eq{"active": true})
-			return []Field{{Name: "costCenter", Label: "Kostenstelle", Kind: SelectField, Required: true,
+			return []Field{{Name: "costCenter", Label: texts.CostCentre, Kind: SelectField, Required: true,
 				Options: options(centers, func(c model.CostCenter) (string, string, bool) { return c.Number, c.Number + " " + c.Name, true })}}, err
 		},
 		apply: func(w *work, values map[string]string) error {
@@ -119,54 +120,54 @@ var tasks = map[string]task{
 			return err
 		}},
 	"I_IBAN": {role: model.RoleFinance,
-		instruction: "Die IBAN fehlt oder hat die Prüfung nicht bestanden. Klären Sie die Nummer und erfassen Sie sie hier. Sie wird danach erneut geprüft.",
-		fields:      only(Field{Name: "iban", Label: "IBAN des Lohnkontos", Kind: TextField, Required: true}),
+		instruction: texts.DoIBAN,
+		fields:      only(Field{Name: "iban", Label: texts.SalaryIBAN, Kind: TextField, Required: true}),
 		apply: func(w *work, values map[string]string) error {
 			w.employee.IBAN = iban.Normalize(values["iban"])
-			return w.Log("I_IBAN", "IBAN erfasst: %s", iban.Mask(w.employee.IBAN))
+			return w.Log("I_IBAN", texts.LogIBANEntered, iban.Mask(w.employee.IBAN))
 		}},
 	"T_Konten": {role: model.RoleFinance,
-		instruction: "Eröffnen Sie im ERP das Lohn- und das Spesenkonto. Das ERP ist nicht angebunden, bestätigen Sie die Eröffnung hier.",
-		fields:      only(confirm("Lohn- und Spesenkonto sind eröffnet")),
+		instruction: texts.DoAccounts,
+		fields:      only(confirm(texts.AccountsDone)),
 		details: func(w *work) ([]Detail, error) {
 			return w.costCenterDetail()
 		}},
 	"T_Personal": {role: model.RoleIT,
-		instruction: "Personalisieren Sie die Geräte mit dem AD-Konto und machen Sie sie übergabebereit.",
-		fields:      only(confirm("Die Geräte sind personalisiert und übergabebereit")),
+		instruction: texts.DoPersonalise,
+		fields:      only(confirm(texts.PersonaliseDone)),
 		details:     (*work).handoverDetails, apply: (*work).applyHandover},
 	"T_Begr": {role: model.RoleIntroducer,
-		instruction: "Begrüssen Sie die neue Person und führen Sie sie in den Betrieb ein.",
-		fields:      only(confirm("Begrüssung und Einführung sind erfolgt")),
+		instruction: texts.DoWelcome,
+		fields:      only(confirm(texts.WelcomeDone)),
 		details: func(w *work) ([]Detail, error) {
-			return []Detail{{"Arbeitsplatz", w.employee.Workplace}}, nil
+			return []Detail{{texts.Workplace, w.employee.Workplace}}, nil
 		}},
 
 	"T2_Datum": {role: model.RoleHR,
-		instruction: "Erfassen Sie das Austrittsdatum und den letzten Arbeitstag.",
+		instruction: texts.DoExitDates,
 		fields:      func(w *work) ([]Field, error) { return dateFields(w.today()), nil }, apply: (*work).applyDates},
 	"T2_Fin": {role: model.RoleFinance,
-		instruction: "Erstellen Sie die Schlussabrechnung und schliessen Sie das Spesenkonto.",
-		fields:      only(confirm("Schlussabrechnung ist erstellt, Spesenkonto ist geschlossen")),
+		instruction: texts.DoSettlement,
+		fields:      only(confirm(texts.SettlementDone)),
 		details: func(w *work) ([]Detail, error) {
 			return w.costCenterDetail()
 		}},
 	"T2_Ablauf": {role: model.RoleFacility,
-		instruction: "Setzen Sie am Badge-Rechner das Ablaufdatum des Badges auf den letzten Arbeitstag.",
-		fields:      only(confirm("Das Ablaufdatum ist gesetzt"))},
+		instruction: texts.DoBadgeExpiry,
+		fields:      only(confirm(texts.BadgeExpiryDone))},
 	"T2_Einzug": {role: model.RoleFacility,
-		instruction: "Ziehen Sie den Badge ein und geben Sie Kaffeeguthaben und Arbeitsplatz frei.",
-		fields:      only(confirm("Badge ist eingezogen, Kaffeeguthaben und Arbeitsplatz sind freigegeben")),
+		instruction: texts.DoCollect,
+		fields:      only(confirm(texts.CollectDone)),
 		details: func(w *work) ([]Detail, error) {
-			return []Detail{{"Arbeitsplatz", w.employee.Workplace}}, nil
+			return []Detail{{texts.Workplace, w.employee.Workplace}}, nil
 		},
 		apply: func(w *work, _ map[string]string) error {
 			w.employee.Workplace = ""
 			return nil
 		}},
 	"T2_Geraete": {role: model.RoleIT,
-		instruction: "Nehmen Sie die aufgeführten Geräte zurück. Sie gehen danach wieder ins Inventar.",
-		fields:      only(confirm("Alle aufgeführten Geräte sind zurückgegeben")),
+		instruction: texts.DoTakeBack,
+		fields:      only(confirm(texts.TakeBackDone)),
 		details:     (*work).deviceDetails,
 		apply: func(w *work, _ map[string]string) error {
 			return w.moveDevices(model.DeviceIssued, model.DeviceInStock)
@@ -177,7 +178,7 @@ func (w *work) applyMaster(values map[string]string) error {
 	if err := w.fillMaster(values); err != nil {
 		return err
 	}
-	return w.Log("T_Stamm", "Stammdaten vollständig erfasst")
+	return w.Log("T_Stamm", texts.LogMasterData)
 }
 
 // fillMaster copies the values into the employee. Starting a case also calls it
@@ -209,9 +210,9 @@ func (w *work) checkIBAN(element string) error {
 	err := iban.Check(w.employee.IBAN)
 	w.employee.IBANInvalid = err != nil
 	if err != nil {
-		return w.Log(element, "IBAN-Prüfung nicht bestanden (%s): %s", iban.Mask(w.employee.IBAN), err)
+		return w.Log(element, texts.LogIBANFailed, iban.Mask(w.employee.IBAN), err)
 	}
-	return w.Log(element, "IBAN-Prüfung bestanden (%s)", iban.Mask(w.employee.IBAN))
+	return w.Log(element, texts.LogIBANPassed, iban.Mask(w.employee.IBAN))
 }
 
 // applyProfile rejects a profile whose access needs the training that only
@@ -226,22 +227,22 @@ func (w *work) applyProfile(values map[string]string) error {
 		return err
 	}
 	if profile.NeedsTraining() && !department.IsDevelopment {
-		return invalidField("roleProfile", "Das Rollenprofil «%s» enthält Werkstatt- oder Hochvoltzutritt. Es ist nur für Eintritte in die Entwicklung möglich, weil nur dort die Hochvolt-Unterweisung stattfindet.", profile.Name)
+		return invalidField("roleProfile", texts.ProfileNotAllowed, profile.Name)
 	}
 	w.employee.RoleProfileID = profile.ID
-	return w.Log("T_Rolle", "Rollenprofil «%s» gewählt", profile.Name)
+	return w.Log("T_Rolle", texts.LogProfile, profile.Name)
 }
 
 func (w *work) applyDates(values map[string]string) error {
 	exit, last := model.Date(values["exitDate"]), model.Date(values["lastWorkDay"])
 	if last > exit {
-		return invalidField("lastWorkDay", "Der letzte Arbeitstag darf nicht nach dem Austrittsdatum liegen")
+		return invalidField("lastWorkDay", texts.LastDayAfterExit)
 	}
 	if last < w.employee.EntryDate {
-		return invalidField("lastWorkDay", "Der letzte Arbeitstag darf nicht vor dem Eintritt am %s liegen", w.employee.EntryDate.Swiss())
+		return invalidField("lastWorkDay", texts.LastDayBeforeStart, w.employee.EntryDate.Long())
 	}
 	w.Case.ExitDate, w.Case.LastWorkDay = exit, last
-	return w.Log("T2_Datum", "Austritt am %s, letzter Arbeitstag am %s", exit.Swiss(), last.Swiss())
+	return w.Log("T2_Datum", texts.LogExit, exit.Long(), last.Long())
 }
 
 // profile returns the chosen role profile; ok is false before T_Rolle.
@@ -267,22 +268,22 @@ func (w *work) badgeDetails() ([]Detail, error) {
 	restricted := func(granted bool) string {
 		switch {
 		case !granted:
-			return "Nein"
+			return texts.No
 		case !w.employee.Trained():
-			return "Gesperrt: keine bestätigte Hochvolt-Unterweisung"
+			return texts.AccessLocked
 		}
 		return "Ja"
 	}
-	charging := "Nein"
+	charging := texts.No
 	if profile.ChargingStation {
 		charging = "Ja"
 	}
 	return []Detail{
-		{"Zutritt Standort", location.Name},
-		{"Stockwerke", orNone(profile.Floors)},
-		{"Werkstatt", restricted(profile.Workshop)},
-		{"Hochvoltbereich", restricted(profile.HighVoltage)},
-		{"Ladestation", charging},
+		{texts.LocationAccess, location.Name},
+		{texts.Floors, orNone(profile.Floors)},
+		{texts.Workshop, restricted(profile.Workshop)},
+		{texts.HighVoltageArea, restricted(profile.HighVoltage)},
+		{texts.ChargingStation, charging},
 	}, nil
 }
 
@@ -292,7 +293,7 @@ func (w *work) setupDetails() ([]Detail, error) {
 		return nil, err
 	}
 	profile, chosen, err := w.profile()
-	software := "Noch offen: Das Rollenprofil ist noch nicht gewählt"
+	software := texts.ProfileOpen
 	if chosen {
 		software = orNone(profile.Software)
 	}
@@ -301,7 +302,7 @@ func (w *work) setupDetails() ([]Detail, error) {
 
 func (w *work) handoverDetails() ([]Detail, error) {
 	details, err := w.setupDetails()
-	return append(details, Detail{"Anmeldename", w.employee.Login}, Detail{"E-Mail (simuliertes Postfach)", w.employee.Mail}), err
+	return append(details, Detail{texts.LoginName, w.employee.Login}, Detail{texts.SimulatedMailbox, w.employee.Mail}), err
 }
 
 func (w *work) applyHandover(map[string]string) error {
@@ -314,12 +315,12 @@ func (w *work) costCenterDetail() ([]Detail, error) {
 		return nil, nil
 	}
 	center, err := w.Tx.CostCenters.Get(w.employee.CostCenterID)
-	return []Detail{{"Kostenstelle", center.Number + " " + center.Name}}, err
+	return []Detail{{texts.CostCentre, center.Number + " " + center.Name}}, err
 }
 
 func orNone(items []string) string {
 	if len(items) == 0 {
-		return "Keine"
+		return texts.None
 	}
 	return strings.Join(items, ", ")
 }
@@ -341,10 +342,10 @@ func (w *work) deviceDetails() ([]Detail, error) {
 	devices, err := w.devices()
 	var details []Detail
 	for _, device := range devices {
-		details = append(details, Detail{device.Kind.Label(), fmt.Sprintf("%s, Seriennummer %s", device.Model, device.Serial)})
+		details = append(details, Detail{device.Kind.Label(), fmt.Sprintf(texts.DeviceWithSerial, device.Model, device.Serial)})
 	}
 	if len(details) == 0 {
-		details = []Detail{{"Geräte", "Keine Geräte erfasst"}}
+		details = []Detail{{texts.Devices, texts.NoDevices}}
 	}
 	return details, err
 }
@@ -387,7 +388,7 @@ func (w *work) reserveFromStock() error {
 			return err
 		}
 		if len(stock) == 0 {
-			if err := w.Log("T_Lager", "%s: keines an Lager", kind.Label()); err != nil {
+			if err := w.Log("T_Lager", texts.LogNoStock, kind.Label()); err != nil {
 				return err
 			}
 			continue
@@ -397,7 +398,7 @@ func (w *work) reserveFromStock() error {
 		if err := w.Tx.Devices.Update(device); err != nil {
 			return err
 		}
-		if err := w.Log("T_Lager", "%s reserviert: %s, Seriennummer %s", kind.Label(), device.Model, device.Serial); err != nil {
+		if err := w.Log("T_Lager", texts.LogReserved, kind.Label(), device.Model, device.Serial); err != nil {
 			return err
 		}
 	}
@@ -423,7 +424,7 @@ func (w *work) moveDevices(from, to model.DeviceStatus) error {
 		if err := w.Tx.Devices.Update(device); err != nil {
 			return err
 		}
-		if err := w.Log("", "%s %s, Seriennummer %s: neuer Zustand «%s»", device.Kind.Label(), device.Model, device.Serial, to.Label()); err != nil {
+		if err := w.Log("", texts.LogDeviceState, device.Kind.Label(), device.Model, device.Serial, to.Label()); err != nil {
 			return err
 		}
 	}
@@ -444,8 +445,8 @@ func (w *work) deliveryFields() ([]Field, error) {
 	for _, kind := range missing {
 		modelName, serialName := deviceField(kind)
 		fields = append(fields,
-			ShortField(modelName, kind.Label()+": Modell", "Hersteller und Typ"),
-			SerialField(serialName, kind.Label()+": Seriennummer"))
+			ShortField(modelName, kind.Label()+texts.ModelSuffix, texts.DeviceModelHelp),
+			SerialField(serialName, kind.Label()+texts.SerialSuffix))
 	}
 	return fields, err
 }
@@ -461,14 +462,14 @@ func (w *work) applyDelivery(values map[string]string) error {
 		if existing, err := w.Tx.Devices.Find(store.Eq{"serial": values[serialName]}); err != nil {
 			return err
 		} else if len(existing) > 0 {
-			return invalidField(serialName, "Die Seriennummer %s ist bereits im Inventar", values[serialName])
+			return invalidField(serialName, texts.SerialExists, values[serialName])
 		}
 		device := model.Device{Kind: kind, Model: values[modelName], Serial: values[serialName],
 			Status: model.DeviceReserved, EmployeeID: w.employee.ID}
 		if err := w.Tx.Devices.Insert(&device); err != nil {
 			return err
 		}
-		if err := w.Log("I_Lieferung", "%s eingetroffen und reserviert: %s, Seriennummer %s", kind.Label(), device.Model, device.Serial); err != nil {
+		if err := w.Log("I_Lieferung", texts.LogDelivered, kind.Label(), device.Model, device.Serial); err != nil {
 			return err
 		}
 	}

@@ -18,6 +18,7 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/secret"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/settings"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
 
 // Service manages users, master data and settings.
@@ -31,7 +32,7 @@ type Service struct {
 
 // ErrLogin is the same for an unknown name and a wrong password, so that
 // nobody can find out which user names exist.
-var ErrLogin = errors.New("Benutzername oder Passwort ist falsch")
+var ErrLogin = errors.New(texts.WrongLogin)
 
 // maxPassword is the limit of bcrypt in bytes.
 const maxPassword = 72
@@ -43,7 +44,7 @@ var unknownUser, _ = bcrypt.GenerateFromPassword([]byte("nobody"), bcrypt.Defaul
 // HashPassword returns the bcrypt hash of a password.
 func HashPassword(password string) (string, error) {
 	if len([]rune(password)) < 8 || len(password) > maxPassword {
-		return "", errors.New("Das Passwort muss mindestens 8 und höchstens 72 Zeichen lang sein")
+		return "", errors.New(texts.PasswordLength)
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	return string(hash), err
@@ -98,8 +99,8 @@ func (s *Service) directoryLogin(ctx context.Context, values settings.Values, us
 		return model.User{}, ErrLogin
 	}
 	if err != nil {
-		slog.Error("Anmeldung über AD fehlgeschlagen", "fehler", err)
-		return model.User{}, errors.New("Active Directory ist nicht erreichbar. Lokale Benutzer können sich weiterhin anmelden.")
+		slog.Error("Sign-in through AD failed", "error", err)
+		return model.User{}, errors.New(texts.DirectoryOffline)
 	}
 	mapping := values.RolesByGroup()
 	roles := slices.Clone(user.Roles)
@@ -109,7 +110,7 @@ func (s *Service) directoryLogin(ctx context.Context, values settings.Values, us
 		}
 	}
 	if user.ID == 0 && len(roles) == 0 {
-		return model.User{}, errors.New("Ihr Konto hat noch keinen Zugang. Bitte wenden Sie sich an die Administration.")
+		return model.User{}, errors.New(texts.NoAccess)
 	}
 	if user.ID != 0 && len(roles) == len(user.Roles) {
 		return user, nil

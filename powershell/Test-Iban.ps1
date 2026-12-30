@@ -8,19 +8,19 @@
 function Test-Iban {
     <#
     .SYNOPSIS
-        Prüft eine IBAN rein mathematisch.
+        Checks an IBAN mathematically.
     .DESCRIPTION
-        Geprüft werden die Zeichen, die Länge für das Land und die Prüfsumme nach ISO 13616 (Modulo 97).
-        Eine bestandene Prüfung heisst nur, dass die Nummer richtig aufgebaut ist. Ob es das Konto gibt, weiss nur die Bank.
+        It checks the characters, the length for the country and the checksum according to ISO 13616 (modulo 97).
+        A passed check only means that the number is well formed. Only the bank knows whether the account exists.
     .PARAMETER Iban
-        Die Nummer, mit oder ohne Leerzeichen.
+        The number, with or without spaces.
     .OUTPUTS
-        Ein Objekt mit Valid (Ja/Nein) und Reason (Grund, falls ungültig).
+        An object with Valid (true or false) and Reason (if invalid).
     .EXAMPLE
         . ./Test-Iban.ps1
         Test-Iban 'CH93 0076 2011 6238 5295 7'
     .EXAMPLE
-        if (-not (Test-Iban $nummer).Valid) { Write-Warning 'Bitte prüfen' }
+        if (-not (Test-Iban $number).Valid) { Write-Warning 'Please check' }
     #>
     [CmdletBinding()]
     param(
@@ -46,15 +46,15 @@ function Test-Iban {
     $country = if ($number.Length -ge 2) { $number.Substring(0, 2) }
 
     $reason = if ($number -eq '') {
-        'IBAN fehlt'
+        'The IBAN is missing'
     } elseif ($number -cnotmatch '^[A-Z0-9]+$') {
-        'IBAN enthält ungültige Zeichen'
+        'The IBAN contains invalid characters'
     } elseif ($number -cnotmatch '^..[0-9]{2}') {
-        'IBAN muss mit Ländercode und zwei Prüfziffern beginnen'
+        'The IBAN must start with a country code and two check digits'
     } elseif (-not $lengths.ContainsKey($country)) {
-        'Ländercode der IBAN ist unbekannt'
+        'The country code of the IBAN is unknown'
     } elseif ($number.Length -ne $lengths[$country]) {
-        "IBAN muss für $country genau $($lengths[$country]) Zeichen haben, hat aber $($number.Length)"
+        "The IBAN must have exactly $($lengths[$country]) characters for $country, but has $($number.Length)"
     } else {
         # Move the first four characters to the end, read letters as numbers
         # (A = 10, Z = 35) and calculate the rest of a division by 97.
@@ -66,7 +66,7 @@ function Test-Iban {
                 ($rest * 100 + [int]$char - [int][char]'A' + 10) % 97
             }
         }
-        if ($rest -ne 1) { 'Prüfsumme der IBAN stimmt nicht' }
+        if ($rest -ne 1) { 'The checksum of the IBAN is wrong' }
     }
 
     [pscustomobject]@{ Valid = -not $reason; Reason = $reason }

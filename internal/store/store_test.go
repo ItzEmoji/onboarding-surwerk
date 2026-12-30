@@ -122,7 +122,7 @@ func TestStore_ErrorRollsBackEverything(t *testing.T) {
 	forEachStore(t, func(t *testing.T, s Store) {
 		failure := errors.New("stop")
 		err := s.Update(context.Background(), func(tx *Tx) error {
-			if err := tx.Locations.Insert(&model.Location{Name: "Hauptsitz"}); err != nil {
+			if err := tx.Locations.Insert(&model.Location{Name: "Headquarters"}); err != nil {
 				return err
 			}
 			if _, err := tx.Next("nummer"); err != nil {
@@ -203,7 +203,7 @@ func TestStore_UniqueColumnRejectsDuplicatesButAllowsManyEmpty(t *testing.T) {
 func TestStore_ReturnedRowsAreIndependentCopies(t *testing.T) {
 	forEachStore(t, func(t *testing.T, s Store) {
 		update(t, s, func(tx *Tx) error {
-			profile := model.RoleProfile{Name: "Büro", Groups: []string{"GG_Buero"}}
+			profile := model.RoleProfile{Name: "Büro", Groups: []string{"GG_Office"}}
 			if err := tx.RoleProfiles.Insert(&profile); err != nil {
 				return err
 			}
@@ -212,8 +212,8 @@ func TestStore_ReturnedRowsAreIndependentCopies(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			if stored.Groups[0] != "GG_Buero" {
-				t.Errorf("stored group is %q, want GG_Buero", stored.Groups[0])
+			if stored.Groups[0] != "GG_Office" {
+				t.Errorf("stored group is %q, want GG_Office", stored.Groups[0])
 			}
 			return nil
 		})
@@ -292,7 +292,7 @@ func TestStore_CounterGivesEveryNumberOnce(t *testing.T) {
 
 func TestStore_ViewRefusesChangesAndLocks(t *testing.T) {
 	forEachStore(t, func(t *testing.T, s Store) {
-		location := model.Location{Name: "Hauptsitz"}
+		location := model.Location{Name: "Headquarters"}
 		update(t, s, func(tx *Tx) error { return tx.Locations.Insert(&location) })
 		for name, fn := range map[string]func(*Tx) error{
 			"Lock":   func(tx *Tx) error { _, err := tx.Locations.Lock(location.ID); return err },

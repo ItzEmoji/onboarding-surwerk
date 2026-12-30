@@ -13,12 +13,12 @@ import (
 func TestRelativeDay(t *testing.T) {
 	now := time.Date(2027, 3, 27, 23, 30, 0, 0, calendar.Zone) // the clocks change in this night
 	for want, due := range map[string]time.Time{
-		"Kein Termin":  {},
-		"seit 3 Tagen": now.AddDate(0, 0, -3),
-		"seit gestern": time.Date(2027, 3, 26, 0, 0, 0, 0, calendar.Zone),
-		"heute":        time.Date(2027, 3, 27, 0, 0, 0, 0, calendar.Zone),
-		"morgen":       time.Date(2027, 3, 28, 0, 0, 0, 0, calendar.Zone),
-		"in 10 Tagen":  time.Date(2027, 4, 6, 0, 0, 0, 0, calendar.Zone),
+		"No due date": {},
+		"3 days ago":  now.AddDate(0, 0, -3),
+		"yesterday":   time.Date(2027, 3, 26, 0, 0, 0, 0, calendar.Zone),
+		"today":       time.Date(2027, 3, 27, 0, 0, 0, 0, calendar.Zone),
+		"tomorrow":    time.Date(2027, 3, 28, 0, 0, 0, 0, calendar.Zone),
+		"in 10 days":  time.Date(2027, 4, 6, 0, 0, 0, 0, calendar.Zone),
 	} {
 		if got := relativeDay(due, now); got != want {
 			t.Errorf("relativeDay(%v) = %q, want %q", due, got, want)

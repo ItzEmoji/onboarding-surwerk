@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"strings"
+
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
 
 // endpointDoc is one endpoint on the page /api/docs.
@@ -38,7 +40,7 @@ func (s *Server) apiDocs(w http.ResponseWriter, httpRequest *http.Request) {
 		doc.Example = strings.ReplaceAll(doc.Example, "http://localhost:8080", base)
 		docs[i] = doc
 	}
-	r.render(http.StatusOK, "apidocs", "REST-API", docs)
+	r.render(http.StatusOK, "apidocs", texts.RESTAPI, docs)
 }
 
 func openAPIFile(w http.ResponseWriter, _ *http.Request) {

@@ -22,6 +22,7 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/process"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/settings"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/tickets"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/version"
 )
@@ -96,9 +97,9 @@ func (s *Server) api(handler func(*apiRequest) error) http.HandlerFunc {
 }
 
 func (r *apiRequest) fail(err error) {
-	known := &tickets.Error{Code: codeInternal, Message: "Es ist ein interner Fehler aufgetreten. Details stehen im Protokoll des Servers."}
+	known := &tickets.Error{Code: codeInternal, Message: texts.InternalError}
 	if !errors.As(err, &known) {
-		slog.Error("API-Anfrage fehlgeschlagen", "pfad", r.URL.Path, "fehler", err)
+		slog.Error("API request failed", "path", r.URL.Path, "error", err)
 	}
 	writeJSON(r.w, statusOf(known.Code), map[string]apiError{"error": {known.Code, known.Message, known.Field, known.CaseNumber}})
 }
@@ -120,21 +121,21 @@ func (r *apiRequest) guard() error {
 		return err
 	})
 	if loadErr != nil {
-		slog.Error("Einstellungen der API nicht lesbar", "fehler", loadErr)
+		slog.Error("Settings of the API not readable", "error", loadErr)
 		values = settings.Values{settings.APIEnabled: "true"} // only the server itself
 	}
 	own := ownAddresses()
 	if !callerAllowed(r.RemoteAddr, own, values.AllowedNetworks()) {
-		return apiProblem(tickets.Forbidden, "Von dieser Adresse sind keine API-Aufrufe erlaubt. Die Administration kann weitere Adressen freigeben.")
+		return apiProblem(tickets.Forbidden, texts.APIAddressRefused)
 	}
 	if !hostAllowed(r.Host, own, values.Lines(settings.APIHosts)) {
-		return apiProblem(tickets.Forbidden, "Der Hostname der Anfrage ist nicht erlaubt. Die Administration kann weitere Hostnamen freigeben.")
+		return apiProblem(tickets.Forbidden, texts.APIHostRefused)
 	}
 	if loadErr != nil {
-		return apiProblem(codeUnavailable, "Die Datenbank ist nicht erreichbar")
+		return apiProblem(codeUnavailable, texts.DatabaseOffline)
 	}
 	if !values.Bool(settings.APIEnabled) {
-		return apiProblem(codeDisabled, "Die API ist ausgeschaltet")
+		return apiProblem(codeDisabled, texts.APIOff)
 	}
 	if r.Method != http.MethodPost {
 		return nil
@@ -143,7 +144,7 @@ func (r *apiRequest) guard() error {
 	kind, parameters, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	charset := parameters["charset"]
 	if err != nil || kind != "application/json" || charset != "" && !strings.EqualFold(charset, "utf-8") {
-		return apiProblem(codeMediaType, "Bitte den Content-Type «application/json; charset=utf-8» verwenden")
+		return apiProblem(codeMediaType, texts.APIContentType)
 	}
 	return nil
 }
@@ -153,7 +154,7 @@ func (r *apiRequest) guard() error {
 func ownAddresses() (addresses []netip.Addr) {
 	found, err := net.InterfaceAddrs()
 	if err != nil {
-		slog.Warn("Eigene Adressen nicht lesbar", "fehler", err)
+		slog.Warn("Own addresses not readable", "error", err)
 	}
 	for _, address := range found {
 		if prefix, err := netip.ParsePrefix(address.String()); err == nil {
@@ -193,25 +194,25 @@ func hostAllowed(host string, own []netip.Addr, names []string) bool {
 func (r *apiRequest) body() (map[string]any, error) {
 	content, err := io.ReadAll(r.Body)
 	if err != nil {
-		return nil, apiProblem(codeBadRequest, "Der Inhalt ist zu gross oder unvollständig")
+		return nil, apiProblem(codeBadRequest, texts.APITooLarge)
 	}
 	if !utf8.Valid(content) {
-		return nil, apiProblem(codeBadRequest, "Der Inhalt ist nicht UTF-8-kodiert. In PowerShell hilft -ContentType 'application/json; charset=utf-8'.")
+		return nil, apiProblem(codeBadRequest, texts.APINotUTF8)
 	}
 	decoder := json.NewDecoder(strings.NewReader(string(content)))
 	decoder.UseNumber()
 	var object map[string]any
 	if err := decoder.Decode(&object); err != nil || object == nil {
-		return nil, apiProblem(codeBadRequest, "Der Inhalt ist kein gültiges JSON-Objekt")
+		return nil, apiProblem(codeBadRequest, texts.APINotJSON)
 	}
 	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {
-		return nil, apiProblem(codeBadRequest, "Nach dem JSON-Objekt folgt weiterer Inhalt")
+		return nil, apiProblem(codeBadRequest, texts.APIMoreContent)
 	}
 	return object, nil
 }
 
-// texts converts the values to the form that web forms send.
-func texts(object map[string]any) (map[string]string, error) {
+// plainValues converts the values to the form that web forms send.
+func plainValues(object map[string]any) (map[string]string, error) {
 	values := map[string]string{}
 	for name, value := range object {
 		switch value := value.(type) {
@@ -227,7 +228,7 @@ func texts(object map[string]any) (map[string]string, error) {
 				values[name] = "true"
 			}
 		default:
-			return nil, &tickets.Error{Code: tickets.Invalid, Field: name, Message: "Das Feld «" + name + "» muss ein Text, eine Zahl oder true/false sein"}
+			return nil, &tickets.Error{Code: tickets.Invalid, Field: name, Message: texts.FieldStart + name + texts.APIValueKind}
 		}
 	}
 	return values, nil
@@ -240,7 +241,7 @@ func takeActor(object map[string]any) (tickets.Actor, error) {
 	name, isText := value.(string)
 	name = strings.TrimSpace(name)
 	if given && value != nil && !isText || utf8.RuneCountInString(name) > 80 || strings.ContainsFunc(name, unicode.IsControl) {
-		return tickets.Actor{}, &tickets.Error{Code: tickets.Invalid, Field: "actor", Message: "actor: Bitte einen Namen mit höchstens 80 Zeichen angeben"}
+		return tickets.Actor{}, &tickets.Error{Code: tickets.Invalid, Field: "actor", Message: texts.APIActorLength}
 	}
 	return tickets.ViaAPI(name), nil
 }
@@ -314,7 +315,7 @@ func (r *apiRequest) start(service func(tickets.Actor, map[string]string) (ticke
 	if err != nil {
 		return err
 	}
-	values, err := texts(object)
+	values, err := plainValues(object)
 	if err != nil {
 		return err
 	}
@@ -323,7 +324,7 @@ func (r *apiRequest) start(service func(tickets.Actor, map[string]string) (ticke
 		return err
 	}
 	writeJSON(r.w, http.StatusCreated, startedJSON{started.CaseNumber, started.PersonnelNo, started.Status,
-		r.base() + "/vorgaenge/" + started.CaseNumber, list(started.Warnings, same)})
+		r.base() + "/cases/" + started.CaseNumber, list(started.Warnings, same)})
 	return nil
 }
 
@@ -393,18 +394,18 @@ type caseDetailJSON struct {
 
 func (r *apiRequest) caseRow(row tickets.CaseRow) caseJSON {
 	return caseJSON{row.Number, nameOf(caseTypes, row.Type), row.Status, row.Employee, moment(row.CreatedAt), row.IBANFlag,
-		r.base() + "/vorgaenge/" + row.Number}
+		r.base() + "/cases/" + row.Number}
 }
 
 func (r *apiRequest) listCases() error {
 	query := r.URL.Query()
 	caseType, known := caseTypes[query.Get("type")]
 	if query.Get("type") != "" && !known {
-		return &tickets.Error{Code: tickets.Invalid, Field: "type", Message: "type: Möglich sind " + names(caseTypes)}
+		return &tickets.Error{Code: tickets.Invalid, Field: "type", Message: texts.APITypes + names(caseTypes)}
 	}
 	status := model.CaseStatus(query.Get("status"))
 	if !slices.Contains([]model.CaseStatus{"", model.CaseRunning, model.CaseDone, model.CaseCancelled}, status) {
-		return &tickets.Error{Code: tickets.Invalid, Field: "status", Message: "status: Möglich sind running, done und cancelled"}
+		return &tickets.Error{Code: tickets.Invalid, Field: "status", Message: texts.APICaseStatuses}
 	}
 	rows, err := r.server.Tickets.Cases(r.Context(), tickets.ViaAPI(""), "", string(caseType), string(status))
 	if err != nil {
@@ -484,7 +485,7 @@ func (r *apiRequest) listTickets() error {
 	filter := tickets.TicketFilter{Case: query.Get("case"), Lane: query.Get("lane"), Status: query.Get("status")}
 	if filter.Status != "" && filter.Status != tickets.AllStatuses && !slices.Contains(ticketStatuses, model.TicketStatus(filter.Status)) {
 		return &tickets.Error{Code: tickets.Invalid, Field: "status",
-			Message: "status: Möglich sind all, open, in_progress, done, failed und cancelled"}
+			Message: texts.APITicketStatuses}
 	}
 	rows, err := r.server.Tickets.Tickets(r.Context(), tickets.ViaAPI(""), filter)
 	if err != nil {
@@ -521,13 +522,13 @@ func (r *apiRequest) completeTicket() error {
 	}
 	fields, isObject := object["fields"].(map[string]any)
 	if object["fields"] != nil && !isObject {
-		return &tickets.Error{Code: tickets.Invalid, Field: "fields", Message: "fields: Bitte ein Objekt mit den Feldern des Tickets angeben"}
+		return &tickets.Error{Code: tickets.Invalid, Field: "fields", Message: texts.APIFieldsObject}
 	}
 	delete(object, "fields")
 	for name := range object {
-		return &tickets.Error{Code: tickets.Invalid, Field: name, Message: "«" + name + "» ist hier nicht bekannt. Die Felder des Tickets gehören in «fields»."}
+		return &tickets.Error{Code: tickets.Invalid, Field: name, Message: "“" + name + texts.APIFieldMisplaced}
 	}
-	values, err := texts(fields)
+	values, err := plainValues(fields)
 	if err != nil {
 		return err
 	}
@@ -611,7 +612,7 @@ func (d *directoryState) check(r *apiRequest) string {
 	}
 	d.checked, d.state = now, "ok"
 	if err != nil {
-		slog.Warn("Active Directory nicht verfügbar", "fehler", err)
+		slog.Warn("Active Directory not available", "error", err)
 		d.state = "error"
 	}
 	return d.state

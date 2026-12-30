@@ -22,8 +22,8 @@ BeforeAll {
     }
 
     $person = @{
-        FirstName = 'Lea'; LastName = 'Müller'; EntryDate = '2027-02-01'; Function = 'Sachbearbeiterin'; Department = 'Finanzen'
-        Supervisor = 'hans.meier'; Workload = '80'; Location = 'Hauptsitz'; Iban = 'CH9300762011623852957'
+        FirstName = 'Lea'; LastName = 'Müller'; EntryDate = '2027-02-01'; Function = 'Administrative assistant'; Department = 'Finance'
+        Supervisor = 'hans.meier'; Workload = '80'; Location = 'Headquarters'; Iban = 'CH9300762011623852957'
     }
 }
 
@@ -33,20 +33,20 @@ Describe 'Test-Iban' {
     }
     It 'explains the problem without repeating the number' {
         $result = Test-Iban 'CH9300762011623852958'
-        $result.Reason | Should -BeLike '*Prüfsumme*'
+        $result.Reason | Should -BeLike '*checksum*'
         $result.Reason | Should -Not -BeLike '*0076*'
     }
 }
 
 Describe 'New-Onboarding.ps1' {
     BeforeEach {
-        Mock Invoke-RestMethod { [pscustomobject]@{ caseNumber = 'EIN-2027-0001'; url = 'http://localhost:8080/vorgaenge/EIN-2027-0001'; warnings = @() } }
+        Mock Invoke-RestMethod { [pscustomobject]@{ caseNumber = 'EIN-2027-0001'; url = 'http://localhost:8080/cases/EIN-2027-0001'; warnings = @() } }
     }
 
     It 'sends the master data once and returns number and link' {
         $case = & "$folder/New-Onboarding.ps1" @person -WarningVariable warnings
         $case.CaseNumber | Should -Be 'EIN-2027-0001'
-        $case.Url | Should -Be 'http://localhost:8080/vorgaenge/EIN-2027-0001'
+        $case.Url | Should -Be 'http://localhost:8080/cases/EIN-2027-0001'
         $warnings | Should -BeNullOrEmpty
         Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter {
             $sent = $Body | ConvertFrom-Json
@@ -57,7 +57,7 @@ Describe 'New-Onboarding.ps1' {
     It 'warns about an invalid IBAN and still starts the case' {
         $person.Iban = 'CH9300762011623852958'
         $null = & "$folder/New-Onboarding.ps1" @person -WarningVariable warnings -WarningAction SilentlyContinue
-        "$warnings" | Should -BeLike '*Prüfsumme*'
+        "$warnings" | Should -BeLike '*checksum*'
         Should -Invoke Invoke-RestMethod -Times 1 -Exactly
     }
     It 'sends nothing with -WhatIf' {
@@ -65,7 +65,7 @@ Describe 'New-Onboarding.ps1' {
         Should -Invoke Invoke-RestMethod -Times 0 -Exactly
     }
     It 'shows the message of the server and ends with an error' {
-        Mock Invoke-RestMethod { throw (New-ApiError 'Für Lea Müller läuft bereits der Vorgang EIN-2027-0001') }
+        Mock Invoke-RestMethod { throw (New-ApiError 'The case EIN-2027-0001 is already running for Lea Müller') }
         $null = & "$folder/New-Onboarding.ps1" @person -ErrorVariable problems 2>$null
         $LASTEXITCODE | Should -Be 1
         "$problems" | Should -BeLike '*EIN-2027-0001*'
@@ -73,22 +73,22 @@ Describe 'New-Onboarding.ps1' {
 
     Context 'with a CSV file' {
         It 'starts one case per row and names the row with a problem (separator <Separator>)' -TestCases @{ Separator = ';' }, @{ Separator = ',' } {
-            $csv = Join-Path $TestDrive 'eintritte.csv'
-            'FirstName;LastName;EntryDate;Iban', 'Jürg;Zürcher;2027-03-01;CH9300762011623852957', 'Mia;Falsch;2027-03-01;CH93' |
+            $csv = Join-Path $TestDrive 'onboardings.csv'
+            'FirstName;LastName;EntryDate;Iban', 'Jürg;Zürcher;2027-03-01;CH9300762011623852957', 'Mia;Wrong;2027-03-01;CH93' |
                 ForEach-Object { $_ -replace ';', $Separator } | Set-Content $csv
             $cases = & "$folder/New-Onboarding.ps1" -CsvPath $csv -WarningVariable warnings -WarningAction SilentlyContinue
-            $cases.Name | Should -Be 'Jürg Zürcher', 'Mia Falsch'
+            $cases.Name | Should -Be 'Jürg Zürcher', 'Mia Wrong'
             $warnings.Count | Should -Be 1
-            "$warnings" | Should -BeLike 'Zeile 3 (Mia Falsch)*'
+            "$warnings" | Should -BeLike 'Row 3 (Mia Wrong)*'
             Should -Invoke Invoke-RestMethod -Times 2 -Exactly
         }
         It 'continues after a rejected row' {
-            Mock Invoke-RestMethod { throw (New-ApiError 'Pensum') } -ParameterFilter { $Body -like '*Tom*' }
-            $csv = Join-Path $TestDrive 'eintritte.csv'
+            Mock Invoke-RestMethod { throw (New-ApiError 'Workload') } -ParameterFilter { $Body -like '*Tom*' }
+            $csv = Join-Path $TestDrive 'onboardings.csv'
             'FirstName,LastName,Iban', 'Tom,Test,CH9300762011623852957', 'Lea,Test,CH9300762011623852957' | Set-Content $csv
             $cases = & "$folder/New-Onboarding.ps1" -CsvPath $csv -ErrorVariable problems 2>$null
             @($cases).Count | Should -Be 1
-            "$problems" | Should -BeLike '*Zeile 2 (Tom Test): Pensum*'
+            "$problems" | Should -BeLike '*Row 2 (Tom Test): Workload*'
         }
         It 'refuses a file that is not UTF-8' {
             $csv = Join-Path $TestDrive 'ansi.csv'
@@ -101,7 +101,7 @@ Describe 'New-Onboarding.ps1' {
 
 Describe 'Start-Offboarding.ps1' {
     BeforeEach {
-        Mock Invoke-RestMethod { [pscustomobject]@{ caseNumber = 'AUS-2027-0001'; url = 'http://localhost:8080/vorgaenge/AUS-2027-0001'; warnings = @() } }
+        Mock Invoke-RestMethod { [pscustomobject]@{ caseNumber = 'AUS-2027-0001'; url = 'http://localhost:8080/cases/AUS-2027-0001'; warnings = @() } }
     }
 
     It 'sends <Person> as <Field>' -TestCases @(

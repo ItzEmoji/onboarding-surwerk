@@ -44,7 +44,7 @@ func OpenMySQL(ctx context.Context, cfg *mysql.Config) (*MySQL, error) {
 	db.SetMaxOpenConns(10)
 	if err := db.PingContext(ctx); err != nil {
 		_ = db.Close()
-		return nil, fmt.Errorf("Datenbankverbindung: %w", err)
+		return nil, fmt.Errorf("database connection: %w", err)
 	}
 	return &MySQL{db}, nil
 }

@@ -1,19 +1,19 @@
 {{define "content"}}
-<header class="pagehead"><h1>REST-API</h1></header>
-<p class="lead">Der ganze Prozess lässt sich ohne Weboberfläche steuern. Die Beispiele sind für PowerShell 7.0 und können direkt kopiert werden.</p>
+<header class="pagehead"><h1>REST API</h1></header>
+<p class="lead">The whole process can be run without the web interface. The examples are for PowerShell 7.0 and can be copied as they are.</p>
 <ul>
-  <li>Es braucht keine Anmeldung. Erlaubt sind nur der Server selbst und die Adressen, welche die Administration freigegeben hat.</li>
-  <li><code>POST</code> verlangt <code>application/json; charset=utf-8</code>. Ohne den Zusatz kann PowerShell 7.0 Umlaute falsch senden.</li>
-  <li>Mit dem freiwilligen Feld <code>actor</code> steht ein Name im Verlauf, mit dem Hinweis «über API, nicht geprüft».</li>
-  <li>Fehler haben immer die Form <code>{"error": {"code": "…", "message": "…", "field": "…"}}</code>.</li>
-  <li>IBANs sind maskiert. Das Initialpasswort zeigt nur die Weboberfläche.</li>
+  <li>There is no sign-in. Only the server itself and the addresses that the administrators have allowed may use the API.</li>
+  <li><code>POST</code> needs <code>application/json; charset=utf-8</code>. Without the character set, PowerShell 7.0 may send accented letters wrongly.</li>
+  <li>The optional field <code>actor</code> puts a name into the history, with the note “via API, not verified”.</li>
+  <li>Errors always have the form <code>{"error": {"code": "…", "message": "…", "field": "…"}}</code>.</li>
+  <li>IBANs are masked. Only the web interface shows the initial password.</li>
 </ul>
-<p><a href="/api/openapi.json">OpenAPI-Datei</a></p>
+<p><a href="/api/openapi.json">OpenAPI file</a></p>
 {{range $i, $doc := .Data}}
 <section class="endpoint">
   <h2><span class="method">{{.Method}}</span> <code>{{.Path}}</code></h2>
   <p>{{.Summary}}.{{if .Description}} {{.Description}}{{end}}</p>
-  <div class="example"><pre id="b-{{$i}}" tabindex="0"><code>{{.Example}}</code></pre><button type="button" data-copy="b-{{$i}}" aria-label="Beispiel für {{.Method}} {{.Path}} kopieren">Kopieren</button></div>
+  <div class="example"><pre id="b-{{$i}}" tabindex="0"><code>{{.Example}}</code></pre><button type="button" data-copy="b-{{$i}}" aria-label="Copy the example for {{.Method}} {{.Path}}">Copy</button></div>
 </section>
 {{end}}
 {{end}}

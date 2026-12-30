@@ -24,12 +24,12 @@ document.querySelectorAll("[data-copy]").forEach((button) => {
   button.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(source.textContent);
-      button.textContent = "Kopiert";
+      button.textContent = "Copied";
     } catch {
       getSelection().selectAllChildren(source);
-      button.textContent = "Markiert, mit Ctrl+C kopieren";
+      button.textContent = "Selected, copy with Ctrl+C";
     }
-    setTimeout(() => { button.textContent = "Kopieren"; }, 3000);
+    setTimeout(() => { button.textContent = "Copy"; }, 3000);
   });
 });
 
@@ -59,16 +59,16 @@ showTheme();
 // Animations are on until this person switches them off in the account menu.
 const motion = document.querySelector("[data-animation]");
 const motionKey = "surrwerk-animation-" + motion?.dataset.animation;
-const animated = () => motion?.querySelector("[value=ja]").checked;
+const animated = () => motion?.querySelector("[value=on]").checked;
 function showMotion() {
   let saved = null;
   try { saved = localStorage.getItem(motionKey); } catch { /* storage is blocked: on */ }
-  motion.querySelector(saved === "nein" ? "[value=nein]" : "[value=ja]").checked = true;
+  motion.querySelector(saved === "off" ? "[value=off]" : "[value=on]").checked = true;
 }
 if (motion) {
   showMotion();
   motion.addEventListener("change", () => {
-    try { localStorage.setItem(motionKey, animated() ? "ja" : "nein"); } catch { /* the choice counts for this page only */ }
+    try { localStorage.setItem(motionKey, animated() ? "on" : "off"); } catch { /* the choice counts for this page only */ }
   });
   window.addEventListener("storage", (event) => {
     if (event.key === motionKey) {
@@ -106,7 +106,7 @@ document.querySelectorAll("select[data-submit]").forEach((select) => {
 const inbox = document.querySelector("[data-inbox]");
 const opened = document.querySelector("[data-opened]");
 if (inbox || opened) {
-  const key = "surrwerk-gesehen-" + (inbox || opened).dataset.user;
+  const key = "surrwerk-seen-" + (inbox || opened).dataset.user;
   let known = null;
   try { known = JSON.parse(localStorage.getItem(key)); } catch { /* start again */ }
   const save = (list) => { try { localStorage.setItem(key, JSON.stringify(list.slice(-2000))); } catch { /* storage is blocked */ } };
@@ -118,7 +118,7 @@ if (inbox || opened) {
       const fresh = rows.filter((row) => !known.includes(row.dataset.ticket));
       fresh.forEach((row) => { row.querySelector(".new").hidden = false; });
       const count = document.querySelector("[data-new-count]");
-      if (fresh.length && count) { count.textContent = ", " + fresh.length + " neu"; }
+      if (fresh.length && count) { count.textContent = ", " + fresh.length + " new"; }
     } else if ("complete" in inbox.dataset) {
       save(rows.map((row) => row.dataset.ticket));
     }

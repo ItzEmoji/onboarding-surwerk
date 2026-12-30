@@ -11,6 +11,7 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/process"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/settings"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
 
 func (w *work) today() model.Date { return calendar.Today(w.Now) }
@@ -35,7 +36,7 @@ func (w *work) openTicket(token model.Token, element process.Element, role model
 	if err := w.Tx.Tickets.Insert(&ticket); err != nil {
 		return ticket, err
 	}
-	return ticket, w.Log(element.ID, "Ticket %s für %s erstellt: %s", ticket.Number, role.Label(), ticket.Title)
+	return ticket, w.Log(element.ID, texts.LogTicketCreated, ticket.Number, role.Label(), ticket.Title)
 }
 
 // dueAt is the end of the working day at which a ticket should be done.
@@ -65,13 +66,13 @@ func (w *work) Automatic(_ *process.Run, token model.Token, element process.Elem
 			return false, err
 		}
 		w.employee.PersonnelNo = fmt.Sprint(10000 + number)
-		return true, w.Log(element.ID, "Personalnummer %s und Ablaufnummer %s vergeben", w.employee.PersonnelNo, w.Case.Number)
+		return true, w.Log(element.ID, texts.LogNumbers, w.employee.PersonnelNo, w.Case.Number)
 	case "T_Dossier":
 		supervisor, err := w.Tx.Users.Get(w.employee.SupervisorID)
 		if err != nil {
 			return false, err
 		}
-		return true, w.Log(element.ID, "Eintrittsdossier angelegt. Zuständig: %s (Vorgesetzte/r), IT, Hausdienst, Finanzen", supervisor.Name)
+		return true, w.Log(element.ID, texts.LogDossier, supervisor.Name)
 	case "T_Mahnen":
 		return true, w.remind()
 	case "T_Lager":
@@ -81,19 +82,19 @@ func (w *work) Automatic(_ *process.Run, token model.Token, element process.Elem
 		if err != nil {
 			return false, err
 		}
-		return true, w.Log(element.ID, "Bestellung B-%s an den Lieferanten: %s. Als versendet vermerkt.", w.Case.Number, joinKinds(missing))
+		return true, w.Log(element.ID, texts.LogOrder, w.Case.Number, joinKinds(missing))
 	case "T_IBAN":
-		return true, w.Log(element.ID, "Schritt erledigt. Es wird keine Nachricht an die neue Person gesendet.")
+		return true, w.Log(element.ID, texts.LogNoMessage)
 	case "T_Test":
 		return true, w.checkIBAN(element.ID)
 	case "T_Status":
 		return true, w.sendStatus()
 	case "T2_Verteilen":
-		return true, w.Log(element.ID, "Austrittsaufgaben zugewiesen an Finanzen, Hausdienst und IT")
+		return true, w.Log(element.ID, texts.LogTasksAssigned)
 	case "T2_Audit":
 		return true, w.completeAudit()
 	}
-	return false, fmt.Errorf("Schritt %s ist nicht umgesetzt", element.ID)
+	return false, fmt.Errorf("step %s is not implemented", element.ID)
 }
 
 // Decide implements process.Behaviour.
@@ -115,7 +116,7 @@ func (w *work) Decide(_ *process.Run, gateway process.Element) (string, error) {
 	case "G_Test":
 		yes = !w.employee.IBANInvalid
 	default:
-		return "", fmt.Errorf("Entscheidung %s ist nicht umgesetzt", gateway.ID)
+		return "", fmt.Errorf("decision %s is not implemented", gateway.ID)
 	}
 	if yes {
 		return process.Yes, nil
@@ -138,13 +139,13 @@ func (w *work) DueAt(_ *process.Run, event process.Element) (time.Time, error) {
 	case "I2_IT":
 		return w.values.Clock(settings.ITTime).On(w.Case.LastWorkDay), nil
 	}
-	return time.Time{}, fmt.Errorf("Zeitereignis %s ist nicht umgesetzt", event.ID)
+	return time.Time{}, fmt.Errorf("timer %s is not implemented", event.ID)
 }
 
 // Arrived implements process.Behaviour.
 func (w *work) Arrived(_ *process.Run, token model.Token, event process.Element) (bool, error) {
 	if event.ID == "I_IBAN" && w.employee.IBAN != "" && !w.employee.IBANInvalid {
-		return true, w.Log(event.ID, "IBAN ist vorhanden")
+		return true, w.Log(event.ID, texts.LogIBANPresent)
 	}
 	_, err := w.openTicket(token, event, tasks[event.ID].role, nil)
 	return false, err
@@ -154,7 +155,7 @@ func (w *work) Arrived(_ *process.Run, token model.Token, event process.Element)
 func (w *work) Finish(*process.Run) error {
 	w.Case.Status, w.Case.ClosedAt = model.CaseDone, w.Now
 	w.employee.Active = w.Case.Type == model.Onboarding
-	return w.Log("", "Vorgang abgeschlossen")
+	return w.Log("", texts.LogCaseDone)
 }
 
 // Notifications
@@ -174,10 +175,10 @@ func (w *work) remind() error {
 			copies = addAddress(copies, user)
 		}
 	}
-	if err := w.message(settings.ReminderText, "Erinnerung: Rollenprofil für "+w.employee.Name(), addAddress(nil, supervisor), copies); err != nil {
+	if err := w.message(settings.ReminderText, texts.ReminderSubject+w.employee.Name(), addAddress(nil, supervisor), copies); err != nil {
 		return err
 	}
-	return w.Log("T_Mahnen", "Erinnerung an %s, HR in Kopie", supervisor.Name)
+	return w.Log("T_Mahnen", texts.LogReminder, supervisor.Name)
 }
 
 // sendStatus informs the supervisor, the introduction person and everybody who
@@ -201,10 +202,10 @@ func (w *work) sendStatus() error {
 			addresses, names = addAddress(addresses, user), append(names, user.Name)
 		}
 	}
-	if err := w.message(settings.StatusText, "Status: "+w.employee.Name()+" startet am "+w.employee.EntryDate.Swiss(), addresses, nil); err != nil {
+	if err := w.message(settings.StatusText, texts.StatusSubject+w.employee.Name()+texts.StatusSubjectStart+w.employee.EntryDate.Long(), addresses, nil); err != nil {
 		return err
 	}
-	return w.Log("T_Status", "Status an die internen Beteiligten: %s", orNone(names))
+	return w.Log("T_Status", texts.LogStatus, orNone(names))
 }
 
 func addAddress(list []string, user model.User) []string {
@@ -220,8 +221,8 @@ func (w *work) message(template, subject string, to, cc []string) error {
 	if err != nil {
 		return err
 	}
-	body := strings.NewReplacer("{name}", w.employee.Name(), "{eintritt}", w.employee.EntryDate.Swiss(),
-		"{vorgang}", w.Case.Number, "{vorgesetzte}", supervisor.Name).Replace(w.values[template])
+	body := strings.NewReplacer("{name}", w.employee.Name(), "{start}", w.employee.EntryDate.Long(),
+		"{case}", w.Case.Number, "{supervisor}", supervisor.Name).Replace(w.values[template])
 	status := model.MessageStored
 	if w.values.Bool(settings.SMTPEnabled) {
 		status = model.MessageQueued
@@ -253,5 +254,5 @@ func (w *work) completeAudit() error {
 	if err := w.Tx.Audits.Update(record); err != nil {
 		return err
 	}
-	return w.Log("T2_Audit", "Audit-Nachweis erstellt")
+	return w.Log("T2_Audit", texts.LogAudit)
 }

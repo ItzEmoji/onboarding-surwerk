@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de-CH">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -14,51 +14,51 @@
 </head>
 <body>
   {{template "icons"}}
-  <a class="skip" href="#inhalt">Zum Inhalt springen</a>
+  <a class="skip" href="#content">Skip to content</a>
   {{if .User.ID}}
   <header class="topbar">
-    <a class="brand" href="/tickets" aria-label="Surrwerk Tickets, Startseite">{{template "bolt"}}<span>Surrwerk Tickets</span></a>
-    <form class="find" method="get" action="/vorgaenge" role="search">
-      <label class="hidden" for="topsearch">Vorgang suchen, Nummer oder Name</label>{{template "icon" "search"}}
-      <input id="topsearch" name="suche" type="search" placeholder="Vorgang suchen"></form>
+    <a class="brand" href="/tickets" aria-label="Surrwerk Tickets, home page">{{template "bolt"}}<span>Surrwerk Tickets</span></a>
+    <form class="find" method="get" action="/cases" role="search">
+      <label class="hidden" for="topsearch">Search cases by number or name</label>{{template "icon" "search"}}
+      <input id="topsearch" name="search" type="search" placeholder="Search cases"></form>
     {{template "demo" .}}
-    <details class="menu"><summary aria-label="Konto von {{.User.Name}}"><span class="avatar" aria-hidden="true">{{initials .User.Name}}</span><span class="name">{{.User.Name}}</span>{{template "icon" "down"}}</summary>
+    <details class="menu"><summary aria-label="Account of {{.User.Name}}"><span class="avatar" aria-hidden="true">{{initials .User.Name}}</span><span class="name">{{.User.Name}}</span>{{template "icon" "down"}}</summary>
       <div class="panel">
         <p><strong>{{.User.Name}}</strong><small>{{range $i, $role := .User.Roles}}{{if $i}}, {{end}}{{$role.Label}}{{end}}</small></p>
         {{template "theme"}}
-        <fieldset class="theme" data-animation="{{.User.Username}}"><legend>Animationen</legend>
-          <label><input type="radio" name="animation" value="ja" checked><span>Ein</span></label><label><input type="radio" name="animation" value="nein"><span>Aus</span></label></fieldset>
-        <form method="post" action="/logout"><button class="plain">{{template "icon" "leave"}}Abmelden</button></form>
+        <fieldset class="theme" data-animation="{{.User.Username}}"><legend>Animations</legend>
+          <label><input type="radio" name="animation" value="on" checked><span>On</span></label><label><input type="radio" name="animation" value="off"><span>Off</span></label></fieldset>
+        <form method="post" action="/logout"><button class="plain">{{template "icon" "leave"}}Sign out</button></form>
       </div></details>
   </header>
   <div class="shell">
-    <nav class="side" aria-label="Hauptnavigation">
-      <a href="/tickets" {{if under .Path "/tickets"}}aria-current="page"{{end}}>{{template "icon" "inbox"}}<span>Meine Tickets</span></a>
-      <a href="/vorgaenge" {{if under .Path "/vorgaenge"}}aria-current="page"{{end}}>{{template "icon" "cases"}}<span>Vorgänge</span></a>
-      {{if .StartsCases}}<p class="group">Starten</p>
-      <a href="/neu/eintritt" {{if eq .Path "/neu/eintritt"}}aria-current="page"{{end}}>{{template "icon" "in"}}<span>Neuer Eintritt</span></a>
-      <a href="/neu/austritt" {{if eq .Path "/neu/austritt"}}aria-current="page"{{end}}>{{template "icon" "out"}}<span>Neuer Austritt</span></a>{{end}}
+    <nav class="side" aria-label="Main navigation">
+      <a href="/tickets" {{if under .Path "/tickets"}}aria-current="page"{{end}}>{{template "icon" "inbox"}}<span>My tickets</span></a>
+      <a href="/cases" {{if under .Path "/cases"}}aria-current="page"{{end}}>{{template "icon" "cases"}}<span>Cases</span></a>
+      {{if .StartsCases}}<p class="group">Start</p>
+      <a href="/new/onboarding" {{if eq .Path "/new/onboarding"}}aria-current="page"{{end}}>{{template "icon" "in"}}<span>New onboarding</span></a>
+      <a href="/new/offboarding" {{if eq .Path "/new/offboarding"}}aria-current="page"{{end}}>{{template "icon" "out"}}<span>New offboarding</span></a>{{end}}
       {{if .IsAdmin}}<p class="group">System</p>
-      <a href="/verwaltung" {{if under .Path "/verwaltung"}}aria-current="page"{{end}}>{{template "icon" "admin"}}<span>Admini&shy;stration</span></a>{{end}}
+      <a href="/admin" {{if under .Path "/admin"}}aria-current="page"{{end}}>{{template "icon" "admin"}}<span>Admini&shy;stration</span></a>{{end}}
     </nav>
-    <main id="inhalt" tabindex="-1">
+    <main id="content" tabindex="-1">
       {{if .Flash}}<p class="notice" role="status">{{template "icon" "done"}}<span>{{.Flash}}</span></p>{{end}}
       {{template "content" .}}
     </main>
   </div>
   {{else}}
   <header class="topbar guest"><a class="brand" href="/login">{{template "bolt"}}<span>Surrwerk Tickets</span></a>{{template "demo" .}}{{template "theme"}}</header>
-  <main id="inhalt" tabindex="-1" class="guest">{{template "content" .}}</main>
+  <main id="content" tabindex="-1" class="guest">{{template "content" .}}</main>
   {{end}}
 </body>
 </html>
 
 {{define "bolt"}}<svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.2 2 4.5 13.6h6.1L9.4 22l10.1-12h-6.3z"/></svg>{{end}}
 {{define "icon"}}<svg class="icon" aria-hidden="true"><use href="#i-{{.}}"/></svg>{{end}}
-{{define "demo"}}{{if .Demo}}<p class="demo">{{template "icon" "demo"}}<span>Demo-Modus – Daten werden nicht gespeichert</span></p>{{end}}{{end}}
+{{define "demo"}}{{if .Demo}}<p class="demo">{{template "icon" "demo"}}<span>Demo mode – data is not saved</span></p>{{end}}{{end}}
 
-{{define "theme"}}<fieldset class="theme"><legend>Darstellung</legend>
-  <label><input type="radio" name="theme" value="system"><span>System</span></label><label><input type="radio" name="theme" value="light"><span>Hell</span></label><label><input type="radio" name="theme" value="dark"><span>Dunkel</span></label></fieldset>{{end}}
+{{define "theme"}}<fieldset class="theme"><legend>Appearance</legend>
+  <label><input type="radio" name="theme" value="system"><span>System</span></label><label><input type="radio" name="theme" value="light"><span>Light</span></label><label><input type="radio" name="theme" value="dark"><span>Dark</span></label></fieldset>{{end}}
 
 {{define "icons"}}<svg class="icons" width="0" height="0" aria-hidden="true">
   <symbol id="i-inbox" viewBox="0 0 20 20"><path d="M3 11.5 5.2 4h9.6l2.2 7.5V16H3zM3 11.5h4l1 2h4l1-2h4"/></symbol>
@@ -106,11 +106,11 @@
 <label class="check"><input type="checkbox" name="{{.Name}}" value="true" {{if eq .Value "true"}}checked{{end}} {{if .Required}}required{{end}} {{if $bad}}aria-invalid="true" aria-describedby="form-error"{{end}}><span>{{.Label}}{{if .Help}}<small>{{.Help}}</small>{{end}}</span></label>
 {{else}}
 <div class="field">
-  <label for="f-{{.Name}}">{{.Label}}{{if not .Required}} <span class="optional">(freiwillig)</span>{{end}}</label>
+  <label for="f-{{.Name}}">{{.Label}}{{if not .Required}} <span class="optional">(optional)</span>{{end}}</label>
   {{if eq $kind "select"}}
   {{$value := .Value}}
   <select id="f-{{.Name}}" name="{{.Name}}" {{if .Required}}required{{end}} {{if or .Help $bad}}aria-describedby="{{if $bad}}form-error{{end}} {{if .Help}}h-{{.Name}}{{end}}"{{end}} {{if $bad}}aria-invalid="true"{{end}}>
-    <option value="">Bitte wählen</option>
+    <option value="">Please choose</option>
     {{range .Options}}<option value="{{.Value}}" {{if eq .Value $value}}selected{{end}}>{{.Label}}</option>{{end}}
   </select>
   {{else if eq $kind "textarea"}}
@@ -125,6 +125,6 @@
 {{end}}
 
 {{define "adminhead"}}
-<details class="sections" open><summary>Bereich: {{.Title}}{{template "icon" "down"}}</summary>
-  <nav aria-label="Administration">{{$current := .Current}}{{range .Groups}}<p class="group">{{.Title}}</p><ul aria-label="{{.Title}}">{{range .Links}}<li><a href="/verwaltung/{{.Key}}" {{if eq .Key $current}}aria-current="page"{{end}}>{{.Title}}</a></li>{{end}}</ul>{{end}}</nav></details>
+<details class="sections" open><summary>Section: {{.Title}}{{template "icon" "down"}}</summary>
+  <nav aria-label="Administration">{{$current := .Current}}{{range .Groups}}<p class="group">{{.Title}}</p><ul aria-label="{{.Title}}">{{range .Links}}<li><a href="/admin/{{.Key}}" {{if eq .Key $current}}aria-current="page"{{end}}>{{.Title}}</a></li>{{end}}</ul>{{end}}</nav></details>
 {{end}}

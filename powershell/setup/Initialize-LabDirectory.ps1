@@ -3,20 +3,20 @@
 
 <#
 .SYNOPSIS
-    Richtet die Labor-OU, die Demo-Gruppen und das Dienstkonto im Active Directory ein.
+    Sets up the lab OU, the demo groups and the service account in Active Directory.
 .DESCRIPTION
-    Vorher einen Snapshot der VM erstellen. Das Skript ändert das Active Directory:
-    - eine OU, gegen versehentliches Löschen geschützt
-    - darin die Gruppen der Demo-Rollenprofile
-    - ein Dienstkonto ausserhalb der OU, damit es seine eigenen Rechte nicht ändern kann
-    - Rechte des Dienstkontos nur auf dieser OU: Benutzer anlegen, die verwendeten Attribute schreiben, Passwörter setzen
-      und Gruppenmitglieder ändern. Löschen darf es nichts.
+    Create a snapshot of the VM first. The script changes Active Directory:
+    - an OU, protected against accidental deletion
+    - the groups of the demo role profiles in it
+    - a service account outside the OU, so that it cannot change its own rights
+    - rights of the service account on this OU only: create users, write the attributes in use, set passwords
+      and change group members. It may not delete anything.
 
-    Was schon besteht, bleibt unverändert. Das Skript löscht nichts.
+    Whatever exists already is not changed. The script deletes nothing.
 .PARAMETER OuName
-    Name der OU direkt unter der Domäne.
+    Name of the OU directly below the domain.
 .PARAMETER ServiceAccount
-    Anmeldename des Dienstkontos.
+    Login name of the service account.
 .EXAMPLE
     ./Initialize-LabDirectory.ps1 -WhatIf
 #>
@@ -24,7 +24,7 @@
 param(
     [ValidatePattern('^[\w -]+$')] [string] $OuName = 'Surrwerk',
     [ValidatePattern('^[a-z0-9-]{1,20}$')] [string] $ServiceAccount = 'svc-surrwerk',
-    [string[]] $Groups = @('GG_Buero', 'GG_Drucker', 'GG_Finanzen', 'GG_Entwicklung', 'GG_Werkstatt', 'GG_Hochvolt')
+    [string[]] $Groups = @('GG_Office', 'GG_Printers', 'GG_Finance', 'GG_Development', 'GG_Workshop', 'GG_HighVoltage')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -32,39 +32,39 @@ $domain = Get-ADDomain
 $ou = "OU=$OuName,$($domain.DistinguishedName)"
 
 if (Get-ADOrganizationalUnit -Filter "Name -eq '$OuName'" -SearchBase $domain.DistinguishedName -SearchScope OneLevel) {
-    "OU besteht: $ou"
-} elseif ($PSCmdlet.ShouldProcess($ou, 'OU anlegen')) {
+    "OU exists: $ou"
+} elseif ($PSCmdlet.ShouldProcess($ou, 'Create OU')) {
     New-ADOrganizationalUnit -Name $OuName -Path $domain.DistinguishedName -ProtectedFromAccidentalDeletion $true
 }
 
 foreach ($group in $Groups) {
     $existing = Get-ADGroup -Filter "SamAccountName -eq '$group'"
     if ($existing) {
-        "Gruppe besteht: $($existing.DistinguishedName)"
+        "Group exists: $($existing.DistinguishedName)"
         if ($existing.DistinguishedName -notlike "*,$ou") {
-            Write-Warning "$group liegt ausserhalb der OU. Das Ticketsystem kann diese Gruppe nicht vergeben."
+            Write-Warning "$group is outside the OU. The ticket system cannot grant this group."
         }
-    } elseif ($PSCmdlet.ShouldProcess("$group in $ou", 'Gruppe anlegen')) {
+    } elseif ($PSCmdlet.ShouldProcess("$group in $ou", 'Create group')) {
         New-ADGroup -Name $group -SamAccountName $group -GroupScope Global -GroupCategory Security -Path $ou `
-            -Description 'Surrwerk Tickets, Rollenprofil'
+            -Description 'Surrwerk Tickets, role profile'
     }
 }
 
 if (Get-ADUser -Filter "SamAccountName -eq '$ServiceAccount'") {
-    "Dienstkonto besteht: $ServiceAccount"
-} elseif ($PSCmdlet.ShouldProcess("$ServiceAccount in $($domain.UsersContainer)", 'Dienstkonto anlegen')) {
+    "Service account exists: $ServiceAccount"
+} elseif ($PSCmdlet.ShouldProcess("$ServiceAccount in $($domain.UsersContainer)", 'Create service account')) {
     $random = [byte[]]::new(24)
     [Security.Cryptography.RandomNumberGenerator]::Fill($random)
     $password = [Convert]::ToBase64String($random) + 'aA1!' # contains every class that the policy may want
     New-ADUser -Name $ServiceAccount -SamAccountName $ServiceAccount -UserPrincipalName "$ServiceAccount@$($domain.DNSRoot)" `
-        -Path $domain.UsersContainer -Description 'LDAP-Zugriff von Surrwerk Tickets, nur auf die eigene OU' `
+        -Path $domain.UsersContainer -Description 'LDAP access of Surrwerk Tickets, only to its own OU' `
         -AccountPassword (ConvertTo-SecureString $password -AsPlainText -Force) -Enabled $true `
         -PasswordNeverExpires $true -CannotChangePassword $true
-    "Dienstkonto: $ServiceAccount@$($domain.DNSRoot)"
-    "Passwort, wird nur jetzt angezeigt: $password"
+    "Service account: $ServiceAccount@$($domain.DNSRoot)"
+    "Password, shown only now: $password"
 }
 
-if ($PSCmdlet.ShouldProcess($ou, "Rechte an $ServiceAccount delegieren")) {
+if ($PSCmdlet.ShouldProcess($ou, "Delegate rights to $ServiceAccount")) {
     $account = "$($domain.NetBIOSName)\$ServiceAccount"
     # The attributes that internal/directory/ldap.go writes.
     $attributes = 'givenName', 'sn', 'displayName', 'title', 'department', 'physicalDeliveryOfficeName', 'manager', 'mail',
@@ -79,7 +79,7 @@ if ($PSCmdlet.ShouldProcess($ou, "Rechte an $ServiceAccount delegieren")) {
     foreach ($right in $rights.GetEnumerator()) {
         $output = & dsacls.exe $ou $right.Value /G $right.Key
         if ($LASTEXITCODE) {
-            throw "Das Recht $($right.Key) konnte nicht vergeben werden (dsacls $LASTEXITCODE): $($output -join ' ')"
+            throw "The right $($right.Key) could not be granted (dsacls $LASTEXITCODE): $($output -join ' ')"
         }
     }
     # dsacls knows this right only by its name in the language of the server, so it is set by its fixed ID.
@@ -92,14 +92,14 @@ if ($PSCmdlet.ShouldProcess($ou, "Rechte an $ServiceAccount delegieren")) {
     $entry.ObjectSecurity.AddAccessRule([DirectoryServices.ActiveDirectoryAccessRule]::new(
             $sid, 'ExtendedRight', 'Allow', $resetPassword, 'Descendents', $userClass))
     $entry.CommitChanges()
-    "Rechte vergeben auf $ou"
+    "Rights granted on $ou"
 }
 
 @"
 
-Werte für Administration → Active Directory:
-  Server:      $($domain.PDCEmulator)
-  Basis-DN:    $($domain.DistinguishedName)
-  Ziel-OU:     $ou
-  Dienstkonto: $ServiceAccount@$($domain.DNSRoot)
+Values for Administration → Active Directory:
+  Server:          $($domain.PDCEmulator)
+  Base DN:         $($domain.DistinguishedName)
+  Target OU:       $ou
+  Service account: $ServiceAccount@$($domain.DNSRoot)
 "@

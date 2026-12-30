@@ -8,6 +8,8 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
 
 // lengths is the total length per country from the IBAN registry.
@@ -33,25 +35,25 @@ func Normalize(text string) string {
 func Check(text string) error {
 	number := Normalize(text)
 	if number == "" {
-		return errors.New("IBAN fehlt")
+		return errors.New(texts.IBANMissing)
 	}
 	for _, char := range number {
 		if (char < 'A' || char > 'Z') && (char < '0' || char > '9') {
-			return errors.New("IBAN enthält ungültige Zeichen")
+			return errors.New(texts.IBANCharacters)
 		}
 	}
 	if len(number) < 4 || !isDigit(number[2]) || !isDigit(number[3]) {
-		return errors.New("IBAN muss mit Ländercode und zwei Prüfziffern beginnen")
+		return errors.New(texts.IBANStart)
 	}
 	want, known := lengths[number[:2]]
 	if !known {
-		return errors.New("Ländercode der IBAN ist unbekannt")
+		return errors.New(texts.IBANCountry)
 	}
 	if len(number) != want {
-		return fmt.Errorf("IBAN muss für %s genau %d Zeichen haben, hat aber %d", number[:2], want, len(number))
+		return fmt.Errorf(texts.IBANLength, number[:2], want, len(number))
 	}
 	if remainder(number[4:]+number[:4]) != 1 {
-		return errors.New("Prüfsumme der IBAN stimmt nicht")
+		return errors.New(texts.IBANChecksum)
 	}
 	return nil
 }

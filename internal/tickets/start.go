@@ -10,10 +10,11 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/iban"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
 
 // IBANWarning marks an invalid number in tickets, lists and API responses.
-const IBANWarning = "IBAN ungültig – bitte prüfen"
+const IBANWarning = texts.InvalidIBAN
 
 // Started is the result of starting a case.
 type Started struct {
@@ -27,7 +28,7 @@ type Started struct {
 // data also completes T_Stamm. Otherwise HR gets a ticket with what is known.
 func (s *Service) StartOnboarding(ctx context.Context, actor Actor, input map[string]string) (started Started, err error) {
 	if !actor.has(model.RoleHR) && !actor.has(model.RoleAdmin) {
-		return started, fail(Forbidden, "Nur HR kann einen Eintritt starten")
+		return started, fail(Forbidden, texts.OnlyHROnboarding)
 	}
 	err = s.start(ctx, actor, model.Onboarding, func(tx *store.Tx) (int64, func(*work) error, error) {
 		started = Started{} // the transaction may run again
@@ -62,7 +63,7 @@ func (s *Service) StartOnboarding(ctx context.Context, actor Actor, input map[st
 				if err := w.keepInput("T_Stamm", values); err != nil {
 					return err
 				}
-				started.Warnings = append(started.Warnings, "Stammdaten unvollständig, HR erhält ein Ticket. "+strings.Join(missing, "; "))
+				started.Warnings = append(started.Warnings, texts.MasterDataIncomplete+strings.Join(missing, "; "))
 			}
 			if w.employee.IBANInvalid {
 				started.Warnings = append(started.Warnings, IBANWarning+" ("+iban.Check(w.employee.IBAN).Error()+")")
@@ -78,13 +79,13 @@ func (s *Service) StartOnboarding(ctx context.Context, actor Actor, input map[st
 // names the person by personnelNumber or login and may contain both dates.
 func (s *Service) StartOffboarding(ctx context.Context, actor Actor, input map[string]string) (started Started, err error) {
 	if !actor.has(model.RoleHR) && !actor.has(model.RoleAdmin) {
-		return started, fail(Forbidden, "Nur HR kann einen Austritt starten")
+		return started, fail(Forbidden, texts.OnlyHROffboarding)
 	}
 	err = s.start(ctx, actor, model.Offboarding, func(tx *store.Tx) (int64, func(*work) error, error) {
 		started = Started{}
 		fields := append(dateFields(calendar.Today(s.Now())),
-			Field{Name: "personnelNumber", Label: "Personalnummer", Kind: TextField},
-			Field{Name: "login", Label: "Anmeldename", Kind: TextField})
+			Field{Name: "personnelNumber", Label: texts.PersonnelNumber, Kind: TextField},
+			Field{Name: "login", Label: texts.LoginName, Kind: TextField})
 		values, problems := check(fields, input)
 		for _, p := range problems {
 			if !p.incomplete {
@@ -101,7 +102,7 @@ func (s *Service) StartOffboarding(ctx context.Context, actor Actor, input map[s
 			if len(problems) == 0 {
 				err = w.completeFirst("T2_Datum", dates, actor)
 			} else {
-				started.Warnings = append(started.Warnings, "Austrittsdatum oder letzter Arbeitstag fehlt, HR erhält ein Ticket")
+				started.Warnings = append(started.Warnings, texts.DatesIncomplete)
 				err = w.keepInput("T2_Datum", dates)
 			}
 			started.CaseNumber, started.PersonnelNo, started.Status = w.Case.Number, w.employee.PersonnelNo, w.Case.Status
@@ -139,7 +140,7 @@ func (s *Service) start(ctx context.Context, actor Actor, caseType model.CaseTyp
 		if err != nil {
 			return err
 		}
-		if err := w.Log("", "Vorgang %s gestartet", c.Number); err != nil {
+		if err := w.Log("", texts.LogCaseStarted, c.Number); err != nil {
 			return err
 		}
 		if err := w.engine().Start(&w.Run); err != nil {
@@ -194,7 +195,7 @@ func noOpenOnboarding(tx *store.Tx, values map[string]string) error {
 		if strings.EqualFold(employee.FirstName, values["firstName"]) && strings.EqualFold(employee.LastName, values["lastName"]) &&
 			employee.EntryDate == model.Date(values["entryDate"]) {
 			return &Error{Code: Conflict, CaseNumber: c.Number,
-				Message: fmt.Sprintf("Für %s läuft mit diesem Eintrittsdatum bereits der Vorgang %s", employee.Name(), c.Number)}
+				Message: fmt.Sprintf(texts.OnboardingExists, employee.Name(), c.Number)}
 		}
 	}
 	return nil
@@ -208,26 +209,26 @@ func findEmployee(tx *store.Tx, values map[string]string) (employee model.Employ
 		where, field = store.Eq{"login": strings.ToLower(values["login"])}, "login"
 	}
 	if values[field] == "" {
-		return employee, invalidField("personnelNumber", "Bitte die Personalnummer oder den Anmeldenamen angeben")
+		return employee, invalidField("personnelNumber", texts.PersonNeeded)
 	}
 	found, err := tx.Employees.Find(where)
 	if err != nil {
 		return employee, err
 	}
 	if len(found) == 0 {
-		return employee, &Error{Code: NotFound, Field: field, Message: fmt.Sprintf("«%s» ist nicht bekannt", values[field])}
+		return employee, &Error{Code: NotFound, Field: field, Message: fmt.Sprintf(texts.PersonUnknown, values[field])}
 	}
 	employee = found[len(found)-1]
 	running, err := store.One(tx.Cases, store.Eq{"employee_id": employee.ID, "status": model.CaseRunning})
 	if err == nil {
 		return employee, &Error{Code: Conflict, CaseNumber: running.Number,
-			Message: fmt.Sprintf("Für %s läuft bereits der Vorgang %s", employee.Name(), running.Number)}
+			Message: fmt.Sprintf(texts.CaseExists, employee.Name(), running.Number)}
 	}
 	if !errors.Is(err, store.ErrNotFound) {
 		return employee, err
 	}
 	if !employee.Active {
-		return employee, fail(Conflict, "%s ist nicht mehr angestellt", employee.Name())
+		return employee, fail(Conflict, texts.NotEmployed, employee.Name())
 	}
 	return employee, nil
 }

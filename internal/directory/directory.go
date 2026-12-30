@@ -13,6 +13,8 @@ import (
 	"unicode"
 
 	"golang.org/x/text/unicode/norm"
+
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
 
 // Person is the data that a new account receives.
@@ -44,8 +46,8 @@ type Entry struct{ Name, Login string }
 
 // Errors that callers handle.
 var (
-	ErrNotFound      = errors.New("Konto im Verzeichnis nicht gefunden")
-	ErrWrongPassword = errors.New("Anmeldename oder Passwort ist falsch")
+	ErrNotFound      = errors.New(texts.AccountNotFound)
+	ErrWrongPassword = errors.New(texts.DirectoryLoginWrong)
 )
 
 // Directory manages accounts. All changes are idempotent: repeating a step
@@ -80,7 +82,7 @@ func LoginName(pattern, first, last string, number int) string {
 	if len(initial) > 1 {
 		initial = initial[:1]
 	}
-	name := strings.NewReplacer("{vorname}", first, "{nachname}", last, "{v}", initial).Replace(strings.ToLower(pattern))
+	name := strings.NewReplacer("{firstname}", first, "{lastname}", last, "{initial}", initial).Replace(strings.ToLower(pattern))
 	suffix := ""
 	if number > 1 {
 		suffix = strconv.Itoa(number)

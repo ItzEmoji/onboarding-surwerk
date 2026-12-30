@@ -12,6 +12,7 @@ import (
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/calendar"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/tickets"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/version"
 )
@@ -23,17 +24,18 @@ var functions = template.FuncMap{
 		if t.IsZero() {
 			return ""
 		}
-		return t.In(calendar.Zone).Format("02.01.2006 15:04")
+		return t.In(calendar.Zone).Format("2 Jan 2006 15:04")
 	},
 	"day": func(t time.Time) string {
 		if t.IsZero() {
-			return "Kein Termin"
+			return texts.NoDueDate
 		}
-		return t.In(calendar.Zone).Format("02.01.2006")
+		return t.In(calendar.Zone).Format("2 Jan 2006")
 	},
 	"machine": func(t time.Time) string { return t.UTC().Format(time.RFC3339) },
 	"join":    strings.Join,
 	"under":   strings.HasPrefix,
+	"lower":   strings.ToLower,
 	"initials": func(name string) string {
 		letters := ""
 		for _, part := range strings.Fields(name) {
@@ -81,7 +83,7 @@ func (r *request) render(status int, page, title string, data any) {
 	f := frame{Title: title, User: r.user, Path: r.URL.Path, Demo: r.server.Demo, Version: version.Version,
 		IsAdmin: isAdmin(r.user), StartsCases: startsCases(r.user), Data: data}
 	if ticket, ok := data.(ticketData); ok && !ticket.Own {
-		f.Path = "/vorgaenge" // the menu entry through which other teams get here
+		f.Path = "/cases" // the menu entry through which other teams get here
 	}
 	if r.session != "" {
 		f.Flash = r.server.sessions.takeFlash(r.session)
@@ -97,8 +99,8 @@ func (r *request) render(status int, page, title string, data any) {
 	// Render first and send afterwards, so that an error does not leave half a page.
 	var buffer bytes.Buffer
 	if err := templates[page].Execute(&buffer, f); err != nil {
-		slog.Error("Seite kann nicht dargestellt werden", "seite", page, "fehler", err)
-		http.Error(r.w, "Es ist ein interner Fehler aufgetreten.", http.StatusInternalServerError)
+		slog.Error("Page cannot be rendered", "page", page, "error", err)
+		http.Error(r.w, texts.InternalErrorShort, http.StatusInternalServerError)
 		return
 	}
 	r.w.Header().Set("Content-Type", "text/html; charset=utf-8")

@@ -3,28 +3,28 @@
 
 <#
 .SYNOPSIS
-    Installiert Surrwerk Tickets als Windows-Dienst oder aktualisiert eine bestehende Installation.
+    Installs Surrwerk Tickets as a Windows service or updates an existing installation.
 .DESCRIPTION
-    Das Skript ändert:
-    - Programmordner: kopiert surrwerk-tickets.exe, die vorherige Version bleibt als surrwerk-tickets.alt.exe
-    - Dienst SurrwerkTickets: automatischer Start (verzögert), Neustart nach einem Fehler, eigenes virtuelles Konto ohne
-      Administratorrechte
-    - Rechte: das Dienstkonto darf den Ordner der Konfiguration lesen und schreiben
-    - Firewall: eine Regel für den Port, nur im Domänenprofil
+    The script changes:
+    - program folder: copies surrwerk-tickets.exe, the previous version stays as surrwerk-tickets.alt.exe
+    - service SurrwerkTickets: automatic start (delayed), restart after a failure, its own virtual account without
+      administrator rights
+    - permissions: the service account may read and write the folder of the configuration
+    - firewall: one rule for the port, only in the domain profile
 
-    Vorher mit Initialize-Database.ps1 die Konfiguration anlegen. Bei einer Aktualisierung die Datenbank sichern.
+    Create the configuration with Initialize-Database.ps1 first. Back up the database before an update.
 .PARAMETER Source
-    Pfad zur neuen surrwerk-tickets.exe.
+    Path to the new surrwerk-tickets.exe.
 .PARAMETER Port
-    Port aus server.listen in config.toml, für die Firewall-Regel.
+    Port from server.listen in config.toml, for the firewall rule.
 .PARAMETER NoFirewallRule
-    Keine Regel anlegen. Die Weboberfläche ist dann nur auf dem Server selbst erreichbar.
+    Do not create a rule. The web interface is then only reachable on the server itself.
 .EXAMPLE
     ./Install-TicketService.ps1 -WhatIf
 .EXAMPLE
     ./Install-TicketService.ps1 -Source C:\Temp\surrwerk-tickets.exe
 
-    Aktualisiert den Dienst auf diese Version.
+    Updates the service to this version.
 #>
 [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
 param(
@@ -38,29 +38,29 @@ param(
 $ErrorActionPreference = 'Stop'
 $name = 'SurrwerkTickets' # serviceName in cmd/surrwerk-tickets/service_windows.go
 $exe = Join-Path $ProgramFolder 'surrwerk-tickets.exe'
-if (-not (Test-Path -LiteralPath $Source)) { throw "Programm nicht gefunden: $Source" }
-if (-not (Test-Path -LiteralPath $ConfigPath)) { throw "Konfiguration nicht gefunden: $ConfigPath. Zuerst Initialize-Database.ps1 ausführen." }
+if (-not (Test-Path -LiteralPath $Source)) { throw "Program not found: $Source" }
+if (-not (Test-Path -LiteralPath $ConfigPath)) { throw "Configuration not found: $ConfigPath. Run Initialize-Database.ps1 first." }
 
 function Invoke-Sc {
     & sc.exe @args | Out-Null
-    if ($LASTEXITCODE) { throw "sc.exe $($args[0]) ist fehlgeschlagen (Code $LASTEXITCODE)." }
+    if ($LASTEXITCODE) { throw "sc.exe $($args[0]) has failed (code $LASTEXITCODE)." }
 }
 
 $service = Get-Service $name -ErrorAction SilentlyContinue
-if ($service -and $service.Status -ne 'Stopped' -and $PSCmdlet.ShouldProcess($name, 'Dienst für die Aktualisierung stoppen')) {
+if ($service -and $service.Status -ne 'Stopped' -and $PSCmdlet.ShouldProcess($name, 'Stop the service for the update')) {
     Stop-Service $name
 }
 
-if ($PSCmdlet.ShouldProcess($exe, 'Programm kopieren')) {
+if ($PSCmdlet.ShouldProcess($exe, 'Copy the program')) {
     $null = New-Item -ItemType Directory -Force -Path $ProgramFolder
     if (Test-Path -LiteralPath $exe) { Copy-Item -LiteralPath $exe (Join-Path $ProgramFolder 'surrwerk-tickets.alt.exe') -Force }
     Copy-Item -LiteralPath $Source $exe -Force
 }
 
-if ($PSCmdlet.ShouldProcess($name, $service ? 'Dienst anpassen' : 'Dienst anlegen')) {
+if ($PSCmdlet.ShouldProcess($name, $service ? 'Adjust service' : 'Create service')) {
     if (-not $service) {
         $null = New-Service -Name $name -BinaryPathName "`"$exe`" --config `"$ConfigPath`"" -DisplayName 'Surrwerk Tickets' `
-            -Description 'Ticketsystem für Ein- und Austritte der Surrwerk AG' -StartupType Automatic
+            -Description 'Ticket system for onboarding and offboarding at Surrwerk AG' -StartupType Automatic
     }
     # Delayed: MySQL and Active Directory need their time after a restart of the server.
     Invoke-Sc config $name start= delayed-auto obj= "NT SERVICE\$name"
@@ -69,12 +69,12 @@ if ($PSCmdlet.ShouldProcess($name, $service ? 'Dienst anpassen' : 'Dienst anlege
 }
 
 $folder = Split-Path $ConfigPath
-if ($PSCmdlet.ShouldProcess($folder, "Zugriff für NT SERVICE\$name erlauben")) {
+if ($PSCmdlet.ShouldProcess($folder, "Allow access for NT SERVICE\$name")) {
     & icacls.exe $folder /grant "NT SERVICE\${name}:(OI)(CI)M" | Out-Null
-    if ($LASTEXITCODE) { throw "Die Rechte von $folder konnten nicht gesetzt werden." }
+    if ($LASTEXITCODE) { throw "The permissions of $folder could not be set." }
 }
 
-if (-not $NoFirewallRule -and $PSCmdlet.ShouldProcess("TCP $Port, Domänenprofil", 'Firewall-Regel setzen')) {
+if (-not $NoFirewallRule -and $PSCmdlet.ShouldProcess("TCP $Port, domain profile", 'Set firewall rule')) {
     if (Get-NetFirewallRule -Name $name -ErrorAction SilentlyContinue) {
         Set-NetFirewallRule -Name $name -LocalPort $Port -Program $exe
     } else {
@@ -83,8 +83,8 @@ if (-not $NoFirewallRule -and $PSCmdlet.ShouldProcess("TCP $Port, Domänenprofil
     }
 }
 
-if ($PSCmdlet.ShouldProcess($name, 'Dienst starten')) {
+if ($PSCmdlet.ShouldProcess($name, 'Start service')) {
     Start-Service $name
-    "Dienst gestartet. Weboberfläche: http://$([Environment]::MachineName.ToLower()):$Port"
-    "Ersten Administrator einrichten: & '$exe' --config '$ConfigPath' --create-admin admin"
+    "Service started. Web interface: http://$([Environment]::MachineName.ToLower()):$Port"
+    "Set up the first administrator: & '$exe' --config '$ConfigPath' --create-admin admin"
 }

@@ -3,10 +3,10 @@
 
 <#
 .SYNOPSIS
-    Entfernt den Windows-Dienst von Surrwerk Tickets.
+    Removes the Windows service of Surrwerk Tickets.
 .DESCRIPTION
-    Das Skript entfernt den Dienst, die Firewall-Regel und die beiden Programmdateien. Datenbank, Konfiguration, Protokoll und
-    Active Directory bleiben unverändert.
+    The script removes the service, the firewall rule and the two program files. The database, configuration, log and
+    Active Directory stay as they are.
 .EXAMPLE
     ./Uninstall-TicketService.ps1 -WhatIf
 #>
@@ -16,15 +16,15 @@ param([string] $ProgramFolder = "$env:ProgramFiles\SurrwerkTickets")
 $ErrorActionPreference = 'Stop'
 $name = 'SurrwerkTickets'
 
-if ((Get-Service $name -ErrorAction SilentlyContinue) -and $PSCmdlet.ShouldProcess($name, 'Dienst stoppen und entfernen')) {
+if ((Get-Service $name -ErrorAction SilentlyContinue) -and $PSCmdlet.ShouldProcess($name, 'Stop and remove service')) {
     Stop-Service $name
     Remove-Service $name
 }
-if ((Get-NetFirewallRule -Name $name -ErrorAction SilentlyContinue) -and $PSCmdlet.ShouldProcess($name, 'Firewall-Regel entfernen')) {
+if ((Get-NetFirewallRule -Name $name -ErrorAction SilentlyContinue) -and $PSCmdlet.ShouldProcess($name, 'Remove firewall rule')) {
     Remove-NetFirewallRule -Name $name
 }
 foreach ($file in 'surrwerk-tickets.exe', 'surrwerk-tickets.alt.exe') {
     $path = Join-Path $ProgramFolder $file
-    if ((Test-Path -LiteralPath $path) -and $PSCmdlet.ShouldProcess($path, 'Programmdatei löschen')) { Remove-Item -LiteralPath $path }
+    if ((Test-Path -LiteralPath $path) -and $PSCmdlet.ShouldProcess($path, 'Delete program file')) { Remove-Item -LiteralPath $path }
 }
-'Datenbank und Konfiguration sind noch vorhanden.'
+'The database and the configuration still exist.'

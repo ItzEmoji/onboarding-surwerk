@@ -11,6 +11,7 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/settings"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/tickets"
 )
 
@@ -27,9 +28,9 @@ func settingFields(group settings.Group, values settings.Values) (fields []ticke
 		case settings.Bool:
 			field.Kind = tickets.SwitchField
 		case settings.Secret:
-			field.Value, field.Help = "", "Noch nicht gesetzt"
+			field.Value, field.Help = "", texts.NotSet
 			if values[d.Key] != "" {
-				field.Help = "Ein Passwort ist gesetzt. Leer lassen, um es zu behalten"
+				field.Help = texts.PasswordSet
 			}
 		}
 		fields = append(fields, field)
@@ -88,7 +89,7 @@ func (s *Service) SaveSettings(ctx context.Context, actor model.User, group sett
 				return "", err
 			}
 		}
-		return changes("Einstellungen", false, fields, entered), nil
+		return changes(texts.Settings, false, fields, entered), nil
 	})
 }
 
@@ -112,9 +113,9 @@ func (s *Service) TestDirectory(ctx context.Context) (string, error) {
 		return "", err
 	}
 	if d.Simulated() {
-		return "Der Simulationsmodus ist aktiv. Es wurde keine Verbindung zu einem Server aufgebaut.", nil
+		return texts.SimulationActive, nil
 	}
-	return "Verbindung, Anmeldung und Ziel-OU sind in Ordnung.", d.Check(ctx)
+	return texts.DirectoryOK, d.Check(ctx)
 }
 
 // SearchDirectory looks up people or groups and reports whether the results
@@ -135,20 +136,20 @@ func (s *Service) SearchDirectory(ctx context.Context, text string, groups bool)
 // TestMail sends a message with the stored settings.
 func (s *Service) TestMail(ctx context.Context, actor model.User, to string) error {
 	if address, err := mail.ParseAddress(to); err != nil || address.Address != to {
-		return invalid("to", "Das ist keine gültige E-Mail-Adresse")
+		return invalid("to", texts.AddressInvalid)
 	}
 	values, err := s.Settings(ctx)
 	if err != nil {
 		return err
 	}
 	if values[settings.SMTPHost] == "" {
-		return invalid("", "Bitte zuerst einen SMTP-Server eintragen und speichern")
+		return invalid("", texts.SMTPServerFirst)
 	}
-	if err := s.Mail.Send(ctx, values, model.Message{To: []string{to}, Subject: "Testnachricht der Onboarding-Plattform",
-		Body: "Diese Nachricht bestätigt, dass der Versand funktioniert."}); err != nil {
-		return invalid("", "Der Versand ist fehlgeschlagen: "+err.Error())
+	if err := s.Mail.Send(ctx, values, model.Message{To: []string{to}, Subject: texts.TestSubject,
+		Body: texts.TestBody}); err != nil {
+		return invalid("", texts.SendingFailed+err.Error())
 	}
-	return s.change(ctx, actor, func(*store.Tx) (string, error) { return "Testnachricht gesendet an " + to, nil })
+	return s.change(ctx, actor, func(*store.Tx) (string, error) { return texts.TestSent + to, nil })
 }
 
 // Outbox returns the newest messages.
@@ -168,17 +169,17 @@ func (s *Service) Resend(ctx context.Context, actor model.User, id int64) error 
 			return "", err
 		}
 		if !values.Bool(settings.SMTPEnabled) {
-			return "", &tickets.Error{Code: tickets.Conflict, Message: "Bitte zuerst den Versand von E-Mails einschalten"}
+			return "", &tickets.Error{Code: tickets.Conflict, Message: texts.SMTPOnFirst}
 		}
 		message, err := tx.Messages.Lock(id)
 		if err != nil {
 			return "", err
 		}
 		if message.Status != model.MessageStored && message.Status != model.MessageFailed {
-			return "", &tickets.Error{Code: tickets.Conflict, Message: "Diese Nachricht ist bereits gesendet oder wartet auf den Versand"}
+			return "", &tickets.Error{Code: tickets.Conflict, Message: texts.MessageNotOpen}
 		}
 		message.Status, message.Attempts, message.Error = model.MessageQueued, 0, ""
-		return "Nachricht erneut zum Versand vorgemerkt: " + message.Subject, tx.Messages.Update(message)
+		return texts.MessageQueuedAgain + message.Subject, tx.Messages.Update(message)
 	})
 }
 
@@ -238,15 +239,15 @@ func databaseFields(db config.Database) []tickets.Field {
 	}
 	return []tickets.Field{text("host", "Server", db.Host),
 		{Name: "port", Label: "Port", Kind: tickets.NumberField, Required: true, Max: 65535, Value: itoa(db.Port)},
-		text("name", "Datenbank", db.Name), text("user", "Benutzer", db.User),
-		{Name: "password", Label: "Passwort", Kind: tickets.PasswordField, Help: "Leer lassen, um das gespeicherte Passwort zu behalten"}}
+		text("name", texts.Database, db.Name), text("user", texts.User, db.User),
+		{Name: "password", Label: texts.Password, Kind: tickets.PasswordField, Help: texts.KeepPassword}}
 }
 
 // TestDatabase tries the entered connection and, if save is set, writes it
 // into the bootstrap file. It never saves a connection that does not work.
 func (s *Service) TestDatabase(ctx context.Context, actor model.User, d *Database, input map[string]string, save bool) error {
 	if !actor.Has(model.RoleAdmin) {
-		return &tickets.Error{Code: tickets.Forbidden, Message: "Nur Administratoren können Einstellungen ändern"}
+		return &tickets.Error{Code: tickets.Forbidden, Message: texts.OnlyAdministratorsChange}
 	}
 	cfg, err := config.Load(d.Path)
 	if err != nil {
@@ -267,7 +268,7 @@ func (s *Service) TestDatabase(ctx context.Context, actor model.User, d *Databas
 		err = errors.Join(db.Ping(ctx), db.Close())
 	}
 	if err != nil {
-		return invalid("", "Die Verbindung ist fehlgeschlagen: "+err.Error())
+		return invalid("", texts.ConnectionFailed+err.Error())
 	}
 	if !save {
 		return nil
@@ -275,5 +276,5 @@ func (s *Service) TestDatabase(ctx context.Context, actor model.User, d *Databas
 	if err := config.Save(d.Path, cfg); err != nil {
 		return err
 	}
-	return s.change(ctx, actor, func(*store.Tx) (string, error) { return changes("Datenbankverbindung", false, fields, values), nil })
+	return s.change(ctx, actor, func(*store.Tx) (string, error) { return changes(texts.DatabaseConnection, false, fields, values), nil })
 }

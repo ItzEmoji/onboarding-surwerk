@@ -11,8 +11,8 @@ import (
 
 // Errors that both implementations return.
 var (
-	ErrNotFound = errors.New("nicht gefunden")
-	ErrConflict = errors.New("Eintrag existiert bereits")
+	ErrNotFound = errors.New("not found")
+	ErrConflict = errors.New("entry already exists")
 )
 
 // Store runs functions in transactions.

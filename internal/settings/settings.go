@@ -15,6 +15,7 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/process"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
 
 // Kind decides how a value is checked and which form field shows it.
@@ -36,10 +37,10 @@ type Group string
 // The groups that consist of settings.
 const (
 	LDAP   Group = "ldap"
-	Rules  Group = "prozess"
+	Rules  Group = "process"
 	Mail   Group = "mail"
 	API    Group = "api"
-	Access Group = "zugang"
+	Access Group = "access"
 )
 
 // The keys of the settings.
@@ -90,40 +91,40 @@ type Definition struct {
 
 // Definitions lists all settings in display order.
 var Definitions = append([]Definition{
-	{LDAPSimulation, LDAP, Bool, "Simulationsmodus", "Änderungen am Active Directory werden nur protokolliert, nicht ausgeführt.", "true"},
-	{LDAPHost, LDAP, Text, "Server", "Vollständiger Name, wie er im Zertifikat steht, z. B. dc01.surrwerk.local", ""},
-	{LDAPPort, LDAP, Number, "Port", "LDAPS verwendet 636. Unverschlüsselte Verbindungen werden nicht unterstützt.", "636"},
-	{LDAPCAFile, LDAP, Text, "CA-Datei", "Pfad zum Zertifikat der ausstellenden Stelle (PEM). Leer: Zertifikatsspeicher von Windows", ""},
-	{LDAPBaseDN, LDAP, Text, "Basis-DN", "Domäne, in der Vorgesetzte und Gruppen gesucht werden, z. B. DC=surrwerk,DC=local", ""},
-	{LDAPTargetOU, LDAP, Text, "Ziel-OU", "Nur Objekte in dieser OU werden geändert, z. B. OU=Surrwerk,DC=surrwerk,DC=local", ""},
-	{LDAPBindUser, LDAP, Text, "Dienstkonto", "Anmeldename (UPN) oder DN des delegierten Kontos", ""},
-	{LDAPPassword, LDAP, Secret, "Passwort des Dienstkontos", "", ""},
-	{LoginPattern, LDAP, Text, "Muster für Anmeldenamen", "Platzhalter: {vorname}, {nachname}, {v} für den ersten Buchstaben", "{vorname}.{nachname}"},
-	{MailDomain, LDAP, Text, "Domäne für Anmeldename und E-Mail", "Teil nach dem @, z. B. surrwerk.local", "surrwerk.local"},
+	{LDAPSimulation, LDAP, Bool, texts.SimulationMode, texts.SimulationModeHelp, "true"},
+	{LDAPHost, LDAP, Text, "Server", texts.LDAPServerHelp, ""},
+	{LDAPPort, LDAP, Number, "Port", texts.LDAPPortHelp, "636"},
+	{LDAPCAFile, LDAP, Text, texts.CAFile, texts.CAFileHelp, ""},
+	{LDAPBaseDN, LDAP, Text, texts.BaseDN, texts.BaseDNHelp, ""},
+	{LDAPTargetOU, LDAP, Text, texts.TargetOU, texts.TargetOUHelp, ""},
+	{LDAPBindUser, LDAP, Text, texts.ServiceAccount, texts.ServiceAccountHelp, ""},
+	{LDAPPassword, LDAP, Secret, texts.ServicePassword, "", ""},
+	{LoginPattern, LDAP, Text, texts.LoginPattern, texts.LoginPatternHelp, "{firstname}.{lastname}"},
+	{MailDomain, LDAP, Text, texts.MailDomain, texts.MailDomainHelp, "surrwerk.local"},
 
-	{ReminderDays, Rules, Number, "Erinnerung an Vorgesetzte", "Arbeitstage vor dem Eintritt", "10"},
-	{BadgeFrom, Rules, Time, "Badge-Zeitfenster von", "", "07:00"},
-	{BadgeTo, Rules, Time, "Badge-Zeitfenster bis", "", "09:30"},
-	{FacilityTime, Rules, Time, "Austritt: Badge einziehen ab", "Uhrzeit am letzten Arbeitstag", "07:00"},
-	{ITTime, Rules, Time, "Austritt: Konto sperren ab", "Uhrzeit am letzten Arbeitstag", "17:00"},
+	{ReminderDays, Rules, Number, texts.ReminderDays, texts.ReminderDaysHelp, "10"},
+	{BadgeFrom, Rules, Time, texts.BadgeFrom, "", "07:00"},
+	{BadgeTo, Rules, Time, texts.BadgeTo, "", "09:30"},
+	{FacilityTime, Rules, Time, texts.CollectFrom, texts.LastDayTimeHelp, "07:00"},
+	{ITTime, Rules, Time, texts.LockFrom, texts.LastDayTimeHelp, "17:00"},
 
-	{SMTPEnabled, Mail, Bool, "E-Mails versenden", "Ausgeschaltet: Nachrichten bleiben im Postausgang gespeichert.", "false"},
-	{SMTPHost, Mail, Text, "SMTP-Server", "", ""},
+	{SMTPEnabled, Mail, Bool, texts.SMTPOn, texts.SMTPOnHelp, "false"},
+	{SMTPHost, Mail, Text, texts.SMTPServer, "", ""},
 	{SMTPPort, Mail, Number, "Port", "", "25"},
-	{SMTPUser, Mail, Text, "Benutzername", "Leer: ohne Anmeldung", ""},
-	{SMTPPassword, Mail, Secret, "Passwort", "", ""},
-	{SMTPSender, Mail, Text, "Absender", "", "tickets@surrwerk.local"},
-	{ReminderText, Mail, Long, "Vorlage: Erinnerung an Vorgesetzte", "Platzhalter: {name}, {eintritt}, {vorgang}, {vorgesetzte}",
-		"Guten Tag {vorgesetzte}\n\nFür {name} (Eintritt am {eintritt}) ist noch kein Rollenprofil gewählt.\nBitte erledigen Sie das Ticket im Vorgang {vorgang}.\n\nOnboarding-Plattform"},
-	{StatusText, Mail, Long, "Vorlage: Status an alle Beteiligten", "Platzhalter: {name}, {eintritt}, {vorgang}, {vorgesetzte}",
-		"Guten Tag\n\n{name} startet am {eintritt}. Konto, Badge und Geräte sind bereit.\nVorgang: {vorgang}\n\nOnboarding-Plattform"},
+	{SMTPUser, Mail, Text, texts.UserName, texts.SMTPUserHelp, ""},
+	{SMTPPassword, Mail, Secret, texts.Password, "", ""},
+	{SMTPSender, Mail, Text, texts.Sender, "", "tickets@surrwerk.local"},
+	{ReminderText, Mail, Long, texts.ReminderTemplate, texts.TemplateHelp,
+		texts.ReminderDefault},
+	{StatusText, Mail, Long, texts.StatusTemplate, texts.TemplateHelp,
+		texts.StatusDefault},
 
-	{APIEnabled, API, Bool, "REST-API eingeschaltet", "", "true"},
-	{APIAllowed, API, Long, "Weitere erlaubte Adressen", "Eine IP-Adresse oder ein Netz pro Zeile, z. B. 192.168.1.0/24. Der Server selbst ist immer erlaubt.", ""},
-	{APIHosts, API, Long, "Weitere Hostnamen des Servers", "Ein Name pro Zeile, unter dem Aufrufer den Server ansprechen. localhost und der Rechnername sind immer erlaubt.", ""},
+	{APIEnabled, API, Bool, texts.APIOn, "", "true"},
+	{APIAllowed, API, Long, texts.APIAllowed, texts.APIAllowedHelp, ""},
+	{APIHosts, API, Long, texts.APIHosts, texts.APIHostsHelp, ""},
 
-	{ADLogin, Access, Bool, "Anmeldung mit AD-Passwort", "Zusätzlich zum lokalen Passwort. Benötigt eine LDAPS-Verbindung.", "false"},
-	{GroupRoles, Access, Long, "AD-Gruppen zu Rollen", "Eine Zuordnung pro Zeile: Gruppenname=Rolle, z. B. GG_IT=it", ""},
+	{ADLogin, Access, Bool, texts.ADLoginOn, texts.ADLoginOnHelp, "false"},
+	{GroupRoles, Access, Long, texts.GroupRoles, texts.GroupRolesHelp, ""},
 }, dueDefinitions()...)
 
 // dueOffsets are the default due dates in working days, relative to the entry
@@ -149,12 +150,12 @@ func DueKey(element string) string { return "due." + element }
 func dueDefinitions() (definitions []Definition) {
 	for _, offset := range dueOffsets {
 		element, _ := process.For(offset.caseType).Element(offset.element)
-		help := "Arbeitstage relativ zum Eintritt"
+		help := texts.DueOnboardingHelp
 		if offset.caseType == model.Offboarding {
-			help = "Arbeitstage relativ zum letzten Arbeitstag"
+			help = texts.DueOffboardingHelp
 		}
 		definitions = append(definitions, Definition{DueKey(offset.element), Rules, Number,
-			"Fällig: " + element.Name, help, offset.days})
+			texts.DuePrefix + element.Title(), help, offset.days})
 	}
 	return definitions
 }
@@ -248,15 +249,15 @@ func Validate(values Values) error {
 	}
 	from, to := values.Clock(BadgeFrom), values.Clock(BadgeTo)
 	if from.Hour*60+from.Minute >= to.Hour*60+to.Minute {
-		return errors.New("Badge-Zeitfenster: Das Ende muss nach dem Beginn liegen")
+		return errors.New(texts.WindowOrder)
 	}
 	if values.Bool(SMTPEnabled) && values[SMTPHost] == "" {
-		return errors.New("SMTP-Server: Ohne Server können keine E-Mails versendet werden")
+		return errors.New(texts.SMTPNeedsServer)
 	}
 	if !values.Bool(LDAPSimulation) {
 		for _, key := range []string{LDAPHost, LDAPBaseDN, LDAPTargetOU, LDAPBindUser, LDAPPassword} {
 			if definition, _ := Find(key); values[key] == "" {
-				return fmt.Errorf("%s: Pflicht, sobald der Simulationsmodus ausgeschaltet ist", definition.Label)
+				return fmt.Errorf(texts.RequiredWithoutSimulation, definition.Label)
 			}
 		}
 	}
@@ -268,51 +269,51 @@ func (d Definition) check(value string) error {
 	case Number:
 		number, err := strconv.Atoi(value)
 		if err != nil {
-			return errors.New("Bitte eine ganze Zahl eingeben")
+			return errors.New(texts.WholeNumber)
 		}
 		isPort := d.Key == LDAPPort || d.Key == SMTPPort
 		if isPort && (number < 1 || number > 65535) {
-			return errors.New("Der Port muss zwischen 1 und 65535 liegen")
+			return errors.New(texts.PortRange)
 		}
 		if d.Key == ReminderDays && number < 0 || number < -250 || !isPort && number > 250 {
-			return errors.New("Die Anzahl Tage liegt ausserhalb des erlaubten Bereichs")
+			return errors.New(texts.DaysRange)
 		}
 	case Time:
 		if _, err := calendar.ParseClock(value); err != nil {
-			return errors.New("Bitte eine Uhrzeit wie 07:00 eingeben")
+			return errors.New(texts.TimeFormat)
 		}
 	}
 	lines := Values{d.Key: value}.Lines(d.Key)
 	switch d.Key {
 	case LoginPattern:
-		if !strings.Contains(value, "{nachname}") && !strings.Contains(value, "{vorname}") {
-			return errors.New("Das Muster braucht {vorname} oder {nachname}")
+		if !strings.Contains(value, "{lastname}") && !strings.Contains(value, "{firstname}") {
+			return errors.New(texts.PatternNeedsName)
 		}
 	case MailDomain:
 		if _, err := mail.ParseAddress("test@" + value); err != nil {
-			return errors.New("Das ist keine gültige Domäne")
+			return errors.New(texts.DomainInvalid)
 		}
 	case SMTPSender:
 		if _, err := mail.ParseAddress(value); err != nil {
-			return errors.New("Das ist keine gültige E-Mail-Adresse")
+			return errors.New(texts.AddressInvalid)
 		}
 	case APIAllowed:
 		for _, line := range lines {
 			if _, err := parseNetwork(line); err != nil {
-				return fmt.Errorf("%q ist keine IP-Adresse und kein Netz", line)
+				return fmt.Errorf(texts.NetworkInvalid, line)
 			}
 		}
 	case APIHosts:
 		for _, line := range lines {
 			if _, _, err := net.SplitHostPort(line); err == nil || strings.ContainsAny(line, "/ ") {
-				return fmt.Errorf("%q: Bitte nur den Namen ohne Port und ohne http:// eingeben", line)
+				return fmt.Errorf(texts.HostInvalid, line)
 			}
 		}
 	case GroupRoles:
 		for _, line := range lines {
 			group, role, _ := strings.Cut(line, "=")
 			if _, known := model.ParseRole(role); !known || strings.TrimSpace(group) == "" {
-				return fmt.Errorf("%q: Bitte Gruppenname=Rolle mit einer bestehenden Rolle eingeben", line)
+				return fmt.Errorf(texts.GroupRoleInvalid, line)
 			}
 		}
 	}

@@ -181,11 +181,11 @@ func startAD(t *testing.T) (*fakeAD, *LDAP) {
 	fake := &fakeAD{t: t, fail: map[string]error{}, passwords: map[string]string{"svc@surrwerk.local": encodePassword("dienst")},
 		entries: map[string]map[string][]string{
 			testOU:                                  {"objectClass": {"organizationalUnit"}, "allowedChildClassesEffective": {"group", "user"}},
-			"CN=GG_Buero," + testOU:                 group("GG_Buero"),
+			"CN=GG_Office," + testOU:                group("GG_Office"),
 			"CN=GG_Software," + testOU:              group("GG_Software"),
 			"CN=Domain Admins,CN=Users," + testBase: group("Domain Admins"),
-			"CN=Petra Chef,CN=Users," + testBase: {"objectCategory": {"person"}, "objectClass": {"user"}, "sAMAccountName": {"petra.chef"},
-				"displayName": {"Petra Chef"}, "objectGUID": {"0123456789abcdef"}, "userAccountControl": {"512"}},
+			"CN=Petra Boss,CN=Users," + testBase: {"objectCategory": {"person"}, "objectClass": {"user"}, "sAMAccountName": {"petra.boss"},
+				"displayName": {"Petra Boss"}, "objectGUID": {"0123456789abcdef"}, "userAccountControl": {"512"}},
 		}}
 	d, err := NewLDAP(Config{Host: "dc01.surrwerk.local", Port: 636, BaseDN: testBase, TargetOU: testOU, BindUser: "svc@surrwerk.local", Password: "dienst"})
 	if err != nil {
@@ -196,8 +196,8 @@ func startAD(t *testing.T) (*fakeAD, *LDAP) {
 }
 
 func lea(number string) Person {
-	return Person{FirstName: "Lea", LastName: "Müller", EmployeeNo: number, Title: "Monteurin", Department: "Werkstatt",
-		ManagerLogin: "petra.chef", LoginPattern: "{vorname}.{nachname}", Domain: "surrwerk.local"}
+	return Person{FirstName: "Lea", LastName: "Müller", EmployeeNo: number, Title: "Fitter", Department: "Workshop",
+		ManagerLogin: "petra.boss", LoginPattern: "{firstname}.{lastname}", Domain: "surrwerk.local"}
 }
 
 // create runs CreateAccount and returns the stored entry.
@@ -223,8 +223,8 @@ func TestLDAP_CreateAccount(t *testing.T) {
 		t.Errorf("DN = %s", dn)
 	}
 	for name, want := range map[string]string{"sAMAccountName": "lea.mueller", "userPrincipalName": "lea.mueller@surrwerk.local",
-		"mail": "lea.mueller@surrwerk.local", "displayName": "Lea Müller", "employeeID": "10001", "department": "Werkstatt",
-		"title": "Monteurin", "manager": "CN=Petra Chef,CN=Users," + testBase, "userAccountControl": "512", "pwdLastSet": "0"} {
+		"mail": "lea.mueller@surrwerk.local", "displayName": "Lea Müller", "employeeID": "10001", "department": "Workshop",
+		"title": "Fitter", "manager": "CN=Petra Boss,CN=Users," + testBase, "userAccountControl": "512", "pwdLastSet": "0"} {
 		if got := strings.Join(entry[name], "|"); got != want {
 			t.Errorf("%s = %q, want %q", name, got, want)
 		}
@@ -296,12 +296,12 @@ func TestLDAP_CreateAccount_LeavesForeignAccountsAlone(t *testing.T) {
 		person func(*Person)
 		want   string
 	}{
-		"in use":         {func(_ *fakeAD, entry map[string][]string) { entry["pwdLastSet"] = []string{"133"} }, nil, "bereits in Gebrauch"},
-		"another person": {nil, func(p *Person) { p.FirstName = "Jan" }, "anderen Namen"},
+		"in use":         {func(_ *fakeAD, entry map[string][]string) { entry["pwdLastSet"] = []string{"133"} }, nil, "already in use"},
+		"another person": {nil, func(p *Person) { p.FirstName = "Jan" }, "different name"},
 		"twice": {func(fake *fakeAD, entry map[string][]string) {
-			fake.entries["CN=Kopie,"+testOU] = entry
-		}, nil, "Mehrere Konten"},
-		"no number": {nil, func(p *Person) { p.EmployeeNo = "" }, "Personalnummer"},
+			fake.entries["CN=Copy,"+testOU] = entry
+		}, nil, "Several accounts"},
+		"no number": {nil, func(p *Person) { p.EmployeeNo = "" }, "personnel number"},
 	}
 	for name, test := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -329,7 +329,7 @@ func TestLDAP_GroupsAndRevoke(t *testing.T) {
 	ctx := context.Background()
 	fake, d := startAD(t)
 	account, dn, entry := create(t, fake, d, lea("10001"))
-	if err := d.AddToGroups(ctx, account.GUID, []string{"GG_Buero", "GG_Tippfehler"}); err == nil || !strings.Contains(err.Error(), "GG_Tippfehler") {
+	if err := d.AddToGroups(ctx, account.GUID, []string{"GG_Office", "GG_Tippfehler"}); err == nil || !strings.Contains(err.Error(), "GG_Tippfehler") {
 		t.Errorf("unknown group: got error %v", err)
 	}
 	if state, _ := d.State(ctx, account.GUID); len(state.Groups) != 0 {
@@ -339,13 +339,13 @@ func TestLDAP_GroupsAndRevoke(t *testing.T) {
 		t.Error("a group outside the OU was granted")
 	}
 	for range 2 {
-		if err := d.AddToGroups(ctx, account.GUID, []string{"GG_Buero", "GG_Software"}); err != nil {
+		if err := d.AddToGroups(ctx, account.GUID, []string{"GG_Office", "GG_Software"}); err != nil {
 			t.Fatal(err)
 		}
 	}
 	state, err := d.State(ctx, account.GUID)
 	slices.Sort(state.Groups)
-	if err != nil || !state.Enabled || !slices.Equal(state.Groups, []string{"GG_Buero", "GG_Software"}) {
+	if err != nil || !state.Enabled || !slices.Equal(state.Groups, []string{"GG_Office", "GG_Software"}) {
 		t.Fatalf("state = %+v (error %v)", state, err)
 	}
 
@@ -379,24 +379,24 @@ func TestLDAP_GroupsAndRevoke(t *testing.T) {
 func TestLDAP_RefusesAccountsOutsideTheOU(t *testing.T) {
 	ctx := context.Background()
 	fake, d := startAD(t)
-	petra := fake.entries["CN=Petra Chef,CN=Users,"+testBase]
+	petra := fake.entries["CN=Petra Boss,CN=Users,"+testBase]
 	guid, err := guidText([]byte(petra["objectGUID"][0]))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := d.Revoke(ctx, guid); err == nil || !strings.Contains(err.Error(), "ausserhalb") {
+	if err := d.Revoke(ctx, guid); err == nil || !strings.Contains(err.Error(), "outside") {
 		t.Errorf("Revoke: got error %v", err)
 	}
-	if err := d.AddToGroups(ctx, guid, []string{"GG_Buero"}); err == nil || !strings.Contains(err.Error(), "ausserhalb") {
+	if err := d.AddToGroups(ctx, guid, []string{"GG_Office"}); err == nil || !strings.Contains(err.Error(), "outside") {
 		t.Errorf("AddToGroups: got error %v", err)
 	}
-	if petra["userAccountControl"][0] != "512" || fake.entries["CN=GG_Buero,"+testOU]["member"] != nil {
+	if petra["userAccountControl"][0] != "512" || fake.entries["CN=GG_Office,"+testOU]["member"] != nil {
 		t.Error("the account was changed")
 	}
 	if _, err := d.State(ctx, "00000000-0000-0000-0000-000000000000"); !errors.Is(err, ErrNotFound) {
 		t.Errorf("unknown account: got error %v", err)
 	}
-	if _, err := d.State(ctx, "sim-abc"); err == nil || !strings.Contains(err.Error(), "Simulationsmodus") {
+	if _, err := d.State(ctx, "sim-abc"); err == nil || !strings.Contains(err.Error(), "simulation mode") {
 		t.Errorf("simulated account: got error %v", err)
 	}
 }
@@ -404,7 +404,7 @@ func TestLDAP_RefusesAccountsOutsideTheOU(t *testing.T) {
 func TestLDAP_Find(t *testing.T) {
 	ctx := context.Background()
 	_, d := startAD(t)
-	if found, err := d.FindUsers(ctx, "chef"); err != nil || !slices.Equal(found, []Entry{{"Petra Chef", "petra.chef"}}) {
+	if found, err := d.FindUsers(ctx, "boss"); err != nil || !slices.Equal(found, []Entry{{"Petra Boss", "petra.boss"}}) {
 		t.Errorf("users = %v (error %v)", found, err)
 	}
 	if found, err := d.FindGroups(ctx, "gg_"); err != nil || len(found) != 2 {
@@ -421,10 +421,10 @@ func TestLDAP_Login(t *testing.T) {
 	ctx := context.Background()
 	fake, d := startAD(t)
 	account, _, _ := create(t, fake, d, lea("10001"))
-	if err := d.AddToGroups(ctx, account.GUID, []string{"GG_Buero"}); err != nil {
+	if err := d.AddToGroups(ctx, account.GUID, []string{"GG_Office"}); err != nil {
 		t.Fatal(err)
 	}
-	if groups, err := d.Login(ctx, account.Login, account.InitialPassword); err != nil || !slices.Equal(groups, []string{"GG_Buero"}) {
+	if groups, err := d.Login(ctx, account.Login, account.InitialPassword); err != nil || !slices.Equal(groups, []string{"GG_Office"}) {
 		t.Errorf("groups = %v (error %v)", groups, err)
 	}
 	for _, attempt := range [][2]string{{account.Login, "falsch"}, {account.Login, ""}, {"niemand", "x"}, {"*", account.InitialPassword}} {
@@ -446,11 +446,11 @@ func TestLDAP_Check(t *testing.T) {
 		t.Error(err)
 	}
 	fake.entries[testOU]["allowedChildClassesEffective"] = nil
-	if err := d.Check(ctx); err == nil || !strings.Contains(err.Error(), "delegieren") {
+	if err := d.Check(ctx); err == nil || !strings.Contains(err.Error(), "delegate") {
 		t.Errorf("missing right: got error %v", err)
 	}
 	delete(fake.entries, testOU)
-	if err := d.Check(ctx); err == nil || !strings.Contains(err.Error(), "Ziel-OU gibt es nicht") {
+	if err := d.Check(ctx); err == nil || !strings.Contains(err.Error(), "target OU does not exist") {
 		t.Errorf("missing OU: got error %v", err)
 	}
 }

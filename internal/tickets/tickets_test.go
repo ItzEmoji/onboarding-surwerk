@@ -30,7 +30,7 @@ type brokenDirectory struct {
 func (b *brokenDirectory) CreateAccount(ctx context.Context, person directory.Person) (directory.Account, error) {
 	b.calls++
 	if b.offline {
-		return directory.Account{}, errors.New("LDAP-Server ist nicht erreichbar")
+		return directory.Account{}, errors.New("LDAP server is not reachable")
 	}
 	return b.Simulation.CreateAccount(ctx, person)
 }
@@ -215,7 +215,7 @@ const entry = "2027-02-01"
 // hired returns the case number of a complete onboarding.
 func (f *fixture) hired(first string) string {
 	f.t.Helper()
-	number := f.onboard(demo.Person(first, "Brunner", "Verwaltung", "2027-01-08"))
+	number := f.onboard(demo.Person(first, "Brunner", "Administration", "2027-01-08"))
 	f.do(number, "T_KST", "T_Konten", "T_Aufsetzen", "T_Rolle", "T_Einf", "T_Badge", "T_Kaffee", "T_Personal", "T_Begr")
 	if status := f.view(number).Status; status != model.CaseDone {
 		f.t.Fatalf("the onboarding has status %s, want done", status)
@@ -225,7 +225,7 @@ func (f *fixture) hired(first string) string {
 
 func TestOnboarding_OutsideEntwicklungWithStock_EndsWithAccountAndGroups(t *testing.T) {
 	f := setup(t, 1)
-	number := f.onboard(demo.Person("Lea", "Müller", "Finanzen", entry))
+	number := f.onboard(demo.Person("Lea", "Müller", "Finance", entry))
 	if number != "EIN-2027-0001" {
 		t.Errorf("case number is %s, want EIN-2027-0001", number)
 	}
@@ -247,15 +247,15 @@ func TestOnboarding_OutsideEntwicklungWithStock_EndsWithAccountAndGroups(t *test
 		t.Errorf("status is %s, want done", status)
 	}
 	state := f.state(number)
-	if state.Login != "lea.mueller" || !state.Enabled || !slices.Equal(state.Groups, []string{"GG_Buero", "GG_Drucker"}) {
+	if state.Login != "lea.mueller" || !state.Enabled || !slices.Equal(state.Groups, []string{"GG_Office", "GG_Printers"}) {
 		t.Errorf("account = %+v, want lea.mueller enabled with the groups of the profile", state)
 	}
-	f.wantHistory(number, "Personalnummer 10001", "Joining Development? No", "Devices in stock? Yes", "Transfer arrived? Yes")
+	f.wantHistory(number, "Personnel number 10001", "Joining Development? No", "Devices in stock? Yes", "Transfer arrived? Yes")
 }
 
 func TestOnboarding_EntwicklungWithoutDevices_OrdersAndTrains(t *testing.T) {
 	f := setup(t, 0)
-	number := f.onboard(demo.Person("Noah", "Steiner", "Entwicklung", entry))
+	number := f.onboard(demo.Person("Noah", "Steiner", "Development", entry))
 	f.wantOpen(number, "T_Rolle", "T_KST", "T_Budget")
 	if err := f.complete("petra.wolf", number, "T_Rolle", map[string]string{"roleProfile": demo.VehicleProfile}); err != nil {
 		t.Fatal(err)
@@ -265,18 +265,18 @@ func TestOnboarding_EntwicklungWithoutDevices_OrdersAndTrains(t *testing.T) {
 		t.Error("the badge ticket exists before the training")
 	}
 	f.do(number, "T_HV", "T_Budget")
-	f.wantHistory(number, "Bestellung B-"+number, "1 × Laptop, 1 × Mobile phone")
+	f.wantHistory(number, "Order B-"+number, "1 × Laptop, 1 × Mobile phone")
 	f.wantOpen(number, "T_KST", "T_Badge", "I_Lieferung")
 	f.do(number, "I_Lieferung", "T_Aufsetzen", "T_Badge", "T_Kaffee", "T_KST", "T_Konten")
 	f.wantOpen(number, "T_Personal")
-	if groups := f.state(number).Groups; !slices.Contains(groups, "GG_Hochvolt") {
+	if groups := f.state(number).Groups; !slices.Contains(groups, "GG_HighVoltage") {
 		t.Errorf("groups are %v, want GG_Hochvolt after the training", groups)
 	}
 	badge, err := f.service.Ticket(f.ctx, f.as("beat.huber"), f.ticket(number, "T_Badge").Number)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Contains(badge.Details, tickets.Detail{Label: "Hochvoltbereich", Value: "Ja"}) {
+	if !slices.Contains(badge.Details, tickets.Detail{Label: "High-voltage area", Value: "Ja"}) {
 		t.Errorf("badge details = %v, want high-voltage access", badge.Details)
 	}
 }
@@ -286,7 +286,7 @@ func TestOnboarding_OnlyOneDeviceMissing_OrdersOnlyThatOne(t *testing.T) {
 	f.update(func(tx *store.Tx) error {
 		return tx.Devices.Insert(&model.Device{Kind: model.Phone, Serial: "MT-1", Status: model.DeviceInStock})
 	})
-	number := f.onboard(demo.Person("Noah", "Steiner", "Verwaltung", entry))
+	number := f.onboard(demo.Person("Noah", "Steiner", "Administration", entry))
 	f.do(number, "T_Budget")
 	delivery, err := f.service.Ticket(f.ctx, f.as("reto.frei"), f.ticket(number, "I_Lieferung").Number)
 	if err != nil {
@@ -299,7 +299,7 @@ func TestOnboarding_OnlyOneDeviceMissing_OrdersOnlyThatOne(t *testing.T) {
 
 func TestIBAN_InvalidNumberIsFlagged_AndOtherPathsContinue(t *testing.T) {
 	f := setup(t, 1)
-	input := demo.Person("Elif", "Yilmaz", "Finanzen", entry)
+	input := demo.Person("Elif", "Yilmaz", "Finance", entry)
 	input["iban"] = "CH9300762011623852958"
 	started, err := f.service.StartOnboarding(f.ctx, f.as("anna.keller"), input)
 	if err != nil {
@@ -324,7 +324,7 @@ func TestIBAN_InvalidNumberIsFlagged_AndOtherPathsContinue(t *testing.T) {
 	if f.view(number).IBANFlag {
 		t.Error("the marker is still there after the correction")
 	}
-	f.wantHistory(number, "nicht bestanden (CH** **** 2958)", "Transfer arrived? No", "IBAN-Prüfung bestanden (CH** **** 2957)")
+	f.wantHistory(number, "check failed (CH** **** 2958)", "Transfer arrived? No", "IBAN check passed (CH** **** 2957)")
 	if strings.Contains(f.history(number), "00762011623852") {
 		t.Error("the history contains an unmasked IBAN")
 	}
@@ -332,7 +332,7 @@ func TestIBAN_InvalidNumberIsFlagged_AndOtherPathsContinue(t *testing.T) {
 
 func TestIBAN_IsHiddenFromOtherTeams(t *testing.T) {
 	f := setup(t, 1)
-	input := demo.Person("Elif", "Yilmaz", "Finanzen", entry)
+	input := demo.Person("Elif", "Yilmaz", "Finance", entry)
 	input["iban"] = "CH00"
 	number := f.onboard(input)
 	for username, want := range map[string]bool{"anna.keller": true, "monika.graf": true, demo.Admin: true, "reto.frei": false, "hans.meier": false} {
@@ -358,7 +358,7 @@ func TestReminder_B_Frist(t *testing.T) {
 	}
 	t.Run("fires ten working days before the entry and leaves the ticket open", func(t *testing.T) {
 		f := setup(t, 1)
-		number := f.onboard(demo.Person("Lea", "Müller", "Finanzen", entry))
+		number := f.onboard(demo.Person("Lea", "Müller", "Finance", entry))
 		f.now = time.Date(2027, 1, 17, 23, 59, 0, 0, calendar.Zone)
 		f.run()
 		if len(messages(f)) != 0 {
@@ -375,7 +375,7 @@ func TestReminder_B_Frist(t *testing.T) {
 	})
 	t.Run("does not fire when the profile was chosen in time", func(t *testing.T) {
 		f := setup(t, 1)
-		number := f.onboard(demo.Person("Lea", "Müller", "Finanzen", entry))
+		number := f.onboard(demo.Person("Lea", "Müller", "Finance", entry))
 		f.do(number, "T_Rolle")
 		f.now = time.Date(2027, 1, 29, 8, 0, 0, 0, calendar.Zone)
 		f.run()
@@ -385,7 +385,7 @@ func TestReminder_B_Frist(t *testing.T) {
 	})
 	t.Run("fires at once when the entry is near", func(t *testing.T) {
 		f := setup(t, 1)
-		f.onboard(demo.Person("Lea", "Müller", "Finanzen", "2027-01-15"))
+		f.onboard(demo.Person("Lea", "Müller", "Finance", "2027-01-15"))
 		if len(messages(f)) != 1 {
 			t.Error("no reminder although the deadline has passed")
 		}
@@ -395,7 +395,7 @@ func TestReminder_B_Frist(t *testing.T) {
 func TestBadgeWindow_TicketAppearsWhenTheWindowOpens(t *testing.T) {
 	f := setup(t, 1)
 	f.now = time.Date(2027, 1, 15, 10, 0, 0, 0, calendar.Zone) // Friday, after the window
-	number := f.onboard(demo.Person("Lea", "Müller", "Finanzen", entry))
+	number := f.onboard(demo.Person("Lea", "Müller", "Finance", entry))
 	f.do(number, "T_Rolle", "T_Einf")
 	f.wantOpen(number, "T_KST", "T_Aufsetzen")
 	f.now = time.Date(2027, 1, 18, 7, 0, 0, 0, calendar.Zone)
@@ -405,9 +405,9 @@ func TestBadgeWindow_TicketAppearsWhenTheWindowOpens(t *testing.T) {
 
 func TestOnboarding_OutsideEntwicklung_RefusesHighVoltageProfile(t *testing.T) {
 	f := setup(t, 1)
-	number := f.onboard(demo.Person("Lea", "Müller", "Finanzen", entry))
+	number := f.onboard(demo.Person("Lea", "Müller", "Finance", entry))
 	for name, actor := range map[string]tickets.Actor{
-		"supervisor": f.as("hans.meier"), "administrator": f.as(demo.Admin), "API": tickets.ViaAPI("Skript"),
+		"supervisor": f.as("hans.meier"), "administrator": f.as(demo.Admin), "API": tickets.ViaAPI("Script"),
 	} {
 		t.Run(name, func(t *testing.T) {
 			err := f.service.Complete(f.ctx, actor, f.ticket(number, "T_Rolle").Number, map[string]string{"roleProfile": demo.VehicleProfile})
@@ -423,7 +423,7 @@ func TestOnboarding_OutsideEntwicklung_RefusesHighVoltageProfile(t *testing.T) {
 // T_Rolle could not see it. The later checks must.
 func TestOnboarding_WithoutTraining_RefusesWorkshopAccess(t *testing.T) {
 	f := setup(t, 1)
-	number := f.onboard(demo.Person("Lea", "Müller", "Finanzen", entry))
+	number := f.onboard(demo.Person("Lea", "Müller", "Finance", entry))
 	f.do(number, "T_Rolle")
 	f.update(func(tx *store.Tx) error {
 		profile, err := store.One(tx.RoleProfiles, store.Eq{"name": demo.OfficeProfile})
@@ -432,7 +432,7 @@ func TestOnboarding_WithoutTraining_RefusesWorkshopAccess(t *testing.T) {
 	})
 	f.do(number, "T_Einf")
 	rights := f.ticket(number, "T_Rechte")
-	if rights.Status != model.TicketFailed || !strings.Contains(rights.Error, "Hochvolt-Unterweisung") {
+	if rights.Status != model.TicketFailed || !strings.Contains(rights.Error, "high-voltage training") {
 		t.Errorf("T_Rechte is %s with error %q, want a failure that names the training", rights.Status, rights.Error)
 	}
 	if groups := f.state(number).Groups; len(groups) != 0 {
@@ -447,7 +447,7 @@ func TestOnboarding_WithoutTraining_RefusesWorkshopAccess(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, detail := range badge.Details {
-		if (detail.Label == "Werkstatt" || detail.Label == "Hochvoltbereich") && !strings.HasPrefix(detail.Value, "Gesperrt") {
+		if (detail.Label == "Workshop" || detail.Label == "High-voltage area") && !strings.HasPrefix(detail.Value, "Locked") {
 			t.Errorf("the badge ticket says %s: %s", detail.Label, detail.Value)
 		}
 	}
@@ -455,7 +455,7 @@ func TestOnboarding_WithoutTraining_RefusesWorkshopAccess(t *testing.T) {
 
 func TestPermissions_EveryoneReadsButOnlyTheTeamChanges(t *testing.T) {
 	f := setup(t, 1)
-	number := f.onboard(demo.Person("Lea", "Müller", "Finanzen", entry))
+	number := f.onboard(demo.Person("Lea", "Müller", "Finance", entry))
 	finance := f.ticket(number, "T_KST").Number
 	for username, own := range map[string]bool{"beat.huber": false, "petra.wolf": false, "monika.graf": true, demo.Admin: true} {
 		view, err := f.service.Ticket(f.ctx, f.as(username), finance)
@@ -471,16 +471,16 @@ func TestPermissions_EveryoneReadsButOnlyTheTeamChanges(t *testing.T) {
 	wantCode(t, f.service.Comment(f.ctx, f.as("beat.huber"), finance, "Hallo"), tickets.Forbidden)
 	wantCode(t, f.service.Release(f.ctx, f.users["beat.huber"], finance), tickets.Forbidden)
 	if _, err := f.service.Case(f.ctx, f.as("beat.huber"), number); err != nil {
-		t.Errorf("Hausdienst cannot read a case in which it has no ticket yet: %v", err)
+		t.Errorf("Facility services cannot read a case in which it has no ticket yet: %v", err)
 	}
 	if rows, err := f.service.Cases(f.ctx, f.as("beat.huber"), number, "", ""); err != nil || len(rows) != 1 {
-		t.Errorf("Hausdienst finds %d cases (error %v), want 1", len(rows), err)
+		t.Errorf("Facility services finds %d cases (error %v), want 1", len(rows), err)
 	}
 	// The other supervisor is not responsible for this person.
 	wantCode(t, f.complete("petra.wolf", number, "T_Rolle", map[string]string{"roleProfile": demo.OfficeProfile}), tickets.Forbidden)
-	_, err := f.service.StartOnboarding(f.ctx, f.as("reto.frei"), demo.Person("X", "Y", "Finanzen", entry))
+	_, err := f.service.StartOnboarding(f.ctx, f.as("reto.frei"), demo.Person("X", "Y", "Finance", entry))
 	wantCode(t, err, tickets.Forbidden)
-	wantCode(t, f.service.Cancel(f.ctx, f.users["anna.keller"], number, "Fehler"), tickets.Forbidden)
+	wantCode(t, f.service.Cancel(f.ctx, f.users["anna.keller"], number, "Error"), tickets.Forbidden)
 	for username, want := range map[string][]string{
 		"monika.graf": {"T_KST"}, "reto.frei": {"T_Aufsetzen"}, "hans.meier": {"T_Rolle"}, "petra.wolf": nil, "beat.huber": nil, "anna.keller": nil,
 	} {
@@ -498,12 +498,12 @@ func TestPermissions_EveryoneReadsButOnlyTheTeamChanges(t *testing.T) {
 // Everyone may read every ticket, but the bank account stays with three roles.
 func TestReading_KeepsTheIBANProtected(t *testing.T) {
 	f := setup(t, 1)
-	input := demo.Person("Elif", "Yilmaz", "Finanzen", entry)
+	input := demo.Person("Elif", "Yilmaz", "Finance", entry)
 	input["iban"] = "CH00"
 	number := f.onboard(input)
 	f.do(number, "T_KST")
 	correction := f.ticket(number, "I_IBAN").Number
-	if err := f.service.Comment(f.ctx, f.as("monika.graf"), correction, "Neue Nummer: CH93"); err != nil {
+	if err := f.service.Comment(f.ctx, f.as("monika.graf"), correction, "New number: CH93"); err != nil {
 		t.Fatal(err)
 	}
 	for username, want := range map[string]bool{"anna.keller": true, "monika.graf": true, demo.Admin: true, "reto.frei": false, "hans.meier": false} {
@@ -513,7 +513,7 @@ func TestReading_KeepsTheIBANProtected(t *testing.T) {
 		}
 		got := map[string]bool{
 			"number":   slices.ContainsFunc(view.Fields, func(field tickets.Field) bool { return field.Value != "" }),
-			"result":   strings.Contains(view.Instruction, "nicht bestanden"),
+			"result":   strings.Contains(view.Instruction, "failed"),
 			"comments": len(view.Comments) > 0,
 			"marker":   view.IBANFlag,
 		}
@@ -529,7 +529,7 @@ func TestReading_KeepsTheIBANProtected(t *testing.T) {
 // appear on the page of the other.
 func TestReading_DoesNotShareFieldsBetweenPeople(t *testing.T) {
 	f := setup(t, 1)
-	input := demo.Person("Elif", "Yilmaz", "Finanzen", entry)
+	input := demo.Person("Elif", "Yilmaz", "Finance", entry)
 	input["iban"] = "CH00"
 	number := f.onboard(input)
 	f.do(number, "T_KST")
@@ -542,13 +542,13 @@ func TestReading_DoesNotShareFieldsBetweenPeople(t *testing.T) {
 		t.Fatal(err)
 	}
 	if value := other.Fields[0].Value; value != "" {
-		t.Errorf("the page of IT got the IBAN %q from the page of Finanzen", value)
+		t.Errorf("the page of IT got the IBAN %q from the page of Finance", value)
 	}
 }
 
 func TestTicket_TakeAndRelease(t *testing.T) {
 	f := setup(t, 1)
-	number := f.onboard(demo.Person("Lea", "Müller", "Finanzen", entry))
+	number := f.onboard(demo.Person("Lea", "Müller", "Finance", entry))
 	ticket := f.ticket(number, "T_KST").Number
 	if err := f.service.Take(f.ctx, f.users["monika.graf"], ticket); err != nil {
 		t.Fatal(err)
@@ -568,7 +568,7 @@ func TestTicket_TakeAndRelease(t *testing.T) {
 
 func TestComplete_ChecksInputOnTheServer(t *testing.T) {
 	f := setup(t, 0)
-	number := f.onboard(demo.Person("Noah", "Steiner", "Entwicklung", entry))
+	number := f.onboard(demo.Person("Noah", "Steiner", "Development", entry))
 	f.do(number, "T_Rolle", "T_Einf")
 	cases := map[string]struct {
 		element string
@@ -596,7 +596,7 @@ func TestComplete_ChecksInputOnTheServer(t *testing.T) {
 
 func TestComplete_RejectsImplausibleText(t *testing.T) {
 	f := setup(t, 0)
-	number := f.onboard(demo.Person("Noah", "Steiner", "Entwicklung", entry))
+	number := f.onboard(demo.Person("Noah", "Steiner", "Development", entry))
 	f.do(number, "T_Budget", "T_Rolle", "T_Einf", "T_NDA")
 	delivery := func(field, value string) map[string]string {
 		input := demo.Answers("I_Lieferung", number, "2027-01-12")
@@ -626,7 +626,7 @@ func TestComplete_RejectsImplausibleText(t *testing.T) {
 	if err := f.complete(demo.Admin, number, "I_Lieferung", delivery("laptopSerial", "pf-4k7x21")); err != nil {
 		t.Fatal(err)
 	}
-	f.wantHistory(number, "Seriennummer PF-4K7X21")
+	f.wantHistory(number, "serial number PF-4K7X21")
 }
 
 func TestStart_RejectsImplausibleMasterData(t *testing.T) {
@@ -639,7 +639,7 @@ func TestStart_RejectsImplausibleMasterData(t *testing.T) {
 		"workload over maximum": {"workload", "120"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			input := demo.Person("Lea", "Müller", "Finanzen", entry)
+			input := demo.Person("Lea", "Müller", "Finance", entry)
 			input[test.field] = test.value
 			_, err := f.service.StartOnboarding(f.ctx, f.as("anna.keller"), input)
 			if known := wantCode(t, err, tickets.Invalid); known.Field != test.field {
@@ -648,7 +648,7 @@ func TestStart_RejectsImplausibleMasterData(t *testing.T) {
 		})
 	}
 	for _, name := range []string{"D'Angelo", "Hohenstein-Gruber", "von der Mühll", "Łukasz", "St. Clair"} {
-		if _, err := f.service.StartOnboarding(f.ctx, f.as("anna.keller"), demo.Person("Zoë", name, "Finanzen", entry)); err != nil {
+		if _, err := f.service.StartOnboarding(f.ctx, f.as("anna.keller"), demo.Person("Zoë", name, "Finance", entry)); err != nil {
 			t.Errorf("the real name %q was rejected: %v", name, err)
 		}
 	}
@@ -657,10 +657,10 @@ func TestStart_RejectsImplausibleMasterData(t *testing.T) {
 func TestLDAPFailure_StopsOnlyItsPath_AndCanBeRetried(t *testing.T) {
 	f := setup(t, 1)
 	f.directory.offline = true
-	number := f.onboard(demo.Person("Lea", "Müller", "Finanzen", entry))
+	number := f.onboard(demo.Person("Lea", "Müller", "Finance", entry))
 	f.do(number, "T_Rolle", "T_Einf")
 	failed := f.ticket(number, "T_AD")
-	if failed.Status != model.TicketFailed || failed.Role != model.RoleIT || !strings.Contains(failed.Error, "nicht erreichbar") {
+	if failed.Status != model.TicketFailed || failed.Role != model.RoleIT || !strings.Contains(failed.Error, "not reachable") {
 		t.Errorf("T_AD = %+v, want a failed ticket for IT with the reason", failed.Ticket)
 	}
 	f.do(number, "T_Badge", "T_Kaffee", "T_KST", "T_Konten", "T_Aufsetzen")
@@ -681,7 +681,7 @@ func TestLDAPFailure_StopsOnlyItsPath_AndCanBeRetried(t *testing.T) {
 
 func TestRestart_TimersAndInterruptedJobsContinue(t *testing.T) {
 	f := setup(t, 1)
-	number := f.onboard(demo.Person("Lea", "Müller", "Finanzen", entry))
+	number := f.onboard(demo.Person("Lea", "Müller", "Finance", entry))
 	for _, element := range []string{"T_Rolle", "T_Einf"} {
 		if err := f.complete(demo.Admin, number, element, demo.Answers(element, number, "2027-01-12")); err != nil {
 			t.Fatal(err)
@@ -703,7 +703,7 @@ func TestRestart_TimersAndInterruptedJobsContinue(t *testing.T) {
 
 func TestInitialPassword_IsShownOnceAndDeleted(t *testing.T) {
 	f := setup(t, 1)
-	number := f.onboard(demo.Person("Lea", "Müller", "Finanzen", entry))
+	number := f.onboard(demo.Person("Lea", "Müller", "Finance", entry))
 	f.do(number, "T_Rolle", "T_Einf", "T_Badge", "T_Kaffee", "T_KST", "T_Konten", "T_Aufsetzen")
 	ticket := f.ticket(number, "T_Personal").Number
 	wantCode(t, func() error { _, err := f.service.RevealPassword(f.ctx, f.users["monika.graf"], ticket); return err }(), tickets.Forbidden)
@@ -754,7 +754,7 @@ func TestOffboarding_EndsWithAuditRecord(t *testing.T) {
 	}
 	audit := view.Audit
 	if audit.EmployeeName != "Marco Brunner" || audit.CaseNumber != number || audit.Enabled || !audit.Simulated ||
-		!slices.Equal(audit.RemovedGroups, []string{"GG_Buero", "GG_Drucker"}) || !audit.DisabledAt.Equal(f.now) || audit.ReadBackAt.IsZero() {
+		!slices.Equal(audit.RemovedGroups, []string{"GG_Office", "GG_Printers"}) || !audit.DisabledAt.Equal(f.now) || audit.ReadBackAt.IsZero() {
 		t.Errorf("audit record = %+v", audit)
 	}
 	if len(audit.Tickets) != 5 {
@@ -792,13 +792,13 @@ func TestOffboarding_ReadBackFailureBlocksCompletion(t *testing.T) {
 	f.run()
 	f.do(number, "T2_Ablauf", "T2_Fin", "T2_Einzug")
 	f.wantOpen(number, "T2_Sperren")
-	if failed := f.ticket(number, "T2_Sperren"); failed.Status != model.TicketFailed || !strings.Contains(failed.Error, "bestätigt die Sperrung nicht") {
+	if failed := f.ticket(number, "T2_Sperren"); failed.Status != model.TicketFailed || !strings.Contains(failed.Error, "does not confirm the lock") {
 		t.Errorf("T2_Sperren is %s: %s", failed.Status, failed.Error)
 	}
 	f.directory.staysEnabled = false
 	f.do(number, "T2_Sperren", "T2_Geraete")
 	audit := f.view(number).Audit
-	if audit == nil || !slices.Equal(audit.RemovedGroups, []string{"GG_Buero", "GG_Drucker"}) {
+	if audit == nil || !slices.Equal(audit.RemovedGroups, []string{"GG_Office", "GG_Printers"}) {
 		t.Errorf("audit record = %+v, want the groups from before the first attempt", audit)
 	}
 }
@@ -832,8 +832,8 @@ func TestOffboarding_ChecksDatesAndPerson(t *testing.T) {
 
 func TestStart_IncompleteData_GivesHRATicketWithTheInput(t *testing.T) {
 	f := setup(t, 1)
-	started, err := f.service.StartOnboarding(f.ctx, tickets.ViaAPI("Skript"),
-		map[string]string{"firstName": "Lea", "lastName": "Müller", "entryDate": entry, "supervisor": "unbekannt", "iban": demo.ValidIBAN})
+	started, err := f.service.StartOnboarding(f.ctx, tickets.ViaAPI("Script"),
+		map[string]string{"firstName": "Lea", "lastName": "Müller", "entryDate": entry, "supervisor": "unknown", "iban": demo.ValidIBAN})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -848,20 +848,20 @@ func TestStart_IncompleteData_GivesHRATicketWithTheInput(t *testing.T) {
 	for _, field := range view.Fields {
 		values[field.Name] = field.Value
 	}
-	if view.Status != model.TicketOpen || values["entryDate"] != entry || values["supervisor"] != "unbekannt" || values["iban"] != demo.ValidIBAN {
+	if view.Status != model.TicketOpen || values["entryDate"] != entry || values["supervisor"] != "unknown" || values["iban"] != demo.ValidIBAN {
 		t.Errorf("ticket %s with values %v, want the supplied input", view.Status, values)
 	}
-	if err := f.complete("anna.keller", started.CaseNumber, "T_Stamm", demo.Person("Lea", "Müller", "Finanzen", entry)); err != nil {
+	if err := f.complete("anna.keller", started.CaseNumber, "T_Stamm", demo.Person("Lea", "Müller", "Finance", entry)); err != nil {
 		t.Fatal(err)
 	}
 	f.wantOpen(started.CaseNumber, "T_Rolle", "T_KST", "T_Aufsetzen")
-	f.wantHistory(started.CaseNumber, "Skript (über API, nicht geprüft)")
+	f.wantHistory(started.CaseNumber, "Script (via API, not verified)")
 }
 
 func TestStart_RejectsMistakesAndDuplicates(t *testing.T) {
 	f := setup(t, 1)
 	api := tickets.ViaAPI("")
-	bad := demo.Person("Lea", "Müller", "Finanzen", "1.2.2027")
+	bad := demo.Person("Lea", "Müller", "Finance", "1.2.2027")
 	_, err := f.service.StartOnboarding(f.ctx, api, bad)
 	wantCode(t, err, tickets.Invalid)
 	_, err = f.service.StartOnboarding(f.ctx, api, map[string]string{"firstName": "Lea"})
@@ -872,7 +872,7 @@ func TestStart_RejectsMistakesAndDuplicates(t *testing.T) {
 	numbers := make(chan string, callers)
 	for range callers {
 		group.Go(func() {
-			started, err := f.service.StartOnboarding(f.ctx, api, demo.Person("Lea", "Müller", "Finanzen", entry))
+			started, err := f.service.StartOnboarding(f.ctx, api, demo.Person("Lea", "Müller", "Finance", entry))
 			var known *tickets.Error
 			if err == nil {
 				numbers <- started.CaseNumber
@@ -889,7 +889,7 @@ func TestStart_RejectsMistakesAndDuplicates(t *testing.T) {
 
 func TestCancel_ReleasesDevicesAndListsCleanup(t *testing.T) {
 	f := setup(t, 1)
-	number := f.onboard(demo.Person("Lea", "Müller", "Finanzen", entry))
+	number := f.onboard(demo.Person("Lea", "Müller", "Finance", entry))
 	f.do(number, "T_Rolle", "T_Einf", "T_Badge")
 	wantCode(t, f.service.Cancel(f.ctx, f.users[demo.Admin], number, " "), tickets.Invalid)
 	if err := f.service.Cancel(f.ctx, f.users[demo.Admin], number, "Doppelt erfasst"); err != nil {
@@ -900,11 +900,11 @@ func TestCancel_ReleasesDevicesAndListsCleanup(t *testing.T) {
 		t.Errorf("case is %s with reason %q", view.Status, view.CancelReason)
 	}
 	f.wantOpen(number)
-	f.wantHistory(number, "Doppelt erfasst", "AD-Konto lea.mueller", "Badge löschen")
+	f.wantHistory(number, "Doppelt erfasst", "AD account lea.mueller", "Delete and collect the badge")
 	if !f.state(number).Enabled {
 		t.Error("cancelling changed the AD account")
 	}
-	if second := f.onboard(demo.Person("Noah", "Steiner", "Finanzen", entry)); !slices.Contains(f.open(second), "T_Aufsetzen") {
+	if second := f.onboard(demo.Person("Noah", "Steiner", "Finance", entry)); !slices.Contains(f.open(second), "T_Aufsetzen") {
 		t.Error("the reserved devices were not released")
 	}
 	f.now = f.now.AddDate(0, 3, 0)
@@ -914,7 +914,7 @@ func TestCancel_ReleasesDevicesAndListsCleanup(t *testing.T) {
 
 func TestFireTimer_IsForAdministratorsAndRecorded(t *testing.T) {
 	f := setup(t, 1)
-	number := f.onboard(demo.Person("Lea", "Müller", "Finanzen", entry))
+	number := f.onboard(demo.Person("Lea", "Müller", "Finance", entry))
 	timers := f.view(number).Timers
 	if len(timers) != 1 || timers[0].Element != "B_Frist" {
 		t.Fatalf("waiting timers = %v, want B_Frist", timers)
@@ -923,14 +923,14 @@ func TestFireTimer_IsForAdministratorsAndRecorded(t *testing.T) {
 	if err := f.service.FireTimer(f.ctx, f.users[demo.Admin], number, timers[0].ID); err != nil {
 		t.Fatal(err)
 	}
-	f.wantHistory(number, "vorzeitig ausgelöst", "Erinnerung an Hans Meier")
+	f.wantHistory(number, "triggered early", "Reminder to Hans Meier")
 	wantCode(t, f.service.FireTimer(f.ctx, f.users[demo.Admin], number, timers[0].ID), tickets.Conflict)
 }
 
 func TestTickets_AreSortedByUrgencyAndMarkedOverdue(t *testing.T) {
 	f := setup(t, 2)
-	f.onboard(demo.Person("Lea", "Müller", "Finanzen", "2027-03-01"))
-	urgent := f.onboard(demo.Person("Noah", "Steiner", "Finanzen", "2027-01-14"))
+	f.onboard(demo.Person("Lea", "Müller", "Finance", "2027-03-01"))
+	urgent := f.onboard(demo.Person("Noah", "Steiner", "Finance", "2027-01-14"))
 	rows, err := f.service.Tickets(f.ctx, f.as("monika.graf"), tickets.TicketFilter{})
 	if err != nil {
 		t.Fatal(err)
@@ -944,7 +944,7 @@ func TestTickets_AreSortedByUrgencyAndMarkedOverdue(t *testing.T) {
 func TestEveryElementIsImplemented(t *testing.T) {
 	f := setup(t, 0)
 	visited := map[string]bool{}
-	input := demo.Person("Noah", "Steiner", "Entwicklung", "2027-01-08")
+	input := demo.Person("Noah", "Steiner", "Development", "2027-01-08")
 	input["iban"] = ""
 	number := f.onboard(input)
 	f.do(number, "T_KST", "I_IBAN", "T_Konten", "T_Budget", "I_Lieferung", "T_Aufsetzen", "T_Rolle", "T_Einf", "T_NDA", "T_HV",

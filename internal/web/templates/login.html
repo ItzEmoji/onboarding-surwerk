@@ -1,15 +1,15 @@
 {{define "content"}}
 <section class="login card">
-  <h1>Anmelden</h1>
-  <p>Ein- und Austritte der Surrwerk AG</p>
+  <h1>Sign in</h1>
+  <p>Onboarding and offboarding at Surrwerk AG</p>
   <form method="post" action="/login">
     {{if .Data.Error}}<p class="problem" role="alert">{{template "icon" "alert"}}<span>{{.Data.Error}}</span></p>{{end}}
-    <div class="field"><label for="username">Benutzername</label>
+    <div class="field"><label for="username">User name</label>
       <input id="username" name="username" value="{{.Data.Username}}" autocomplete="username" autocapitalize="none" required autofocus></div>
-    <div class="field"><label for="password">Passwort</label>
+    <div class="field"><label for="password">Password</label>
       <input id="password" name="password" type="password" autocomplete="current-password" required></div>
-    <button class="primary">Anmelden</button>
+    <button class="primary">Sign in</button>
   </form>
-  {{if .Demo}}<p class="help">Demo: zum Beispiel <kbd>anna.keller</kbd> (HR) oder <kbd>admin</kbd>, Passwort <kbd>demo</kbd></p>{{end}}
+  {{if .Demo}}<p class="help">Demo: for example <kbd>anna.keller</kbd> (HR) or <kbd>admin</kbd>, password <kbd>demo</kbd></p>{{end}}
 </section>
 {{end}}

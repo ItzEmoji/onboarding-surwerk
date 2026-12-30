@@ -2,20 +2,20 @@
 
 <#
 .SYNOPSIS
-    Startet einen Austritt im Ticketsystem.
+    Starts an offboarding in the ticket system.
 .DESCRIPTION
-    Das Skript sendet die Angaben an die REST-API und gibt Vorgangsnummer und Link aus.
-    Das Konto sperrt später das Ticketsystem, nicht dieses Skript.
+    The script sends the information to the REST API and returns the case number and a link.
+    The ticket system locks the account later, not this script.
 .PARAMETER Person
-    Personalnummer oder Anmeldename, z. B. 10042 oder lea.mueller.
+    Personnel number or login name, e.g. 10042 or lea.mueller.
 .PARAMETER ExitDate
-    Austrittsdatum (Ende des Arbeitsvertrags) im Format JJJJ-MM-TT.
+    Exit date (end of the employment contract) in the format YYYY-MM-DD.
 .PARAMETER LastWorkDay
-    Letzter Arbeitstag im Format JJJJ-MM-TT. Er kann wegen Ferien vor dem Austrittsdatum liegen.
+    Last working day in the format YYYY-MM-DD. It can be before the exit date because of holidays.
 .PARAMETER Actor
-    Name für den Verlauf. Er erscheint dort mit dem Hinweis «über API, nicht geprüft».
+    Name for the history. It appears there with the note "via API, not verified".
 .PARAMETER BaseUrl
-    Adresse des Ticketsystems.
+    Address of the ticket system.
 .EXAMPLE
     ./Start-Offboarding.ps1 -Person lea.mueller -ExitDate 2027-06-30 -LastWorkDay 2027-06-25
 .EXAMPLE
@@ -35,7 +35,7 @@ $ErrorActionPreference = 'Stop'
 $body = @{ exitDate = $ExitDate; lastWorkDay = $LastWorkDay; actor = $Actor }
 $body[$Person -match '^\d+$' ? 'personnelNumber' : 'login'] = $Person
 
-if (-not $PSCmdlet.ShouldProcess("$Person, letzter Arbeitstag $LastWorkDay", 'Austritt starten')) { return }
+if (-not $PSCmdlet.ShouldProcess("$Person, last working day $LastWorkDay", 'Start offboarding')) { return }
 try {
     $case = Invoke-RestMethod -Method Post -Uri "$BaseUrl/api/v1/offboardings" `
         -ContentType 'application/json; charset=utf-8' -Body ($body | ConvertTo-Json)

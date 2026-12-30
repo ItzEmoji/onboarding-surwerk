@@ -12,6 +12,7 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/process"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/settings"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
 
 // RunDue fires all timers whose time has come and runs all waiting jobs. Only
@@ -36,14 +37,14 @@ func (s *Service) runTimers(ctx context.Context) error {
 		}
 		err := s.change(ctx, timer.CaseID, system, func(w *work) error {
 			element, _ := process.For(w.Case.Type).Element(timer.Element)
-			if err := w.Log(timer.Element, "Zeitereignis eingetreten: %s", element.Title()); err != nil {
+			if err := w.Log(timer.Element, texts.LogTimer, element.Title()); err != nil {
 				return err
 			}
 			return w.engine().Fire(&w.Run, timer.ID)
 		})
 		// A problem in one case must not stop the timers of the others.
 		if err != nil && !isConflict(err) {
-			failures = errors.Join(failures, fmt.Errorf("Zeitereignis %s: %w", timer.Element, err))
+			failures = errors.Join(failures, fmt.Errorf("timer %s: %w", timer.Element, err))
 		}
 	}
 	return failures
@@ -118,7 +119,7 @@ func (s *Service) runJob(ctx context.Context, jobID, caseID int64) error {
 	case "T2_Sperren":
 		record, stepErr = s.revokeAccess(ctx, employee, caseID)
 	default:
-		stepErr = fmt.Errorf("unbekannter Schritt %s", job.Element)
+		stepErr = fmt.Errorf("unknown step %s", job.Element)
 	}
 	if stepErr == nil {
 		stepErr = s.change(ctx, caseID, system, func(w *work) error {
@@ -132,7 +133,7 @@ func (s *Service) runJob(ctx context.Context, jobID, caseID int64) error {
 		return nil
 	}
 	return s.change(ctx, caseID, system, func(w *work) error {
-		slog.Warn("Automatischer Schritt fehlgeschlagen", "vorgang", w.Case.Number, "schritt", job.Element, "fehler", stepErr)
+		slog.Warn("Automatic step failed", "case", w.Case.Number, "step", job.Element, "error", stepErr)
 		return w.failJob(job, stepErr)
 	})
 }
@@ -154,7 +155,7 @@ func (w *work) person() (person directory.Person, err error) {
 
 func simulatedNote(d directory.Directory) string {
 	if d.Simulated() {
-		return " (simuliert)"
+		return texts.Simulated
 	}
 	return ""
 }
@@ -176,7 +177,7 @@ func (s *Service) createAccount(ctx context.Context, person directory.Person) (f
 				return err
 			}
 		}
-		return w.Log("T_AD", "AD-Konto %s angelegt und aktiviert%s. Postfach %s nur simuliert (Attribut mail).",
+		return w.Log("T_AD", texts.LogAccountCreated,
 			account.Login, simulatedNote(d), account.Mail)
 	}, nil
 }
@@ -193,7 +194,7 @@ func (s *Service) grantRights(ctx context.Context, employee model.Employee, prof
 		return nil, err
 	}
 	return func(w *work) error {
-		return w.Log("T_Rechte", "Gruppen des Rollenprofils «%s» vergeben%s: %s", profile.Name, simulatedNote(d), orNone(profile.Groups))
+		return w.Log("T_Rechte", texts.LogGroupsGranted, profile.Name, simulatedNote(d), orNone(profile.Groups))
 	}, nil
 }
 
@@ -227,10 +228,10 @@ func (s *Service) revokeAccess(ctx context.Context, employee model.Employee, cas
 	disabledAt := s.Now()
 	after, err := d.State(ctx, employee.ObjectGUID)
 	if err != nil {
-		return nil, fmt.Errorf("Kontrolle nach der Sperrung: %w", err)
+		return nil, fmt.Errorf(texts.CheckAfterLock, err)
 	}
 	if after.Enabled || len(after.Groups) > 0 {
-		return nil, fmt.Errorf("Die Kontrolle bestätigt die Sperrung nicht: Konto aktiv: %t, verbliebene Gruppen: %s", after.Enabled, orNone(after.Groups))
+		return nil, fmt.Errorf(texts.LockNotConfirmed, after.Enabled, orNone(after.Groups))
 	}
 	return func(w *work) error {
 		var removed []string
@@ -242,7 +243,7 @@ func (s *Service) revokeAccess(ctx context.Context, employee model.Employee, cas
 		if err != nil {
 			return err
 		}
-		return w.Log("T2_Sperren", "Konto %s deaktiviert, Gruppen entfernt%s: %s. Zustand zurückgelesen und bestätigt.",
+		return w.Log("T2_Sperren", texts.LogAccountLocked,
 			after.Login, simulatedNote(d), orNone(removed))
 	}, nil
 }
@@ -302,7 +303,7 @@ func (w *work) failJob(job model.Job, cause error) error {
 	if err := w.Tx.Tickets.Update(ticket); err != nil {
 		return err
 	}
-	return w.Log(job.Element, "Automatischer Schritt fehlgeschlagen (Versuch %d): %s", job.Attempts, cause)
+	return w.Log(job.Element, texts.LogStepFailed, job.Attempts, cause)
 }
 
 func (w *work) retry(ticket model.Ticket) error {
@@ -313,5 +314,5 @@ func (w *work) retry(ticket model.Ticket) error {
 	job.Status = model.JobPending
 	ticket.Status, ticket.Error = model.TicketInProgress, ""
 	return errors.Join(w.Tx.Jobs.Update(job), w.Tx.Tickets.Update(ticket),
-		w.Log(ticket.Element, "Erneuter Versuch gestartet"))
+		w.Log(ticket.Element, texts.LogRetry))
 }

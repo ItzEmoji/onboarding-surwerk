@@ -7,6 +7,7 @@ import (
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/process"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/tickets"
 )
 
@@ -30,7 +31,7 @@ func (r *request) fill(fields []tickets.Field, err *tickets.Error) form {
 // values returns the posted form.
 func (r *request) values() (map[string]string, error) {
 	if err := r.ParseForm(); err != nil {
-		return nil, &tickets.Error{Code: tickets.Invalid, Message: "Das Formular konnte nicht gelesen werden"}
+		return nil, &tickets.Error{Code: tickets.Invalid, Message: texts.FormUnreadable}
 	}
 	values := map[string]string{}
 	for name := range r.PostForm {
@@ -89,9 +90,9 @@ func (r *request) completeTicket() error {
 		return err
 	}
 	if view.CanRetry {
-		return r.redirect("/tickets/"+number, "Der Schritt wird erneut ausgeführt. Laden Sie die Seite in einigen Sekunden neu.")
+		return r.redirect("/tickets/"+number, texts.StepRetried)
 	}
-	return r.redirect("/tickets", "Ticket "+number+" ist erledigt.")
+	return r.redirect("/tickets", texts.Ticket+number+texts.TicketDoneEnd)
 }
 
 func (r *request) takeTicket() error {
@@ -99,7 +100,7 @@ func (r *request) takeTicket() error {
 	if err := r.server.Tickets.Take(r.Context(), r.user, number); err != nil {
 		return err
 	}
-	return r.redirect("/tickets/"+number, "Sie haben das Ticket übernommen.")
+	return r.redirect("/tickets/"+number, texts.TicketTaken)
 }
 
 func (r *request) releaseTicket() error {
@@ -107,7 +108,7 @@ func (r *request) releaseTicket() error {
 	if err := r.server.Tickets.Release(r.Context(), r.user, number); err != nil {
 		return err
 	}
-	return r.redirect("/tickets/"+number, "Das Ticket ist wieder für das ganze Team offen.")
+	return r.redirect("/tickets/"+number, texts.TicketReleased)
 }
 
 func (r *request) commentTicket() error {
@@ -115,7 +116,7 @@ func (r *request) commentTicket() error {
 	if err := r.server.Tickets.Comment(r.Context(), r.actor(), number, r.PostFormValue("text")); err != nil {
 		return err
 	}
-	return r.redirect("/tickets/"+number+"#kommentare", "Der Kommentar ist gespeichert.")
+	return r.redirect("/tickets/"+number+"#comments", texts.CommentSaved)
 }
 
 func (r *request) revealPassword() error {
@@ -137,13 +138,13 @@ type caseListData struct {
 }
 
 func (r *request) caseList() error {
-	data := caseListData{Text: r.FormValue("suche"), Type: r.FormValue("typ"), Status: r.FormValue("status")}
+	data := caseListData{Text: r.FormValue("search"), Type: r.FormValue("type"), Status: r.FormValue("status")}
 	var err error
 	data.Rows, err = r.server.Tickets.Cases(r.Context(), r.actor(), data.Text, data.Type, data.Status)
 	if err != nil {
 		return err
 	}
-	r.render(http.StatusOK, "vorgaenge", "Vorgänge", data)
+	r.render(http.StatusOK, "cases", texts.Cases, data)
 	return nil
 }
 
@@ -159,7 +160,7 @@ func (r *request) casePage() error {
 		return err
 	}
 	view.Steps = settle(view)
-	r.render(http.StatusOK, "vorgang", view.Number+" "+view.Employee, caseData{view, process.Sections(view.Type, view.Steps), newGraph(view)})
+	r.render(http.StatusOK, "case", view.Number+" "+view.Employee, caseData{view, process.Sections(view.Type, view.Steps), newGraph(view)})
 	return nil
 }
 
@@ -169,9 +170,9 @@ func (r *request) auditPage() error {
 		return err
 	}
 	if view.Audit == nil {
-		return &tickets.Error{Code: tickets.NotFound, Message: "Für diesen Vorgang gibt es noch keinen Audit-Nachweis"}
+		return &tickets.Error{Code: tickets.NotFound, Message: texts.NoAuditYet}
 	}
-	r.render(http.StatusOK, "nachweis", "Audit-Nachweis "+view.Number, view)
+	r.render(http.StatusOK, "audit", texts.AuditRecord+view.Number, view)
 	return nil
 }
 
@@ -180,19 +181,19 @@ func (r *request) cancelCase() error {
 	if err := r.server.Tickets.Cancel(r.Context(), r.user, number, r.PostFormValue("reason")); err != nil {
 		return err
 	}
-	return r.redirect("/vorgaenge/"+number, "Der Vorgang ist abgebrochen. Prüfen Sie im Verlauf, was manuell aufzuräumen ist.")
+	return r.redirect("/cases/"+number, texts.CaseCancelledNotice)
 }
 
 func (r *request) fireTimer() error {
 	number := r.PathValue("number")
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		return &tickets.Error{Code: tickets.NotFound, Message: "Dieses Zeitereignis gibt es nicht"}
+		return &tickets.Error{Code: tickets.NotFound, Message: texts.TimerUnknown}
 	}
 	if err := r.server.Tickets.FireTimer(r.Context(), r.user, number, id); err != nil {
 		return err
 	}
-	return r.redirect("/vorgaenge/"+number, "Das Zeitereignis ist ausgelöst.")
+	return r.redirect("/cases/"+number, texts.TimerTriggered)
 }
 
 type startData struct {
@@ -205,26 +206,26 @@ type startData struct {
 
 func (r *request) mayStart() error {
 	if !startsCases(r.user) {
-		return &tickets.Error{Code: tickets.Forbidden, Message: "Nur HR kann Vorgänge starten"}
+		return &tickets.Error{Code: tickets.Forbidden, Message: texts.OnlyHRStarts}
 	}
 	return nil
 }
 
 var (
-	onboardingStart = startData{Action: "/neu/eintritt", Button: "Eintritt starten",
-		Intro: "Erfassen Sie die Stammdaten einmal. Alle Teams erhalten danach automatisch ihre Tickets."}
-	offboardingStart = startData{Action: "/neu/austritt", Button: "Austritt starten",
-		Intro: "Wählen Sie die Person und erfassen Sie beide Daten. Konto und Rechte werden am letzten Arbeitstag automatisch entzogen."}
+	onboardingStart = startData{Action: "/new/onboarding", Button: texts.StartOnboarding,
+		Intro: texts.OnboardingIntro}
+	offboardingStart = startData{Action: "/new/offboarding", Button: texts.StartOffboarding,
+		Intro: texts.OffboardingIntro}
 )
 
 func (r *request) newOnboarding() error {
 	fields, err := r.server.Tickets.OnboardingFields(r.Context())
-	return r.showStart("Neuer Eintritt", onboardingStart, fields, err)
+	return r.showStart(texts.NewOnboarding, onboardingStart, fields, err)
 }
 
 func (r *request) newOffboarding() error {
 	fields, err := r.server.Tickets.OffboardingFields(r.Context())
-	return r.showStart("Neuer Austritt", offboardingStart, fields, err)
+	return r.showStart(texts.NewOffboarding, offboardingStart, fields, err)
 }
 
 func (r *request) showStart(title string, data startData, fields []tickets.Field, err error) error {
@@ -247,7 +248,7 @@ func (r *request) startOnboarding() error {
 	started, err := r.server.Tickets.StartOnboarding(r.Context(), r.actor(), values)
 	if known, ok := correctable(err); ok {
 		fields, err := r.server.Tickets.OnboardingFields(r.Context())
-		return r.showStartError("Neuer Eintritt", onboardingStart, fields, known, err)
+		return r.showStartError(texts.NewOnboarding, onboardingStart, fields, known, err)
 	}
 	return r.started(started, err)
 }
@@ -260,7 +261,7 @@ func (r *request) startOffboarding() error {
 	started, err := r.server.Tickets.StartOffboarding(r.Context(), r.actor(), values)
 	if known, ok := correctable(err); ok {
 		fields, err := r.server.Tickets.OffboardingFields(r.Context())
-		return r.showStartError("Neuer Austritt", offboardingStart, fields, known, err)
+		return r.showStartError(texts.NewOffboarding, offboardingStart, fields, known, err)
 	}
 	return r.started(started, err)
 }
@@ -278,9 +279,9 @@ func (r *request) started(started tickets.Started, err error) error {
 	if err != nil {
 		return err
 	}
-	message := "Vorgang " + started.CaseNumber + " ist gestartet."
+	message := texts.CaseWord + started.CaseNumber + texts.StartedEnd
 	for _, warning := range started.Warnings {
-		message += " Achtung: " + warning
+		message += texts.Attention + warning
 	}
-	return r.redirect("/vorgaenge/"+started.CaseNumber, message)
+	return r.redirect("/cases/"+started.CaseNumber, message)
 }

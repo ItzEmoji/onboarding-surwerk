@@ -29,11 +29,11 @@ func TestAssetsFromDisk(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	b.get("/login", http.StatusOK, "Benutzername")
-	write("templates/login.html", `{{define "content"}}Neue Fassung{{end}}`)
-	b.get("/login", http.StatusOK, "Neue Fassung")
-	write("static/app.css", "/* neu */")
-	b.get("/static/app.css", http.StatusOK, "/* neu */")
+	b.get("/login", http.StatusOK, "User name")
+	write("templates/login.html", `{{define "content"}}New version{{end}}`)
+	b.get("/login", http.StatusOK, "New version")
+	write("static/app.css", "/* new */")
+	b.get("/static/app.css", http.StatusOK, "/* new */")
 	write("templates/login.html", `{{define "content"}}{{`)
 	b.get("/login", http.StatusInternalServerError, "login.html")
 }

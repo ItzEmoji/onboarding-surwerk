@@ -65,14 +65,14 @@ func Load(path string) (Config, error) {
 	}
 	meta, err := toml.DecodeFile(path, &cfg)
 	if err != nil {
-		return cfg, fmt.Errorf("Konfiguration %s: %w", path, err)
+		return cfg, fmt.Errorf("configuration %s: %w", path, err)
 	}
 	// A misspelled name would otherwise be ignored without a word.
 	if unknown := meta.Undecoded(); len(unknown) > 0 {
-		return cfg, fmt.Errorf("Konfiguration %s: unbekannter Eintrag %q", path, unknown[0].String())
+		return cfg, fmt.Errorf("configuration %s: unknown entry %q", path, unknown[0].String())
 	}
 	if err := cfg.Validate(); err != nil {
-		return cfg, fmt.Errorf("Konfiguration %s: %w", path, err)
+		return cfg, fmt.Errorf("configuration %s: %w", path, err)
 	}
 	return cfg, nil
 }
@@ -80,10 +80,10 @@ func Load(path string) (Config, error) {
 // Validate checks the values without connecting to anything.
 func (c Config) Validate() error {
 	if _, _, err := net.SplitHostPort(c.Server.Listen); err != nil {
-		return fmt.Errorf("server.listen ist ungültig: %w", err)
+		return fmt.Errorf("server.listen is invalid: %w", err)
 	}
 	if (c.Server.TLSCert == "") != (c.Server.TLSKey == "") {
-		return fmt.Errorf("server.tls_cert und server.tls_key müssen zusammen gesetzt sein")
+		return fmt.Errorf("server.tls_cert and server.tls_key must be set together")
 	}
 	if _, err := c.Log.SlogLevel(); err != nil {
 		return err
@@ -97,10 +97,10 @@ func (c Config) Validate() error {
 // Validate checks the connection settings.
 func (d Database) Validate() error {
 	if d.Host == "" || d.Name == "" || d.User == "" {
-		return fmt.Errorf("database.host, database.name und database.user sind Pflicht")
+		return fmt.Errorf("database.host, database.name and database.user are required")
 	}
 	if d.Port < 1 || d.Port > 65535 {
-		return fmt.Errorf("database.port muss zwischen 1 und 65535 liegen")
+		return fmt.Errorf("database.port must be between 1 and 65535")
 	}
 	return nil
 }
@@ -120,7 +120,7 @@ func (d Database) MySQL() *mysql.Config {
 func (l Log) SlogLevel() (slog.Level, error) {
 	var level slog.Level
 	if err := level.UnmarshalText([]byte(l.Level)); err != nil {
-		return level, fmt.Errorf("log.level muss debug, info, warn oder error sein")
+		return level, fmt.Errorf("log.level must be debug, info, warn or error")
 	}
 	return level, nil
 }

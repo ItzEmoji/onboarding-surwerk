@@ -58,7 +58,7 @@ func (e *Engine) Continue(run *Run, tokenID int64) error {
 		return err
 	}
 	if !token.Active {
-		return fmt.Errorf("%s ist bereits abgeschlossen", token.Element)
+		return fmt.Errorf("%s is already finished", token.Element)
 	}
 	return e.leave(run, token)
 }
@@ -166,7 +166,7 @@ func (e *Engine) leave(run *Run, token model.Token) error {
 	definition := For(run.Case.Type)
 	element, ok := definition.Element(token.Element)
 	if !ok {
-		return fmt.Errorf("unbekanntes Prozesselement %s", token.Element)
+		return fmt.Errorf("unknown process element %s", token.Element)
 	}
 	flows := definition.outgoing(element.ID)
 	if element.Kind == Exclusive && len(flows) > 1 {
@@ -182,7 +182,7 @@ func (e *Engine) leave(run *Run, token model.Token) error {
 				return e.follow(run, element, []Flow{flow})
 			}
 		}
-		return fmt.Errorf("%s hat keinen Ausgang %q", element.ID, label)
+		return fmt.Errorf("%s has no exit %q", element.ID, label)
 	}
 	return e.follow(run, element, flows)
 }
@@ -191,7 +191,7 @@ func (e *Engine) follow(run *Run, from Element, flows []Flow) error {
 	for _, flow := range flows {
 		next, ok := For(run.Case.Type).Element(flow.To)
 		if !ok {
-			return fmt.Errorf("unbekanntes Prozesselement %s", flow.To)
+			return fmt.Errorf("unknown process element %s", flow.To)
 		}
 		if err := e.enter(run, next, from.ID); err != nil {
 			return err
