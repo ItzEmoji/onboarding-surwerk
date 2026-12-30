@@ -55,6 +55,9 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 47 | Hell, dunkel und Animationen bleiben im Browser statt im Konto. | Die Anmeldeseite braucht sie, bevor jemand angemeldet ist. |
 | 48 | Ein Werkzeug sammelt die Lizenzen aller Module, und die Texte sind Teil des Programms. | Eine Liste von Hand veraltet, und MIT und BSD verlangen ihren Text in jeder Kopie. |
 | 49 | Die About-Seite zeigt die Version nur angemeldeten Personen. | Fremde könnten bekannte Fehler dieser Version nachschlagen. |
+| 50 | Ein SSO-Konto gehört zu Issuer und Subject, bei Entra ID zu Tenant und Objekt-ID. Nur die Administration verknüpft es mit einem Domänenkonto. | Namen und E-Mail-Adressen ändern sich und können neu vergeben werden. |
+| 51 | Der Stand einer SSO-Anmeldung liegt in einem verschlüsselten Cookie, nicht auf dem Server. | Sonst könnten Fremde mit vielen Anmeldungen den Speicher füllen. |
+| 52 | Das Abmelden beim Anbieter ist ein Link nach dem Abmelden hier. | Die Content Security Policy lässt das Formular nicht auf eine andere Website führen, und sie soll streng bleiben. |
 
 ## Möglichkeiten
 

@@ -53,6 +53,9 @@ Decisions with short reasons, the newest at the end. Later decisions can replace
 | 47 | Light, dark and animations stay in the browser instead of the account. | The login page needs them before anybody is signed in. |
 | 48 | A tool collects the licences of all modules, and the texts are part of the program. | A list kept by hand gets out of date, and MIT and BSD require their text in every copy. |
 | 49 | The About page shows the version only to people who are signed in. | A stranger could look up known problems of that version. |
+| 50 | An SSO account belongs to issuer and subject, for Entra ID to tenant and object ID. Only an administrator links it with a domain account. | Names and email addresses change and can be given to somebody else. |
+| 51 | The state of an SSO sign-in is kept in an encrypted cookie, not on the server. | Strangers could otherwise fill the memory by starting many sign-ins. |
+| 52 | Signing out at the provider is a link after signing out here. | The Content Security Policy does not let the sign-out form lead to another website, and it should stay strict. |
 
 ## Possibilities
 

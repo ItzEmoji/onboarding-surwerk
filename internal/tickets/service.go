@@ -109,7 +109,7 @@ func (a Actor) owns(ticket model.Ticket) bool {
 	if a.user == nil {
 		return false
 	}
-	return ticket.AssigneeID == a.user.ID || !ticket.Personal && a.user.Has(ticket.Role)
+	return ticket.AssigneeID == a.user.ID || a.user.LinkedTo != 0 && ticket.AssigneeID == a.user.LinkedTo || !ticket.Personal && a.user.Has(ticket.Role)
 }
 
 // seesIBAN reports whether the actor may know about the bank account at all.

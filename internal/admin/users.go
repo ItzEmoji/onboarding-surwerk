@@ -1,10 +1,12 @@
 package admin
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"net/mail"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/accounts"
@@ -83,8 +85,15 @@ func userDetails(u model.User) []tickets.Detail {
 
 // userForm offers only what the application decides: name, email and password
 // of a domain or SSO account belong to another system.
-func userForm(_ *store.Tx, u model.User) ([]tickets.Field, error) {
+func userForm(tx *store.Tx, u model.User) ([]tickets.Field, error) {
 	var fields []tickets.Field
+	if u.Type == model.AccountSSO {
+		field, err := linkField(tx, u)
+		if err != nil {
+			return nil, err
+		}
+		fields = append(fields, field)
+	}
 	if u.ID == 0 {
 		fields = append(fields, tickets.Field{Name: "type", Label: texts.AccountTypeLabel, Kind: tickets.SelectField, Required: true,
 			Options: accountTypes(model.AccountLocal, model.AccountDomain), Help: texts.AccountTypeHelp})
@@ -111,6 +120,18 @@ func userForm(_ *store.Tx, u model.User) ([]tickets.Field, error) {
 	return append(fields, active(u.ID, u.Active)), nil
 }
 
+// linkField lets an administrator say which domain account belongs to the same
+// person. The program never does this by itself.
+func linkField(tx *store.Tx, u model.User) (tickets.Field, error) {
+	field := tickets.Field{Name: "linked_to", Label: texts.LinkedAccount, Kind: tickets.SelectField, Help: texts.LinkedAccountHelp,
+		Value: strconv.FormatInt(u.LinkedTo, 10), Options: []tickets.Option{{Value: "0", Label: texts.NotLinked}}}
+	domain, err := accounts.Links(tx)
+	for _, other := range domain {
+		field.Options = append(field.Options, tickets.Option{Value: strconv.FormatInt(other.ID, 10), Label: other.Name + " (" + other.Username + ")"})
+	}
+	return field, err
+}
+
 func applyUser(tx *store.Tx, u *model.User, values map[string]string) error {
 	if u.ID == 0 {
 		u.Type = model.AccountType(values["type"])
@@ -125,6 +146,16 @@ func applyUser(tx *store.Tx, u *model.User, values map[string]string) error {
 		if err := applyPassword(u, values["password"]); err != nil {
 			return invalid("password", err.Error())
 		}
+	}
+	if u.Type == model.AccountSSO {
+		id, err := strconv.ParseInt(cmp.Or(values["linked_to"], "0"), 10, 64)
+		if err != nil {
+			return invalid("linked_to", texts.LinkUnknown)
+		}
+		if other, err := tx.Users.Get(id); id != 0 && (err != nil || other.Type != model.AccountDomain) {
+			return invalid("linked_to", texts.LinkUnknown)
+		}
+		u.LinkedTo = id
 	}
 	if u.Active && values["active"] != "true" {
 		if err := accounts.Deactivate(tx, u); err != nil {

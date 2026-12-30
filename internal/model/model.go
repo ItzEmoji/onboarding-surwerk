@@ -78,6 +78,7 @@ type User struct {
 	ID                 int64         `db:"id"`
 	Type               AccountType   `db:"type"`
 	Key                string        `db:"account_key,null,unique"` // type and permanent identifier, see package accounts
+	LinkedTo           int64         `db:"linked_to"`               // SSO accounts: ID of the domain account of the same person, or 0
 	Username           string        `db:"username"`                // can repeat in another type
 	Name               string        `db:"name"`
 	Email              string        `db:"email"`

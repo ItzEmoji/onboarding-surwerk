@@ -24,7 +24,7 @@ type adminGroup struct {
 
 // adminLinks is the navigation of the administration.
 var adminLinks = []adminGroup{
-	{texts.People, []adminLink{{"users", texts.UsersTitle}, {"role-profiles", texts.RoleProfiles}, {"access", texts.ADLogin}, {"pictures", texts.ProfilePictures}}},
+	{texts.People, []adminLink{{"users", texts.UsersTitle}, {"role-profiles", texts.RoleProfiles}, {"access", texts.ADLogin}, {"sso", texts.SSOTitle}, {"pictures", texts.ProfilePictures}}},
 	{texts.MasterData, []adminLink{{"departments", texts.Departments}, {"locations", texts.Locations}, {"cost-centres", texts.CostCentres},
 		{"devices", texts.Devices}, {"holidays", texts.Holidays}}},
 	{texts.Workflow, []adminLink{{"process", texts.Process}, {"mail", texts.Notifications}, {"outbox", texts.Outbox}}},
@@ -62,6 +62,7 @@ func adminRoutes() []pageRoute {
 		{"POST /admin/users/{id}/sessions", (*request).endSessions},
 		{"POST /admin/users/{id}/picture", (*request).removePicture},
 		{"POST /admin/ldap/test", (*request).testDirectory},
+		{"POST /admin/sso/test", (*request).testSSO},
 		{"GET " + serviceTokensPath, forTokens((*request).tokenPage, true)},
 		{"POST " + serviceTokensPath, forTokens((*request).createToken, true)},
 		{"POST " + serviceTokensPath + "/{id}/revoke", forTokens((*request).revokeToken, true)},
@@ -109,8 +110,14 @@ func settingsGroup(key string) (settings.Group, string, bool) {
 		settings.API:      texts.APIHelp,
 		settings.Access:   texts.AccessHelp,
 		settings.Pictures: texts.PicturesHelp,
+		settings.SSO:      texts.SSOHelp,
 	}[settings.Group(key)]
 	return settings.Group(key), help, ok
+}
+
+type settingsData struct {
+	form
+	Redirect string // for the registration at the SSO provider
 }
 
 type listData struct {
@@ -125,7 +132,7 @@ func (r *request) adminSection() error {
 		if err != nil {
 			return err
 		}
-		return r.renderAdmin(http.StatusOK, "settings", string(group), help, form{Fields: fields})
+		return r.renderAdmin(http.StatusOK, "settings", string(group), help, settingsData{form{Fields: fields}, r.ssoRedirect()})
 	}
 	section, err := r.section()
 	if err != nil {
@@ -168,7 +175,7 @@ func (r *request) saveSettings() error {
 		if err != nil {
 			return err
 		}
-		return r.renderAdmin(http.StatusUnprocessableEntity, "settings", string(group), help, r.refill(fields, problem))
+		return r.renderAdmin(http.StatusUnprocessableEntity, "settings", string(group), help, settingsData{r.refill(fields, problem), r.ssoRedirect()})
 	}
 	if err != nil {
 		return err

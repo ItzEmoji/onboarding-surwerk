@@ -90,6 +90,7 @@ internal/app connects the parts and runs the background worker
 | `internal/directory` | `Directory` interface with an LDAPS and a simulated version, login names, passwords |
 | `internal/accounts` | Account types, login and its limits, passwords, AD synchronisation, the last administrator |
 | `internal/about` | Author, repository, licence and the generated list of third-party software. Renew it with `go generate ./internal/about` |
+| `internal/sso` | Sign-in at an OpenID Connect provider. The account rules for it are in `internal/accounts/sso.go` |
 | `internal/pictures` | Profile pictures: checking, cropping, Gravatar |
 | `internal/admin` | Users, master data, saving settings |
 | `internal/settings` | Definition, default and validation of every setting |
@@ -293,6 +294,7 @@ and to `openapi.json`, with its permission, a summary and an `x-powershell` exam
 | How should it look? | [`DESIGN.md`](DESIGN.md) |
 | How is it installed and operated? | [`README.md`](README.md), [`docs/admin.md`](docs/admin.md) |
 | How do accounts, sign-in and sessions work? | [`docs/authentication.md`](docs/authentication.md) |
+| How does single sign-on work? | [`docs/entra-id.md`](docs/entra-id.md) |
 | How do API tokens work? | [`docs/api.md`](docs/api.md) |
 | How do the teams use it? | [`docs/user-guide.md`](docs/user-guide.md) |
 | How is it presented? | [`docs/demo.md`](docs/demo.md) |

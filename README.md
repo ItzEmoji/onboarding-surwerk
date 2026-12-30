@@ -203,6 +203,7 @@ version and the changelog. Merging it creates the release with the archive and i
 | [user-guide.md](docs/user-guide.md) | Guide for every role |
 | [api.md](docs/api.md) | API tokens, permissions, use from scripts |
 | [authentication.md](docs/authentication.md) | Account types, password rules, sessions, emergency access |
+| [entra-id.md](docs/entra-id.md) | Single sign-on with Microsoft Entra ID or another provider |
 | [admin.md](docs/admin.md) | Settings, Active Directory, backup, service |
 | [demo.md](docs/demo.md) | Presentation in 10 minutes |
 | [test-report.md](docs/test-report.md) | Observed test results |

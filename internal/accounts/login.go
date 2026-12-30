@@ -24,12 +24,6 @@ var ErrLogin = errors.New(texts.WrongLogin)
 // takes the same time.
 var unknownUser, _ = bcrypt.GenerateFromPassword([]byte("nobody"), bcrypt.DefaultCost)
 
-// DomainLogin reports whether people can log in with their AD password.
-func (s *Service) DomainLogin(ctx context.Context) (bool, error) {
-	values, err := s.settings(ctx)
-	return values.Bool(settings.ADLogin), err
-}
-
 func (s *Service) settings(ctx context.Context) (values settings.Values, err error) {
 	err = s.Store.View(ctx, func(tx *store.Tx) (err error) {
 		values, err = settings.Load(tx)

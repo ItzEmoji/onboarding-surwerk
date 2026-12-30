@@ -42,7 +42,7 @@ type person struct {
 
 func people(tx *store.Tx) (list []person, err error) {
 	users, err := tx.Users.Find(nil)
-	users = slices.DeleteFunc(users, func(user model.User) bool { return !user.MayEnter() })
+	users = slices.DeleteFunc(users, func(user model.User) bool { return !user.MayEnter() || user.LinkedTo != 0 }) // the domain account stands for the person
 	count := map[string]int{}
 	for _, user := range users {
 		count[user.Username]++
