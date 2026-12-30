@@ -3,7 +3,7 @@
 > Deutsche Fassung. Verbindlich ist die [englische Fassung](../test-report.md). Die Oberfläche ist englisch, darum stehen Beschriftungen hier englisch.
 
 Es stehen nur Ergebnisse hier, die wirklich beobachtet wurden. Umgebung: Windows 11 Pro (Entwicklungsrechner ohne Domäne),
-Go 1.27.5, MySQL 8.4.13, PowerShell 7.7.1.
+Go 1.27.5, PowerShell 7.7.1. MySQL: 8.4.13 für die Ergebnisse vom 25.12.2026, 8.4.7 für jene vom 30.12.2026.
 
 ## Automatische Tests
 

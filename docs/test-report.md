@@ -1,7 +1,7 @@
 # Test report
 
 This report only contains results that were really observed. Environment: Windows 11 Pro (development computer without a
-domain), Go 1.27.5, MySQL 8.4.13 (8.4.7 from 30 December 2026), PowerShell 7.7.1.
+domain), Go 1.27.5, PowerShell 7.7.1. MySQL: 8.4.13 for the results of 25 Dec 2026, 8.4.7 for those of 30 Dec 2026.
 
 ## Automated tests
 

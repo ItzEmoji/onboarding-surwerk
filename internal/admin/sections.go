@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/mail"
 	"slices"
 	"strconv"
 	"strings"
@@ -17,8 +16,9 @@ import (
 
 // Row is one line of a list in the administration.
 type Row struct {
-	ID    int64
-	Cells []string
+	ID     int64
+	Cells  []string
+	Filter string // value of the filter that shows this row
 }
 
 // Section is a list that administrators can edit, such as departments.
@@ -26,11 +26,14 @@ type Section struct {
 	Key, Title, Singular, Help string
 	Columns                    []string
 	CanDelete                  bool
+	Filters                    []tickets.Option // optional, narrow the list
 
 	rows   func(tx *store.Tx) ([]Row, error)
 	form   func(tx *store.Tx, id int64) ([]tickets.Field, error) // id 0 is a new entry
 	save   func(tx *store.Tx, id int64, values map[string]string) error
 	delete func(tx *store.Tx, id int64) error
+	// details is optional: what the page shows but does not let people change.
+	details func(tx *store.Tx, id int64) ([]tickets.Detail, error)
 }
 
 // describe connects a table with its list and its form.
@@ -114,71 +117,12 @@ func invalid(field, message string) error {
 // Sections lists everything that is edited as a list.
 var Sections = []Section{users, profiles, departments, locations, costCenters, devices, holidays}
 
-var users = describe(
-	Section{Key: "users", Title: texts.UsersTitle, Singular: texts.User, Columns: []string{"Name", texts.UserName, texts.Roles, texts.Active},
-		Help: texts.UsersHelp},
-	func(tx *store.Tx) store.Table[model.User] { return tx.Users },
-	func(u model.User) Row {
-		var roles []string
-		for _, role := range u.Roles {
-			roles = append(roles, role.Label())
-		}
-		return Row{u.ID, []string{u.Name, u.Username, strings.Join(roles, ", "), yesNo(u.Active)}}
-	},
-	func(_ *store.Tx, u model.User) ([]tickets.Field, error) {
-		help := texts.PasswordHelp
-		if u.PasswordHash != "" {
-			help = texts.PasswordSet
-		}
-		fields := []tickets.Field{
-			with(tickets.PersonField("name", "Name"), u.Name),
-			{Name: "username", Label: texts.UserName, Kind: tickets.TextField, Required: true, MaxLength: 64, Value: u.Username,
-				Pattern: `[a-z0-9][a-z0-9._\-]*`, Rule: texts.UserNameRule},
-			{Name: "email", Label: texts.Email, Kind: tickets.TextField, Value: u.Email, MaxLength: 200, Help: texts.EmailHelp},
-			{Name: "password", Label: texts.NewPassword, Kind: tickets.PasswordField, Help: help},
-		}
-		for _, role := range model.AssignableRoles {
-			fields = append(fields, toggle("role_"+string(role), "Role: "+role.Label(), u.Has(role)))
-		}
-		return append(fields, active(u.ID, u.Active)), nil
-	},
-	func(tx *store.Tx, u *model.User, values map[string]string) error {
-		if email := values["email"]; email != "" {
-			if address, err := mail.ParseAddress(email); err != nil || address.Address != email {
-				return invalid("email", texts.EmailInvalid)
-			}
-		}
-		if password := values["password"]; password != "" {
-			hash, err := HashPassword(password)
-			if err != nil {
-				return invalid("password", err.Error())
-			}
-			u.PasswordHash = hash
-		}
-		u.Name, u.Username, u.Email, u.Active, u.Roles = values["name"], values["username"], values["email"], values["active"] == "true", nil
-		for _, role := range model.AssignableRoles {
-			if values["role_"+string(role)] == "true" {
-				u.Roles = append(u.Roles, role)
-			}
-		}
-		if u.Active && u.Has(model.RoleAdmin) {
-			return nil
-		}
-		others, err := tx.Users.Find(store.Eq{"active": true})
-		for _, other := range others {
-			if other.ID != u.ID && other.Has(model.RoleAdmin) {
-				return err
-			}
-		}
-		return errors.Join(err, invalid("active", texts.LastAdministrator))
-	})
-
 var profiles = describe(
 	Section{Key: "role-profiles", Title: texts.RoleProfiles, Singular: texts.RoleProfile, Columns: []string{"Name", texts.ADGroups, texts.TrainingNeeded, texts.Active},
 		Help: texts.RoleProfilesHelp},
 	func(tx *store.Tx) store.Table[model.RoleProfile] { return tx.RoleProfiles },
 	func(p model.RoleProfile) Row {
-		return Row{p.ID, []string{p.Name, strings.Join(p.Groups, ", "), yesNo(p.NeedsTraining()), yesNo(p.Active)}}
+		return Row{ID: p.ID, Cells: []string{p.Name, strings.Join(p.Groups, ", "), yesNo(p.NeedsTraining()), yesNo(p.Active)}}
 	},
 	func(_ *store.Tx, p model.RoleProfile) ([]tickets.Field, error) {
 		return []tickets.Field{with(tickets.ShortField("name", "Name", ""), p.Name), listField("groups", texts.ADGroups, p.Groups),
@@ -198,7 +142,7 @@ var departments = describe(
 		Help: texts.DepartmentsHelp},
 	func(tx *store.Tx) store.Table[model.Department] { return tx.Departments },
 	func(d model.Department) Row {
-		return Row{d.ID, []string{d.Name, yesNo(d.IsDevelopment), yesNo(d.Active)}}
+		return Row{ID: d.ID, Cells: []string{d.Name, yesNo(d.IsDevelopment), yesNo(d.Active)}}
 	},
 	func(_ *store.Tx, d model.Department) ([]tickets.Field, error) {
 		return []tickets.Field{with(tickets.ShortField("name", "Name", ""), d.Name),
@@ -212,7 +156,7 @@ var departments = describe(
 var locations = describe(
 	Section{Key: "locations", Title: texts.Locations, Singular: texts.Location, Columns: []string{"Name", texts.Active}},
 	func(tx *store.Tx) store.Table[model.Location] { return tx.Locations },
-	func(l model.Location) Row { return Row{l.ID, []string{l.Name, yesNo(l.Active)}} },
+	func(l model.Location) Row { return Row{ID: l.ID, Cells: []string{l.Name, yesNo(l.Active)}} },
 	func(_ *store.Tx, l model.Location) ([]tickets.Field, error) {
 		return []tickets.Field{with(tickets.ShortField("name", "Name", ""), l.Name), active(l.ID, l.Active)}, nil
 	},
@@ -224,7 +168,7 @@ var locations = describe(
 var costCenters = describe(
 	Section{Key: "cost-centres", Title: texts.CostCentres, Singular: texts.CostCentre, Columns: []string{texts.Number, "Name", texts.Active}},
 	func(tx *store.Tx) store.Table[model.CostCenter] { return tx.CostCenters },
-	func(c model.CostCenter) Row { return Row{c.ID, []string{c.Number, c.Name, yesNo(c.Active)}} },
+	func(c model.CostCenter) Row { return Row{ID: c.ID, Cells: []string{c.Number, c.Name, yesNo(c.Active)}} },
 	func(_ *store.Tx, c model.CostCenter) ([]tickets.Field, error) {
 		return []tickets.Field{{Name: "number", Label: texts.Number, Kind: tickets.TextField, Required: true, Value: c.Number,
 			Pattern: `[0-9]{3,10}`, MaxLength: 10, Rule: texts.NumberRule},
@@ -244,7 +188,7 @@ var devices = describe(
 		Help: texts.DevicesHelp},
 	func(tx *store.Tx) store.Table[model.Device] { return tx.Devices },
 	func(d model.Device) Row {
-		return Row{d.ID, []string{d.Kind.Label(), d.Model, d.Serial, d.Status.Label()}}
+		return Row{ID: d.ID, Cells: []string{d.Kind.Label(), d.Model, d.Serial, d.Status.Label()}}
 	},
 	func(_ *store.Tx, d model.Device) ([]tickets.Field, error) {
 		if d.ID == 0 {
@@ -279,7 +223,7 @@ var holidays = describe(
 	Section{Key: "holidays", Title: texts.Holidays, Singular: texts.Holiday, Columns: []string{texts.Date, "Name"}, CanDelete: true,
 		Help: texts.HolidaysHelp},
 	func(tx *store.Tx) store.Table[model.Holiday] { return tx.Holidays },
-	func(h model.Holiday) Row { return Row{h.ID, []string{h.Day.Long(), h.Name}} },
+	func(h model.Holiday) Row { return Row{ID: h.ID, Cells: []string{h.Day.Long(), h.Name}} },
 	func(_ *store.Tx, h model.Holiday) ([]tickets.Field, error) {
 		return []tickets.Field{{Name: "day", Label: texts.Date, Kind: tickets.DateField, Required: true, Value: string(h.Day)},
 			with(tickets.ShortField("name", "Name", ""), h.Name)}, nil
@@ -317,6 +261,18 @@ func (s *Service) Form(ctx context.Context, section Section, id int64) (fields [
 	return fields, err
 }
 
+// Details returns what an entry shows but does not let people change.
+func (s *Service) Details(ctx context.Context, section Section, id int64) (details []tickets.Detail, err error) {
+	if section.details == nil || id == 0 {
+		return nil, nil
+	}
+	err = s.Store.View(ctx, func(tx *store.Tx) (err error) {
+		details, err = section.details(tx, id)
+		return err
+	})
+	return details, err
+}
+
 // Save checks and stores an entry and writes the change into the audit log.
 func (s *Service) Save(ctx context.Context, actor model.User, section Section, id int64, input map[string]string) error {
 	err := s.change(ctx, actor, func(tx *store.Tx) (string, error) {
@@ -337,7 +293,8 @@ func (s *Service) Save(ctx context.Context, actor model.User, section Section, i
 		if err := section.save(tx, id, values); err != nil {
 			return "", err
 		}
-		return changes(section.Singular+" “"+title(fields, values)+"”", id == 0, fields, values), nil
+		name, err := section.nameOf(tx, id, fields, values)
+		return changes(section.Singular+" “"+name+"”", id == 0, fields, values), err
 	})
 	if errors.Is(err, store.ErrConflict) {
 		return invalid("", section.Singular+texts.EntryExists)
@@ -383,15 +340,23 @@ func (s *Service) change(ctx context.Context, actor model.User, fn func(*store.T
 	})
 }
 
-func title(fields []tickets.Field, values map[string]string) string {
+// nameOf returns the text that identifies an entry in the audit log.
+func (s Section) nameOf(tx *store.Tx, id int64, fields []tickets.Field, values map[string]string) (string, error) {
 	for _, name := range []string{"username", "serial", "number", "name"} {
 		for _, field := range fields {
 			if field.Name == name {
-				return values[name]
+				return values[name], nil
 			}
 		}
 	}
-	return ""
+	if s.details == nil || id == 0 {
+		return "", nil
+	}
+	details, err := s.details(tx, id)
+	if err != nil {
+		return "", err
+	}
+	return details[0].Value, nil
 }
 
 // changes describes the old and the new values. Passwords stay secret.

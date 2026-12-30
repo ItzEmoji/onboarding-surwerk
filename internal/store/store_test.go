@@ -189,11 +189,11 @@ func TestStore_UniqueColumnRejectsDuplicatesButAllowsManyEmpty(t *testing.T) {
 			if without, err := tx.Employees.Find(Eq{"personnel_no": ""}); err != nil || len(without) != 2 {
 				t.Errorf("found %d employees without number (error %v), want 2", len(without), err)
 			}
-			if err := tx.Users.Insert(&model.User{Username: "hans.meier"}); err != nil {
+			if err := tx.Users.Insert(&model.User{Key: "local:1"}); err != nil {
 				return err
 			}
-			if err := tx.Users.Insert(&model.User{Username: "hans.meier"}); !errors.Is(err, ErrConflict) {
-				t.Errorf("second user with the same name: got error %v, want ErrConflict", err)
+			if err := tx.Users.Insert(&model.User{Key: "local:1"}); !errors.Is(err, ErrConflict) {
+				t.Errorf("second user with the same key: got error %v, want ErrConflict", err)
 			}
 			return nil
 		})

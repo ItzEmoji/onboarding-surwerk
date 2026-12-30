@@ -24,7 +24,7 @@
     {{template "demo" .}}
     <details class="menu"><summary aria-label="Account of {{.User.Name}}"><span class="avatar" aria-hidden="true">{{initials .User.Name}}</span><span class="name">{{.User.Name}}</span>{{template "icon" "down"}}</summary>
       <div class="panel">
-        <p><strong>{{.User.Name}}</strong><small>{{range $i, $role := .User.Roles}}{{if $i}}, {{end}}{{$role.Label}}{{end}}</small></p>
+        <p><strong>{{.User.Name}}</strong><small>{{range $i, $role := .User.AllRoles}}{{if $i}}, {{end}}{{$role.Label}}{{end}}</small></p>
         {{template "theme"}}
         <fieldset class="theme" data-animation="{{.User.Username}}"><legend>Animations</legend>
           <label><input type="radio" name="animation" value="on" checked><span>On</span></label><label><input type="radio" name="animation" value="off"><span>Off</span></label></fieldset>

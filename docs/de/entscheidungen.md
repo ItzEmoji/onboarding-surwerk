@@ -37,6 +37,11 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 29 | Zustände, Rollen und Gerätearten werden als Codes gespeichert (`in_progress`, `facility`); `Label()` liefert den englischen Text. Migration `0002` wandelt vorhandene Zeilen um. Protokoll, Audit-Nachweise und Kommentare behalten ihren Wortlaut. | Ein geänderter Text darf die Daten nicht berühren. Der Verlauf ist ein Beleg und wird nur ergänzt. |
 | 30 | Die ganze Anwendung ist englisch. Texte aus Go stehen in `internal/texts`, Texte einer Seite in ihrer Vorlage. Es gibt keine Sprachumschaltung. Alte deutsche Adressen wie `/vorgaenge` leiten dauerhaft weiter. Migration `0003` benennt die Platzhalter um, lässt die Texte darum herum aber stehen. | Auftrag 3 verlangt Englisch und eine zentrale Stelle. Links in alten E-Mails müssen weiterhin funktionieren. |
 | 31 | Die Dokumentation ist englisch; unter `docs/de` steht eine deutsche Fassung. | Verbindlich ist die englische, damit bei Abweichungen klar ist, was gilt. |
+| 32 | Jedes Konto hat einen Typ und einen Schlüssel wie `local:7` oder `domain:<objectGUID>`. Der Benutzername darf in einem anderen Typ nochmals vorkommen; teilen ihn zwei Personen, brauchen Formulare und API `domain:hans.meier`. | Name und E-Mail-Adresse können sich ändern oder jemand anderem gehören, der Schlüssel nicht. |
+| 33 | Bei der Anmeldung wählt man «Domain account» oder «Local account». | Beides nacheinander zu versuchen, würde lokale Passwörter an das Active Directory senden. |
+| 34 | Von Hand vergebene Rollen und Rollen aus einer Gruppenzuordnung sind getrennt gespeichert. Ein bei der Anmeldung entstandenes Konto gilt nur, solange es eine Rolle hat. | Wer die AD-Gruppe verlässt, verliert den Zugang; Entscheide der Administration bleiben erhalten. |
+| 35 | Der letzte aktive lokale Administrator lässt sich weder deaktivieren noch zurückstufen. | So kommt man auch hinein, wenn Active Directory oder SSO ausfällt. |
+| 36 | Ein Konto, das ein Passwort hatte und sich auch über das AD anmeldete, wird ein lokales Konto. | Das Passwort zeigt, dass es zu dieser Anwendung gehört. Das Domänenkonto lässt sich zusätzlich erfassen. |
 
 ## Möglichkeiten
 

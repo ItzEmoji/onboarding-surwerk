@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/ItzEmoji/onboarding-surwerk/internal/accounts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/admin"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/demo"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/directory"
@@ -57,7 +58,8 @@ func New(options Options) (*App, error) {
 		loadDemo = options.ResetDemo
 	}
 	server, err := web.New(web.Options{
-		Tickets: a.Tickets,
+		Tickets:  a.Tickets,
+		Accounts: &accounts.Service{Store: options.Store, Directory: options.Directory, Now: options.Now},
 		Admin: &admin.Service{Store: options.Store, Secrets: options.Secrets, Directory: options.Directory,
 			Mail: a.mail, Now: options.Now},
 		LoadDemo: loadDemo,

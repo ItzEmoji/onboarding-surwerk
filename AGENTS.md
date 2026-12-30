@@ -87,7 +87,8 @@ internal/app connects the parts and runs the background worker
 | `internal/tickets` | **All business rules**: starting, completing, permissions, fields, notifications, the worker for timers and jobs |
 | `internal/store` | `Store` interface with a MySQL and an in-memory version, migrations runner |
 | `internal/directory` | `Directory` interface with an LDAPS and a simulated version, login names, passwords |
-| `internal/admin` | Login, users, master data, saving settings |
+| `internal/accounts` | Account types, login, where roles come from, the last administrator |
+| `internal/admin` | Users, master data, saving settings |
 | `internal/settings` | Definition, default and validation of every setting |
 | `internal/web` | Pages, REST API, templates, CSS, JavaScript, `openapi.json`, the workflow graph |
 | `internal/app` | Wiring, demo mode, background work, end-to-end tests over HTTP |

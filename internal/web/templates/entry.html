@@ -7,6 +7,7 @@
 <h2>{{if .ID}}Edit{{else}}Add{{end}}: {{.Singular}}</h2>
 {{if eq .Key "role-profiles"}}<p class="help">Find the exact group names in <a href="/admin/directory?kind=groups" target="_blank">Search in AD</a> (new tab).</p>
 {{else if and (eq .Key "users") (not .ID)}}<p class="help">Find existing AD accounts in <a href="/admin/directory">Search in AD</a>.</p>{{end}}
+{{if .Details}}<div class="card">{{template "details" .Details}}</div>{{end}}
 <form method="post" action="/admin/{{.Key}}/{{if .ID}}{{.ID}}{{else}}new{{end}}" class="stack card">
   {{template "fields" .Form}}
   <button class="primary">Save</button>

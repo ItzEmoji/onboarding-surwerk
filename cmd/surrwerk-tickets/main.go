@@ -15,6 +15,7 @@ import (
 	"os/signal"
 	"strconv"
 
+	"github.com/ItzEmoji/onboarding-surwerk/internal/accounts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/admin"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/app"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/config"
@@ -106,7 +107,7 @@ func run(ctx context.Context, configPath, newAdmin string) (err error) {
 		return err
 	}
 	if newAdmin != "" {
-		password, err := (&admin.Service{Store: db, Secrets: box, Now: app.Clock}).EnsureAdmin(ctx, newAdmin)
+		password, err := (&accounts.Service{Store: db, Now: app.Clock}).EnsureAdmin(ctx, newAdmin)
 		if err == nil {
 			fmt.Printf("Administrator: %s\nPassword: %s\nPlease change it after the first sign-in.\n", newAdmin, password)
 		}
@@ -116,6 +117,11 @@ func run(ctx context.Context, configPath, newAdmin string) (err error) {
 		Directory: app.FromSettings(db, box), Database: &admin.Database{Path: configPath, Version: db.SchemaVersion}})
 	if err != nil {
 		return err
+	}
+	if exists, err := (&accounts.Service{Store: db}).HasAdministrator(ctx); err != nil {
+		return err
+	} else if !exists {
+		slog.Warn("No local administrator exists. Create one with --create-admin, so that somebody can sign in when Active Directory fails")
 	}
 	listener, err := net.Listen("tcp", cfg.Server.Listen)
 	if err != nil {

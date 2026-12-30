@@ -90,27 +90,48 @@ func (r *request) authenticate() bool {
 	if !ok {
 		return false
 	}
-	r.user, err = r.server.Admin.User(r.Context(), userID)
+	r.user, err = r.server.Accounts.User(r.Context(), userID)
 	r.session = cookie.Value
 	return err == nil
 }
 
-type loginData struct{ Username, Error string }
-
-func (s *Server) loginPage(w http.ResponseWriter, r *http.Request) {
-	s.showLogin(w, r, http.StatusOK, loginData{})
+type loginData struct {
+	Username, Error string
+	Methods         []loginMethod // only if there is a choice
 }
 
-func (s *Server) showLogin(w http.ResponseWriter, httpRequest *http.Request, status int, data loginData) {
+type loginMethod struct {
+	Type   model.AccountType
+	Chosen bool
+}
+
+func (s *Server) loginPage(w http.ResponseWriter, r *http.Request) {
+	s.showLogin(w, r, http.StatusOK, loginData{}, "")
+}
+
+func (s *Server) showLogin(w http.ResponseWriter, httpRequest *http.Request, status int, data loginData, chosen model.AccountType) {
 	r := &request{Request: httpRequest, w: w, server: s}
+	domain, err := s.Accounts.DomainLogin(r.Context())
+	if err != nil {
+		r.showError(err)
+		return
+	}
+	if domain {
+		for _, method := range []model.AccountType{model.AccountDomain, model.AccountLocal} {
+			data.Methods = append(data.Methods, loginMethod{method, method == chosen})
+		}
+	}
 	r.render(status, "login", texts.SignIn, data)
 }
 
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
-	username := r.PostFormValue("username")
-	user, err := s.Admin.Login(r.Context(), username, r.PostFormValue("password"))
+	username, method := r.PostFormValue("username"), model.AccountType(r.PostFormValue("method"))
+	if method == "" { // the page has nothing to choose from
+		method = model.AccountLocal
+	}
+	user, err := s.Accounts.Login(r.Context(), method, username, r.PostFormValue("password"))
 	if err != nil {
-		s.showLogin(w, r, http.StatusUnauthorized, loginData{username, err.Error()})
+		s.showLogin(w, r, http.StatusUnauthorized, loginData{Username: username, Error: err.Error()}, method)
 		return
 	}
 	s.setCookie(w, r, s.sessions.create(user.ID), int(sessionLifetime.Seconds()))

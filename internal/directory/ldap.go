@@ -68,7 +68,8 @@ const (
 	normalAccount    = 0x200
 )
 
-var accountAttributes = []string{"objectGUID", "sAMAccountName", "givenName", "sn", "userAccountControl", "pwdLastSet", "memberOf"}
+var accountAttributes = []string{"objectGUID", "sAMAccountName", "givenName", "sn", "displayName", "cn", "mail", "department",
+	"userAccountControl", "pwdLastSet", "memberOf"}
 
 // NewLDAP checks the configuration. It does not connect.
 func NewLDAP(config Config) (*LDAP, error) {
@@ -195,7 +196,9 @@ func (d *LDAP) CreateAccount(ctx context.Context, person Person) (account Accoun
 		if err != nil {
 			return err
 		}
-		if manager == "" {
+		if person.ManagerLogin == "" {
+			account.Notes = append(account.Notes, texts.ManagerNotInDomain)
+		} else if manager == "" {
 			account.Notes = append(account.Notes, fmt.Sprintf(texts.ManagerNotFound, person.ManagerLogin))
 		}
 		if entry == nil {
@@ -267,7 +270,7 @@ func (d *LDAP) findManager(conn connection, login string) (dn string, err error)
 
 func (d *LDAP) findLogin(conn connection, login string) (*ldap.Entry, error) {
 	found, err := search(conn, d.config.BaseDN, ldap.ScopeWholeSubtree, 0,
-		"(&(objectCategory=person)(objectClass=user)(sAMAccountName="+ldap.EscapeFilter(login)+"))", "sAMAccountName")
+		"(&(objectCategory=person)(objectClass=user)(sAMAccountName="+ldap.EscapeFilter(login)+"))", accountAttributes...)
 	if err != nil || len(found) == 0 {
 		return nil, err
 	}
@@ -513,9 +516,9 @@ func (d *LDAP) find(ctx context.Context, base, kind, nameAttribute, text string)
 
 // Login implements Directory. The groups come from a search and not from
 // memberOf, because only sAMAccountName is unique in the whole domain.
-func (d *LDAP) Login(ctx context.Context, login, password string) (groups []string, err error) {
+func (d *LDAP) Login(ctx context.Context, login, password string) (identity Identity, err error) {
 	if login == "" || password == "" { // AD treats this as an anonymous login
-		return nil, ErrWrongPassword
+		return Identity{}, ErrWrongPassword
 	}
 	err = d.session(ctx, func(conn connection) error {
 		user, err := d.findLogin(conn, login)
@@ -535,12 +538,24 @@ func (d *LDAP) Login(ctx context.Context, login, password string) (groups []stri
 		} else if err != nil {
 			return failed(texts.ActionLogin, err)
 		}
-		for _, group := range found {
-			groups = append(groups, group.GetAttributeValue("sAMAccountName"))
-		}
-		return nil
+		identity, err = identityOf(user, found)
+		return err
 	})
-	return groups, err
+	if err != nil {
+		return Identity{}, err
+	}
+	return identity, nil
+}
+
+func identityOf(user *ldap.Entry, groups []*ldap.Entry) (identity Identity, err error) {
+	identity = Identity{Login: user.GetAttributeValue("sAMAccountName"), Email: user.GetAttributeValue("mail"),
+		Name:       cmp.Or(user.GetAttributeValue("displayName"), user.GetAttributeValue("cn"), user.GetAttributeValue("sAMAccountName")),
+		Department: user.GetAttributeValue("department")}
+	for _, group := range groups {
+		identity.Groups = append(identity.Groups, group.GetAttributeValue("sAMAccountName"))
+	}
+	identity.GUID, err = guidText(user.GetRawAttributeValue("objectGUID"))
+	return identity, err
 }
 
 func (d *LDAP) findAccount(conn connection, guid string) (*ldap.Entry, error) {

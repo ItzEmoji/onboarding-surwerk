@@ -59,7 +59,7 @@ var tasks = map[string]task{
 			return []Field{{Name: "introducer", Label: texts.OnboardingBuddy, Kind: SelectField, Required: true, Options: users}}, err
 		},
 		apply: func(w *work, values map[string]string) error {
-			user, err := store.One(w.Tx.Users, store.Eq{"username": values["introducer"]})
+			user, err := findUser(w.Tx, values["introducer"])
 			w.employee.IntroducerID = user.ID
 			return err
 		}},
@@ -194,7 +194,7 @@ func (w *work) fillMaster(values map[string]string) error {
 	if location, err := store.One(w.Tx.Locations, store.Eq{"name": values["location"]}); err == nil {
 		e.LocationID = location.ID
 	}
-	if supervisor, err := store.One(w.Tx.Users, store.Eq{"username": values["supervisor"]}); err == nil && supervisor.Has(model.RoleSupervisor) {
+	if supervisor, err := findUser(w.Tx, values["supervisor"]); err == nil && supervisor.Has(model.RoleSupervisor) {
 		e.SupervisorID = supervisor.ID
 	}
 	number := iban.Normalize(values["iban"])

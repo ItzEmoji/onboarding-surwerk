@@ -35,6 +35,11 @@ Decisions with short reasons, the newest at the end. Later decisions can replace
 | 29 | Statuses, roles and device kinds are stored as codes (`in_progress`, `facility`); `Label()` gives the English text. Migration `0002` converts existing rows. The audit log, audit records and comments keep their original wording. | A change of a text must not touch the data. The history is evidence and is only ever appended to. |
 | 30 | The whole application is English. Texts from Go code are in `internal/texts`, texts of one page in its template. There is no language switch. Old German addresses such as `/vorgaenge` redirect permanently. Migration `0003` renames the placeholders in stored patterns and email templates, but keeps the texts around them. | Prompt 3 asks for English and one central place. Links in old emails must keep working, and an adapted template belongs to the administrators. |
 | 31 | The documents are English; `docs/de` contains a German version. | The English version is binding, so it is clear what counts if the two differ. |
+| 32 | Every account has a type and a key such as `local:7` or `domain:<objectGUID>`. The user name can repeat in another type; if two people share it, forms and the API need `domain:hans.meier`. | The name and the email address can change or belong to somebody else. The key cannot. |
+| 33 | People choose “Domain account” or “Local account” when they sign in. | Trying one after the other would send local passwords to Active Directory. |
+| 34 | Roles given by hand and roles from a group mapping are stored apart. An account that a login created works only while a mapping or an administrator gives it a role. | Leaving the AD group must take away the access, but must not delete what an administrator decided. |
+| 35 | The last active local administrator cannot be deactivated or demoted. | It is the way in when Active Directory or the SSO provider fails. |
+| 36 | An account that had a password and also signed in through AD becomes a local account. | The password here shows that it belongs to this application. An administrator can add the domain account. |
 
 ## Possibilities
 

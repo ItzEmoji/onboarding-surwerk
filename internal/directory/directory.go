@@ -23,7 +23,7 @@ type Person struct {
 	EmployeeNo           string // identifies the person when a step is repeated
 	Title, Department    string
 	Location             string
-	ManagerLogin         string
+	ManagerLogin         string // empty if the supervisor has no domain account
 	LoginPattern, Domain string
 }
 
@@ -39,6 +39,13 @@ type State struct {
 	Login   string
 	Enabled bool
 	Groups  []string // direct memberships without the primary group
+}
+
+// Identity is what the directory knows about a person who logs in.
+type Identity struct {
+	GUID, Login             string
+	Name, Email, Department string
+	Groups                  []string
 }
 
 // Entry is one result of a search.
@@ -67,8 +74,8 @@ type Directory interface {
 	Revoke(ctx context.Context, guid string) error
 	FindUsers(ctx context.Context, text string) ([]Entry, error)
 	FindGroups(ctx context.Context, text string) ([]Entry, error)
-	// Login checks a password and returns the groups of the user.
-	Login(ctx context.Context, login, password string) (groups []string, err error)
+	// Login checks a password and returns the person with the names of the groups.
+	Login(ctx context.Context, login, password string) (Identity, error)
 }
 
 // MaxLogin is the longest sAMAccountName that Active Directory accepts for users.
