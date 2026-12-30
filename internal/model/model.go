@@ -88,20 +88,50 @@ type User struct {
 	SessionEpoch       int64         `db:"session_epoch"`        // a higher number ends all older sessions
 	Roles              []Role        `db:"roles,json"`           // given by an administrator
 	MappedRoles        []Role        `db:"mapped_roles,json"`
+	GroupRoles         []Role        `db:"group_roles,json"` // from SCIM groups
+	SCIM               SCIMProfile   `db:"scim,json"`
 	AutoCreated        bool          `db:"auto_created"` // by the first login, not by an administrator
 	LastLoginAt        time.Time     `db:"last_login_at,null"`
 	Active             bool          `db:"active"`
-	DirectoryDisabled  bool          `db:"directory_disabled"` // the synchronisation found the AD account disabled or gone
+	DirectoryDisabled  bool          `db:"directory_disabled"` // the AD account is disabled or gone, or SCIM has closed the SSO account
 	PictureSource      PictureSource `db:"picture_source"`
 	Picture            string        `db:"picture"` // version of the picture; empty shows the initials
 }
 
-// Has reports whether the user has the role, whatever its source.
-func (u User) Has(role Role) bool {
-	return slices.Contains(u.Roles, role) || slices.Contains(u.MappedRoles, role)
+// SCIMMeta says when an entry was created and changed through SCIM.
+type SCIMMeta struct {
+	CreatedAt, ChangedAt time.Time
 }
 
-// AllRoles returns the roles from both sources in display order.
+// SCIMProfile keeps the values exactly as the identity system has sent them.
+type SCIMProfile struct {
+	UserName, DisplayName, Formatted, GivenName, FamilyName string
+
+	Deleted bool // the identity system has deleted the user; the account stays for the history
+	Meta    SCIMMeta
+}
+
+// SCIMGroup is a group of SSO accounts.
+type SCIMGroup struct {
+	ID         int64     `db:"id"`
+	Name       string    `db:"name,unique"`
+	ExternalID string    `db:"external_id"`
+	Members    []int64   `db:"members,json"` // IDs of users
+	CreatedAt  time.Time `db:"created_at"`
+	ChangedAt  time.Time `db:"changed_at"`
+}
+
+// Has reports whether the user has the role, whatever its source.
+func (u User) Has(role Role) bool {
+	return slices.Contains(u.Roles, role) || u.Mapped(role)
+}
+
+// Mapped reports whether the role comes from a group or an app role.
+func (u User) Mapped(role Role) bool {
+	return slices.Contains(u.MappedRoles, role) || slices.Contains(u.GroupRoles, role)
+}
+
+// AllRoles returns the roles from all sources in display order.
 func (u User) AllRoles() (roles []Role) {
 	for _, role := range AssignableRoles {
 		if u.Has(role) {
@@ -455,6 +485,7 @@ type TokenKind string
 const (
 	PersonalToken TokenKind = "personal" // never more rights than its owner has right now
 	ServiceToken  TokenKind = "service"  // for scripts; an administrator chose the permissions
+	SCIMToken     TokenKind = "scim"     // only for SCIM, not for the API
 )
 
 // Permission allows a token to use a part of the API.

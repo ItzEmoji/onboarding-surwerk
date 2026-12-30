@@ -9,6 +9,7 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/admin"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/directory"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/scim"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/settings"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
@@ -24,7 +25,7 @@ type adminGroup struct {
 
 // adminLinks is the navigation of the administration.
 var adminLinks = []adminGroup{
-	{texts.People, []adminLink{{"users", texts.UsersTitle}, {"role-profiles", texts.RoleProfiles}, {"access", texts.ADLogin}, {"sso", texts.SSOTitle}, {"pictures", texts.ProfilePictures}}},
+	{texts.People, []adminLink{{"users", texts.UsersTitle}, {"role-profiles", texts.RoleProfiles}, {"access", texts.ADLogin}, {"sso", texts.SSOTitle}, {"scim", "SCIM"}, {"pictures", texts.ProfilePictures}}},
 	{texts.MasterData, []adminLink{{"departments", texts.Departments}, {"locations", texts.Locations}, {"cost-centres", texts.CostCentres},
 		{"devices", texts.Devices}, {"holidays", texts.Holidays}}},
 	{texts.Workflow, []adminLink{{"process", texts.Process}, {"mail", texts.Notifications}, {"outbox", texts.Outbox}}},
@@ -63,6 +64,7 @@ func adminRoutes() []pageRoute {
 		{"POST /admin/users/{id}/picture", (*request).removePicture},
 		{"POST /admin/ldap/test", (*request).testDirectory},
 		{"POST /admin/sso/test", (*request).testSSO},
+		{"POST /admin/scim/token", (*request).createSCIMToken},
 		{"GET " + serviceTokensPath, forTokens((*request).tokenPage, true)},
 		{"POST " + serviceTokensPath, forTokens((*request).createToken, true)},
 		{"POST " + serviceTokensPath + "/{id}/revoke", forTokens((*request).revokeToken, true)},
@@ -111,6 +113,7 @@ func settingsGroup(key string) (settings.Group, string, bool) {
 		settings.Access:   texts.AccessHelp,
 		settings.Pictures: texts.PicturesHelp,
 		settings.SSO:      texts.SSOHelp,
+		settings.SCIM:     texts.SCIMHelp,
 	}[settings.Group(key)]
 	return settings.Group(key), help, ok
 }
@@ -118,6 +121,27 @@ func settingsGroup(key string) (settings.Group, string, bool) {
 type settingsData struct {
 	form
 	Redirect string // for the registration at the SSO provider
+	SCIM     string // the address for the identity system
+	Secret   string // only right after a SCIM token was created
+}
+
+func (r *request) settingsData(content form) settingsData {
+	return settingsData{form: content, Redirect: r.ssoRedirect(), SCIM: baseAddress(r.Request) + scim.Path}
+}
+
+// createSCIMToken shows the token in the answer itself, as for the API.
+func (r *request) createSCIMToken() error {
+	secret, err := r.server.Accounts.CreateSCIMToken(r.Context(), r.user)
+	if err != nil {
+		return err
+	}
+	fields, err := r.server.Admin.SettingsForm(r.Context(), settings.SCIM)
+	if err != nil {
+		return err
+	}
+	data := r.settingsData(form{Fields: fields})
+	data.Secret = secret
+	return r.renderAdmin(http.StatusOK, "settings", string(settings.SCIM), texts.SCIMHelp, data)
 }
 
 type listData struct {
@@ -132,7 +156,7 @@ func (r *request) adminSection() error {
 		if err != nil {
 			return err
 		}
-		return r.renderAdmin(http.StatusOK, "settings", string(group), help, settingsData{form{Fields: fields}, r.ssoRedirect()})
+		return r.renderAdmin(http.StatusOK, "settings", string(group), help, r.settingsData(form{Fields: fields}))
 	}
 	section, err := r.section()
 	if err != nil {
@@ -175,7 +199,7 @@ func (r *request) saveSettings() error {
 		if err != nil {
 			return err
 		}
-		return r.renderAdmin(http.StatusUnprocessableEntity, "settings", string(group), help, settingsData{r.refill(fields, problem), r.ssoRedirect()})
+		return r.renderAdmin(http.StatusUnprocessableEntity, "settings", string(group), help, r.settingsData(r.refill(fields, problem)))
 	}
 	if err != nil {
 		return err

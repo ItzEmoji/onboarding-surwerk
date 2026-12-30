@@ -48,6 +48,28 @@ const (
 	LinkUnknown       = "Please choose a domain account from the list"
 )
 
+// Texts of SCIM.
+const (
+	SCIMHelp            = "An identity system such as Microsoft Entra ID creates, updates and closes SSO accounts here. It never touches local accounts, domain accounts, Active Directory or cases, and it does not start an onboarding."
+	SCIMOn              = "SCIM switched on"
+	SCIMOnHelp          = "Needs the issuer from the page Single sign-on. If it is switched off, roles from SCIM groups end."
+	SCIMNeedsIssuer     = "Please enter the issuer on the page Single sign-on first"
+	SCIMNeedsObjectID   = "externalId must be the object ID of the user. In the attribute mapping of Entra ID, map objectId to externalId."
+	SCIMNeedsExternalID = "externalId is required. It must be the subject that the provider sends at a sign-in."
+	SCIMIdentityFixed   = "externalId cannot change, because it says to whom the account belongs. A new person needs a new account."
+	SCIMOff             = "SCIM is switched off"
+	DisabledAtProvider  = "Closed by the identity system"
+	ManagedBySCIM       = "Managed by the identity system"
+	LogSCIMCreated      = "Account created: "
+	LogSCIMDisabled     = "Account closed, sessions ended, personal API tokens revoked: "
+	LogSCIMEnabled      = "Account opened again: "
+	LogSCIMDeleted      = "Account deleted at the identity system and closed here: "
+	LogSCIMGroupCreated = "Group created: "
+	LogSCIMGroupDeleted = "Group deleted: "
+	LogSCIMToken        = "SCIM token created"
+	LogGroupRoles       = "Roles from SCIM groups for "
+)
+
 // Texts of internal/admin/login.go.
 const (
 	WrongLogin           = "The user name or password is wrong"

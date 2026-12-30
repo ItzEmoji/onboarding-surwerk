@@ -53,7 +53,8 @@ in more than 200 groups it sends none. The application then shows a message that
   the `@` is the same as the AD login.
 
 > **Limit:** the application asks the provider only at a sign-in. If somebody is disabled in Entra ID, an open session ends after
-> 12 hours at the latest, but a personal API token keeps working until it expires. Deactivate the account here as well.
+> 12 hours at the latest, but a personal API token keeps working until it expires. Deactivate the account here as well, or use
+> [SCIM](scim.md), which closes it by itself.
 
 ## Security
 

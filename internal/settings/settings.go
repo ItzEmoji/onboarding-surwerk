@@ -45,6 +45,7 @@ const (
 	Access   Group = "access"
 	Pictures Group = "pictures"
 	SSO      Group = "sso"
+	SCIM     Group = "scim"
 )
 
 // The keys of the settings.
@@ -90,6 +91,8 @@ const (
 	SSOScopes   = "sso.scopes"
 	SSORoles    = "sso.roles"
 	SSOLogout   = "sso.provider_logout"
+
+	SCIMEnabled = "scim.enabled"
 
 	LoginAttempts = "auth.max_attempts"
 	LoginPause    = "auth.pause_minutes"
@@ -159,6 +162,8 @@ var Definitions = append([]Definition{
 	{SSOScopes, SSO, Text, texts.SSOScopes, texts.SSOScopesHelp, "openid profile email"},
 	{SSORoles, SSO, Long, texts.SSORoles, texts.SSORolesHelp, ""},
 	{SSOLogout, SSO, Bool, texts.SSOLogout, texts.SSOLogoutHelp, "false"},
+
+	{SCIMEnabled, SCIM, Bool, texts.SCIMOn, texts.SCIMOnHelp, "false"},
 
 	{Gravatar, Pictures, Bool, texts.GravatarOn, texts.GravatarOnHelp, "false"},
 	{GravatarURL, Pictures, Text, texts.GravatarURL, texts.GravatarURLHelp, "https://gravatar.com/avatar/"},
@@ -304,6 +309,9 @@ func Validate(values Values) error {
 	if values.Bool(SSOEnabled) && (values[SSOIssuer] == "" || values[SSOClientID] == "" || values[SSOName] == "") {
 		return errors.New(texts.SSOIncomplete)
 	}
+	if values.Bool(SCIMEnabled) && values[SSOIssuer] == "" {
+		return errors.New(texts.SCIMNeedsIssuer)
+	}
 	if !values.Bool(LDAPSimulation) {
 		for _, key := range []string{LDAPHost, LDAPBaseDN, LDAPTargetOU, LDAPBindUser, LDAPPassword} {
 			if definition, _ := Find(key); values[key] == "" {
@@ -393,7 +401,10 @@ func EntraTenant(issuer string) (tenant string, entra bool) {
 	return strings.ToLower(tenant), true
 }
 
-var tenantID = regexp.MustCompile(`^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`)
+var guid = regexp.MustCompile(`^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`)
+
+// IsGUID recognises IDs such as those of tenants and objects.
+func IsGUID(text string) bool { return guid.MatchString(strings.ToLower(text)) }
 
 // checkIssuer accepts HTTP only on this computer, where nobody can listen. For
 // Entra ID it accepts only one tenant: "common" would let in everybody.
@@ -410,7 +421,7 @@ func checkIssuer(issuer string) error {
 	if address.Scheme != "https" && (address.Scheme != "http" || !local) {
 		return errors.New(texts.SSOIssuerInvalid)
 	}
-	if tenant, entra := EntraTenant(issuer); entra && !tenantID.MatchString(tenant) {
+	if tenant, entra := EntraTenant(issuer); entra && !IsGUID(tenant) {
 		return errors.New(texts.SSOTenant)
 	}
 	return nil

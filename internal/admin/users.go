@@ -63,6 +63,9 @@ func lastLogin(u model.User) string {
 // activity shows why somebody cannot sign in.
 func activity(u model.User) string {
 	if u.Active && u.DirectoryDisabled {
+		if u.Type == model.AccountSSO {
+			return texts.DisabledAtProvider
+		}
 		return texts.DisabledInDirectory
 	}
 	return yesNo(u.Active)
@@ -78,6 +81,9 @@ func userDetails(u model.User) []tickets.Detail {
 	if u.Type != model.AccountLocal {
 		details = append(details, tickets.Detail{Label: "Name", Value: u.Name}, tickets.Detail{Label: texts.Email, Value: u.Email},
 			tickets.Detail{Label: texts.Department, Value: u.Department})
+	}
+	if !u.SCIM.Meta.CreatedAt.IsZero() {
+		details = append(details, tickets.Detail{Label: "SCIM", Value: texts.ManagedBySCIM})
 	}
 	details = append(details, tickets.Detail{Label: texts.Roles, Value: describeRoles(u)}, tickets.Detail{Label: texts.LastSignIn, Value: lastLogin(u)})
 	return slices.DeleteFunc(details, func(d tickets.Detail) bool { return d.Value == "" })
@@ -112,7 +118,7 @@ func userForm(tx *store.Tx, u model.User) ([]tickets.Field, error) {
 	}
 	for _, role := range model.AssignableRoles {
 		field := toggle("role_"+string(role), texts.RolePrefix+role.Label(), slices.Contains(u.Roles, role))
-		if slices.Contains(u.MappedRoles, role) {
+		if u.Mapped(role) {
 			field.Help = texts.AlsoMapped
 		}
 		fields = append(fields, field)

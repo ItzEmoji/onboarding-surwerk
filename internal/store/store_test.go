@@ -364,3 +364,30 @@ func TestStore_Pictures(t *testing.T) {
 		})
 	})
 }
+
+func TestStore_SCIM(t *testing.T) {
+	forEachStore(t, func(t *testing.T, s Store) {
+		at := time.Date(2027, 1, 11, 7, 0, 0, 0, time.UTC)
+		user := model.User{Type: model.AccountSSO, Key: "sso:a#1", LinkedTo: 7, Username: "nora", Name: "Nora", GroupRoles: []model.Role{model.RoleHR}, Active: true,
+			SCIM: model.SCIMProfile{UserName: "Nora", GivenName: "Nora", Deleted: true, Meta: model.SCIMMeta{CreatedAt: at, ChangedAt: at}}}
+		group := model.SCIMGroup{Name: "G", ExternalID: "g-1", CreatedAt: at, ChangedAt: at}
+		update(t, s, func(tx *Tx) error {
+			if err := tx.Users.Insert(&user); err != nil {
+				return err
+			}
+			group.Members = []int64{user.ID}
+			return tx.SCIMGroups.Insert(&group)
+		})
+		update(t, s, func(tx *Tx) error {
+			gotUser, err := tx.Users.Get(user.ID)
+			if err != nil || !reflect.DeepEqual(gotUser.SCIM, user.SCIM) || !reflect.DeepEqual(gotUser.GroupRoles, user.GroupRoles) || gotUser.LinkedTo != 7 {
+				t.Errorf("got %+v, %v\nwant %+v", gotUser, err, user)
+			}
+			gotGroup, err := tx.SCIMGroups.Get(group.ID)
+			if err != nil || !reflect.DeepEqual(gotGroup, group) {
+				t.Errorf("got %+v, %v\nwant %+v", gotGroup, err, group)
+			}
+			return nil
+		})
+	})
+}

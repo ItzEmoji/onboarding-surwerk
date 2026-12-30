@@ -126,8 +126,8 @@ func (r *apiRequest) guard(permission model.Permission) error {
 	}
 	token, owner, err := r.server.Accounts.Authenticate(r.Context(), strings.TrimSpace(secret), address)
 	switch {
-	case errors.Is(err, accounts.ErrToken):
-		return apiProblem(codeUnauthorized, err.Error())
+	case errors.Is(err, accounts.ErrToken), err == nil && token.Kind == model.SCIMToken:
+		return apiProblem(codeUnauthorized, texts.TokenInvalid)
 	case errors.Is(err, accounts.ErrTokenAddress):
 		return apiProblem(tickets.Forbidden, err.Error())
 	case err != nil:

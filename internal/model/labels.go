@@ -68,7 +68,7 @@ func (t AccountType) Label() string {
 
 // Label returns the kind of token for people.
 func (k TokenKind) Label() string {
-	return cmp.Or(map[TokenKind]string{PersonalToken: "Personal", ServiceToken: "Service"}[k], string(k))
+	return cmp.Or(map[TokenKind]string{PersonalToken: "Personal", ServiceToken: "Service", SCIMToken: "SCIM"}[k], string(k))
 }
 
 // Label explains the permission to people.
