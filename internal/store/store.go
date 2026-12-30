@@ -70,6 +70,7 @@ type Tx struct {
 	Simulated    Table[model.SimulatedAccount]
 	APITokens    Table[model.APIToken]
 	Pictures     Table[model.Picture]
+	SCIMGroups   Table[model.SCIMGroup]
 
 	// Next increases the named counter and returns the new value. It locks the
 	// counter until the transaction ends, so it also serves as a named lock.

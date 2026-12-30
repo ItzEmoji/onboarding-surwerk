@@ -56,6 +56,9 @@ Decisions with short reasons, the newest at the end. Later decisions can replace
 | 50 | An SSO account belongs to issuer and subject, for Entra ID to tenant and object ID. Only an administrator links it with a domain account. | Names and email addresses change and can be given to somebody else. |
 | 51 | The state of an SSO sign-in is kept in an encrypted cookie, not on the server. | Strangers could otherwise fill the memory by starting many sign-ins. |
 | 52 | Signing out at the provider is a link after signing out here. | The Content Security Policy does not let the sign-out form lead to another website, and it should stay strict. |
+| 53 | `externalId` of SCIM is the identity of an account and can never change. | Another ID means another person. A user name that is given to somebody else must not open the old account. |
+| 54 | SCIM can close an account, but not open one that was closed here. | Entra ID would otherwise undo `T2_Sperren` at its next run. |
+| 55 | SCIM was written without a library. | Only a few operations are needed, and each one has to follow the rules for accounts. |
 
 ## Possibilities
 

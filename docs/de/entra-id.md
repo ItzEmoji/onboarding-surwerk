@@ -55,7 +55,8 @@ Personen in mehr als 200 Gruppen gar keine. Die Anwendung zeigt dann eine Meldun
   gleich ist wie der AD-Anmeldename.
 
 > **Grenze:** Die Anwendung fragt den Anbieter nur bei einer Anmeldung. Wird jemand in Entra ID gesperrt, endet eine offene Sitzung
-> spätestens nach 12 Stunden, ein persönliches API-Token gilt aber bis zu seinem Ablauf. Das Konto darum auch hier deaktivieren.
+> spätestens nach 12 Stunden, ein persönliches API-Token gilt aber bis zu seinem Ablauf. Das Konto darum auch hier deaktivieren
+> oder [SCIM](scim.md) verwenden, das es selbst schliesst.
 
 ## Sicherheit
 

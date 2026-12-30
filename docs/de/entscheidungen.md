@@ -58,6 +58,9 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 50 | Ein SSO-Konto gehört zu Issuer und Subject, bei Entra ID zu Tenant und Objekt-ID. Nur die Administration verknüpft es mit einem Domänenkonto. | Namen und E-Mail-Adressen ändern sich und können neu vergeben werden. |
 | 51 | Der Stand einer SSO-Anmeldung liegt in einem verschlüsselten Cookie, nicht auf dem Server. | Sonst könnten Fremde mit vielen Anmeldungen den Speicher füllen. |
 | 52 | Das Abmelden beim Anbieter ist ein Link nach dem Abmelden hier. | Die Content Security Policy lässt das Formular nicht auf eine andere Website führen, und sie soll streng bleiben. |
+| 53 | Die `externalId` von SCIM ist die Identität eines Kontos und ändert sich nie. | Eine andere ID bedeutet eine andere Person. Ein neu vergebener Benutzername darf das alte Konto nicht öffnen. |
+| 54 | SCIM kann ein Konto schliessen, aber keines öffnen, das hier geschlossen wurde. | Entra ID würde sonst `T2_Sperren` beim nächsten Lauf rückgängig machen. |
+| 55 | SCIM ist ohne Bibliothek geschrieben. | Es braucht nur wenige Operationen, und jede muss den Regeln für Konten folgen. |
 
 ## Möglichkeiten
 

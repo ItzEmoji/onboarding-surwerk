@@ -18,6 +18,7 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/notify"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/pictures"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/scim"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/secret"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/settings"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/sso"
@@ -68,6 +69,7 @@ func New(options Options) (*App, error) {
 	}
 	server, err := web.New(web.Options{
 		SSO:      &sso.Service{Store: options.Store, Secrets: options.Secrets, Now: options.Now},
+		SCIM:     (&scim.Service{Store: options.Store, Accounts: a.accounts, Now: options.Now}).Handler(),
 		Tickets:  a.Tickets,
 		Accounts: a.accounts,
 		Pictures: a.pictures,

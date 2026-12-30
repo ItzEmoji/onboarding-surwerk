@@ -125,7 +125,7 @@ func (s *Service) Authenticate(ctx context.Context, secret string, from netip.Ad
 	if err != nil {
 		return token, owner, err
 	}
-	if token.Revoked || !s.Now().Before(token.ExpiresAt) || token.Kind != model.ServiceToken && !owner.MayEnter() {
+	if token.Revoked || !s.Now().Before(token.ExpiresAt) || token.Kind == model.PersonalToken && !owner.MayEnter() {
 		return token, owner, ErrToken
 	}
 	if len(token.AllowedFrom) > 0 && !slices.ContainsFunc(token.AllowedFrom, func(text string) bool {

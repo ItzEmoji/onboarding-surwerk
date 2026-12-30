@@ -6,6 +6,7 @@ import (
 	"net/mail"
 	"strings"
 
+	"github.com/ItzEmoji/onboarding-surwerk/internal/accounts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/config"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/directory"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
@@ -86,6 +87,11 @@ func (s *Service) SaveSettings(ctx context.Context, actor model.User, group sett
 		}
 		for _, field := range fields {
 			if err := storeSetting(tx, field.Name, values[field.Name]); err != nil {
+				return "", err
+			}
+		}
+		if group == settings.SSO || group == settings.SCIM { // the mapping may have changed
+			if err := accounts.ApplyGroups(tx, values, s.Now()); err != nil {
 				return "", err
 			}
 		}

@@ -109,6 +109,7 @@ func mysqlTx(ctx context.Context, tx *sql.Tx) *Tx {
 		Settings:     newMySQLTable[model.Setting](ctx, tx, "settings"),
 		Log:          newMySQLTable[model.LogEntry](ctx, tx, "audit_log"),
 		Audits:       newMySQLTable[model.AuditRecord](ctx, tx, "audit_records"),
+		SCIMGroups:   newMySQLTable[model.SCIMGroup](ctx, tx, "scim_groups"),
 		APITokens:    newMySQLTable[model.APIToken](ctx, tx, "api_tokens"),
 		Pictures:     newMySQLTable[model.Picture](ctx, tx, "pictures"),
 		Simulated:    newMySQLTable[model.SimulatedAccount](ctx, tx, "simulated_accounts"),

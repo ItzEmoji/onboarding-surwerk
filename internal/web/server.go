@@ -14,6 +14,7 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/admin"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/pictures"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/scim"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/sso"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
@@ -30,6 +31,7 @@ type Options struct {
 	Accounts *accounts.Service
 	Pictures *pictures.Service
 	SSO      *sso.Service
+	SCIM     http.Handler
 	LoadDemo func(ctx context.Context) error // adds the sample data, or resets it in demo mode
 	Demo     bool
 	Database *admin.Database // nil in demo mode
@@ -96,6 +98,7 @@ func New(options Options) (*Server, error) {
 		mux.HandleFunc("GET "+old, redirectOldAddress)
 		mux.HandleFunc("GET "+old+"/", redirectOldAddress)
 	}
+	mux.Handle(scim.Path+"/", options.SCIM)
 	mux.HandleFunc("GET /api/docs", s.apiDocs)
 	mux.HandleFunc("GET /api/openapi.json", openAPIFile)
 	mux.HandleFunc("/api/", s.api("", func(*apiRequest) error {

@@ -1,11 +1,14 @@
 package accounts
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"log/slog"
 	"net/mail"
+	"slices"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
@@ -109,4 +112,88 @@ func checkedEmail(email string) string {
 // Links returns the domain accounts that an administrator can link with an SSO account.
 func Links(tx *store.Tx) ([]model.User, error) {
 	return tx.Users.Find(store.Eq{"type": model.AccountDomain})
+}
+
+// ExternalKey returns the key of the account that SCIM calls externalID. The
+// same person gets the same key at a sign-in.
+func ExternalKey(issuer, externalID string) (string, error) {
+	tenant, entra := settings.EntraTenant(issuer)
+	switch {
+	case issuer == "":
+		return "", errors.New(texts.SSONeedsIssuer)
+	case entra && !settings.IsGUID(externalID):
+		return "", errors.New(texts.SCIMNeedsObjectID)
+	case entra:
+		return EntraKey(tenant, externalID), nil
+	case externalID == "":
+		return "", errors.New(texts.SCIMNeedsExternalID)
+	}
+	return SSOKey(issuer, externalID), nil
+}
+
+// ExternalID is the opposite of ExternalKey. It returns false for an account of
+// another provider.
+func ExternalID(issuer, key string) (string, bool) {
+	prefix := SSOKey(issuer, "")
+	if tenant, entra := settings.EntraTenant(issuer); entra {
+		prefix = EntraKey(tenant, "")
+	}
+	return strings.CutPrefix(key, prefix)
+}
+
+// DisableAtSource closes an account because the identity system says so. Only
+// the identity system can open it again.
+func DisableAtSource(tx *store.Tx, user *model.User) error {
+	user.DirectoryDisabled = true
+	EndSessions(user)
+	return revokePersonalTokens(tx, user.ID)
+}
+
+// ApplyGroups gives all SSO accounts the roles of their SCIM groups. The roles
+// end when SCIM is switched off, because nobody updates the groups any more.
+func ApplyGroups(tx *store.Tx, values settings.Values, now time.Time) error {
+	groups, err := tx.SCIMGroups.Find(nil)
+	if err != nil {
+		return err
+	}
+	users, err := tx.Users.Find(store.Eq{"type": model.AccountSSO})
+	if err != nil {
+		return err
+	}
+	mapping := values.RoleMapping(settings.SSORoles)
+	for _, user := range users {
+		var names []string
+		for _, group := range groups {
+			if values.Bool(settings.SCIMEnabled) && slices.Contains(group.Members, user.ID) {
+				names = append(names, group.Name, group.ExternalID)
+			}
+		}
+		roles := mappedRoles(mapping, names)
+		if slices.Equal(roles, user.GroupRoles) {
+			continue
+		}
+		if user, err = tx.Users.Lock(user.ID); err != nil {
+			return err
+		}
+		user.GroupRoles = roles
+		var labels []string
+		for _, role := range roles {
+			labels = append(labels, role.Label())
+		}
+		if err := errors.Join(tx.Users.Update(user), tx.Log.Insert(&model.LogEntry{At: now, Actor: texts.System,
+			Text: texts.LogGroupRoles + user.Username + ": " + cmp.Or(strings.Join(labels, ", "), texts.EmptyValue)})); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// CreateSCIMToken returns a token that is valid only for SCIM.
+func (s *Service) CreateSCIMToken(ctx context.Context, owner model.User) (secret string, err error) {
+	secret = NewSecret()
+	err = s.Store.Update(ctx, func(tx *store.Tx) error {
+		return errors.Join(StoreToken(tx, &model.APIToken{Kind: model.SCIMToken, Name: "SCIM", OwnerID: owner.ID, CreatedAt: s.Now(), ExpiresAt: s.Now().AddDate(0, 0, maxTokenDays)}, secret),
+			tx.Log.Insert(&model.LogEntry{At: s.Now(), Actor: owner.Name, Text: texts.LogSCIMToken}))
+	})
+	return secret, err
 }

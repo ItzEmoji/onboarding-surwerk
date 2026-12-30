@@ -31,7 +31,7 @@ already running.
 ## Accounts
 
 Account types, password rules, sessions and the emergency access: [Accounts and sign-in](authentication.md).
-Single sign-on: [Microsoft Entra ID](entra-id.md).
+Single sign-on: [Microsoft Entra ID](entra-id.md). Accounts from an identity system: [SCIM](scim.md).
 
 In the user list, “(by mapping)” marks roles that come from an AD group. Create a domain account in advance if somebody must be a
 supervisor or an onboarding buddy before their first sign-in. It is connected with the `objectGUID` at that sign-in.
