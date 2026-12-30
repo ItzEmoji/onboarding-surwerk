@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.0](https://github.com/ItzEmoji/onboarding-surwerk/compare/v0.3.0...v0.4.0) (2026-12-30)
+
+
+### Features
+
+* **web:** add German as a second interface language ([d652dcf](https://github.com/ItzEmoji/onboarding-surwerk/commit/d652dcf9e695e497dfc252ddb0613436fad3a1f4))
+* **web:** add German as a second interface language ([040c98f](https://github.com/ItzEmoji/onboarding-surwerk/commit/040c98f0b6f8c3a266041de15577626b7cb2afc3))
+
 ## [0.3.0](https://github.com/ItzEmoji/onboarding-surwerk/compare/v0.2.0...v0.3.0) (2026-12-30)
 
 
