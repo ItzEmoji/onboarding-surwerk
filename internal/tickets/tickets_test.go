@@ -223,7 +223,7 @@ func (f *fixture) hired(first string) string {
 	return number
 }
 
-func TestOnboarding_OutsideEntwicklungWithStock_EndsWithAccountAndGroups(t *testing.T) {
+func TestOnboarding_OutsideDevelopmentWithStock_EndsWithAccountAndGroups(t *testing.T) {
 	f := setup(t, 1)
 	number := f.onboard(demo.Person("Lea", "Müller", "Finance", entry))
 	if number != "EIN-2027-0001" {
@@ -253,7 +253,7 @@ func TestOnboarding_OutsideEntwicklungWithStock_EndsWithAccountAndGroups(t *test
 	f.wantHistory(number, "Personnel number 10001", "Joining Development? No", "Devices in stock? Yes", "Transfer arrived? Yes")
 }
 
-func TestOnboarding_EntwicklungWithoutDevices_OrdersAndTrains(t *testing.T) {
+func TestOnboarding_DevelopmentWithoutDevices_OrdersAndTrains(t *testing.T) {
 	f := setup(t, 0)
 	number := f.onboard(demo.Person("Noah", "Steiner", "Development", entry))
 	f.wantOpen(number, "T_Rolle", "T_KST", "T_Budget")
@@ -403,7 +403,7 @@ func TestBadgeWindow_TicketAppearsWhenTheWindowOpens(t *testing.T) {
 	f.wantOpen(number, "T_KST", "T_Aufsetzen", "T_Badge")
 }
 
-func TestOnboarding_OutsideEntwicklung_RefusesHighVoltageProfile(t *testing.T) {
+func TestOnboarding_OutsideDevelopment_RefusesHighVoltageProfile(t *testing.T) {
 	f := setup(t, 1)
 	number := f.onboard(demo.Person("Lea", "Müller", "Finance", entry))
 	for name, actor := range map[string]tickets.Actor{

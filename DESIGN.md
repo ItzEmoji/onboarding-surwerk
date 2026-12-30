@@ -71,7 +71,7 @@ components:
 
 ## Overview
 
-**Creative North Star: "Hochvolt"**
+**Creative North Star: "High voltage"**
 
 High-voltage cables in electric vehicles are orange, so that everyone sees at once which line is live. This design uses the same convention: neutral grey surfaces, and orange only for what is live, which is the current page, the main action and the steps that are open now. Green marks the way a process has already gone.
 
@@ -90,7 +90,7 @@ Cool neutrals with one orange. The values live in `internal/web/static/app.css` 
 
 ### Primary
 
-- **Hochvolt orange** (`accent`): the fill of the main action and the logo. Its text is always dark (`on-accent`).
+- **High-voltage orange** (`accent`): the fill of the main action and the logo. Its text is always dark (`on-accent`).
 - **Line orange** (`accent-line`): the edge of open steps, dots and check boxes. Darker in light mode, to keep 3:1 against white.
 - **Text orange** (`accent-text`): links. Reaches 4.5:1 on every surface.
 - **Orange tint** (`accent-tint`): the current item in a navigation or a switch.
@@ -143,9 +143,9 @@ Controls 5px, cards 8px, status labels 4px. Circles belong to people and to step
 
 - **Buttons:** one primary per page. All others have a surface and an edge. Red is only for actions that cannot be undone.
 - **Status label:** compact, coloured pair, always with the word.
-- **"Neu":** outlined, to differ from status labels. It disappears once the person has opened the ticket in this browser.
+- **"New":** outlined, to differ from status labels. It disappears once the person has opened the ticket in this browser.
 - **Fields:** label above, help below, error with icon at the top of the form and a thick red edge at the field.
-- **Read-only details:** no fields and no edges, with a lock and "nur lesbar".
+- **Read-only details:** no fields and no edges, with a lock and "read-only".
 - **Workflow graph (signature):** the case page draws the process as boxes and lines. Green box and line for done, orange box for open, grey for planned, dashed for not needed, red for failed; each with icon and word. It can be dragged, scrolled and zoomed, and starts at the open steps. The green line travels to the open steps on the first visit, later only where something changed; pulses then flow towards the open steps until the person switches the animation off. The same steps exist as a list.
 - **Process line:** the small version in the ticket list: green for before, orange ring for the ticket, grey for after.
 - **Ticket page:** shows only what the person needs for this task. The process belongs to the case page.
@@ -158,7 +158,7 @@ Controls 5px, cards 8px, status labels 4px. Circles belong to people and to step
 
 - **Do** use the custom properties; tests refuse colours and inline styles in templates.
 - **Do** check every new pair in both modes: 4.5:1 for text, 3:1 for edges and icons.
-- **Do** write due dates in words first ("in 3 Tagen", "seit gestern"), with the date below.
+- **Do** write due dates in words first ("in 3 days", "yesterday"), with the date below.
 - **Do** keep print light, without navigation.
 
 ### Don't:
@@ -166,4 +166,4 @@ Controls 5px, cards 8px, status labels 4px. Circles belong to people and to step
 - **Don't** use orange for warnings or decoration.
 - **Don't** add a second main action to a page.
 - **Don't** use shadows for cards, or a coloured bar on one side of a box.
-- **Don't** animate anything without a function. Hover takes 150 ms; only the workflow graph moves longer, because its motion shows the way of the process. Motion that does not end needs a switch. It plays by itself until the person switches "Animationen" off in the account menu; other motion follows the system setting for reduced motion.
+- **Don't** animate anything without a function. Hover takes 150 ms; only the workflow graph moves longer, because its motion shows the way of the process. Motion that does not end needs a switch. It plays by itself until the person switches "Animations" off in the account menu; other motion follows the system setting for reduced motion.

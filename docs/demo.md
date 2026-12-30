@@ -1,56 +1,56 @@
-# Vorführung in 10 Minuten
+# Presentation in 10 minutes
 
-Läuft vollständig im Demo-Modus, ohne MySQL, Active Directory und Internet. Alle Passwörter lauten `demo`.
+Runs completely in demo mode, without MySQL, Active Directory and the internet. Every password is `demo`.
 
-## Vorbereitung
+## Preparation
 
 ```powershell
 ./surrwerk-tickets.exe --demo
 ```
 
-Zwei Browserfenster öffnen, eines davon privat, beide auf <http://127.0.0.1:8080>:
+Open two browser windows, one of them private, both at <http://127.0.0.1:8080>:
 
-- **Fenster A:** `admin`. Darf jedes Ticket erledigen und Zeitereignisse auslösen.
-- **Fenster B:** `beat.huber` (Hausdienst). Zeigt die Sicht eines Teams.
+- **Window A:** `admin`. May complete every ticket and trigger timers.
+- **Window B:** `beat.huber` (Facility services). Shows the view of one team.
 
-Zurücksetzen: Administration → Demo → «Beispieldaten zurücksetzen».
+Reset: Administration → Demo → "Reset sample data".
 
-## Teil 1: Eintritt (6 Minuten)
+## Part 1: Onboarding (6 minutes)
 
-| Schritt | In Fenster A | Dazu sagen |
+| Step | In window A | What to say |
 |---|---|---|
-| 1 | «Neuer Eintritt»: Lea Müller, Eintritt in etwa fünf Wochen, Funktion Sachbearbeiterin, Abteilung Verwaltung, vorgesetzte Person Hans Meier, Pensum 80, Hauptsitz, IBAN `CH93 0076 2011 6238 5295 8` | Alle Daten nur einmal. Die letzte Ziffer der IBAN ist absichtlich falsch. |
-| 2 | Vorgang zeigen: drei Pfade, Hinweis «IBAN ungültig» | Rolle, Finanzen und Geräte laufen gleichzeitig. Die falsche IBAN hält nur ihren Pfad auf. |
-| 3 | Rollenprofil: zuerst «Entwicklung Fahrzeugtechnik» versuchen, dann «Büro Standard» | Kein Hochvoltzutritt ausserhalb der Entwicklung, auch nicht für Administratoren. |
-| 4 | Einführungsperson Lina Vogt bestimmen | Konto und Gruppen legt das System jetzt selbst an. |
-| 5 | «Nächstes Zeitfenster» → **Jetzt auslösen** (falls es noch wartet) | Sonst ginge es am nächsten Arbeitstag um 07:00 weiter. Das Auslösen steht im Verlauf. |
-| 6 | **Fenster B:** «Meine Tickets», Badge und Arbeitsplatz erledigen | Der Hausdienst sieht nur seine Tickets, mit den genauen Zutritten. |
-| 7 | Kostenstelle zuweisen, IBAN auf `CH93 0076 2011 6238 5295 7` korrigieren, Lohnkonto bestätigen | Der Hinweis verschwindet. Im Verlauf ist die IBAN maskiert. |
-| 8 | Geräte aufsetzen, dann «Geräte personalisieren»: Initialpasswort anzeigen, erledigen | Das Passwort erscheint genau einmal. |
-| 9 | «Erster Arbeitstag» → **Jetzt auslösen**, Begrüssung bestätigen | Der Vorgang ist erledigt. |
+| 1 | "New onboarding": Lea Müller, start date in about five weeks, function Administrative assistant, department Administration, supervisor Hans Meier, workload 80, Headquarters, IBAN `CH93 0076 2011 6238 5295 8` | All data is entered only once. The last digit of the IBAN is wrong on purpose. |
+| 2 | Show the case: three paths, note "Invalid IBAN" | Role, finance and devices run at the same time. The wrong IBAN only stops its own path. |
+| 3 | Role profile: first try "Vehicle Engineering", then "Office Standard" | No high-voltage access outside Development, not even for administrators. |
+| 4 | Choose Lina Vogt as onboarding buddy | The system now creates the account and groups by itself. |
+| 5 | "Next time window" → **Trigger now** (if it is still waiting) | Otherwise it would continue on the next working day at 07:00. The history records the trigger. |
+| 6 | **Window B:** "My tickets", complete badge and workplace | Facility services only sees its own tickets, with the exact access. |
+| 7 | Assign the cost centre, correct the IBAN to `CH93 0076 2011 6238 5295 7`, confirm the salary account | The note disappears. The IBAN is masked in the history. |
+| 8 | Set up the devices, then "Personalise devices": show the initial password, complete | The password appears exactly once. |
+| 9 | "First working day" → **Trigger now**, confirm the welcome | The case is done. |
 
-## Teil 2: Austritt (3 Minuten)
+## Part 2: Offboarding (3 minutes)
 
-| Schritt | In Fenster A | Dazu sagen |
+| Step | In window A | What to say |
 |---|---|---|
-| 1 | «Neuer Austritt»: Lea Müller, zwei verschiedene Daten nach dem Eintritt | Der letzte Arbeitstag kann vor dem Vertragsende liegen. |
-| 2 | Schlussabrechnung und Badge-Ablaufdatum erledigen | Diese Aufgaben starten sofort. |
-| 3 | Beide Zeitereignisse «Letzter Arbeitstag» → **Jetzt auslösen** | Um 07:00 zieht der Hausdienst den Badge ein, um 17:00 wird das Konto gesperrt. |
-| 4 | Geräte zurücknehmen, Badge einziehen | Die Geräte sind wieder im Inventar. |
-| 5 | «Audit-Nachweis öffnen» | Der Zustand wurde nach der Sperrung zurückgelesen. «Simuliert» steht dort, weil kein echtes AD angebunden ist. |
+| 1 | "New offboarding": Lea Müller, two different dates after the start date | The last working day can be before the end of the contract. |
+| 2 | Complete the final settlement and the badge expiry date | These tasks start at once. |
+| 3 | Both timers "Last working day" → **Trigger now** | At 07:00 Facility services collects the badge, at 17:00 the account is locked. |
+| 4 | Take back the devices, collect the badge | The devices are back in the inventory. |
+| 5 | "Open audit record" | The state was read back after locking. It says "Simulated" because no real AD is connected. |
 
-## Teil 3: PowerShell (1 Minute)
+## Part 3: PowerShell (1 minute)
 
 ```powershell
-./powershell/New-Onboarding.ps1 -FirstName Tim -LastName Weber -EntryDate 2027-03-01 -Function Techniker `
-    -Department Verwaltung -Supervisor hans.meier -Workload 100 -Location Hauptsitz -Iban CH9300762011623852957
+./powershell/New-Onboarding.ps1 -FirstName Tim -LastName Weber -EntryDate 2027-03-01 -Function Technician `
+    -Department Administration -Supervisor hans.meier -Workload 100 -Location Headquarters -Iban CH9300762011623852957
 ```
 
-Der Vorgang erscheint sofort unter «Vorgänge». Die ganze API steht unter <http://127.0.0.1:8080/api/docs>.
+The case appears under "Cases" at once. The whole API is at <http://127.0.0.1:8080/api/docs>.
 
-## Wenn etwas schiefgeht
+## If something goes wrong
 
-- **Port belegt:** `--port 8090` anhängen, beim Skript `-BaseUrl http://localhost:8090`.
-- **Skript wird blockiert:** `Get-ChildItem -Recurse *.ps1 | Unblock-File`
-- **Programm beendet:** neu starten. Die Beispieldaten sind sofort wieder da, eigene Eingaben sind weg.
-- **Zu wenig Zeit:** «Vorgänge» öffnen. Marco Brunner hat einen fertigen Austritt mit Audit-Nachweis, Noah Steiner wartet auf eine Lieferung, Elif Yilmaz hat eine ungültige IBAN.
+- **Port in use:** add `--port 8090`, and `-BaseUrl http://localhost:8090` for the script.
+- **Script is blocked:** `Get-ChildItem -Recurse *.ps1 | Unblock-File`
+- **Program has stopped:** start it again. The sample data is back at once, your own input is gone.
+- **Not enough time:** open "Cases". Marco Brunner has a finished offboarding with an audit record, Noah Steiner is waiting for a delivery, and Elif Yilmaz has an invalid IBAN.

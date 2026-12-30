@@ -1,40 +1,40 @@
-# Entscheidungen
+# Decisions
 
-Kurz begründete Entscheidungen, neueste Themen am Schluss.
+Decisions with short reasons, the newest at the end. Later decisions can replace earlier ones.
 
-| Nr. | Entscheidung | Begründung |
+| No. | Decision | Reason |
 |---|---|---|
-| 1 | Die BPMN-Datei liegt unter `docs/bpmn/`. | So im Auftrag verlangt; der Konformitätstest liest sie von dort. |
-| 2 | Die Vorgangsnummer entsteht beim Start, die Personalnummer in `T_Nr`. | Das Ticket `T_Stamm` braucht bei unvollständigen Daten bereits eine Vorgangsnummer. `T_Nr` hält beide Nummern im Verlauf fest. |
-| 3 | Die GitHub-Actions `checkout` und `setup-go` laufen mit v7 statt v6. | v7 ist der aktuelle Stand; der Auftrag verlangt aktuelle Versionen. |
-| 4 | Die Lizenzdatei heisst weiterhin `LICENSE.md`. | Der Auftrag verbietet, sie zu ändern oder zu verschieben. |
-| 5 | Abhängigkeiten: `go-sql-driver/mysql` (Datenbanktreiber), `BurntSushi/toml` (Konfiguration), `kin-openapi` (nur in Tests, prüft die API-Beschreibung). | Je eine gepflegte Standardlösung; die Go-Standardbibliothek bietet dafür nichts. |
-| 6 | Beide Speicher lesen die Spalten aus den `db`-Tags der Datentypen, statt SQL für jede Tabelle von Hand zu schreiben. | Eine Spalte steht im Go-Code nur an einer Stelle. Ein ORM wäre schwerer zu erklären. |
-| 7 | Transaktionen laufen mit `READ COMMITTED`. | Nach dem Warten auf eine Sperre muss eine Transaktion den neuen Stand sehen; der MySQL-Standard zeigt den alten. |
-| 8 | Stammdaten werden deaktiviert statt gelöscht. | Alte Vorgänge verweisen weiterhin auf sie. |
-| 9 | Werkstattzutritt gilt wie Hochvoltzutritt: Profile mit einem von beiden sind nur für die Entwicklung wählbar. | Beides braucht laut Modell die bestätigte Unterweisung, und die gibt es nur auf dem Pfad der Entwicklung. |
-| 10 | `T_Lager` reserviert vorhandene Geräte sofort, auch wenn nur eines der beiden an Lager ist. | Sonst könnte ein anderer Vorgang das Gerät nehmen, während das zweite bestellt wird. |
-| 11 | Eine falsche Korrektur der IBAN durchläuft die Schleife `G_Test` → `G_IBANJoin` und erzeugt ein neues Ticket. | So bleibt der Pfad «Nein» des Modells in Gebrauch. |
-| 12 | Schlägt ein automatischer Schritt fehl, erhält die IT ein Ticket. Es abzuschliessen bedeutet «Erneut versuchen». | Der Prozess lässt sich damit ganz über die API steuern, ohne zusätzlichen Endpunkt. |
-| 13 | Das Initialpasswort wird genau einmal angezeigt und dabei gelöscht. | Wörtlich nach Auftrag. Geht es verloren, setzt die IT im AD ein neues. |
-| 14 | Ein Austritt ist nur für Personen möglich, deren Eintritt im System abgeschlossen ist. | Nur für sie sind `objectGUID`, Geräte und Kostenstelle bekannt. |
-| 15 | Titel wie «Geheimhaltungs-vereinbarung» enthalten den Bindestrich aus dem Modell. | Der Auftrag verlangt die genauen Beschriftungen, und die BPMN-Datei hat Vorrang. |
-| 16 | Änderungen an Einstellungen und Feiertagen verschieben bereits laufende Zeitereignisse nicht. | Ein einmal berechneter Termin bleibt nachvollziehbar. |
-| 17 | Eingaben werden auf Plausibilität geprüft: Seriennummern (5–30 Zeichen, Buchstaben, Ziffern, Bindestrich, mindestens eine Ziffer, gespeichert in Grossbuchstaben), Personennamen ohne Ziffern, Vertragsdaten höchstens 1 Jahr zurück und 2 Jahre voraus, Unterschrifts- und Unterweisungsdaten höchstens 1 Jahr alt und nicht in der Zukunft, letzter Arbeitstag nicht vor dem Eintritt. | Tippfehler fallen sofort auf. Der Server prüft immer, der Browser zusätzlich schon beim Ausfüllen. Eine ungültige IBAN wird wie verlangt nur markiert. |
-| 18 | Auch Gruppen müssen in der Ziel-OU liegen, damit das Programm Mitglieder hinzufügt oder entfernt. | Eine Mitgliedschaft wird am Gruppenobjekt gespeichert, und ausserhalb der OU wird nichts verändert. Bleibt beim Austritt eine fremde Gruppe übrig, wird das Konto trotzdem gesperrt; der Schritt meldet die Gruppe und lässt sich nach der Bereinigung von Hand wiederholen. |
-| 19 | Bei einer Wiederholung findet `T_AD` das Konto über die Personalnummer. Ein Konto mit anderem Namen oder ein bereits benutztes Konto wird nicht übernommen. | Der Schritt setzt ein neues Passwort. Das darf nie das Konto einer anderen Person treffen, etwa wenn eine neue Datenbank wieder bei derselben Nummer beginnt. |
-| 20 | Der Standort steht im AD im Attribut `physicalDeliveryOfficeName` («Büro»). | Der Standort bezeichnet ein Gebäude und keine Adresse. |
-| 21 | Die API antwortet nur dem Server selbst und freigegebenen Adressen. Als «Server selbst» gelten Loopback und alle eigenen Adressen des Rechners. | Ein Skript auf dem Server, das den Rechnernamen verwendet, kommt mit der Netzwerkadresse des Servers an. |
-| 22 | Die Beschreibung unter `/api/docs` ist ohne Einschränkung lesbar. | Sie enthält keine Daten und steht auch im öffentlichen Quellcode. |
-| 23 | `GET /api/v1/health` prüft das Active Directory höchstens einmal pro Minute. | Eine Überwachung mit falschem Passwort könnte sonst das Dienstkonto sperren. |
-| 24 | Zustände heissen in der API englisch (`open`, `done` …). | Texte der Oberfläche können sich ändern, ohne dass Skripte brechen. |
-| 25 | Der Dienst läuft unter dem virtuellen Konto `NT SERVICE\SurrwerkTickets`. | Es hat kein Passwort, das jemand verwalten muss, und keine Administratorrechte. Die Alternative LocalSystem dürfte auf einem Domänencontroller alles. |
-| 26 | Das Dienstkonto für LDAPS liegt ausserhalb der Ziel-OU und erhält nur einzelne Rechte darauf. | Es kann seine eigenen Rechte nicht ändern und nichts löschen. |
-| 27 | Das LDAPS-Zertifikat im Labor ist selbst signiert. | Eine eigene Zertifizierungsstelle wäre für ein Labor zu viel. Geprüft wird das Zertifikat trotzdem, über die CA-Datei. |
-| 28 | Alle angemeldeten Personen dürfen alle Vorgänge und Tickets lesen. Ändern und kommentieren darf nur das zuständige Team. «Meine Tickets» zeigt weiterhin nur die eigenen. | So sehen alle, wo ein Vorgang steht. Die IBAN mit Prüfergebnis und den Kommentaren dazu sehen weiterhin nur HR, Finanzen und Administratoren, das Initialpasswort nur das zuständige Team und Administratoren. |
+| 1 | The BPMN file is in `docs/bpmn/`. | The assignment asks for it; the conformance test reads it from there. |
+| 2 | The case number is created at the start, the personnel number in `T_Nr`. | With incomplete data, the ticket `T_Stamm` already needs a case number. `T_Nr` records both numbers in the history. |
+| 3 | The GitHub Actions `checkout` and `setup-go` run with v7 instead of v6. | v7 is current, and the assignment asks for current versions. |
+| 4 | The licence file is still called `LICENSE.md`. | The assignment forbids changing or moving it. |
+| 5 | Dependencies: `go-sql-driver/mysql` (database driver), `BurntSushi/toml` (configuration), `kin-openapi` (only in tests, checks the API description). | One maintained standard solution each; the Go standard library offers nothing for it. |
+| 6 | Both stores read the columns from the `db` tags of the data types instead of SQL written by hand for every table. | A column is in only one place in the Go code. An ORM would be harder to explain. |
+| 7 | Transactions run with `READ COMMITTED`. | After waiting for a lock, a transaction must see the new state; the default of MySQL shows the old one. |
+| 8 | Master data is deactivated, not deleted. | Old cases still refer to it. |
+| 9 | Workshop access counts like high-voltage access: profiles with one of them can only be chosen for Development. | According to the model both need the confirmed training, which only exists on the path of Development. |
+| 10 | `T_Lager` reserves available devices at once, even if only one of the two is in stock. | Otherwise another case could take the device while the second one is on order. |
+| 11 | A wrong correction of the IBAN goes through the loop `G_Test` → `G_IBANJoin` and creates a new ticket. | This keeps the path "No" of the model in use. |
+| 12 | If an automatic step fails, IT receives a ticket. Completing it means "Try again". | The process can then be run completely through the API without another endpoint. |
+| 13 | The initial password is shown exactly once and deleted at that moment. | Literally from the assignment. If it gets lost, IT sets a new one in AD. |
+| 14 | An offboarding is only possible for people whose onboarding is done in the system. | Only for them are `objectGUID`, devices and cost centre known. |
+| 15 | German labels such as «Geheimhaltungs-vereinbarung» contain the hyphen from the model. | The assignment asks for the exact labels, and the BPMN file has priority. |
+| 16 | Changes of settings and holidays do not move timers that are already running. | A point in time that was calculated once stays comprehensible. |
+| 17 | Input is checked for plausibility: serial numbers (5–30 characters, letters, digits, hyphen, at least one digit, stored in upper case), names of people without digits, contract dates at most 1 year back and 2 years ahead, dates of signatures and training at most 1 year old and not in the future, last working day not before the start date. | Typing errors are noticed at once. The server always checks, the browser also while the form is filled in. An invalid IBAN is only flagged, as requested. |
+| 18 | Groups must be in the target OU too before the program adds or removes members. | A membership is stored on the group object, and nothing outside the OU is changed. If a foreign group is left at an offboarding, the account is locked anyway; the step names the group and can be repeated after it was removed by hand. |
+| 19 | When `T_AD` is repeated, it finds the account by the personnel number. An account with another name or an account that is already in use is not taken over. | The step sets a new password. That must never hit the account of another person, for example when a new database starts again with the same number. |
+| 20 | The location is in the AD attribute `physicalDeliveryOfficeName` ("Office"). | The location names a building and not an address. |
+| 21 | The API only answers the server itself and allowed addresses. "The server itself" means loopback and all own addresses of the computer. | A script on the server that uses the computer name arrives with the network address of the server. |
+| 22 | The description at `/api/docs` can be read without restriction. | It contains no data and is also in the public source code. |
+| 23 | `GET /api/v1/health` checks Active Directory at most once a minute. | Otherwise monitoring with a wrong password could lock the service account. |
+| 24 | States have English names in the API (`open`, `done` …). | Texts of the interface can change without breaking scripts. |
+| 25 | The service runs under the virtual account `NT SERVICE\SurrwerkTickets`. | It has no password that somebody must manage, and no administrator rights. The alternative LocalSystem could do anything on a domain controller. |
+| 26 | The service account for LDAPS is outside the target OU and only receives single rights on it. | It cannot change its own rights and cannot delete anything. |
+| 27 | The LDAPS certificate in the lab is self-signed. | An own certification authority would be too much for a lab. The certificate is still verified, through the CA file. |
+| 28 | Everybody who is signed in may read all cases and tickets. Only the responsible team may change and comment on them. "My tickets" still only shows the own ones. | Everybody can see where a case stands. The IBAN with its check result and the comments about it are still only visible to HR, Finance and administrators, the initial password only to the responsible team and administrators. |
 | 29 | Statuses, roles and device kinds are stored as codes (`in_progress`, `facility`); `Label()` gives the English text. Migration `0002` converts existing rows. The audit log, audit records and comments keep their original wording. | A change of a text must not touch the data. The history is evidence and is only ever appended to. |
 | 30 | The whole application is English. Texts from Go code are in `internal/texts`, texts of one page in its template. There is no language switch. Old German addresses such as `/vorgaenge` redirect permanently. Migration `0003` renames the placeholders in stored patterns and email templates, but keeps the texts around them. | Prompt 3 asks for English and one central place. Links in old emails must keep working, and an adapted template belongs to the administrators. |
 
-## Möglichkeiten
+## Possibilities
 
-Ideen ausserhalb des Auftrags, nicht umgesetzt.
+Ideas outside the assignment, not implemented.

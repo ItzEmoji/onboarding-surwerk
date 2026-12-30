@@ -1,52 +1,52 @@
-# Handbuch für die Administration
+# Administration guide
 
-Die Installation steht im [README](../README.md#installation-auf-windows-server-2025).
+The [README](../README.md#installation-on-windows-server-2025) describes the installation.
 
-## Einstellungen
+## Settings
 
-Änderungen gelten sofort, ausser bei der Datenbankverbindung. Jede Änderung steht im **Protokoll**, Passwörter nur als «geändert».
+Changes apply at once, except for the database connection. Every change is in the **Log**, passwords only as "changed".
 
-| Bereich | Inhalt |
+| Section | Content |
 |---|---|
-| Benutzer und Rollen | Konten, Teams, lokale Passwörter. Der letzte aktive Administrator lässt sich nicht entfernen. |
-| Anmeldung über AD | Anmeldung mit AD-Passwort, Zuordnung von AD-Gruppen zu Rollen |
-| Rollenprofile | AD-Gruppen, Software, Stockwerke, Werkstatt, Ladestation, Hochvolt |
-| Abteilungen, Standorte, Kostenstellen, Geräte | Stammdaten und Inventar |
-| Prozess | Erinnerungsfrist, Badge-Zeitfenster, Uhrzeiten beim Austritt, Fälligkeiten |
-| Feiertage | gelten nicht als Arbeitstage. Jedes Jahr ergänzen. |
-| Active Directory | Verbindung, Ziel-OU, Muster für Anmeldenamen, Simulationsmodus |
-| Suche im AD | Benutzer und Gruppen nachschlagen, ändert nichts |
-| Benachrichtigungen, Postausgang | SMTP, Vorlagen, Zustand jeder Nachricht |
-| API | ein- und ausschalten, erlaubte Adressen |
-| Datenbank | Verbindung prüfen und ändern, Schema-Version |
-| Demo | Beispieldaten laden |
+| Users and roles | Accounts, teams, local passwords. The last active administrator cannot be removed. |
+| Sign-in through AD | Sign-in with the AD password, mapping of AD groups to roles |
+| Role profiles | AD groups, software, floors, workshop, charging station, high voltage |
+| Departments, Locations, Cost centres, Devices | Master data and inventory |
+| Process | Reminder, badge time window, times on the last working day, due dates |
+| Public holidays | Do not count as working days. Add them every year. |
+| Active Directory | Connection, target OU, pattern for login names, simulation mode |
+| Search in AD | Look up users and groups, changes nothing |
+| Notifications, Outbox | SMTP, templates, state of every message |
+| API | Switch on and off, allowed addresses |
+| Database | Check and change the connection, schema version |
+| Demo | Load sample data |
 
-Stammdaten, die ein Vorgang verwendet, werden deaktiviert statt gelöscht. Geänderte Fristen und Feiertage verschieben bereits
-laufende Zeitereignisse nicht.
+Master data that a case uses is deactivated, not deleted. Changed deadlines and holidays do not move timers that are
+already running.
 
-![Einstellungen für das Active Directory](bilder/administration.png)
+![Settings for Active Directory](images/administration.png)
 
 ## Active Directory
 
-1. `Initialize-LabDirectory.ps1` richtet OU, Gruppen und Dienstkonto ein und zeigt die Werte für die Einstellungen.
-2. Werte eintragen, bei einem selbst signierten Zertifikat auch die CA-Datei. **Verbindung testen** prüft Anmeldung und Rechte, ohne etwas zu ändern.
-3. Simulationsmodus ausschalten.
+1. `Initialize-LabDirectory.ps1` sets up the OU, groups and service account and prints the values for the settings.
+2. Enter the values, and the CA file for a self-signed certificate. **Test connection** checks the sign-in and the rights without changing anything.
+3. Switch simulation mode off.
 
-Das Dienstkonto braucht nur Rechte auf der Ziel-OU und nie Mitgliedschaft in «Domänen-Admins». Das Programm
+The service account only needs rights on the target OU and never a membership in "Domain Admins". The program
 
-- ändert nur Objekte in der Ziel-OU, auch wenn das Dienstkonto mehr dürfte,
-- löscht nie ein Konto; ein Austritt deaktiviert es und entfernt die Gruppen,
-- vergibt nur Gruppen, die ebenfalls in der Ziel-OU liegen.
+- only changes objects in the target OU, even if the service account could do more,
+- never deletes an account; an offboarding disables it and removes its groups,
+- only grants groups that are in the target OU too.
 
-Vorgänge aus dem Simulationsmodus haben kein echtes Konto. Nach dem Umschalten mit neuen Vorgängen arbeiten.
+Cases from simulation mode have no real account. Work with new cases after you switch.
 
-## Vorgänge
+## Cases
 
-- **Jetzt auslösen** auf der Seite eines Vorgangs beendet eine Wartezeit sofort, z. B. für eine Vorführung.
-- **Erneut versuchen** wiederholt einen fehlgeschlagenen Schritt. Es entsteht kein zweites Konto.
-- **Vorgang abbrechen** braucht eine Begründung. Änderungen im AD bleiben bestehen; der Verlauf listet auf, was von Hand aufzuräumen ist.
+- **Trigger now** on the page of a case ends a waiting time at once, for example in a presentation.
+- **Try again** repeats a failed step. It does not create a second account.
+- **Cancel case** needs a reason. Changes in AD stay; the history lists what must be cleaned up by hand.
 
-## Dienst
+## Service
 
 ```powershell
 Get-Service SurrwerkTickets
@@ -54,43 +54,44 @@ Restart-Service SurrwerkTickets
 Get-Content C:\ProgramData\SurrwerkTickets\surrwerk.log -Tail 50 -Wait
 ```
 
-Der Dienst läuft unter dem eigenen Konto `NT SERVICE\SurrwerkTickets` ohne Administratorrechte und startet nach einem Fehler
-neu. Offene Vorgänge und Wartezeiten stehen in der Datenbank und laufen nach einem Neustart weiter. Startfehler stehen in der
-Ereignisanzeige unter «Anwendung». Die Protokolldatei wächst; bei gestopptem Dienst darf sie gelöscht werden. IBANs und
-Passwörter stehen nie darin.
+The service runs under its own account `NT SERVICE\SurrwerkTickets` without administrator rights and restarts after a
+failure. Open cases and timers are in the database and continue after a restart. Errors at the start are in the Event
+Viewer under "Application". The log file grows; you may delete it while the service is stopped. It never contains IBANs or
+passwords.
 
-**Aktualisieren:** Datenbank sichern, dann `Install-TicketService.ps1 -Source <neue surrwerk-tickets.exe>`. Tabellen passt das
-Programm beim Start an. Die vorherige Version bleibt als `surrwerk-tickets.alt.exe` liegen.
+**Update:** back up the database, then run `Install-TicketService.ps1 -Source <new surrwerk-tickets.exe>`. The program
+adapts the tables when it starts. The previous version stays as `surrwerk-tickets.alt.exe`. If role profiles from an
+earlier version use German group names such as `GG_Buero`, they stay valid: the program never renames groups.
 
-**Entfernen:** `Uninstall-TicketService.ps1`. Datenbank und Konfiguration bleiben erhalten.
+**Remove:** `Uninstall-TicketService.ps1`. The database and the configuration are kept.
 
-**HTTPS:** In `config.toml` `tls_cert` und `tls_key` auf PEM-Dateien setzen, die das Dienstkonto lesen darf, und den Dienst neu starten.
+**HTTPS:** set `tls_cert` and `tls_key` in `config.toml` to PEM files that the service account may read, and restart the service.
 
-## Sicherung
+## Backup
 
-Zusammen gehören: die **Datenbank** und **`config.toml`**. Ohne `secret_key` aus dieser Datei lassen sich gespeicherte
-Passwörter (AD, SMTP, noch nicht angezeigte Initialpasswörter) nicht entschlüsseln. Beide enthalten Personendaten oder
-Geheimnisse: Die Kopien nur für Administratoren lesbar ablegen, getrennt voneinander.
+Two things belong together: the **database** and **`config.toml`**. Without `secret_key` from this file, stored passwords
+(AD, SMTP, initial passwords that have not been shown yet) cannot be decrypted. Both contain personal data or secrets:
+store the copies apart from each other, readable only for administrators.
 
 ```powershell
 $mysql = "$env:ProgramFiles\MySQL\MySQL Server 8.4\bin"
 & "$mysql\mysqldump.exe" --host=127.0.0.1 --user=root -p --single-transaction --no-tablespaces `
-    --result-file=D:/Sicherung/surrwerk.sql surrwerk
-Copy-Item C:\ProgramData\SurrwerkTickets\config.toml E:\Schluessel\
+    --result-file=D:/Backup/surrwerk.sql surrwerk
+Copy-Item C:\ProgramData\SurrwerkTickets\config.toml E:\Keys\
 ```
 
-`--result-file` ist wichtig: Eine Umleitung mit `>` kann in PowerShell die Umlaute beschädigen.
+`--result-file` matters: redirecting with `>` in PowerShell can damage accented letters.
 
-## Wiederherstellung
+## Restore
 
-Die Sicherung ersetzt die Tabellen in der Zieldatenbank. Vorher den aktuellen Stand sichern.
+The backup replaces the tables in the target database. Back up the current state first.
 
 ```powershell
 Stop-Service SurrwerkTickets
-& "$mysql\mysql.exe" --host=127.0.0.1 --user=root -p surrwerk -e "source D:/Sicherung/surrwerk.sql"
-Copy-Item E:\Schluessel\config.toml C:\ProgramData\SurrwerkTickets\
+& "$mysql\mysql.exe" --host=127.0.0.1 --user=root -p surrwerk -e "source D:/Backup/surrwerk.sql"
+Copy-Item E:\Keys\config.toml C:\ProgramData\SurrwerkTickets\
 Start-Service SurrwerkTickets
 ```
 
-Auf einem neuen Server zuerst `config.toml` zurückkopieren und dann `Initialize-Database.ps1` ausführen: Das Skript übernimmt
-das Passwort aus der Datei. Zeitereignisse, deren Termin inzwischen vorbei ist, lösen nach dem Start sofort aus.
+On a new server, copy `config.toml` back first and then run `Initialize-Database.ps1`: the script takes the password from
+the file. Timers whose time has passed trigger at once after the start.

@@ -1,0 +1,33 @@
+# Dependencies
+
+All licences are compatible with GPLv3.
+
+## Included in the program
+
+| Module | Version | Licence | Purpose |
+|---|---|---|---|
+| github.com/go-sql-driver/mysql | 1.11.0 | MPL-2.0 | Database driver |
+| filippo.io/edwards25519 | 1.2.0 | BSD-3-Clause | Needed by the database driver |
+| github.com/BurntSushi/toml | 1.6.0 | MIT | Configuration file |
+| github.com/go-ldap/ldap/v3 | 3.4.15 | MIT | Active Directory over LDAPS |
+| github.com/go-asn1-ber/asn1-ber | 1.5.8 | MIT | Needed by go-ldap |
+| github.com/Azure/go-ntlmssp | 0.1.1 | MIT | Needed by go-ldap |
+| github.com/google/uuid | 1.6.0 | BSD-3-Clause | Needed by go-ldap |
+| golang.org/x/crypto | 0.62.0 | BSD-3-Clause | bcrypt for passwords |
+| golang.org/x/sys | 0.51.0 | BSD-3-Clause | Windows service |
+| golang.org/x/text | 0.45.0 | BSD-3-Clause | Umlauts and accents in login names |
+
+The font [Barlow](https://github.com/jpt/barlow) in `internal/web/static/fonts` has the SIL Open Font License 1.1
+([OFL.txt](../internal/web/static/fonts/OFL.txt)). The icons were drawn for this project.
+
+## Only for tests
+
+| Module | Version | Licence | Purpose |
+|---|---|---|---|
+| github.com/getkin/kin-openapi | 0.154.0 | MIT | Checks the API description |
+| github.com/go-openapi/jsonpointer | 0.22.5 | Apache-2.0 | Needed by kin-openapi |
+| github.com/go-openapi/swag/jsonname | 0.25.5 | Apache-2.0 | Needed by kin-openapi |
+| github.com/santhosh-tekuri/jsonschema/v6 | 6.0.3 | Apache-2.0 | Needed by kin-openapi |
+| go.yaml.in/yaml/v4 | 4.0.0 | Apache-2.0 | Needed by kin-openapi |
+
+To renew the list: `go list -m all` shows all modules, `go version -m surrwerk-tickets.exe` those in the program.

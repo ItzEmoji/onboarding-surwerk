@@ -13,12 +13,12 @@ Staff of the fictional Surrwerk AG who receive tickets when somebody joins or le
 | Role | Job in the product |
 |---|---|
 | HR | Starts cases, enters master data and exit dates, follows all cases |
-| Fachabteilung (supervisors) | Chooses the role profile and the introduction person for their own new employees |
-| Einführungsperson | Welcomes the new employee on the first day; can be any active user |
+| Department (supervisor) | Chooses the role profile and the onboarding buddy for their own new employees |
+| Onboarding buddy | Welcomes the new employee on the first day; can be any active user |
 | IT | Sets up and hands over devices, records deliveries and returns, retries failed automatic steps |
-| Hausdienst | Programs badges, assigns workplaces; may work on a tablet |
-| Finanzen | Cost centre, budget, IBAN corrections, payroll account, final settlement |
-| Entwicklung | Non-disclosure agreement and high-voltage training |
+| Facility services | Programs badges, assigns workplaces; may work on a tablet |
+| Finance | Cost centre, budget, IBAN corrections, payroll account, final settlement |
+| Development | Non-disclosure agreement and high-voltage training |
 | Administrator | Settings, users and all cases |
 
 **Main job:** see which tickets are mine, understand what to do, complete the ticket, move on.
@@ -43,17 +43,17 @@ The process model is the product. A ticket appears because the running BPMN proc
 
 - A work tool used every day, on desktop computers and on a tablet.
 - Presented live in demo mode, following `docs/demo.md`. **The audience must understand first that the process runs itself:** parallel paths, waiting steps and automatic steps on the case page.
-- Badges are programmed by hand on a computer without a network, so Hausdienst copies the access rights from the ticket.
+- Badges are programmed by hand on a computer without a network, so Facility services copies the access rights from the ticket.
 - The audit record is printed or saved as a PDF.
 - The server may have no internet access.
 
 ## Capabilities and Constraints
 
-- Pages: Meine Tickets, ticket, Vorgänge, case, Neuer Eintritt, Neuer Austritt, audit record, administration, login, `/api/docs`.
-- Ticket states: Offen, In Bearbeitung, Erledigt, Fehlgeschlagen, Abgebrochen. Case states: Läuft, Abgeschlossen, Abgebrochen. Planned steps are not tickets yet.
+- Pages: My tickets, ticket, Cases, case, New onboarding, New offboarding, audit record, administration, login, `/api/docs`.
+- Ticket states: Open, In progress, Done, Failed, Cancelled. Case states: Running, Done, Cancelled. Planned steps are not tickets yet.
 - Numbers: `EIN-2027-0001` is a case, `EIN-2027-0001-03` a ticket in it.
 - Employee data is entered once and is read-only on every later ticket.
-- Only HR, Finanzen and administrators see the IBAN.
+- Only HR, Finance and administrators see the IBAN.
 - The initial password is shown exactly once.
 - Completed tickets cannot be changed. Mandatory fields are validated on the server.
 - Go `html/template`, plain CSS and a little plain JavaScript, embedded in one binary. No Node build step, no CDN. Fonts and icons are local and licensed compatibly with GPLv3.
@@ -65,14 +65,14 @@ The process model is the product. A ticket appears because the running BPMN proc
 - The name is "Surrwerk Tickets".
 - The lightning bolt stays the symbol. It may be redrawn and recoloured. Green is not a commitment.
 - Surrwerk AG is a fictional company that develops electric vehicles.
-- All interface text is German with Swiss spelling (ss, never ß) and addresses people as "Sie".
-- Ticket titles come from the BPMN model and stay unchanged, including their hyphens.
+- All interface text is English, short and direct. Dates look like `1 Feb 2027`.
+- Ticket titles are English translations of the labels in the BPMN model. The ticket page also shows the original German label, unchanged, and the BPMN ID.
 - The feel may be close to Jira. Its logo, name, icons, illustrations and exact styling must not be copied.
 
 ## Evidence on Hand
 
 - Realistic demo data (`--demo`): one user per role and cases at different stages, including an invalid IBAN, a waiting delivery and a finished exit.
-- Process model: `docs/bpmn/Onboarding_Surrwerk.bpmn`. User guide: `docs/benutzerhandbuch.md`.
+- Process model: `docs/bpmn/Onboarding_Surrwerk.bpmn`. User guide: `docs/user-guide.md`.
 - There are no real customers, testimonials, usage figures or photos. Do not invent any.
 
 ## Product Principles
