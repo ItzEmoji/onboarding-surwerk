@@ -30,4 +30,12 @@ The font [Barlow](https://github.com/jpt/barlow) in `internal/web/static/fonts` 
 | github.com/santhosh-tekuri/jsonschema/v6 | 6.0.3 | Apache-2.0 | Needed by kin-openapi |
 | go.yaml.in/yaml/v4 | 4.0.0 | Apache-2.0 | Needed by kin-openapi |
 
-To renew the list: `go list -m all` shows all modules, `go version -m surrwerk-tickets.exe` those in the program.
+## Only for the release
+
+`tools/dist` runs [goversioninfo](https://github.com/josephspurrier/goversioninfo) 1.7.0 (MIT) for the file properties of the `.exe`.
+It is not part of the program and not in `go.mod`.
+
+## After a changed dependency
+
+Run `go generate ./internal/about`. It collects the modules of the program with their licence texts for the About page and the
+release archive. A test fails if the list is out of date, and the tool stops at a licence that it does not know. Then update this page.

@@ -1,13 +1,14 @@
 # Surrwerk Tickets
 
+[Source code](https://github.com/itzemoji/onboarding-surwerk) · Built by [itzemoji](https://github.com/itzemoji) · [GNU General Public License v3.0](LICENSE.md)
+
 Ticket system for the onboarding and offboarding process of the fictional Surrwerk AG. It implements the BPMN model of the
 company: every task becomes a ticket for the responsible team at the right time, accounts and rights are created
 automatically in Active Directory, and every offboarding ends with an audit record.
 
 Deutsche Dokumentation: [docs/de/README.md](docs/de/README.md)
 
-> School project for module M431. Surrwerk AG is a fictional company. **Not intended for production use.** Sign-in and
-> REST API are deliberately simple.
+> School project for module M431. Surrwerk AG is a fictional company. **Not intended for production use.**
 
 ![A running onboarding, light appearance](docs/images/case.png)
 

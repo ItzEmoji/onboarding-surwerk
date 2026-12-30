@@ -44,6 +44,7 @@ so use the plain commands.
 | Build | `go build -o out/surrwerk-tickets.exe ./cmd/surrwerk-tickets` |
 | Demo | `go run ./cmd/surrwerk-tickets --demo` |
 | Demo while working on templates and CSS | `go run ./cmd/surrwerk-tickets --demo --assets internal/web` |
+| Renew the licence list after a changed dependency | `go generate ./internal/about` |
 | Release archive | `go run ./tools/dist` (**deletes the whole `out/` folder first**) |
 | PowerShell tests | `Invoke-Pester powershell/tests` (needs Pester 5) |
 
@@ -88,6 +89,7 @@ internal/app connects the parts and runs the background worker
 | `internal/store` | `Store` interface with a MySQL and an in-memory version, migrations runner |
 | `internal/directory` | `Directory` interface with an LDAPS and a simulated version, login names, passwords |
 | `internal/accounts` | Account types, login and its limits, passwords, AD synchronisation, the last administrator |
+| `internal/about` | Author, repository, licence and the generated list of third-party software. Renew it with `go generate ./internal/about` |
 | `internal/pictures` | Profile pictures: checking, cropping, Gravatar |
 | `internal/admin` | Users, master data, saving settings |
 | `internal/settings` | Definition, default and validation of every setting |

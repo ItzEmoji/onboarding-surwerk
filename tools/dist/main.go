@@ -12,6 +12,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
+	"time"
 )
 
 const exe = "out/surrwerk-tickets.exe"
@@ -33,8 +35,17 @@ func run(version string) error {
 	if err := os.MkdirAll("out", 0o755); err != nil {
 		return err
 	}
-	build := exec.Command("go", "build", "-trimpath", "-ldflags",
-		"-s -w -X github.com/ItzEmoji/onboarding-surwerk/internal/version.Version="+version,
+	if err := writeResource(version); err != nil {
+		return fmt.Errorf("file properties: %w", err)
+	}
+	defer func() { _ = os.Remove(resource) }()
+	commit, err := exec.Command("git", "rev-parse", "--short=12", "HEAD").Output()
+	if err != nil {
+		return fmt.Errorf("commit: %w", err)
+	}
+	const set = " -X github.com/ItzEmoji/onboarding-surwerk/internal/version."
+	build := exec.Command("go", "build", "-trimpath", "-ldflags", "-s -w"+set+"Version="+version+
+		set+"Commit="+strings.TrimSpace(string(commit))+set+"Date="+time.Now().UTC().Format("2006-01-02T15:04Z"),
 		"-o", exe, "./cmd/surrwerk-tickets")
 	build.Env = append(os.Environ(), "GOOS=windows", "GOARCH=amd64", "CGO_ENABLED=0")
 	build.Stdout, build.Stderr = os.Stdout, os.Stderr
@@ -66,8 +77,8 @@ func writeArchive(target string) (err error) {
 	if err := addFile(archive, exe, "surrwerk-tickets.exe"); err != nil {
 		return err
 	}
-	for _, name := range []string{"config.example.toml", "README.md", "LICENSE.md"} {
-		if err := addFile(archive, name, name); err != nil {
+	for _, name := range []string{"config.example.toml", "README.md", "LICENSE.md", "internal/about/licences.txt"} {
+		if err := addFile(archive, name, filepath.Base(name)); err != nil {
 			return err
 		}
 	}

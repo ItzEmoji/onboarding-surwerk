@@ -1,0 +1,74 @@
+[
+  {
+    "name": "Barlow (font)",
+    "version": "1.408",
+    "licence": "OFL-1.1",
+    "url": "https://github.com/jpt/barlow"
+  },
+  {
+    "name": "filippo.io/edwards25519",
+    "version": "1.2.0",
+    "licence": "BSD-3-Clause",
+    "url": "https://pkg.go.dev/filippo.io/edwards25519"
+  },
+  {
+    "name": "github.com/Azure/go-ntlmssp",
+    "version": "0.1.1",
+    "licence": "MIT",
+    "url": "https://pkg.go.dev/github.com/Azure/go-ntlmssp"
+  },
+  {
+    "name": "github.com/BurntSushi/toml",
+    "version": "1.6.0",
+    "licence": "MIT",
+    "url": "https://pkg.go.dev/github.com/BurntSushi/toml"
+  },
+  {
+    "name": "github.com/go-asn1-ber/asn1-ber",
+    "version": "1.5.8",
+    "licence": "MIT",
+    "url": "https://pkg.go.dev/github.com/go-asn1-ber/asn1-ber"
+  },
+  {
+    "name": "github.com/go-ldap/ldap/v3",
+    "version": "3.4.15",
+    "licence": "MIT",
+    "url": "https://pkg.go.dev/github.com/go-ldap/ldap/v3"
+  },
+  {
+    "name": "github.com/go-sql-driver/mysql",
+    "version": "1.11.0",
+    "licence": "MPL-2.0",
+    "url": "https://pkg.go.dev/github.com/go-sql-driver/mysql"
+  },
+  {
+    "name": "github.com/google/uuid",
+    "version": "1.6.0",
+    "licence": "BSD-3-Clause",
+    "url": "https://pkg.go.dev/github.com/google/uuid"
+  },
+  {
+    "name": "Go standard library",
+    "version": "1.27.5",
+    "licence": "BSD-3-Clause",
+    "url": "https://go.dev"
+  },
+  {
+    "name": "golang.org/x/crypto",
+    "version": "0.62.0",
+    "licence": "BSD-3-Clause",
+    "url": "https://pkg.go.dev/golang.org/x/crypto"
+  },
+  {
+    "name": "golang.org/x/sys",
+    "version": "0.51.0",
+    "licence": "BSD-3-Clause",
+    "url": "https://pkg.go.dev/golang.org/x/sys"
+  },
+  {
+    "name": "golang.org/x/text",
+    "version": "0.45.0",
+    "licence": "BSD-3-Clause",
+    "url": "https://pkg.go.dev/golang.org/x/text"
+  }
+]

@@ -51,6 +51,8 @@ Decisions with short reasons, the newest at the end. Later decisions can replace
 | 45 | Profile pictures are stored as Base64 text in their own table and scaled by our own small function. | Users are read on every page, the pictures are not. Two dozen lines avoid another dependency. |
 | 46 | The server never follows a redirect of the Gravatar service. | It could lead to an address inside the own network. |
 | 47 | Light, dark and animations stay in the browser instead of the account. | The login page needs them before anybody is signed in. |
+| 48 | A tool collects the licences of all modules, and the texts are part of the program. | A list kept by hand gets out of date, and MIT and BSD require their text in every copy. |
+| 49 | The About page shows the version only to people who are signed in. | A stranger could look up known problems of that version. |
 
 ## Possibilities
 

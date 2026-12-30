@@ -27,6 +27,7 @@
         <p><strong>{{.User.Name}}</strong><small>{{range $i, $role := .User.AllRoles}}{{if $i}}, {{end}}{{$role.Label}}{{end}}</small></p>
         {{template "theme" "theme"}}
         <p><a href="/profile/overview">My profile</a></p>
+        <p><a href="/about">About</a></p>
         <form method="post" action="/logout"><button class="plain">{{template "icon" "leave"}}Sign out</button></form>
       </div></details>
   </header>
@@ -43,15 +44,17 @@
     <main id="content" tabindex="-1">
       {{if .Flash}}<p class="notice" role="status">{{template "icon" "done"}}<span>{{.Flash}}</span></p>{{end}}
       {{template "content" .}}
+      {{template "footer"}}
     </main>
   </div>
   {{else}}
   <header class="topbar guest"><a class="brand" href="/login">{{template "bolt"}}<span>Surrwerk Tickets</span></a>{{template "demo" .}}{{template "theme" "theme"}}</header>
-  <main id="content" tabindex="-1" class="guest">{{template "content" .}}</main>
+  <main id="content" tabindex="-1" class="guest">{{template "content" .}}{{template "footer"}}</main>
   {{end}}
 </body>
 </html>
 
+{{define "footer"}}<footer class="pagefoot no-print"><a href="/about">About Surrwerk Tickets</a></footer>{{end}}
 {{define "bolt"}}<svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.2 2 4.5 13.6h6.1L9.4 22l10.1-12h-6.3z"/></svg>{{end}}
 {{define "icon"}}<svg class="icon" aria-hidden="true"><use href="#i-{{.}}"/></svg>{{end}}
 {{define "demo"}}{{if .Demo}}<p class="demo">{{template "icon" "demo"}}<span>Demo mode – data is not saved</span></p>{{end}}{{end}}

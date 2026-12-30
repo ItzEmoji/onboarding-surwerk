@@ -5,8 +5,17 @@
     "version": "2",
     "description": "REST API for onboarding and offboarding at Surrwerk AG. Every request needs an API token. People create personal tokens in the menu at the top right, administrators create service tokens in the administration. GET /healthz, outside the API, answers without a token whether the program is running.",
     "license": {
-      "name": "GPL-3.0"
+      "name": "GNU General Public License v3.0",
+      "url": "https://www.gnu.org/licenses/gpl-3.0.html"
+    },
+    "contact": {
+      "name": "itzemoji",
+      "url": "https://github.com/itzemoji"
     }
+  },
+  "externalDocs": {
+    "description": "Source code and documentation",
+    "url": "https://github.com/itzemoji/onboarding-surwerk"
   },
   "paths": {
     "/api/v1/onboardings": {

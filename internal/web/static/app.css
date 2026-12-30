@@ -118,6 +118,12 @@ input[type=range] { padding: 0; border: 0; accent-color: var(--accent); }
 .side a[aria-current], .sections a[aria-current] { background: var(--accent-tint); color: var(--on-accent-tint); font-weight: 600; }
 main { min-width: 0; padding: 1.5rem 2rem 4rem; }
 main.guest { max-width: 72rem; margin: 0 auto; }
+.pagefoot { margin-top: 3rem; font-size: .875rem; }
+.pagefoot a { color: var(--text-soft); }
+.about { max-width: 48rem; }
+.about section { margin-top: 2rem; }
+.pagehead > .mark:first-child { flex: none; }
+.mark .bolt { width: 3.5rem; height: 3.5rem; }
 
 /* Page head */
 .crumbs { display: flex; flex-wrap: wrap; align-items: baseline; margin-bottom: .75rem; color: var(--text-soft); font-size: .9375rem; }

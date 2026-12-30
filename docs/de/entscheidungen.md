@@ -53,6 +53,8 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 45 | Profilbilder stehen als Base64-Text in einer eigenen Tabelle und werden mit einer eigenen kleinen Funktion skaliert. | Benutzer werden auf jeder Seite gelesen, die Bilder nicht. Zwei Dutzend Zeilen ersparen eine weitere Abhängigkeit. |
 | 46 | Der Server folgt keiner Weiterleitung des Gravatar-Dienstes. | Sie könnte auf eine Adresse im eigenen Netz zeigen. |
 | 47 | Hell, dunkel und Animationen bleiben im Browser statt im Konto. | Die Anmeldeseite braucht sie, bevor jemand angemeldet ist. |
+| 48 | Ein Werkzeug sammelt die Lizenzen aller Module, und die Texte sind Teil des Programms. | Eine Liste von Hand veraltet, und MIT und BSD verlangen ihren Text in jeder Kopie. |
+| 49 | Die About-Seite zeigt die Version nur angemeldeten Personen. | Fremde könnten bekannte Fehler dieser Version nachschlagen. |
 
 ## Möglichkeiten
 

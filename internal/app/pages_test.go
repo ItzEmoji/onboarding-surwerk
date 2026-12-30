@@ -29,7 +29,7 @@ func TestEveryPageRendersForEveryRole(t *testing.T) {
 					continue
 				}
 				seen[path] = true
-				if strings.HasPrefix(path, "/static/") || path == "/api/openapi.json" {
+				if strings.HasPrefix(path, "/static/") || path == "/api/openapi.json" || strings.HasPrefix(path, "/about/") { // no pages
 					b.get(path, http.StatusOK, "")
 					continue
 				}

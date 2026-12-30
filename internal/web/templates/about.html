@@ -1,0 +1,21 @@
+{{define "content"}}{{with .Data}}
+<article class="about">
+<header class="pagehead"><span class="mark">{{template "bolt"}}</span><div><h1>Surrwerk Tickets</h1><p class="lead">{{.Description}}</p></div></header>
+<p>Built by <a href="{{.AuthorURL}}" rel="noreferrer"><strong>{{.Author}}</strong></a></p>
+{{if .Build}}<section><h2>This build</h2>
+  <div class="example"><pre id="build" tabindex="0">{{.Build}}</pre><button type="button" data-copy="build" aria-label="Copy the details of this build">Copy</button></div>
+  <p class="help">Please add it to a bug report.</p></section>{{end}}
+<section><h2>Source code</h2>
+  <p><a href="{{.Repository}}" rel="noreferrer">{{.Repository}}</a></p>
+  <p><a href="{{.Repository}}/tree/main/docs" rel="noreferrer">Documentation</a> · <a href="{{.Repository}}/issues" rel="noreferrer">Issues</a> · <a href="{{.Repository}}/blob/main/CHANGELOG.md" rel="noreferrer">Changelog</a></p></section>
+<section><h2>Licence</h2>
+  <p>{{.Copyright}}</p>
+  <p><a href="/about/license">{{.License}}</a></p>
+  <p>This program comes with absolutely no warranty. It is free software, and you are welcome to redistribute it under the conditions of this licence.</p></section>
+<section><h2>Third-party software</h2>
+  <div class="table"><table><thead><tr><th>Name</th><th>Version</th><th>Licence</th></tr></thead>
+  <tbody>{{range .Components}}<tr><td><a href="{{.URL}}" rel="noreferrer">{{.Name}}</a></td><td>{{.Version}}</td><td>{{.Licence}}</td></tr>{{end}}</tbody></table></div>
+  <p><a href="/about/third-party">All licence texts</a>. The icons were drawn for this program.</p></section>
+<p class="help">{{.Notice}}</p>
+</article>
+{{end}}{{end}}
