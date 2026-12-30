@@ -16,12 +16,14 @@ scope", and German as the language of the application.
 | Table | Change |
 |---|---|
 | `users` | `type` (`local`, `domain`, `sso`), `account_key` (unique), `mapped_roles`, `department`, `employee_no`, `linked_to`, `must_change_password`, `session_epoch`, `last_login_at`, `external_id`, `picture`. The user name is no longer unique |
-| `api_tokens` | New: personal, service and SCIM tokens. Only the SHA-256 hash is stored |
+| `api_tokens` | New: kind (personal, service, SCIM), name, owner, permissions, hash (SHA-256, never the token), allowed source addresses, "require HR confirmation", and the times of creation, expiry, last use and revocation |
 | `pictures` | New: re-encoded profile pictures, uploaded or fetched from Gravatar |
 | `scim_groups`, `scim_requests` | New: groups from the identity provider, and the last requests for the administration |
 
-**One key identifies an account.** `account_key` contains the type and the permanent identifier: `local:<user name>`,
-`domain:<objectGUID>`, `sso:<tenant>/<object ID>` or `sso:<issuer>#<subject>`. The database rejects duplicates. A local
+**One key identifies an account.** `account_key` contains the type and the permanent identifier: `local:<internal ID>`,
+`domain:<objectGUID>`, `sso:<issuer>#<subject>` or, for Entra ID, `sso:<tenant>/<object ID>`. The database rejects duplicates.
+Renaming an account does not change its key. The user name of a local account is a separate attribute and must be unique
+among local accounts. A local
 and a domain account with the same name have different keys, so they never meet. The email address is never compared.
 
 **Roles have a source.** `roles` contains what an administrator assigned, `mapped_roles` what a group or app role gave.
@@ -36,7 +38,7 @@ its user. Increasing the number ends all sessions of the person at once, from an
 |---|---|
 | Local | Attempt limit → bcrypt → possibly "choose a new password" → new session |
 | Domain | Attempt limit (below the AD lockout) → LDAPS bind → account by `objectGUID` → mapped groups → new session |
-| SSO | Redirect with `state`, `nonce` and PKCE → library verifies the ID token → tenant check → account by `tid` and `oid` → mapped app roles → new session |
+| SSO | Redirect with `state`, `nonce` and PKCE → library verifies the ID token → account by issuer and subject (Entra ID: check the configured tenant, then `tid` and `oid`) → mapped app roles → new session |
 
 The user chooses the method. A password is only ever checked by the system the user chose.
 
