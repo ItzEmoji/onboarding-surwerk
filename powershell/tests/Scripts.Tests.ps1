@@ -187,6 +187,102 @@ Describe 'New-WebCertificate' {
     }
 }
 
+Describe 'Import-FormsRequests.ps1' {
+    BeforeAll {
+        # The module of Microsoft is not needed for the tests.
+        function global:Connect-MgGraph { param($TenantId, $ClientId, $Certificate, $ContextScope, [switch] $NoWelcome) }
+        function global:Invoke-MgGraphRequest { param($Uri, $Method, $Headers, $OutputType, $Body, $ContentType) }
+        $import = @{ TenantId = [guid]::Empty; ClientId = [guid]::Empty; CertificateThumbprint = 'AB'; SiteId = 'site'; BaseUrl = 'https://server' }
+        $lea = @{ Status = 'New'; RequestType = 'Onboarding'; FirstName = 'Lea'; LastName = 'Müller'; EntryDate = '2027-02-01'; Workload = '80'; Supervisor = 'hans.meier'; JobFunction = 'Clerk' }
+
+        function New-HttpError([int] $Status, $Problem) {
+            $response = [Net.Http.HttpResponseMessage]::new($Status)
+            $exception = [Microsoft.PowerShell.Commands.HttpResponseException]::new('refused', $response)
+            $record = [Management.Automation.ErrorRecord]::new($exception, 'Api', 'NotSpecified', $null)
+            $record.ErrorDetails = [Management.Automation.ErrorDetails]::new((@{ error = $Problem } | ConvertTo-Json))
+            $record
+        }
+    }
+    AfterAll { Remove-Item Function:\Connect-MgGraph, Function:\Invoke-MgGraphRequest -ErrorAction Ignore }
+    BeforeEach {
+        $script:written = [Collections.Generic.List[object]]::new()
+        $script:listed = @(@{ id = '1'; eTag = '"a,1"'; fields = $lea })
+        Mock Get-Item { 'certificate' } -ParameterFilter { "$Path" -like 'Cert:*' }
+        Mock Connect-MgGraph { }
+        Mock Invoke-MgGraphRequest {
+            if ($Method -eq 'PATCH') { $written.Add(@{ Uri = $Uri; Headers = $Headers; Body = $Body | ConvertFrom-Json -AsHashtable }); return '{}' }
+            $status = "$Uri" -replace "^.*eq%20'(\w+)'$", '$1'
+            @{ value = @($listed | Where-Object { $_.fields.Status -eq $status }) } | ConvertTo-Json -Depth 5
+        }
+        Mock Invoke-RestMethod { [pscustomobject]@{ caseNumber = 'EIN-2027-0001'; url = 'x'; warnings = @('HR must confirm.') } }
+    }
+    It 'claims an entry, starts the case and stores its number' {
+        $result = & "$folder/Import-FormsRequests.ps1" @import
+        $result.CaseNumber | Should -Be 'EIN-2027-0001'
+        $written.Count | Should -Be 2
+        $written[0].Body.Status | Should -Be 'Sending'
+        $written[0].Headers['If-Match'] | Should -Be '"a,1"'
+        $written[1].Uri | Should -Be 'v1.0/sites/site/lists/HR%20requests/items/1/fields'
+        $written[1].Body.Status | Should -Be 'Done'
+        $written[1].Body.CaseNumber | Should -Be 'EIN-2027-0001'
+        Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter {
+            $sent = $Body | ConvertFrom-Json
+            "$Uri" -eq 'https://server/api/v1/onboardings' -and $sent.lastName -eq 'Müller' -and $sent.function -eq 'Clerk' -and $sent.entryDate -eq '2027-02-01'
+        }
+    }
+    It 'continues an interrupted entry and stores the existing case number' {
+        $listed[0].fields = $lea + @{}
+        $listed[0].fields.Status = 'Sending'
+        Mock Invoke-RestMethod { throw (New-HttpError 409 @{ code = 'conflict'; message = 'Already running'; caseNumber = 'EIN-2027-0007' }) }
+        $null = & "$folder/Import-FormsRequests.ps1" @import
+        $written[-1].Body.Status | Should -Be 'Exists'
+        $written[-1].Body.CaseNumber | Should -Be 'EIN-2027-0007'
+    }
+    It 'leaves an entry alone that somebody has just changed' {
+        Mock Invoke-MgGraphRequest { throw 'Precondition Failed' } -ParameterFilter { $Method -eq 'PATCH' }
+        $null = & "$folder/Import-FormsRequests.ps1" @import -WarningAction SilentlyContinue
+        Should -Invoke Invoke-RestMethod -Times 0 -Exactly
+    }
+    It 'stores a readable error and continues with the next entry' {
+        $script:listed += @{ id = '2'; eTag = 'b'; fields = @{ Status = 'New'; RequestType = 'Offboarding'; Login = 'lea.mueller'; ExitDate = '2027-06-30'; LastWorkDay = '2027-06-25' } }
+        Mock Invoke-RestMethod { throw (New-HttpError 422 @{ code = 'invalid'; message = 'Unknown department' }) } -ParameterFilter { "$Uri" -like '*onboardings' }
+        $null = & "$folder/Import-FormsRequests.ps1" @import
+        $written[1].Body.Status | Should -Be 'Error'
+        $written[1].Body.Result | Should -Be 'Unknown department'
+        $written[3].Body.Status | Should -Be 'Done'
+        Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter { "$Uri" -like '*offboardings' -and ($Body | ConvertFrom-Json).login -eq 'lea.mueller' }
+    }
+    It 'stops and lets the entries wait if the ticket system answers <Status>' -TestCases @{ Status = 401 }, @{ Status = 403 }, @{ Status = 503 } {
+        $script:listed += @{ id = '2'; eTag = 'b'; fields = $lea }
+        Mock Invoke-RestMethod { throw (New-HttpError $Status @{ code = 'x'; message = 'Not now' }) }
+        $null = & "$folder/Import-FormsRequests.ps1" @import 2>$null
+        $LASTEXITCODE | Should -Be 1
+        $written.Count | Should -Be 2
+        $written[1].Body.Status | Should -Be 'New'
+    }
+    It 'stops with a message if Microsoft Graph cannot be reached' {
+        Mock Connect-MgGraph { throw 'No such host is known' }
+        $null = & "$folder/Import-FormsRequests.ps1" @import -ErrorVariable problems 2>$null
+        $LASTEXITCODE | Should -Be 1
+        "$problems" | Should -BeLike '*next run tries again*No such host*'
+        Should -Invoke Invoke-RestMethod -Times 0 -Exactly
+    }
+    It 'changes nothing with -WhatIf' {
+        $null = & "$folder/Import-FormsRequests.ps1" @import -WhatIf
+        $written.Count | Should -Be 0
+        Should -Invoke Invoke-RestMethod -Times 0 -Exactly
+    }
+    It 'keeps the token encrypted and uses it' {
+        Mock Read-Host { $token }
+        $file = Join-Path $TestDrive 'token.bin'
+        & "$folder/Import-FormsRequests.ps1" -SaveToken -TokenPath $file -Account ([Security.Principal.WindowsIdentity]::GetCurrent().Name)
+        [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($file)) | Should -Not -BeLike '*swt_*'
+        (Get-Acl $file).Access.Count | Should -Be 3
+        $null = & "$folder/Import-FormsRequests.ps1" @import -TokenPath $file
+        Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter { [Net.NetworkCredential]::new('', $Token).Password -ceq 'swt_test' }
+    }
+}
+
 Describe 'All scripts' {
     It '<Name> has no syntax error and needs PowerShell 7.0, not a later version' -TestCases $scripts {
         $problems = $null

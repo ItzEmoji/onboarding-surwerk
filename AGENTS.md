@@ -45,6 +45,7 @@ so use the plain commands.
 | Demo | `go run ./cmd/surrwerk-tickets --demo` |
 | Demo while working on templates and CSS | `go run ./cmd/surrwerk-tickets --demo --assets internal/web` |
 | Renew the licence list after a changed dependency | `go generate ./internal/about` |
+| Renew the file for Power Automate after a change of `openapi.json` | `go run ./tools/connector` |
 | Release archive | `go run ./tools/dist` (**deletes the whole `out/` folder first**) |
 | PowerShell tests | `Invoke-Pester powershell/tests` (needs Pester 5) |
 
@@ -102,6 +103,7 @@ internal/app connects the parts and runs the background worker
 | `migrations` | SQL files, embedded in the binary |
 | `powershell` | Scripts that call the API, `setup/` for the server, `tests/` |
 | `testdata/ibans.json` | IBAN examples shared by the Go and PowerShell tests |
+| `tools/connector` | Converts `openapi.json` into `docs/connector.swagger.json` for Power Automate; a test compares them |
 | `tools/dist` | Builds the release archive |
 
 ### How a ticket is completed
@@ -297,6 +299,7 @@ and to `openapi.json`, with its permission, a summary and an `x-powershell` exam
 | How do accounts, sign-in and sessions work? | [`docs/authentication.md`](docs/authentication.md) |
 | How does single sign-on work? | [`docs/entra-id.md`](docs/entra-id.md) |
 | How does SCIM work? | [`docs/scim.md`](docs/scim.md) |
+| How do Microsoft Forms start a case? | [`docs/power-automate.md`](docs/power-automate.md) |
 | How do API tokens work? | [`docs/api.md`](docs/api.md) |
 | How do the teams use it? | [`docs/user-guide.md`](docs/user-guide.md) |
 | How is it presented? | [`docs/demo.md`](docs/demo.md) |

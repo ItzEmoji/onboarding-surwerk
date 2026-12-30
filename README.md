@@ -205,6 +205,7 @@ version and the changelog. Merging it creates the release with the archive and i
 | [authentication.md](docs/authentication.md) | Account types, password rules, sessions, emergency access |
 | [entra-id.md](docs/entra-id.md) | Single sign-on with Microsoft Entra ID or another provider |
 | [scim.md](docs/scim.md) | SSO accounts and groups from an identity system |
+| [power-automate.md](docs/power-automate.md) | Start cases with Microsoft Forms |
 | [admin.md](docs/admin.md) | Settings, Active Directory, backup, service |
 | [demo.md](docs/demo.md) | Presentation in 10 minutes |
 | [test-report.md](docs/test-report.md) | Observed test results |

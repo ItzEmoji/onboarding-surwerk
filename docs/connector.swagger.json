@@ -1,0 +1,318 @@
+{
+  "basePath": "/",
+  "consumes": [
+    "application/json"
+  ],
+  "definitions": {
+    "Error": {
+      "additionalProperties": false,
+      "properties": {
+        "error": {
+          "additionalProperties": false,
+          "properties": {
+            "caseNumber": {
+              "description": "In a conflict: the existing case",
+              "type": "string"
+            },
+            "code": {
+              "enum": [
+                "unauthorized",
+                "bad_request",
+                "invalid",
+                "forbidden",
+                "disabled",
+                "not_found",
+                "conflict",
+                "unsupported_media_type",
+                "unavailable",
+                "internal"
+              ],
+              "type": "string"
+            },
+            "field": {
+              "type": "string"
+            },
+            "message": {
+              "description": "Text for people, in English",
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "type": "object"
+    },
+    "Offboarding": {
+      "additionalProperties": false,
+      "properties": {
+        "exitDate": {
+          "format": "date",
+          "type": "string"
+        },
+        "lastWorkDay": {
+          "format": "date",
+          "type": "string"
+        },
+        "login": {
+          "type": "string"
+        },
+        "personnelNumber": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Onboarding": {
+      "additionalProperties": false,
+      "properties": {
+        "department": {
+          "description": "Name of the department",
+          "type": "string"
+        },
+        "entryDate": {
+          "format": "date",
+          "type": "string"
+        },
+        "firstName": {
+          "type": "string"
+        },
+        "function": {
+          "type": "string"
+        },
+        "lastName": {
+          "type": "string"
+        },
+        "location": {
+          "description": "Name of the location",
+          "type": "string"
+        },
+        "supervisor": {
+          "description": "User name of the supervisor",
+          "type": "string"
+        },
+        "workload": {
+          "description": "Workload in per cent",
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "firstName",
+        "lastName"
+      ],
+      "type": "object"
+    },
+    "Started": {
+      "additionalProperties": false,
+      "properties": {
+        "caseNumber": {
+          "type": "string"
+        },
+        "personnelNumber": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "running",
+            "done",
+            "cancelled"
+          ],
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "caseNumber",
+        "personnelNumber",
+        "status",
+        "url",
+        "warnings"
+      ],
+      "type": "object"
+    }
+  },
+  "host": "srv01.surrwerk.local:8443",
+  "info": {
+    "description": "Starts onboardings and offboardings. Generated from internal/web/openapi.json, do not edit.",
+    "title": "Surrwerk Tickets",
+    "version": "2"
+  },
+  "paths": {
+    "/api/v1/offboardings": {
+      "post": {
+        "description": "The person is given with personnelNumber or login. If a case is already running for them, the answer is 409 with its number.",
+        "operationId": "startOffboarding",
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/Offboarding"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Case started",
+            "schema": {
+              "$ref": "#/definitions/Started"
+            }
+          },
+          "400": {
+            "description": "Refused, see the message",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "401": {
+            "description": "Refused, see the message",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "403": {
+            "description": "Refused, see the message",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "404": {
+            "description": "Refused, see the message",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "409": {
+            "description": "Refused, see the message",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "415": {
+            "description": "Refused, see the message",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "422": {
+            "description": "Refused, see the message",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "503": {
+            "description": "Refused, see the message",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          }
+        },
+        "summary": "Start an offboarding"
+      }
+    },
+    "/api/v1/onboardings": {
+      "post": {
+        "description": "Complete master data also completes the first step. If something is missing, HR receives a ticket. If an onboarding is already running for this person and start date, the answer is 409 with its number.",
+        "operationId": "startOnboarding",
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/Onboarding"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Case started",
+            "schema": {
+              "$ref": "#/definitions/Started"
+            }
+          },
+          "400": {
+            "description": "Refused, see the message",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "401": {
+            "description": "Refused, see the message",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "403": {
+            "description": "Refused, see the message",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "409": {
+            "description": "Refused, see the message",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "415": {
+            "description": "Refused, see the message",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "422": {
+            "description": "Refused, see the message",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "503": {
+            "description": "Refused, see the message",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          }
+        },
+        "summary": "Start an onboarding"
+      }
+    }
+  },
+  "produces": [
+    "application/json"
+  ],
+  "schemes": [
+    "https"
+  ],
+  "security": [
+    {
+      "token": []
+    }
+  ],
+  "securityDefinitions": {
+    "token": {
+      "description": "The word Bearer, a space and the service token",
+      "in": "header",
+      "name": "Authorization",
+      "type": "apiKey"
+    }
+  },
+  "swagger": "2.0"
+}

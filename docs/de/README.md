@@ -208,6 +208,7 @@ Pull Request, Merge-Commit nach grünen Prüfungen. Daraus pflegt release-please
 | [anmeldung.md](anmeldung.md) | Kontotypen, Passwortregeln, Sitzungen, Notzugang |
 | [entra-id.md](entra-id.md) | Single Sign-on mit Microsoft Entra ID oder einem anderen Anbieter |
 | [scim.md](scim.md) | SSO-Konten und Gruppen aus einem Identitätssystem |
+| [power-automate.md](power-automate.md) | Vorgänge mit Microsoft Forms starten |
 | [admin.md](admin.md) | Einstellungen, Active Directory, Sicherung, Dienst |
 | [demo.md](demo.md) | Vorführung in 10 Minuten |
 | [testprotokoll.md](testprotokoll.md) | beobachtete Testergebnisse |
