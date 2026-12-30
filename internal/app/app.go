@@ -3,6 +3,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"io/fs"
@@ -37,6 +38,7 @@ type App struct {
 	mail      *notify.Service
 	accounts  *accounts.Service
 	pictures  *pictures.Service
+	admin     *admin.Service
 	wake      chan struct{}
 	working   sync.Mutex // timers and jobs allow one worker at a time
 }
@@ -49,6 +51,7 @@ type Options struct {
 	Directory func(ctx context.Context) (directory.Directory, error)
 	ResetDemo func(ctx context.Context) error // demo mode only
 	Database  *admin.Database                 // not in demo mode
+	Language  texts.Language                  // from config.toml, English if it is empty
 	Assets    fs.FS                           // demo mode only, see web.Options
 }
 
@@ -67,14 +70,15 @@ func New(options Options) (*App, error) {
 	if options.ResetDemo != nil {
 		loadDemo = options.ResetDemo
 	}
+	a.admin = &admin.Service{Store: options.Store, Secrets: options.Secrets, Directory: options.Directory,
+		Mail: a.mail, Now: options.Now, Language: cmp.Or(options.Language, texts.English)}
 	server, err := web.New(web.Options{
 		SSO:      &sso.Service{Store: options.Store, Secrets: options.Secrets, Now: options.Now},
 		SCIM:     (&scim.Service{Store: options.Store, Accounts: a.accounts, Now: options.Now}).Handler(),
 		Tickets:  a.Tickets,
 		Accounts: a.accounts,
 		Pictures: a.pictures,
-		Admin: &admin.Service{Store: options.Store, Secrets: options.Secrets, Directory: options.Directory,
-			Mail: a.mail, Now: options.Now},
+		Admin:    a.admin,
 		LoadDemo: loadDemo,
 		Demo:     options.ResetDemo != nil,
 		Database: options.Database,
@@ -107,6 +111,9 @@ func NewDemo(ctx context.Context, now func() time.Time, assets fs.FS) (*App, err
 		if err := storeDemoToken(ctx, fresh, now(), token); err != nil {
 			return err
 		}
+		if err := keepLanguage(ctx, data, fresh); err != nil {
+			return err
+		}
 		data.CopyFrom(fresh)
 		return nil
 	}
@@ -119,6 +126,22 @@ func NewDemo(ctx context.Context, now func() time.Time, assets fs.FS) (*App, err
 	}
 	program.DemoToken = token
 	return program, nil
+}
+
+// keepLanguage copies the chosen language, so that a reset during a
+// presentation does not change it.
+func keepLanguage(ctx context.Context, from, to store.Store) error {
+	var chosen []model.Setting
+	err := from.View(ctx, func(tx *store.Tx) (err error) {
+		chosen, err = tx.Settings.Find(store.Eq{"name": settings.Language})
+		return err
+	})
+	if err != nil || len(chosen) == 0 {
+		return err
+	}
+	return to.Update(ctx, func(tx *store.Tx) error {
+		return tx.Settings.Insert(&model.Setting{Key: settings.Language, Value: chosen[0].Value})
+	})
 }
 
 func storeDemoToken(ctx context.Context, data store.Store, now time.Time, secret string) error {
@@ -154,7 +177,7 @@ func FromSettings(data store.Store, box *secret.Box) func(context.Context) (dire
 		}
 		password, err := box.Decrypt(values[settings.LDAPPassword])
 		if err != nil {
-			return nil, fmt.Errorf(texts.ServicePasswordProblem, err)
+			return nil, fmt.Errorf(texts.ServicePasswordProblem.String(), err)
 		}
 		return directory.NewLDAP(directory.Config{Host: values[settings.LDAPHost], Port: values.Int(settings.LDAPPort),
 			CAFile: values[settings.LDAPCAFile], BaseDN: values[settings.LDAPBaseDN], TargetOU: values[settings.LDAPTargetOU],
@@ -172,12 +195,12 @@ func (a *App) loadDemo(ctx context.Context) error {
 		return err
 	}
 	if !d.Simulated() {
-		return &tickets.Error{Code: tickets.Conflict, Message: texts.SampleOnlySimulated}
+		return &tickets.Error{Code: tickets.Conflict, Message: texts.SampleOnlySimulated.String()}
 	}
 	err = a.Tickets.Store.View(ctx, func(tx *store.Tx) error {
 		cases, err := tx.Cases.Latest(nil, 1)
 		if len(cases) > 0 {
-			return &tickets.Error{Code: tickets.Conflict, Message: texts.SampleOnlyEmpty}
+			return &tickets.Error{Code: tickets.Conflict, Message: texts.SampleOnlyEmpty.String()}
 		}
 		return err
 	})

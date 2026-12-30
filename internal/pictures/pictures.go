@@ -26,7 +26,7 @@ const (
 )
 
 // ErrGravatarOff means that no administrator has allowed the service.
-var ErrGravatarOff = errors.New(texts.GravatarOff)
+var ErrGravatarOff = texts.NewError(texts.GravatarOff)
 
 // Service manages the profile pictures.
 type Service struct {
@@ -83,7 +83,7 @@ func (s *Service) UseInitials(ctx context.Context, userID int64) error {
 func (s *Service) RemoveFor(ctx context.Context, actor model.User, userID int64) error {
 	return s.change(ctx, userID, func(tx *store.Tx, user *model.User) error {
 		user.PictureSource = model.Initials
-		return tx.Log.Insert(&model.LogEntry{At: s.Now(), Actor: actor.Name, Text: texts.LogPictureRemoved + user.Username})
+		return tx.Log.Insert(&model.LogEntry{At: s.Now(), Actor: actor.Name, Text: texts.LogPictureRemoved.String() + user.Username})
 	})
 }
 
@@ -98,7 +98,7 @@ func (s *Service) UseGravatar(ctx context.Context, userID int64) error {
 			return &Problem{ErrGravatarOff.Error()}
 		}
 		if strings.TrimSpace(user.Email) == "" {
-			return &Problem{texts.GravatarNeedsEmail}
+			return &Problem{texts.GravatarNeedsEmail.String()}
 		}
 		user.PictureSource = model.Gravatar
 		return nil

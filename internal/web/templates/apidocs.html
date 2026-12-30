@@ -1,25 +1,25 @@
 {{define "content"}}
-<header class="pagehead"><h1>REST API</h1></header>
-<p class="lead">The whole process can be run without the web interface. The examples are for PowerShell 7.0 and can be copied as they are.</p>
+<header class="pagehead"><h1>{{t "REST API"}}</h1></header>
+<p class="lead">{{t "The whole process can be run without the web interface. The examples are for PowerShell 7.0 and can be copied as they are."}}</p>
 <ul>
-  <li>Every request needs a token: <code>Authorization: Bearer &lt;token&gt;</code>. Create one under <a href="/profile/tokens">API tokens</a>. Administrators create service tokens in the administration.</li>
-  <li>A token has permissions. If one is missing, the answer is 403 and names it.</li>
-  <li><code>POST</code> needs <code>application/json; charset=utf-8</code>. Without the character set, PowerShell 7.0 may send accented letters wrongly.</li>
-  <li>The history shows the name of the token and its owner.</li>
-  <li>Errors always have the form <code>{"error": {"code": "…", "message": "…", "field": "…"}}</code>.</li>
-  <li>IBANs are masked. Only the web interface shows the initial password.</li>
+  <li>{{t "Every request needs a token:"}} <code>Authorization: Bearer &lt;token&gt;</code>. {{t "Create one under"}} <a href="/profile/tokens">{{t "API tokens"}}</a>. {{t "Administrators create service tokens in the administration."}}</li>
+  <li>{{t "A token has permissions. If one is missing, the answer is 403 and names it."}}</li>
+  <li><code>POST</code> {{t "needs"}} <code>application/json; charset=utf-8</code>. {{t "Without the character set, PowerShell 7.0 may send accented letters wrongly."}}</li>
+  <li>{{t "The history shows the name of the token and its owner."}}</li>
+  <li>{{t "Errors always have the form"}} <code>{"error": {"code": "…", "message": "…", "field": "…"}}</code>.</li>
+  <li>{{t "IBANs are masked. Only the web interface shows the initial password."}}</li>
 </ul>
-<p><a href="/api/openapi.json">OpenAPI file</a></p>
+<p><a href="/api/openapi.json">{{t "OpenAPI file"}}</a></p>
 <section class="endpoint">
-  <h2>Enter the token</h2>
-  <p>Run this once per PowerShell window. All examples use <code>$token</code>. This page does not know your token and never asks for it.</p>
-  <div class="example"><pre id="b-token" tabindex="0"><code>$token = Read-Host 'API token' -AsSecureString</code></pre><button type="button" data-copy="b-token" aria-label="Copy the example for entering the token">Copy</button></div>
+  <h2>{{t "Enter the token"}}</h2>
+  <p>{{t "Run this once per PowerShell window. All examples use"}} <code>$token</code>. {{t "This page does not know your token and never asks for it."}}</p>
+  <div class="example"><pre id="b-token" tabindex="0"><code>$token = Read-Host 'API token' -AsSecureString</code></pre><button type="button" data-copy="b-token" aria-label="{{t "Copy the example for entering the token"}}">{{t "Copy"}}</button></div>
 </section>
 {{range $i, $doc := .Data}}
 <section class="endpoint">
   <h2><span class="method">{{.Method}}</span> <code>{{.Path}}</code></h2>
-  <p>{{.Summary}}.{{if .Description}} {{.Description}}{{end}} Permission: <code>{{.Permission}}</code>.</p>
-  <div class="example"><pre id="b-{{$i}}" tabindex="0"><code>{{.Example}}</code></pre><button type="button" data-copy="b-{{$i}}" aria-label="Copy the example for {{.Method}} {{.Path}}">Copy</button></div>
+  <p><span lang="en">{{.Summary}}.{{if .Description}} {{.Description}}{{end}}</span> {{t "Permission:"}} <code>{{.Permission}}</code>.</p>
+  <div class="example"><pre id="b-{{$i}}" tabindex="0"><code>{{.Example}}</code></pre><button type="button" data-copy="b-{{$i}}" aria-label="{{t "Copy the example for %s" .Path}}">{{t "Copy"}}</button></div>
 </section>
 {{end}}
 {{end}}

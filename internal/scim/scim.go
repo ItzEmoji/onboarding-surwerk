@@ -123,7 +123,7 @@ func (s *Service) endpoint(handler func(*call) (int, any, error)) http.HandlerFu
 }
 
 func describe(r *http.Request, err error) (int, any) {
-	known := &problem{http.StatusInternalServerError, "", texts.InternalError}
+	known := &problem{http.StatusInternalServerError, "", texts.InternalError.String()}
 	if !errors.As(err, &known) {
 		slog.Error("SCIM request failed", "path", r.URL.Path, "error", err)
 	}
@@ -145,7 +145,7 @@ func (c *call) guard() error {
 	token, _, err := c.service.Accounts.Authenticate(c.Context(), strings.TrimSpace(secret), address.Addr().Unmap().WithZone(""))
 	switch {
 	case errors.Is(err, accounts.ErrToken), err == nil && token.Kind != model.SCIMToken:
-		return &problem{http.StatusUnauthorized, "", texts.TokenInvalid}
+		return &problem{http.StatusUnauthorized, "", texts.TokenInvalid.String()}
 	case err != nil:
 		return err
 	}
@@ -157,7 +157,7 @@ func (c *call) guard() error {
 		return err
 	}
 	if !c.values.Bool(settings.SCIMEnabled) {
-		return &problem{http.StatusForbidden, "", texts.SCIMOff}
+		return &problem{http.StatusForbidden, "", texts.SCIMOff.String()}
 	}
 	return nil
 }

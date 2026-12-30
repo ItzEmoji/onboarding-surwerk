@@ -14,7 +14,7 @@ import (
 )
 
 // IBANWarning marks an invalid number in tickets, lists and API responses.
-const IBANWarning = texts.InvalidIBAN
+func IBANWarning() string { return texts.InvalidIBAN.String() }
 
 // Started is the result of starting a case.
 type Started struct {
@@ -64,13 +64,13 @@ func (s *Service) StartOnboarding(ctx context.Context, actor Actor, input map[st
 					return err
 				}
 				if len(missing) > 0 {
-					started.Warnings = append(started.Warnings, texts.MasterDataIncomplete+strings.Join(missing, "; "))
+					started.Warnings = append(started.Warnings, texts.MasterDataIncomplete.String()+strings.Join(missing, "; "))
 				} else {
-					started.Warnings = append(started.Warnings, texts.WaitsForHR)
+					started.Warnings = append(started.Warnings, texts.WaitsForHR.String())
 				}
 			}
 			if w.employee.IBANInvalid {
-				started.Warnings = append(started.Warnings, IBANWarning+" ("+iban.Check(w.employee.IBAN).Error()+")")
+				started.Warnings = append(started.Warnings, IBANWarning()+" ("+iban.Check(w.employee.IBAN).Error()+")")
 			}
 			started.CaseNumber, started.PersonnelNo, started.Status = w.Case.Number, w.employee.PersonnelNo, w.Case.Status
 			return nil
@@ -88,8 +88,8 @@ func (s *Service) StartOffboarding(ctx context.Context, actor Actor, input map[s
 	err = s.start(ctx, actor, model.Offboarding, func(tx *store.Tx) (int64, func(*work) error, error) {
 		started = Started{}
 		fields := append(dateFields(calendar.Today(s.Now())),
-			Field{Name: "personnelNumber", Label: texts.PersonnelNumber, Kind: TextField},
-			Field{Name: "login", Label: texts.LoginName, Kind: TextField})
+			Field{Name: "personnelNumber", Label: texts.PersonnelNumber.String(), Kind: TextField},
+			Field{Name: "login", Label: texts.LoginName.String(), Kind: TextField})
 		values, problems := check(fields, input)
 		for _, p := range problems {
 			if !p.incomplete {
@@ -105,10 +105,10 @@ func (s *Service) StartOffboarding(ctx context.Context, actor Actor, input map[s
 			var err error
 			switch {
 			case len(problems) > 0:
-				started.Warnings = append(started.Warnings, texts.DatesIncomplete)
+				started.Warnings = append(started.Warnings, texts.DatesIncomplete.String())
 				err = w.keepInput("T2_Datum", dates)
 			case actor.waitsForHR():
-				started.Warnings = append(started.Warnings, texts.WaitsForHR)
+				started.Warnings = append(started.Warnings, texts.WaitsForHR.String())
 				err = w.keepInput("T2_Datum", dates)
 			default:
 				err = w.completeFirst("T2_Datum", dates, actor)
@@ -207,7 +207,7 @@ func noOpenOnboarding(tx *store.Tx, values map[string]string) error {
 		if strings.EqualFold(employee.FirstName, values["firstName"]) && strings.EqualFold(employee.LastName, values["lastName"]) &&
 			employee.EntryDate == model.Date(values["entryDate"]) {
 			return &Error{Code: Conflict, CaseNumber: c.Number,
-				Message: fmt.Sprintf(texts.OnboardingExists, employee.Name(), c.Number)}
+				Message: fmt.Sprintf(texts.OnboardingExists.String(), employee.Name(), c.Number)}
 		}
 	}
 	return nil
@@ -228,13 +228,13 @@ func findEmployee(tx *store.Tx, values map[string]string) (employee model.Employ
 		return employee, err
 	}
 	if len(found) == 0 {
-		return employee, &Error{Code: NotFound, Field: field, Message: fmt.Sprintf(texts.PersonUnknown, values[field])}
+		return employee, &Error{Code: NotFound, Field: field, Message: fmt.Sprintf(texts.PersonUnknown.String(), values[field])}
 	}
 	employee = found[len(found)-1]
 	running, err := store.One(tx.Cases, store.Eq{"employee_id": employee.ID, "status": model.CaseRunning})
 	if err == nil {
 		return employee, &Error{Code: Conflict, CaseNumber: running.Number,
-			Message: fmt.Sprintf(texts.CaseExists, employee.Name(), running.Number)}
+			Message: fmt.Sprintf(texts.CaseExists.String(), employee.Name(), running.Number)}
 	}
 	if !errors.Is(err, store.ErrNotFound) {
 		return employee, err

@@ -4,14 +4,14 @@
 <section>
 <header class="pagehead"><div><h1>{{.Data.Title}}</h1>{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}</div></header>
 {{if .Data.Content}}<div class="table"><table>
-  <thead><tr><th>Message</th><th>Recipients</th><th>Created</th><th>Status</th></tr></thead>
+  <thead><tr><th>{{t "Message"}}</th><th>{{t "Recipients"}}</th><th>{{t "Created"}}</th><th>{{t "Status"}}</th></tr></thead>
   <tbody>{{range .Data.Content}}<tr>
     <td><details><summary>{{.Subject}}</summary><p>{{.Body}}</p></details></td>
-    <td>{{join .To ", "}}{{if .Cc}}<small>Copy: {{join .Cc ", "}}</small>{{end}}</td>
+    <td>{{join .To ", "}}{{if .Cc}}<small>{{t "Copy:"}} {{join .Cc ", "}}</small>{{end}}</td>
     <td>{{datetime .CreatedAt}}</td>
     <td>{{template "status" .Status}}{{if .Error}}<small>{{.Error}}</small>{{end}}
-      {{if .CanSend}}<form method="post" action="/admin/outbox/{{.ID}}/send"><button>Send</button></form>{{end}}</td></tr>{{end}}</tbody>
-</table></div>{{else}}<div class="empty"><h2>No messages yet</h2><p>Reminders and status messages appear here as soon as a case triggers them.</p></div>{{end}}
+      {{if .CanSend}}<form method="post" action="/admin/outbox/{{.ID}}/send"><button>{{t "Send"}}</button></form>{{end}}</td></tr>{{end}}</tbody>
+</table></div>{{else}}<div class="empty"><h2>{{t "No messages yet"}}</h2><p>{{t "Reminders and status messages appear here as soon as a case triggers them."}}</p></div>{{end}}
 </section>
 </div>
 {{end}}

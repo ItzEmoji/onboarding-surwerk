@@ -4,6 +4,7 @@ import (
 	"cmp"
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
 
 // State says how far a step of a case is.
@@ -21,8 +22,8 @@ const (
 
 // Label returns the state for people.
 func (s State) Label() string {
-	return cmp.Or(map[State]string{StateDone: "Done", StateActive: "Running", StatePlanned: "Planned", StateSkipped: "Not needed",
-		StateCancelled: "Cancelled"}[s], string(s))
+	return cmp.Or(map[State]texts.Text{StateDone: "Done", StateActive: "Running", StatePlanned: "Planned", StateSkipped: "Not needed",
+		StateCancelled: "Cancelled"}[s].String(), string(s))
 }
 
 // Step is a task or event of a process with its current state.
@@ -83,7 +84,7 @@ type Section struct {
 }
 
 type sectionPlan struct {
-	title    string
+	title    texts.Text
 	parallel bool
 	elements []string
 }
@@ -117,7 +118,7 @@ func Sections(caseType model.CaseType, steps []Step) []Section {
 	}
 	var sections []Section
 	for _, plan := range plans {
-		section := Section{Title: plan.title, Parallel: plan.parallel}
+		section := Section{Title: plan.title.String(), Parallel: plan.parallel}
 		for _, id := range plan.elements {
 			section.Steps = append(section.Steps, byID[id])
 		}

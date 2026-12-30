@@ -78,9 +78,9 @@ func describe[T any](s Section, table func(*store.Tx) store.Table[T], row func(T
 
 func yesNo(value bool) string {
 	if value {
-		return texts.Yes
+		return texts.Yes.String()
 	}
-	return texts.No
+	return texts.No.String()
 }
 
 func with(field tickets.Field, value string) tickets.Field {
@@ -94,11 +94,11 @@ func toggle(name, label string, value bool) tickets.Field {
 }
 
 func active(id int64, value bool) tickets.Field {
-	return toggle("active", texts.Active, value || id == 0)
+	return toggle("active", texts.Active.String(), value || id == 0)
 }
 
 func listField(name, label string, values []string) tickets.Field {
-	return tickets.Field{Name: name, Label: label, Kind: tickets.LongField, MaxLength: 4000, Help: texts.OnePerLine,
+	return tickets.Field{Name: name, Label: label, Kind: tickets.LongField, MaxLength: 4000, Help: texts.OnePerLine.String(),
 		Value: strings.Join(values, "\n")}
 }
 
@@ -116,127 +116,141 @@ func invalid(field, message string) error {
 }
 
 // Sections lists everything that is edited as a list.
-var Sections = []Section{users, profiles, departments, locations, costCenters, devices, holidays}
+func Sections() []Section {
+	return []Section{userSection(), profiles(), departments(), locations(), costCenters(), devices(), holidays()}
+}
 
-var profiles = describe(
-	Section{Key: "role-profiles", Title: texts.RoleProfiles, Singular: texts.RoleProfile, Columns: []string{"Name", texts.ADGroups, texts.TrainingNeeded, texts.Active},
-		Help: texts.RoleProfilesHelp},
-	func(tx *store.Tx) store.Table[model.RoleProfile] { return tx.RoleProfiles },
-	func(p model.RoleProfile) Row {
-		return Row{ID: p.ID, Cells: []string{p.Name, strings.Join(p.Groups, ", "), yesNo(p.NeedsTraining()), yesNo(p.Active)}}
-	},
-	func(_ *store.Tx, p model.RoleProfile) ([]tickets.Field, error) {
-		return []tickets.Field{with(tickets.ShortField("name", "Name", ""), p.Name), listField("groups", texts.ADGroups, p.Groups),
-			listField("software", "Software", p.Software), listField("floors", texts.Floors, p.Floors),
-			toggle("workshop", texts.WorkshopAccess, p.Workshop), toggle("charging", texts.ChargingAccess, p.ChargingStation),
-			toggle("highVoltage", texts.HighVoltageWork, p.HighVoltage), active(p.ID, p.Active)}, nil
-	},
-	func(_ *store.Tx, p *model.RoleProfile, values map[string]string) error {
-		p.Name, p.Groups, p.Software, p.Floors = values["name"], lines(values["groups"]), lines(values["software"]), lines(values["floors"])
-		p.Workshop, p.ChargingStation = values["workshop"] == "true", values["charging"] == "true"
-		p.HighVoltage, p.Active = values["highVoltage"] == "true", values["active"] == "true"
-		return nil
-	})
+func profiles() Section {
+	return describe(
+		Section{Key: "role-profiles", Title: texts.RoleProfiles.String(), Singular: texts.RoleProfile.String(), Columns: []string{"Name", texts.ADGroups.String(), texts.TrainingNeeded.String(), texts.Active.String()},
+			Help: texts.RoleProfilesHelp.String()},
+		func(tx *store.Tx) store.Table[model.RoleProfile] { return tx.RoleProfiles },
+		func(p model.RoleProfile) Row {
+			return Row{ID: p.ID, Cells: []string{p.Name, strings.Join(p.Groups, ", "), yesNo(p.NeedsTraining()), yesNo(p.Active)}}
+		},
+		func(_ *store.Tx, p model.RoleProfile) ([]tickets.Field, error) {
+			return []tickets.Field{with(tickets.ShortField("name", "Name", ""), p.Name), listField("groups", texts.ADGroups.String(), p.Groups),
+				listField("software", "Software", p.Software), listField("floors", texts.Floors.String(), p.Floors),
+				toggle("workshop", texts.WorkshopAccess.String(), p.Workshop), toggle("charging", texts.ChargingAccess.String(), p.ChargingStation),
+				toggle("highVoltage", texts.HighVoltageWork.String(), p.HighVoltage), active(p.ID, p.Active)}, nil
+		},
+		func(_ *store.Tx, p *model.RoleProfile, values map[string]string) error {
+			p.Name, p.Groups, p.Software, p.Floors = values["name"], lines(values["groups"]), lines(values["software"]), lines(values["floors"])
+			p.Workshop, p.ChargingStation = values["workshop"] == "true", values["charging"] == "true"
+			p.HighVoltage, p.Active = values["highVoltage"] == "true", values["active"] == "true"
+			return nil
+		})
+}
 
-var departments = describe(
-	Section{Key: "departments", Title: texts.Departments, Singular: texts.Department, Columns: []string{"Name", texts.IsDevelopment, texts.Active},
-		Help: texts.DepartmentsHelp},
-	func(tx *store.Tx) store.Table[model.Department] { return tx.Departments },
-	func(d model.Department) Row {
-		return Row{ID: d.ID, Cells: []string{d.Name, yesNo(d.IsDevelopment), yesNo(d.Active)}}
-	},
-	func(_ *store.Tx, d model.Department) ([]tickets.Field, error) {
-		return []tickets.Field{with(tickets.ShortField("name", "Name", ""), d.Name),
-			toggle("development", texts.IsDevelopment, d.IsDevelopment), active(d.ID, d.Active)}, nil
-	},
-	func(_ *store.Tx, d *model.Department, values map[string]string) error {
-		d.Name, d.IsDevelopment, d.Active = values["name"], values["development"] == "true", values["active"] == "true"
-		return nil
-	})
+func departments() Section {
+	return describe(
+		Section{Key: "departments", Title: texts.Departments.String(), Singular: texts.Department.String(), Columns: []string{"Name", texts.IsDevelopment.String(), texts.Active.String()},
+			Help: texts.DepartmentsHelp.String()},
+		func(tx *store.Tx) store.Table[model.Department] { return tx.Departments },
+		func(d model.Department) Row {
+			return Row{ID: d.ID, Cells: []string{d.Name, yesNo(d.IsDevelopment), yesNo(d.Active)}}
+		},
+		func(_ *store.Tx, d model.Department) ([]tickets.Field, error) {
+			return []tickets.Field{with(tickets.ShortField("name", "Name", ""), d.Name),
+				toggle("development", texts.IsDevelopment.String(), d.IsDevelopment), active(d.ID, d.Active)}, nil
+		},
+		func(_ *store.Tx, d *model.Department, values map[string]string) error {
+			d.Name, d.IsDevelopment, d.Active = values["name"], values["development"] == "true", values["active"] == "true"
+			return nil
+		})
+}
 
-var locations = describe(
-	Section{Key: "locations", Title: texts.Locations, Singular: texts.Location, Columns: []string{"Name", texts.Active}},
-	func(tx *store.Tx) store.Table[model.Location] { return tx.Locations },
-	func(l model.Location) Row { return Row{ID: l.ID, Cells: []string{l.Name, yesNo(l.Active)}} },
-	func(_ *store.Tx, l model.Location) ([]tickets.Field, error) {
-		return []tickets.Field{with(tickets.ShortField("name", "Name", ""), l.Name), active(l.ID, l.Active)}, nil
-	},
-	func(_ *store.Tx, l *model.Location, values map[string]string) error {
-		l.Name, l.Active = values["name"], values["active"] == "true"
-		return nil
-	})
+func locations() Section {
+	return describe(
+		Section{Key: "locations", Title: texts.Locations.String(), Singular: texts.Location.String(), Columns: []string{"Name", texts.Active.String()}},
+		func(tx *store.Tx) store.Table[model.Location] { return tx.Locations },
+		func(l model.Location) Row { return Row{ID: l.ID, Cells: []string{l.Name, yesNo(l.Active)}} },
+		func(_ *store.Tx, l model.Location) ([]tickets.Field, error) {
+			return []tickets.Field{with(tickets.ShortField("name", "Name", ""), l.Name), active(l.ID, l.Active)}, nil
+		},
+		func(_ *store.Tx, l *model.Location, values map[string]string) error {
+			l.Name, l.Active = values["name"], values["active"] == "true"
+			return nil
+		})
+}
 
-var costCenters = describe(
-	Section{Key: "cost-centres", Title: texts.CostCentres, Singular: texts.CostCentre, Columns: []string{texts.Number, "Name", texts.Active}},
-	func(tx *store.Tx) store.Table[model.CostCenter] { return tx.CostCenters },
-	func(c model.CostCenter) Row { return Row{ID: c.ID, Cells: []string{c.Number, c.Name, yesNo(c.Active)}} },
-	func(_ *store.Tx, c model.CostCenter) ([]tickets.Field, error) {
-		return []tickets.Field{{Name: "number", Label: texts.Number, Kind: tickets.TextField, Required: true, Value: c.Number,
-			Pattern: `[0-9]{3,10}`, MaxLength: 10, Rule: texts.NumberRule},
-			with(tickets.ShortField("name", "Name", ""), c.Name), active(c.ID, c.Active)}, nil
-	},
-	func(_ *store.Tx, c *model.CostCenter, values map[string]string) error {
-		c.Number, c.Name, c.Active = values["number"], values["name"], values["active"] == "true"
-		return nil
-	})
+func costCenters() Section {
+	return describe(
+		Section{Key: "cost-centres", Title: texts.CostCentres.String(), Singular: texts.CostCentre.String(), Columns: []string{texts.Number.String(), "Name", texts.Active.String()}},
+		func(tx *store.Tx) store.Table[model.CostCenter] { return tx.CostCenters },
+		func(c model.CostCenter) Row { return Row{ID: c.ID, Cells: []string{c.Number, c.Name, yesNo(c.Active)}} },
+		func(_ *store.Tx, c model.CostCenter) ([]tickets.Field, error) {
+			return []tickets.Field{{Name: "number", Label: texts.Number.String(), Kind: tickets.TextField, Required: true, Value: c.Number,
+				Pattern: `[0-9]{3,10}`, MaxLength: 10, Rule: texts.NumberRule.String()},
+				with(tickets.ShortField("name", "Name", ""), c.Name), active(c.ID, c.Active)}, nil
+		},
+		func(_ *store.Tx, c *model.CostCenter, values map[string]string) error {
+			c.Number, c.Name, c.Active = values["number"], values["name"], values["active"] == "true"
+			return nil
+		})
+}
 
 func inUse(d model.Device) bool {
 	return d.Status == model.DeviceReserved || d.Status == model.DeviceIssued
 }
 
-var devices = describe(
-	Section{Key: "devices", Title: texts.Devices, Singular: texts.Device, Columns: []string{texts.Kind, texts.DeviceModel, texts.SerialNumber, "Status"},
-		Help: texts.DevicesHelp},
-	func(tx *store.Tx) store.Table[model.Device] { return tx.Devices },
-	func(d model.Device) Row {
-		return Row{ID: d.ID, Cells: []string{d.Kind.Label(), d.Model, d.Serial, d.Status.Label()}}
-	},
-	func(_ *store.Tx, d model.Device) ([]tickets.Field, error) {
-		if d.ID == 0 {
-			d.Status = model.DeviceInStock
-		}
-		kinds, states := []tickets.Option{}, []tickets.Option{}
-		for _, kind := range model.DeviceKinds {
-			kinds = append(kinds, tickets.Option{Value: string(kind), Label: kind.Label()})
-		}
-		possible := []model.DeviceStatus{model.DeviceInStock, model.DeviceRetired}
-		if inUse(d) {
-			possible = []model.DeviceStatus{d.Status}
-		}
-		for _, status := range possible {
-			states = append(states, tickets.Option{Value: string(status), Label: status.Label()})
-		}
-		return []tickets.Field{{Name: "kind", Label: texts.Kind, Kind: tickets.SelectField, Required: true, Value: string(d.Kind), Options: kinds},
-			with(tickets.ShortField("model", texts.DeviceModel, texts.DeviceModelHelp), d.Model),
-			with(tickets.SerialField("serial", texts.SerialNumber), d.Serial),
-			{Name: "status", Label: "Status", Kind: tickets.SelectField, Required: true, Value: string(d.Status), Options: states}}, nil
-	},
-	func(tx *store.Tx, d *model.Device, values map[string]string) error {
-		if inUse(*d) && values["kind"] != string(d.Kind) {
-			return invalid("kind", texts.DeviceInUse)
-		}
-		d.Kind, d.Model, d.Serial = model.DeviceKind(values["kind"]), values["model"], values["serial"]
-		d.Status = model.DeviceStatus(values["status"])
-		return nil
-	})
+func devices() Section {
+	return describe(
+		Section{Key: "devices", Title: texts.Devices.String(), Singular: texts.Device.String(), Columns: []string{texts.Kind.String(), texts.DeviceModel.String(), texts.SerialNumber.String(), "Status"},
+			Help: texts.DevicesHelp.String()},
+		func(tx *store.Tx) store.Table[model.Device] { return tx.Devices },
+		func(d model.Device) Row {
+			return Row{ID: d.ID, Cells: []string{d.Kind.Label(), d.Model, d.Serial, d.Status.Label()}}
+		},
+		func(_ *store.Tx, d model.Device) ([]tickets.Field, error) {
+			if d.ID == 0 {
+				d.Status = model.DeviceInStock
+			}
+			kinds, states := []tickets.Option{}, []tickets.Option{}
+			for _, kind := range model.DeviceKinds {
+				kinds = append(kinds, tickets.Option{Value: string(kind), Label: kind.Label()})
+			}
+			possible := []model.DeviceStatus{model.DeviceInStock, model.DeviceRetired}
+			if inUse(d) {
+				possible = []model.DeviceStatus{d.Status}
+			}
+			for _, status := range possible {
+				states = append(states, tickets.Option{Value: string(status), Label: status.Label()})
+			}
+			return []tickets.Field{{Name: "kind", Label: texts.Kind.String(), Kind: tickets.SelectField, Required: true, Value: string(d.Kind), Options: kinds},
+				with(tickets.ShortField("model", texts.DeviceModel.String(), texts.DeviceModelHelp.String()), d.Model),
+				with(tickets.SerialField("serial", texts.SerialNumber.String()), d.Serial),
+				{Name: "status", Label: "Status", Kind: tickets.SelectField, Required: true, Value: string(d.Status), Options: states}}, nil
+		},
+		func(tx *store.Tx, d *model.Device, values map[string]string) error {
+			if inUse(*d) && values["kind"] != string(d.Kind) {
+				return invalid("kind", texts.DeviceInUse.String())
+			}
+			d.Kind, d.Model, d.Serial = model.DeviceKind(values["kind"]), values["model"], values["serial"]
+			d.Status = model.DeviceStatus(values["status"])
+			return nil
+		})
+}
 
-var holidays = describe(
-	Section{Key: "holidays", Title: texts.Holidays, Singular: texts.Holiday, Columns: []string{texts.Date, "Name"}, CanDelete: true,
-		Help: texts.HolidaysHelp},
-	func(tx *store.Tx) store.Table[model.Holiday] { return tx.Holidays },
-	func(h model.Holiday) Row { return Row{ID: h.ID, Cells: []string{h.Day.Long(), h.Name}} },
-	func(_ *store.Tx, h model.Holiday) ([]tickets.Field, error) {
-		return []tickets.Field{{Name: "day", Label: texts.Date, Kind: tickets.DateField, Required: true, Value: string(h.Day)},
-			with(tickets.ShortField("name", "Name", ""), h.Name)}, nil
-	},
-	func(_ *store.Tx, h *model.Holiday, values map[string]string) error {
-		h.Day, h.Name = model.Date(values["day"]), values["name"]
-		return nil
-	})
+func holidays() Section {
+	return describe(
+		Section{Key: "holidays", Title: texts.Holidays.String(), Singular: texts.Holiday.String(), Columns: []string{texts.Date.String(), "Name"}, CanDelete: true,
+			Help: texts.HolidaysHelp.String()},
+		func(tx *store.Tx) store.Table[model.Holiday] { return tx.Holidays },
+		func(h model.Holiday) Row { return Row{ID: h.ID, Cells: []string{h.Day.Long(), h.Name}} },
+		func(_ *store.Tx, h model.Holiday) ([]tickets.Field, error) {
+			return []tickets.Field{{Name: "day", Label: texts.Date.String(), Kind: tickets.DateField, Required: true, Value: string(h.Day)},
+				with(tickets.ShortField("name", "Name", ""), h.Name)}, nil
+		},
+		func(_ *store.Tx, h *model.Holiday, values map[string]string) error {
+			h.Day, h.Name = model.Date(values["day"]), values["name"]
+			return nil
+		})
+}
 
 // FindSection returns the section with the key.
 func FindSection(key string) (Section, bool) {
-	for _, section := range Sections {
+	for _, section := range Sections() {
 		if section.Key == key {
 			return section, true
 		}
@@ -278,7 +292,7 @@ func (s *Service) Details(ctx context.Context, section Section, id int64) (detai
 func (s *Service) Save(ctx context.Context, actor model.User, section Section, id int64, input map[string]string) error {
 	err := s.change(ctx, actor, func(tx *store.Tx) (string, error) {
 		// The process reserves devices under the same lock.
-		if section.Key == devices.Key {
+		if section.Key == "devices" {
 			if _, err := tx.Next("lock:inventory"); err != nil {
 				return "", err
 			}
@@ -295,10 +309,10 @@ func (s *Service) Save(ctx context.Context, actor model.User, section Section, i
 			return "", err
 		}
 		name, err := section.nameOf(tx, id, fields, values)
-		return changes(section.Singular+" “"+name+"”", id == 0, fields, values), err
+		return changes(section.Singular+" "+fmt.Sprintf(texts.Quoted.String(), name), id == 0, fields, values), err
 	})
 	if errors.Is(err, store.ErrConflict) {
-		return invalid("", section.Singular+texts.EntryExists)
+		return invalid("", section.Singular+texts.EntryExists.String())
 	}
 	return err
 }
@@ -306,7 +320,7 @@ func (s *Service) Save(ctx context.Context, actor model.User, section Section, i
 // Delete removes an entry of a section that allows it.
 func (s *Service) Delete(ctx context.Context, actor model.User, section Section, id int64) error {
 	if !section.CanDelete {
-		return &tickets.Error{Code: tickets.Forbidden, Message: texts.OnlyDeactivate}
+		return &tickets.Error{Code: tickets.Forbidden, Message: texts.OnlyDeactivate.String()}
 	}
 	return s.change(ctx, actor, func(tx *store.Tx) (string, error) {
 		fields, err := section.form(tx, id)
@@ -317,7 +331,7 @@ func (s *Service) Delete(ctx context.Context, actor model.User, section Section,
 		for _, field := range fields {
 			values = append(values, field.Value)
 		}
-		return section.Singular + texts.DeletedList + strings.Join(values, ", "), section.delete(tx, id)
+		return section.Singular + texts.DeletedList.String() + strings.Join(values, ", "), section.delete(tx, id)
 	})
 }
 
@@ -325,7 +339,7 @@ func (s *Service) Delete(ctx context.Context, actor model.User, section Section,
 // nothing has changed.
 func (s *Service) change(ctx context.Context, actor model.User, fn func(*store.Tx) (string, error)) error {
 	if !actor.Has(model.RoleAdmin) {
-		return &tickets.Error{Code: tickets.Forbidden, Message: texts.OnlyAdministratorsChange}
+		return &tickets.Error{Code: tickets.Forbidden, Message: texts.OnlyAdministratorsChange.String()}
 	}
 	return s.Store.Update(ctx, func(tx *store.Tx) error {
 		// Changes run one after the other. Otherwise two administrators could
@@ -368,7 +382,7 @@ func changes(subject string, created bool, fields []tickets.Field, values map[st
 		switch {
 		case field.Kind == tickets.PasswordField:
 			if values[field.Name] != "" {
-				list = append(list, field.Label+texts.ChangedHidden)
+				list = append(list, field.Label+texts.ChangedHidden.String())
 			}
 		case before != after || created && values[field.Name] != "":
 			if created {
@@ -381,9 +395,9 @@ func changes(subject string, created bool, fields []tickets.Field, values map[st
 	if len(list) == 0 {
 		return ""
 	}
-	verb := texts.ChangedList
+	verb := texts.ChangedList.String()
 	if created {
-		verb = texts.CreatedList
+		verb = texts.CreatedList.String()
 	}
 	return subject + verb + strings.Join(list, "; ")
 }
@@ -396,11 +410,11 @@ func show(field tickets.Field, value string) string {
 	}
 	switch value {
 	case "":
-		return texts.EmptyValue
+		return texts.EmptyValue.String()
 	case "true":
-		return texts.Yes
+		return texts.Yes.String()
 	case "false":
-		return texts.No
+		return texts.No.String()
 	}
 	return strings.Join(lines(value), ", ")
 }

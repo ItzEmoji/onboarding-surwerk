@@ -107,9 +107,9 @@ func (s *Server) logoutSSO(w http.ResponseWriter, r *http.Request) {
 }
 
 func (r *request) testSSO() error {
-	message := texts.SSOReachable
+	message := texts.SSOReachable.String()
 	if err := r.server.SSO.Test(r.Context()); err != nil {
-		message = texts.ConnectionTestFailed + err.Error()
+		message = texts.ConnectionTestFailed.String() + err.Error()
 	}
 	return r.redirect("/admin/sso", message)
 }

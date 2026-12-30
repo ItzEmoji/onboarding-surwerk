@@ -16,6 +16,7 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/process"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/secret"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/tickets"
 )
 
@@ -310,7 +311,7 @@ func TestIBAN_InvalidNumberIsFlagged_AndOtherPathsContinue(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(started.Warnings) != 1 || !strings.Contains(started.Warnings[0], tickets.IBANWarning) {
+	if len(started.Warnings) != 1 || !strings.Contains(started.Warnings[0], tickets.IBANWarning()) {
 		t.Errorf("warnings = %v, want the IBAN marker", started.Warnings)
 	}
 	number := started.CaseNumber
@@ -335,22 +336,34 @@ func TestIBAN_InvalidNumberIsFlagged_AndOtherPathsContinue(t *testing.T) {
 	}
 }
 
-func TestIBAN_IsHiddenFromOtherTeams(t *testing.T) {
-	f := setup(t, 1)
-	input := demo.Person("Elif", "Yilmaz", "Finance", entry)
-	input["iban"] = "CH00"
-	number := f.onboard(input)
-	for username, want := range map[string]bool{"anna.keller": true, "monika.graf": true, demo.Admin: true, "reto.frei": false, "hans.meier": false} {
-		view, err := f.service.Case(f.ctx, f.as(username), number)
-		if err != nil {
-			t.Fatal(err)
-		}
-		mentioned := slices.ContainsFunc(view.Details, func(d tickets.Detail) bool { return d.Label == "IBAN" }) ||
-			slices.ContainsFunc(view.History, func(e model.LogEntry) bool { return strings.Contains(e.Text, "IBAN") })
-		if view.IBANFlag != want || mentioned != want {
-			t.Errorf("%s: marker %t, IBAN mentioned %t, want %t", username, view.IBANFlag, mentioned, want)
-		}
+// inEveryLanguage repeats a test, because the history hides lines by a word.
+func inEveryLanguage(t *testing.T, test func(t *testing.T)) {
+	t.Helper()
+	t.Cleanup(func() { texts.Use(texts.English) })
+	for _, language := range texts.Languages {
+		texts.Use(language.Code)
+		t.Run(language.Name, test)
 	}
+}
+
+func TestIBAN_IsHiddenFromOtherTeams(t *testing.T) {
+	inEveryLanguage(t, func(t *testing.T) {
+		f := setup(t, 1)
+		input := demo.Person("Elif", "Yilmaz", "Finance", entry)
+		input["iban"] = "CH00"
+		number := f.onboard(input)
+		for username, want := range map[string]bool{"anna.keller": true, "monika.graf": true, demo.Admin: true, "reto.frei": false, "hans.meier": false} {
+			view, err := f.service.Case(f.ctx, f.as(username), number)
+			if err != nil {
+				t.Fatal(err)
+			}
+			mentioned := slices.ContainsFunc(view.Details, func(d tickets.Detail) bool { return d.Label == "IBAN" }) ||
+				slices.ContainsFunc(view.History, func(e model.LogEntry) bool { return strings.Contains(e.Text, "IBAN") })
+			if view.IBANFlag != want || mentioned != want {
+				t.Errorf("%s: marker %t, IBAN mentioned %t, want %t", username, view.IBANFlag, mentioned, want)
+			}
+		}
+	})
 }
 
 func TestReminder_B_Frist(t *testing.T) {
@@ -1022,41 +1035,44 @@ func TestDemoData_LoadsCasesAtDifferentStages(t *testing.T) {
 
 // A repeated check would tell other teams that the first one has failed.
 func TestIBAN_RepeatedCheckIsHiddenFromOtherTeams(t *testing.T) {
-	f := setup(t, 1)
-	input := demo.Person("Elif", "Yilmaz", "Finance", entry)
-	input["iban"] = "CH00"
-	number := f.onboard(input)
-	f.do(number, "T_KST")
-	first := f.ticket(number, "I_IBAN").Number
-	if err := f.complete("monika.graf", number, "I_IBAN", map[string]string{"iban": "CH00"}); err != nil {
-		t.Fatal(err)
-	}
-	for username, want := range map[string]bool{"anna.keller": true, "monika.graf": true, demo.Admin: true, "reto.frei": false, "hans.meier": false} {
-		view, err := f.service.Case(f.ctx, f.as(username), number)
-		if err != nil {
+	inEveryLanguage(t, func(t *testing.T) {
+		f := setup(t, 1)
+		input := demo.Person("Elif", "Yilmaz", "Finance", entry)
+		input["iban"] = "CH00"
+		number := f.onboard(input)
+		decision, _ := process.For(model.Onboarding).Element("G_Test")
+		f.do(number, "T_KST")
+		first := f.ticket(number, "I_IBAN").Number
+		if err := f.complete("monika.graf", number, "I_IBAN", map[string]string{"iban": "CH00"}); err != nil {
 			t.Fatal(err)
 		}
-		requests := 0
-		for _, ticket := range view.Tickets {
-			if ticket.Element == "I_IBAN" {
-				requests++
+		for username, want := range map[string]bool{"anna.keller": true, "monika.graf": true, demo.Admin: true, "reto.frei": false, "hans.meier": false} {
+			view, err := f.service.Case(f.ctx, f.as(username), number)
+			if err != nil {
+				t.Fatal(err)
+			}
+			requests := 0
+			for _, ticket := range view.Tickets {
+				if ticket.Element == "I_IBAN" {
+					requests++
+				}
+			}
+			_, err = f.service.Ticket(f.ctx, f.as(username), first)
+			got := map[string]bool{
+				"answer of the decision": slices.ContainsFunc(view.History, func(e model.LogEntry) bool { return strings.Contains(e.Text, decision.Title()) }),
+				"repeated request":       slices.ContainsFunc(view.History, func(e model.LogEntry) bool { return e.Element == "T_IBAN" }),
+				"step that has run":      slices.ContainsFunc(view.Steps, func(s process.Step) bool { return s.ID == "T_Test" && s.State == process.StateDone }),
+				"two tickets":            requests == 2,
+				"first ticket":           err == nil,
+			}
+			for name, seen := range got {
+				if seen != want {
+					t.Errorf("%s sees the %s: %t, want %t", username, name, seen, want)
+				}
+			}
+			if requests == 0 {
+				t.Errorf("%s does not see that Finance has a ticket", username)
 			}
 		}
-		_, err = f.service.Ticket(f.ctx, f.as(username), first)
-		got := map[string]bool{
-			"answer of the decision": slices.ContainsFunc(view.History, func(e model.LogEntry) bool { return strings.Contains(e.Text, "Transfer arrived") }),
-			"repeated request":       slices.ContainsFunc(view.History, func(e model.LogEntry) bool { return e.Element == "T_IBAN" }),
-			"step that has run":      slices.ContainsFunc(view.Steps, func(s process.Step) bool { return s.ID == "T_Test" && s.State == process.StateDone }),
-			"two tickets":            requests == 2,
-			"first ticket":           err == nil,
-		}
-		for name, seen := range got {
-			if seen != want {
-				t.Errorf("%s sees the %s: %t, want %t", username, name, seen, want)
-			}
-		}
-		if requests == 0 {
-			t.Errorf("%s does not see that Finance has a ticket", username)
-		}
-	}
+	})
 }

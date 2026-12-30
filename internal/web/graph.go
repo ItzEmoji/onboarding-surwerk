@@ -7,6 +7,7 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/calendar"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/process"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/tickets"
 )
 
@@ -233,24 +234,24 @@ func describeNode(step process.Step, view tickets.CaseView) node {
 	case process.StateDone:
 		n.Class, n.Icon, n.Note = "done", "done", step.State.Label()
 		if automatic {
-			n.Note = "Done automatically"
+			n.Note = texts.DoneAutomatically.String()
 		}
 	case process.StateActive:
 		n.Class, n.Icon, n.Note = "open", "open", model.TicketOpen.Label()+", "+step.Team()
 		if automatic {
-			n.Note = "Running automatically"
+			n.Note = texts.RunningAutomatically.String()
 		}
 	case process.StateSkipped, process.StateCancelled:
 		n.Class, n.Icon, n.Note = "skipped", "skip", step.State.Label()
 	default:
 		n.Class, n.Icon, n.Note = "planned", "planned", step.State.Label()
 		if automatic {
-			n.Note = "Planned, automatic"
+			n.Note = texts.PlannedAutomatic.String()
 		}
 	}
 	for _, timer := range view.Timers {
 		if timer.Element == step.ID {
-			n.Icon, n.Note = "clock", "Waiting until "+timer.DueAt.In(calendar.Zone).Format("2 Jan 2006")
+			n.Icon, n.Note = "clock", texts.WaitingUntil.String()+texts.Day(timer.DueAt.In(calendar.Zone))
 		}
 	}
 	for _, ticket := range view.Tickets { // the last ticket counts, a loop can create several
@@ -263,7 +264,7 @@ func describeNode(step process.Step, view tickets.CaseView) node {
 		}
 		who := ticket.Assignee
 		if who == "" {
-			who = ticket.Role.Label() + " team"
+			who = fmt.Sprintf(texts.TeamOf.String(), ticket.Role.Label())
 		}
 		n.Note = ticket.Status.Label() + ", " + who
 		if ticket.Status == model.TicketFailed {

@@ -5,15 +5,15 @@
 <header class="pagehead"><div><h1>{{.Data.Title}}</h1>{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}</div></header>
 {{with .Data.Content}}{{$groups := .Groups}}
 <form method="get" class="filter">
-  <div class="field"><label for="kind">Search for</label><select id="kind" name="kind"><option value="people">People</option><option value="groups"{{if .Groups}} selected{{end}}>Groups in the target OU</option></select></div>
-  <div class="field"><label for="search">Name or part of it</label><input id="search" name="search" type="search" required maxlength="64" value="{{.Text}}"></div>
-  <button>Search</button>
+  <div class="field"><label for="kind">{{t "Search for"}}</label><select id="kind" name="kind"><option value="people">{{t "People"}}</option><option value="groups"{{if .Groups}} selected{{end}}>{{t "Groups in the target OU"}}</option></select></div>
+  <div class="field"><label for="search">{{t "Name or part of it"}}</label><input id="search" name="search" type="search" required maxlength="64" value="{{.Text}}"></div>
+  <button>{{t "Search"}}</button>
 </form>
-{{if .Simulated}}<p class="help">Simulation mode: The search shows the users of this program and the groups of the role profiles, not Active Directory.</p>{{end}}
-{{if .Problem}}<p class="problem" role="alert">{{template "icon" "alert"}}<span>The search failed: {{.Problem}}</span></p>
-{{else if .Entries}}<div class="table"><table><thead><tr><th>Name</th><th>Login name (sAMAccountName)</th>{{if not .Groups}}<th>Action</th>{{end}}</tr></thead>
-<tbody>{{range .Entries}}<tr><td>{{.Name}}</td><td>{{.Login}}</td>{{if not $groups}}<td><a href="/admin/users/new?name={{.Name}}&amp;username={{.Login}}&amp;type=domain">Add {{.Name}} as a user</a></td>{{end}}</tr>{{end}}</tbody></table></div>
-{{else if .Text}}<div class="empty"><h2>No results</h2><p>Change the search text.</p></div>{{end}}{{end}}
+{{if .Simulated}}<p class="help">{{t "Simulation mode: The search shows the users of this program and the groups of the role profiles, not Active Directory."}}</p>{{end}}
+{{if .Problem}}<p class="problem" role="alert">{{template "icon" "alert"}}<span>{{t "The search failed:"}} {{.Problem}}</span></p>
+{{else if .Entries}}<div class="table"><table><thead><tr><th>{{t "Name"}}</th><th>{{t "Login name (sAMAccountName)"}}</th>{{if not .Groups}}<th>{{t "Action"}}</th>{{end}}</tr></thead>
+<tbody>{{range .Entries}}<tr><td>{{.Name}}</td><td>{{.Login}}</td>{{if not $groups}}<td><a href="/admin/users/new?name={{.Name}}&amp;username={{.Login}}&amp;type=domain">{{t "Add %s as a user" .Name}}</a></td>{{end}}</tr>{{end}}</tbody></table></div>
+{{else if .Text}}<div class="empty"><h2>{{t "No results"}}</h2><p>{{t "Change the search text."}}</p></div>{{end}}{{end}}
 </section>
 </div>
 {{end}}

@@ -18,7 +18,7 @@ import (
 
 // ErrLogin is the same for an unknown name and a wrong password, so that
 // nobody can find out which user names exist.
-var ErrLogin = errors.New(texts.WrongLogin)
+var ErrLogin = texts.NewError(texts.WrongLogin)
 
 // unknownUser is compared when the user does not exist, so that the answer
 // takes the same time.
@@ -147,7 +147,7 @@ func (s *Service) domainLogin(ctx context.Context, values settings.Values, usern
 	}
 	if err != nil {
 		slog.Error("Sign-in through AD failed", "error", err)
-		return model.User{}, errors.New(texts.DirectoryOffline)
+		return model.User{}, errors.New(texts.DirectoryOffline.String())
 	}
 	mapped := mappedRoles(values.RolesByGroup(), identity.Groups)
 	var user model.User
@@ -171,7 +171,7 @@ func (s *Service) domainLogin(ctx context.Context, values settings.Values, usern
 		}
 		synchronise(&user, identity, mapped)
 		if !user.MayEnter() {
-			return errors.New(texts.NoAccess)
+			return errors.New(texts.NoAccess.String())
 		}
 		user.LastLoginAt = s.Now()
 		if user.ID == 0 {

@@ -26,11 +26,11 @@ type sessions struct {
 }
 
 type session struct {
-	userID          int64
-	epoch           int64 // of the user at login; a higher one ends the session
-	created, seen   time.Time
-	device, address string
-	flash           string // message for the next page
+	userID         int64
+	epoch          int64 // of the user at login; a higher one ends the session
+	created, seen  time.Time
+	agent, address string
+	flash          string // message for the next page
 }
 
 func newSessions(now func() time.Time) *sessions {
@@ -47,7 +47,7 @@ func (s *sessions) create(user model.User, r *http.Request) string {
 		}
 	}
 	id := rand.Text()
-	s.byID[id] = session{userID: user.ID, epoch: user.SessionEpoch, created: now, seen: now, device: device(r.UserAgent()), address: clientAddress(r)}
+	s.byID[id] = session{userID: user.ID, epoch: user.SessionEpoch, created: now, seen: now, agent: r.UserAgent(), address: clientAddress(r)}
 	return id
 }
 
@@ -81,7 +81,7 @@ func (s *sessions) list(user model.User, current string, limits accounts.Session
 	now := s.now()
 	for id, found := range s.byID {
 		if found.userID == user.ID && found.valid(user, now, limits) {
-			rows = append(rows, sessionRow{found.device, found.address, found.created, found.seen, id == current})
+			rows = append(rows, sessionRow{device(found.agent), found.address, found.created, found.seen, id == current})
 		}
 	}
 	slices.SortFunc(rows, func(a, b sessionRow) int { return b.Seen.Compare(a.Seen) })
@@ -177,7 +177,7 @@ func (s *Server) showLogin(w http.ResponseWriter, httpRequest *http.Request, sta
 			data.Methods = append(data.Methods, loginMethod{method, method == chosen})
 		}
 	}
-	r.render(status, "login", texts.SignIn, data)
+	r.render(status, "login", texts.SignIn.String(), data)
 }
 
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {

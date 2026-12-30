@@ -102,6 +102,9 @@ path = '$(Join-Path $folder 'surrwerk.log')'
 
 [security]
 secret_key = "$(New-Secret 32)"
+
+[interface]
+language = "en"
 "@ | Set-Content -LiteralPath $ConfigPath -Encoding utf8NoBOM
     "Configuration written: $ConfigPath"
     'Back up this file: without secret_key, stored passwords can no longer be decrypted.'

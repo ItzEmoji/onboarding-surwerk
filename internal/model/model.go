@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
 
 // Date is a calendar day in the form 2027-02-01. Entry and exit dates have no
@@ -40,7 +42,7 @@ func (d Date) Long() string {
 	if err != nil {
 		return ""
 	}
-	return day.Format("2 Jan 2006")
+	return texts.Day(day)
 }
 
 // Role is a team or function that receives tickets.

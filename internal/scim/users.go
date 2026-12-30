@@ -272,7 +272,7 @@ func (c *call) createUser() (int, any, error) {
 		if err := c.apply(tx, &u, in); err != nil {
 			return err
 		}
-		if err := c.log(tx, texts.LogSCIMCreated+u.Username); err != nil {
+		if err := c.log(tx, texts.LogSCIMCreated.String()+u.Username); err != nil {
 			return err
 		}
 		if u.ID == 0 {
@@ -313,10 +313,10 @@ func (c *call) apply(tx *store.Tx, u *model.User, in userInput) error {
 		if err := accounts.DisableAtSource(tx, u); err != nil {
 			return err
 		}
-		return c.log(tx, texts.LogSCIMDisabled+u.Username)
+		return c.log(tx, texts.LogSCIMDisabled.String()+u.Username)
 	case in.active && u.DirectoryDisabled:
 		u.DirectoryDisabled = false
-		return c.log(tx, texts.LogSCIMEnabled+u.Username)
+		return c.log(tx, texts.LogSCIMEnabled.String()+u.Username)
 	}
 	return nil
 }
@@ -335,7 +335,7 @@ func (c *call) changeUser(edit func(in *userInput) error) (int, any, error) {
 		}
 		// Another ID means another person, maybe with a user name that was used before.
 		if key, err := accounts.ExternalKey(c.values[settings.SSOIssuer], in.externalID); err != nil || key != u.Key {
-			return &problem{http.StatusBadRequest, "mutability", texts.SCIMIdentityFixed}
+			return &problem{http.StatusBadRequest, "mutability", texts.SCIMIdentityFixed.String()}
 		}
 		u.SCIM.Meta.CreatedAt = cmp.Or(u.SCIM.Meta.CreatedAt, c.service.Now())
 		if err := c.apply(tx, &u, in); err != nil {
@@ -402,6 +402,6 @@ func (c *call) deleteUser() (int, any, error) {
 		if err := c.leaveGroups(tx, u.ID); err != nil {
 			return err
 		}
-		return c.log(tx, texts.LogSCIMDeleted+u.Username)
+		return c.log(tx, texts.LogSCIMDeleted.String()+u.Username)
 	})
 }

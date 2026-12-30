@@ -3,13 +3,13 @@
 {{template "adminhead" .Data}}
 <section>
 <header class="pagehead"><div><h1>{{.Data.Title}}</h1>{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}</div></header>
-<h2>Timers</h2>
-<p>Trigger waiting timers with “Trigger now” on the page of the case. The history records it every time.</p>
-<p><a href="/cases?status=running">Open running cases</a></p>
-<h2>Sample data</h2>
-{{if .Data.Content}}<p>Resets everything to the initial state. Your changes in this demo are lost.</p>
-{{else}}<p>Creates sample cases and users with the publicly known password “demo”. For test systems only, and only while there are no cases.</p>{{end}}
-<form method="post" action="/admin/demo/load"><button class="{{if .Data.Content}}destructive{{else}}primary{{end}}">{{if .Data.Content}}Reset sample data{{else}}Load sample data{{end}}</button></form>
+<h2>{{t "Timers"}}</h2>
+<p>{{t "Trigger waiting timers with “Trigger now” on the page of the case. The history records it every time."}}</p>
+<p><a href="/cases?status=running">{{t "Open running cases"}}</a></p>
+<h2>{{t "Sample data"}}</h2>
+{{if .Data.Content}}<p>{{t "Resets everything to the initial state. Your changes in this demo are lost."}}</p>
+{{else}}<p>{{t "Creates sample cases and users with the publicly known password “demo”. For test systems only, and only while there are no cases."}}</p>{{end}}
+<form method="post" action="/admin/demo/load"><button class="{{if .Data.Content}}destructive{{else}}primary{{end}}">{{if .Data.Content}}{{t "Reset sample data"}}{{else}}{{t "Load sample data"}}{{end}}</button></form>
 </section>
 </div>
 {{end}}

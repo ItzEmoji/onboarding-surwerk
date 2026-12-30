@@ -18,7 +18,7 @@ func (w *work) today() model.Date { return calendar.Today(w.Now) }
 
 // OpenTicket implements process.Behaviour.
 func (w *work) OpenTicket(_ *process.Run, token model.Token, element process.Element) error {
-	_, err := w.openTicket(token, element, tasks[element.ID].role, nil)
+	_, err := w.openTicket(token, element, tasks()[element.ID].role, nil)
 	return err
 }
 
@@ -147,7 +147,7 @@ func (w *work) Arrived(_ *process.Run, token model.Token, event process.Element)
 	if event.ID == "I_IBAN" && w.employee.IBAN != "" && !w.employee.IBANInvalid {
 		return true, w.Log(event.ID, texts.LogIBANPresent)
 	}
-	_, err := w.openTicket(token, event, tasks[event.ID].role, nil)
+	_, err := w.openTicket(token, event, tasks()[event.ID].role, nil)
 	return false, err
 }
 
@@ -175,7 +175,7 @@ func (w *work) remind() error {
 			copies = addAddress(copies, user)
 		}
 	}
-	if err := w.message(settings.ReminderText, texts.ReminderSubject+w.employee.Name(), addAddress(nil, supervisor), copies); err != nil {
+	if err := w.message(settings.ReminderText, texts.ReminderSubject.String()+w.employee.Name(), addAddress(nil, supervisor), copies); err != nil {
 		return err
 	}
 	return w.Log("T_Mahnen", texts.LogReminder, supervisor.Name)
@@ -202,7 +202,7 @@ func (w *work) sendStatus() error {
 			addresses, names = addAddress(addresses, user), append(names, user.Name)
 		}
 	}
-	if err := w.message(settings.StatusText, texts.StatusSubject+w.employee.Name()+texts.StatusSubjectStart+w.employee.EntryDate.Long(), addresses, nil); err != nil {
+	if err := w.message(settings.StatusText, texts.StatusSubject.String()+w.employee.Name()+texts.StatusSubjectStart.String()+w.employee.EntryDate.Long(), addresses, nil); err != nil {
 		return err
 	}
 	return w.Log("T_Status", texts.LogStatus, orNone(names))
@@ -247,7 +247,7 @@ func (w *work) completeAudit() error {
 		return err
 	}
 	for _, ticket := range tickets {
-		record.Tickets = append(record.Tickets, model.AuditTicket{Number: ticket.Number, Title: ticket.Title,
+		record.Tickets = append(record.Tickets, model.AuditTicket{Number: ticket.Number, Title: titleOf(*w.Case, ticket),
 			Role: ticket.Role.Label(), CompletedBy: ticket.CompletedBy, CompletedAt: ticket.CompletedAt})
 	}
 	record.CompletedAt = w.Now

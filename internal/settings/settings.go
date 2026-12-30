@@ -31,6 +31,7 @@ const (
 	Bool   Kind = "checkbox"
 	Time   Kind = "time"
 	Secret Kind = "password"
+	Choice Kind = "select"
 )
 
 // Group is a section of the administration.
@@ -38,14 +39,15 @@ type Group string
 
 // The groups that consist of settings.
 const (
-	LDAP     Group = "ldap"
-	Rules    Group = "process"
-	Mail     Group = "mail"
-	API      Group = "api"
-	Access   Group = "access"
-	Pictures Group = "pictures"
-	SSO      Group = "sso"
-	SCIM     Group = "scim"
+	LDAP      Group = "ldap"
+	Rules     Group = "process"
+	Mail      Group = "mail"
+	API       Group = "api"
+	Access    Group = "access"
+	Pictures  Group = "pictures"
+	SSO       Group = "sso"
+	SCIM      Group = "scim"
+	Interface Group = "language"
 )
 
 // The keys of the settings.
@@ -94,6 +96,8 @@ const (
 
 	SCIMEnabled = "scim.enabled"
 
+	Language = "interface.language"
+
 	LoginAttempts = "auth.max_attempts"
 	LoginPause    = "auth.pause_minutes"
 	SessionIdle   = "auth.idle_minutes"
@@ -114,60 +118,79 @@ type Definition struct {
 }
 
 // Definitions lists all settings in display order.
-var Definitions = append([]Definition{
-	{LDAPSimulation, LDAP, Bool, texts.SimulationMode, texts.SimulationModeHelp, "true"},
-	{LDAPHost, LDAP, Text, "Server", texts.LDAPServerHelp, ""},
-	{LDAPPort, LDAP, Number, "Port", texts.LDAPPortHelp, "636"},
-	{LDAPCAFile, LDAP, Text, texts.CAFile, texts.CAFileHelp, ""},
-	{LDAPBaseDN, LDAP, Text, texts.BaseDN, texts.BaseDNHelp, ""},
-	{LDAPTargetOU, LDAP, Text, texts.TargetOU, texts.TargetOUHelp, ""},
-	{LDAPBindUser, LDAP, Text, texts.ServiceAccount, texts.ServiceAccountHelp, ""},
-	{LDAPPassword, LDAP, Secret, texts.ServicePassword, "", ""},
-	{LoginPattern, LDAP, Text, texts.LoginPattern, texts.LoginPatternHelp, "{firstname}.{lastname}"},
-	{MailDomain, LDAP, Text, texts.MailDomain, texts.MailDomainHelp, "surrwerk.local"},
+func Definitions() []Definition {
+	return append([]Definition{
+		{LDAPSimulation, LDAP, Bool, texts.SimulationMode.String(), texts.SimulationModeHelp.String(), "true"},
+		{LDAPHost, LDAP, Text, "Server", texts.LDAPServerHelp.String(), ""},
+		{LDAPPort, LDAP, Number, "Port", texts.LDAPPortHelp.String(), "636"},
+		{LDAPCAFile, LDAP, Text, texts.CAFile.String(), texts.CAFileHelp.String(), ""},
+		{LDAPBaseDN, LDAP, Text, texts.BaseDN.String(), texts.BaseDNHelp.String(), ""},
+		{LDAPTargetOU, LDAP, Text, texts.TargetOU.String(), texts.TargetOUHelp.String(), ""},
+		{LDAPBindUser, LDAP, Text, texts.ServiceAccount.String(), texts.ServiceAccountHelp.String(), ""},
+		{LDAPPassword, LDAP, Secret, texts.ServicePassword.String(), "", ""},
+		{LoginPattern, LDAP, Text, texts.LoginPattern.String(), texts.LoginPatternHelp.String(), "{firstname}.{lastname}"},
+		{MailDomain, LDAP, Text, texts.MailDomain.String(), texts.MailDomainHelp.String(), "surrwerk.local"},
 
-	{ReminderDays, Rules, Number, texts.ReminderDays, texts.ReminderDaysHelp, "10"},
-	{BadgeFrom, Rules, Time, texts.BadgeFrom, "", "07:00"},
-	{BadgeTo, Rules, Time, texts.BadgeTo, "", "09:30"},
-	{FacilityTime, Rules, Time, texts.CollectFrom, texts.LastDayTimeHelp, "07:00"},
-	{ITTime, Rules, Time, texts.LockFrom, texts.LastDayTimeHelp, "17:00"},
+		{ReminderDays, Rules, Number, texts.ReminderDays.String(), texts.ReminderDaysHelp.String(), "10"},
+		{BadgeFrom, Rules, Time, texts.BadgeFrom.String(), "", "07:00"},
+		{BadgeTo, Rules, Time, texts.BadgeTo.String(), "", "09:30"},
+		{FacilityTime, Rules, Time, texts.CollectFrom.String(), texts.LastDayTimeHelp.String(), "07:00"},
+		{ITTime, Rules, Time, texts.LockFrom.String(), texts.LastDayTimeHelp.String(), "17:00"},
 
-	{SMTPEnabled, Mail, Bool, texts.SMTPOn, texts.SMTPOnHelp, "false"},
-	{SMTPHost, Mail, Text, texts.SMTPServer, "", ""},
-	{SMTPPort, Mail, Number, "Port", "", "25"},
-	{SMTPUser, Mail, Text, texts.UserName, texts.SMTPUserHelp, ""},
-	{SMTPPassword, Mail, Secret, texts.Password, "", ""},
-	{SMTPSender, Mail, Text, texts.Sender, "", "tickets@surrwerk.local"},
-	{ReminderText, Mail, Long, texts.ReminderTemplate, texts.TemplateHelp,
-		texts.ReminderDefault},
-	{StatusText, Mail, Long, texts.StatusTemplate, texts.TemplateHelp,
-		texts.StatusDefault},
+		{SMTPEnabled, Mail, Bool, texts.SMTPOn.String(), texts.SMTPOnHelp.String(), "false"},
+		{SMTPHost, Mail, Text, texts.SMTPServer.String(), "", ""},
+		{SMTPPort, Mail, Number, "Port", "", "25"},
+		{SMTPUser, Mail, Text, texts.UserName.String(), texts.SMTPUserHelp.String(), ""},
+		{SMTPPassword, Mail, Secret, texts.Password.String(), "", ""},
+		{SMTPSender, Mail, Text, texts.Sender.String(), "", "tickets@surrwerk.local"},
+		{ReminderText, Mail, Long, texts.ReminderTemplate.String(), texts.TemplateHelp.String(),
+			texts.ReminderDefault.String()},
+		{StatusText, Mail, Long, texts.StatusTemplate.String(), texts.TemplateHelp.String(),
+			texts.StatusDefault.String()},
 
-	{APIEnabled, API, Bool, texts.APIOn, "", "true"},
-	{APIRestricted, API, Bool, texts.APIRestricted, texts.APIRestrictedHelp, "false"},
-	{APIAllowed, API, Long, texts.APIAllowed, texts.APIAllowedHelp, ""},
+		{APIEnabled, API, Bool, texts.APIOn.String(), "", "true"},
+		{APIRestricted, API, Bool, texts.APIRestricted.String(), texts.APIRestrictedHelp.String(), "false"},
+		{APIAllowed, API, Long, texts.APIAllowed.String(), texts.APIAllowedHelp.String(), ""},
 
-	{ADLogin, Access, Bool, texts.ADLoginOn, texts.ADLoginOnHelp, "false"},
-	{GroupRoles, Access, Long, texts.GroupRoles, texts.GroupRolesHelp, ""},
-	{LoginAttempts, Access, Number, texts.LoginAttempts, texts.LoginAttemptsHelp, "4"},
-	{LoginPause, Access, Number, texts.LoginPause, texts.LoginPauseHelp, "30"},
-	{SessionIdle, Access, Number, texts.SessionIdle, "", "60"},
-	{SessionHours, Access, Number, texts.SessionHours, texts.SessionHoursHelp, "12"},
+		{ADLogin, Access, Bool, texts.ADLoginOn.String(), texts.ADLoginOnHelp.String(), "false"},
+		{GroupRoles, Access, Long, texts.GroupRoles.String(), texts.GroupRolesHelp.String(), ""},
+		{LoginAttempts, Access, Number, texts.LoginAttempts.String(), texts.LoginAttemptsHelp.String(), "4"},
+		{LoginPause, Access, Number, texts.LoginPause.String(), texts.LoginPauseHelp.String(), "30"},
+		{SessionIdle, Access, Number, texts.SessionIdle.String(), "", "60"},
+		{SessionHours, Access, Number, texts.SessionHours.String(), texts.SessionHoursHelp.String(), "12"},
 
-	{SSOEnabled, SSO, Bool, texts.SSOOn, texts.SSOOnHelp, "false"},
-	{SSOName, SSO, Text, texts.SSOName, texts.SSONameHelp, "Microsoft"},
-	{SSOIssuer, SSO, Text, texts.SSOIssuer, texts.SSOIssuerHelp, ""},
-	{SSOClientID, SSO, Text, texts.SSOClientID, "", ""},
-	{SSOSecret, SSO, Secret, texts.SSOSecret, "", ""},
-	{SSOScopes, SSO, Text, texts.SSOScopes, texts.SSOScopesHelp, "openid profile email"},
-	{SSORoles, SSO, Long, texts.SSORoles, texts.SSORolesHelp, ""},
-	{SSOLogout, SSO, Bool, texts.SSOLogout, texts.SSOLogoutHelp, "false"},
+		{SSOEnabled, SSO, Bool, texts.SSOOn.String(), texts.SSOOnHelp.String(), "false"},
+		{SSOName, SSO, Text, texts.SSOName.String(), texts.SSONameHelp.String(), "Microsoft"},
+		{SSOIssuer, SSO, Text, texts.SSOIssuer.String(), texts.SSOIssuerHelp.String(), ""},
+		{SSOClientID, SSO, Text, texts.SSOClientID.String(), "", ""},
+		{SSOSecret, SSO, Secret, texts.SSOSecret.String(), "", ""},
+		{SSOScopes, SSO, Text, texts.SSOScopes.String(), texts.SSOScopesHelp.String(), "openid profile email"},
+		{SSORoles, SSO, Long, texts.SSORoles.String(), texts.SSORolesHelp.String(), ""},
+		{SSOLogout, SSO, Bool, texts.SSOLogout.String(), texts.SSOLogoutHelp.String(), "false"},
 
-	{SCIMEnabled, SCIM, Bool, texts.SCIMOn, texts.SCIMOnHelp, "false"},
+		{SCIMEnabled, SCIM, Bool, texts.SCIMOn.String(), texts.SCIMOnHelp.String(), "false"},
 
-	{Gravatar, Pictures, Bool, texts.GravatarOn, texts.GravatarOnHelp, "false"},
-	{GravatarURL, Pictures, Text, texts.GravatarURL, texts.GravatarURLHelp, "https://gravatar.com/avatar/"},
-}, dueDefinitions()...)
+		{Language, Interface, Choice, texts.LanguageTitle.String(), texts.LanguageHelp.String(), LanguageFromConfig},
+
+		{Gravatar, Pictures, Bool, texts.GravatarOn.String(), texts.GravatarOnHelp.String(), "false"},
+		{GravatarURL, Pictures, Text, texts.GravatarURL.String(), texts.GravatarURLHelp.String(), "https://gravatar.com/avatar/"},
+	}, dueDefinitions()...)
+}
+
+// LanguageFromConfig is the value of Language that leaves the decision to
+// config.toml.
+const LanguageFromConfig = "config"
+
+// Language returns the chosen language, or the given one of config.toml.
+func (v Values) Language(configured texts.Language) texts.Language {
+	if language := texts.Language(v[Language]); language.Known() {
+		return language
+	}
+	return configured
+}
+
+// templates are the defaults that exist in every language.
+var templates = map[string]texts.Text{ReminderText: texts.ReminderDefault, StatusText: texts.StatusDefault}
 
 // MaxSessionHours is the highest value of SessionHours.
 const MaxSessionHours = 168
@@ -198,12 +221,12 @@ func DueKey(element string) string { return "due." + element }
 func dueDefinitions() (definitions []Definition) {
 	for _, offset := range dueOffsets {
 		element, _ := process.For(offset.caseType).Element(offset.element)
-		help := texts.DueOnboardingHelp
+		help := texts.DueOnboardingHelp.String()
 		if offset.caseType == model.Offboarding {
-			help = texts.DueOffboardingHelp
+			help = texts.DueOffboardingHelp.String()
 		}
 		definitions = append(definitions, Definition{DueKey(offset.element), Rules, Number,
-			texts.DuePrefix + element.Title(), help, offset.days})
+			texts.DuePrefix.String() + element.Title(), help, offset.days})
 	}
 	return definitions
 }
@@ -214,11 +237,14 @@ type Values map[string]string
 // Load reads all settings.
 func Load(tx *store.Tx) (Values, error) {
 	values := Values{}
-	for _, definition := range Definitions {
+	for _, definition := range Definitions() {
 		values[definition.Key] = definition.Default
 	}
 	stored, err := tx.Settings.Find(nil)
 	for _, setting := range stored {
+		if template, ok := templates[setting.Key]; ok && template.Matches(setting.Value) {
+			continue // saved without a change, so it follows the language
+		}
 		values[setting.Key] = setting.Value
 	}
 	return values, err
@@ -284,7 +310,7 @@ func (v Values) RoleMapping(key string) map[string]model.Role {
 
 // Find returns the definition of a key.
 func Find(key string) (Definition, bool) {
-	for _, definition := range Definitions {
+	for _, definition := range Definitions() {
 		if definition.Key == key {
 			return definition, true
 		}
@@ -294,28 +320,28 @@ func Find(key string) (Definition, bool) {
 
 // Validate checks all values together, because some depend on each other.
 func Validate(values Values) error {
-	for _, definition := range Definitions {
+	for _, definition := range Definitions() {
 		if err := definition.check(values[definition.Key]); err != nil {
 			return fmt.Errorf("%s: %w", definition.Label, err)
 		}
 	}
 	from, to := values.Clock(BadgeFrom), values.Clock(BadgeTo)
 	if from.Hour*60+from.Minute >= to.Hour*60+to.Minute {
-		return errors.New(texts.WindowOrder)
+		return errors.New(texts.WindowOrder.String())
 	}
 	if values.Bool(SMTPEnabled) && values[SMTPHost] == "" {
-		return errors.New(texts.SMTPNeedsServer)
+		return errors.New(texts.SMTPNeedsServer.String())
 	}
 	if values.Bool(SSOEnabled) && (values[SSOIssuer] == "" || values[SSOClientID] == "" || values[SSOName] == "") {
-		return errors.New(texts.SSOIncomplete)
+		return errors.New(texts.SSOIncomplete.String())
 	}
 	if values.Bool(SCIMEnabled) && values[SSOIssuer] == "" {
-		return errors.New(texts.SCIMNeedsIssuer)
+		return errors.New(texts.SCIMNeedsIssuer.String())
 	}
 	if !values.Bool(LDAPSimulation) {
 		for _, key := range []string{LDAPHost, LDAPBaseDN, LDAPTargetOU, LDAPBindUser, LDAPPassword} {
 			if definition, _ := Find(key); values[key] == "" {
-				return fmt.Errorf(texts.RequiredWithoutSimulation, definition.Label)
+				return fmt.Errorf(texts.RequiredWithoutSimulation.String(), definition.Label)
 			}
 		}
 	}
@@ -327,61 +353,65 @@ func (d Definition) check(value string) error {
 	case Number:
 		number, err := strconv.Atoi(value)
 		if err != nil {
-			return errors.New(texts.WholeNumber)
+			return errors.New(texts.WholeNumber.String())
 		}
 		if limits, ok := numberLimits[d.Key]; ok {
 			if number < limits[0] || number > limits[1] {
-				return fmt.Errorf(texts.NumberLimits, limits[0], limits[1])
+				return fmt.Errorf(texts.NumberLimits.String(), limits[0], limits[1])
 			}
 			return nil
 		}
 		isPort := d.Key == LDAPPort || d.Key == SMTPPort
 		if isPort && (number < 1 || number > 65535) {
-			return errors.New(texts.PortRange)
+			return errors.New(texts.PortRange.String())
 		}
 		if d.Key == ReminderDays && number < 0 || number < -250 || !isPort && number > 250 {
-			return errors.New(texts.DaysRange)
+			return errors.New(texts.DaysRange.String())
 		}
 	case Time:
 		if _, err := calendar.ParseClock(value); err != nil {
-			return errors.New(texts.TimeFormat)
+			return errors.New(texts.TimeFormat.String())
 		}
 	}
 	lines := Values{d.Key: value}.Lines(d.Key)
 	switch d.Key {
+	case Language:
+		if value != LanguageFromConfig && !texts.Language(value).Known() {
+			return errors.New(texts.LanguageUnknown.String())
+		}
 	case LoginPattern:
 		if !strings.Contains(value, "{lastname}") && !strings.Contains(value, "{firstname}") {
-			return errors.New(texts.PatternNeedsName)
+			return errors.New(texts.PatternNeedsName.String())
 		}
 	case MailDomain:
 		if _, err := mail.ParseAddress("test@" + value); err != nil {
-			return errors.New(texts.DomainInvalid)
+			return errors.New(texts.DomainInvalid.String())
 		}
 	case SMTPSender:
 		if _, err := mail.ParseAddress(value); err != nil {
-			return errors.New(texts.AddressInvalid)
+			return errors.New(texts.AddressInvalid.String())
 		}
 	case GravatarURL:
 		if address, err := url.Parse(value); err != nil || address.Scheme != "https" || address.Host == "" || address.User != nil || address.RawQuery != "" || address.Fragment != "" {
-			return errors.New(texts.HTTPSAddress)
+			return errors.New(texts.HTTPSAddress.String())
 		}
 	case APIAllowed:
 		for _, line := range lines {
 			if _, err := ParseNetwork(line); err != nil {
-				return fmt.Errorf(texts.NetworkInvalid, line)
+				return fmt.Errorf(texts.NetworkInvalid.String(), line)
 			}
 		}
 	case SSOIssuer:
 		return checkIssuer(value)
 	case SSOScopes:
 		if !slices.Contains(strings.Fields(value), "openid") {
-			return errors.New(texts.SSOScopeMissing)
+			return errors.New(texts.SSOScopeMissing.String())
 		}
 	case GroupRoles, SSORoles:
 		for _, line := range lines {
 			group, role, _ := strings.Cut(line, "=")
 			if _, known := model.ParseRole(role); !known || strings.TrimSpace(group) == "" {
-				return fmt.Errorf(texts.GroupRoleInvalid, line)
+				return fmt.Errorf(texts.GroupRoleInvalid.String(), line)
 			}
 		}
 	}
@@ -414,15 +444,15 @@ func checkIssuer(issuer string) error {
 	}
 	address, err := url.Parse(issuer)
 	if err != nil || address.Host == "" || address.User != nil || address.RawQuery != "" || address.Fragment != "" {
-		return errors.New(texts.SSOIssuerInvalid)
+		return errors.New(texts.SSOIssuerInvalid.String())
 	}
 	ip, err := netip.ParseAddr(address.Hostname())
 	local := address.Hostname() == "localhost" || err == nil && ip.IsLoopback()
 	if address.Scheme != "https" && (address.Scheme != "http" || !local) {
-		return errors.New(texts.SSOIssuerInvalid)
+		return errors.New(texts.SSOIssuerInvalid.String())
 	}
 	if tenant, entra := EntraTenant(issuer); entra && !IsGUID(tenant) {
-		return errors.New(texts.SSOTenant)
+		return errors.New(texts.SSOTenant.String())
 	}
 	return nil
 }

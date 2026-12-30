@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/secret"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
 
 func write(t *testing.T, content string) string {
@@ -31,6 +32,9 @@ func TestLoad_ExampleFileWorksOnceTheKeyIsSet(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if cfg.Interface.Language != texts.English {
+		t.Errorf("language = %q", cfg.Interface.Language)
+	}
 	if cfg.Server.Listen != "127.0.0.1:8080" || cfg.Server.CheckEncryption() != nil || cfg.Database.MySQL().Addr != "127.0.0.1:3306" {
 		t.Errorf("unexpected values: %+v", cfg)
 	}
@@ -44,6 +48,7 @@ func TestLoad_ReportsMistakes(t *testing.T) {
 		"bad log level":       {key + user + "[log]\nlevel = \"laut\"", "log.level"},
 		"certificate, no key": {key + user + "[server]\ntls_cert = \"a.pem\"", "tls_key"},
 		"port out of range":   {key + user + "port = 70000", "database.port"},
+		"unknown language":    {key + user + "[interface]\nlanguage = \"fr\"", "interface.language"},
 		"no database user":    {key, "database.user"},
 	}
 	for name, test := range cases {

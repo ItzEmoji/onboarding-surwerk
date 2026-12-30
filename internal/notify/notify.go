@@ -79,11 +79,11 @@ func (s *Service) SendDue(ctx context.Context) error {
 func (s *Service) Send(ctx context.Context, values settings.Values, message model.Message) (err error) {
 	recipients := append(append([]string{}, message.To...), message.Cc...)
 	if len(recipients) == 0 {
-		return errors.New(texts.NoRecipientAddress)
+		return errors.New(texts.NoRecipientAddress.String())
 	}
 	sender, err := mail.ParseAddress(values[settings.SMTPSender])
 	if err != nil {
-		return fmt.Errorf(texts.SenderProblem, err)
+		return fmt.Errorf(texts.SenderProblem.String(), err)
 	}
 	password := ""
 	if stored := values[settings.SMTPPassword]; stored != "" {
@@ -96,7 +96,7 @@ func (s *Service) Send(ctx context.Context, values settings.Values, message mode
 	defer cancel()
 	connection, err := (&net.Dialer{}).DialContext(ctx, "tcp", net.JoinHostPort(host, values[settings.SMTPPort]))
 	if err != nil {
-		return fmt.Errorf(texts.SMTPOffline, err)
+		return fmt.Errorf(texts.SMTPOffline.String(), err)
 	}
 	deadline, _ := ctx.Deadline()
 	if err := connection.SetDeadline(deadline); err != nil {
@@ -115,7 +115,7 @@ func (s *Service) Send(ctx context.Context, values settings.Values, message mode
 	if user := values[settings.SMTPUser]; user != "" {
 		// PlainAuth refuses to send the password over an unencrypted connection.
 		if err := client.Auth(smtp.PlainAuth("", user, password, host)); err != nil {
-			return fmt.Errorf(texts.SMTPLoginProblem, err)
+			return fmt.Errorf(texts.SMTPLoginProblem.String(), err)
 		}
 	}
 	if err := client.Mail(sender.Address); err != nil {
@@ -123,7 +123,7 @@ func (s *Service) Send(ctx context.Context, values settings.Values, message mode
 	}
 	for _, recipient := range recipients {
 		if err := client.Rcpt(recipient); err != nil {
-			return fmt.Errorf(texts.RecipientProblem, recipient, err)
+			return fmt.Errorf(texts.RecipientProblem.String(), recipient, err)
 		}
 	}
 	writer, err := client.Data()

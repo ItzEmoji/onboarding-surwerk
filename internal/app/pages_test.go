@@ -53,7 +53,7 @@ func TestEveryPageRendersForEveryRole(t *testing.T) {
 	}
 }
 
-// The interface is English. Only the original label of the BPMN model is German,
+// These pages are in English. Only the original label of the BPMN model is German,
 // and it is marked as such.
 var (
 	german   = regexp.MustCompile(`\b(Ja|Nein|und|oder|nicht|mit|wird|Vorgang|Eintritt|Austritt|Benutzer|Passwort|Erledigt|Offen|Hausdienst|Finanzen|Entwicklung)\b`)

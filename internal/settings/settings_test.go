@@ -2,11 +2,13 @@ package settings
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
 
 func defaults(t *testing.T) Values {
@@ -72,5 +74,36 @@ func TestLists_AreParsed(t *testing.T) {
 	}
 	if role := values.RolesByGroup()["gg_hd"]; role != model.RoleFacility {
 		t.Errorf("GG_HD gives role %q, want the role behind the label", role)
+	}
+}
+
+// Saving the page of the notifications stores the templates. Without a change
+// they must still follow the language.
+func TestTemplates_FollowTheLanguageUntilSomebodyChangesThem(t *testing.T) {
+	t.Cleanup(func() { texts.Use(texts.English) })
+	data := store.NewMemory()
+	err := data.Update(context.Background(), func(tx *store.Tx) error {
+		return errors.Join(tx.Settings.Insert(&model.Setting{Key: ReminderText, Value: texts.ReminderDefault.In(texts.English)}),
+			tx.Settings.Insert(&model.Setting{Key: StatusText, Value: "My own text"}),
+			tx.Settings.Insert(&model.Setting{Key: GroupRoles, Value: "GG_Finance=Finance\nGG_IT=it\nGG_HD=Hausdienst"}))
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, language := range []texts.Language{texts.German, texts.English} {
+		texts.Use(language)
+		err := data.View(context.Background(), func(tx *store.Tx) error {
+			values, err := Load(tx)
+			if values[ReminderText] != texts.ReminderDefault.In(language) || values[StatusText] != "My own text" {
+				t.Errorf("%s: templates %q and %q", language, values[ReminderText], values[StatusText])
+			}
+			if roles := values.RolesByGroup(); roles["gg_finance"] != model.RoleFinance || roles["gg_it"] != model.RoleIT || roles["gg_hd"] != model.RoleFacility {
+				t.Errorf("%s: roles %v", language, roles)
+			}
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
 	}
 }

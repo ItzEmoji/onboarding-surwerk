@@ -35,25 +35,25 @@ func Normalize(text string) string {
 func Check(text string) error {
 	number := Normalize(text)
 	if number == "" {
-		return errors.New(texts.IBANMissing)
+		return errors.New(texts.IBANMissing.String())
 	}
 	for _, char := range number {
 		if (char < 'A' || char > 'Z') && (char < '0' || char > '9') {
-			return errors.New(texts.IBANCharacters)
+			return errors.New(texts.IBANCharacters.String())
 		}
 	}
 	if len(number) < 4 || !isDigit(number[2]) || !isDigit(number[3]) {
-		return errors.New(texts.IBANStart)
+		return errors.New(texts.IBANStart.String())
 	}
 	want, known := lengths[number[:2]]
 	if !known {
-		return errors.New(texts.IBANCountry)
+		return errors.New(texts.IBANCountry.String())
 	}
 	if len(number) != want {
-		return fmt.Errorf(texts.IBANLength, number[:2], want, len(number))
+		return fmt.Errorf(texts.IBANLength.String(), number[:2], want, len(number))
 	}
 	if remainder(number[4:]+number[:4]) != 1 {
-		return errors.New(texts.IBANChecksum)
+		return errors.New(texts.IBANChecksum.String())
 	}
 	return nil
 }

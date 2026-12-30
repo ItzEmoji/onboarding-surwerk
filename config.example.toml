@@ -22,3 +22,7 @@ path = 'C:\ProgramData\SurrwerkTickets\surrwerk.log'
 [security]
 # 32 random bytes in Base64. Encrypts the passwords stored in the database.
 secret_key = ""
+
+[interface]
+# Language of all pages, messages and emails: en or de. An administrator can choose another one on the page Language.
+language = "en"

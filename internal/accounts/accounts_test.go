@@ -134,8 +134,8 @@ func TestDomainLogin_NeedsAMappedGroupOrAnAdministrator(t *testing.T) {
 	d.people["lina"] = directory.Identity{GUID: "guid-1", Login: "lina", Name: "Lina Vogt", Groups: []string{"GG_Other"}}
 	refused := func(when string) {
 		t.Helper()
-		if _, err := s.Login(ctx, model.AccountDomain, "lina", domainPassword, "192.0.2.1"); err == nil || err.Error() != texts.NoAccess {
-			t.Errorf("%s: got error %v, want %q", when, err, texts.NoAccess)
+		if _, err := s.Login(ctx, model.AccountDomain, "lina", domainPassword, "192.0.2.1"); err == nil || err.Error() != texts.NoAccess.String() {
+			t.Errorf("%s: got error %v, want %q", when, err, texts.NoAccess.String())
 		}
 	}
 	refused("without a mapped group")

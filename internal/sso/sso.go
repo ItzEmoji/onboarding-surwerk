@@ -28,10 +28,10 @@ import (
 
 // Errors that the sign-in page shows. The details are only in the server log.
 var (
-	ErrDisabled = errors.New(texts.SSODisabled)
-	ErrExpired  = errors.New(texts.SSOExpired)
-	ErrRefused  = errors.New(texts.SSORefused)
-	ErrFailed   = errors.New(texts.SSOFailed)
+	ErrDisabled = texts.NewError(texts.SSODisabled)
+	ErrExpired  = texts.NewError(texts.SSOExpired)
+	ErrRefused  = texts.NewError(texts.SSORefused)
+	ErrFailed   = texts.NewError(texts.SSOFailed)
 )
 
 // FlowTime is how long somebody can take to sign in at the provider.
@@ -218,7 +218,7 @@ func (s *Service) Test(ctx context.Context) error {
 		return err
 	}
 	if values[settings.SSOIssuer] == "" {
-		return errors.New(texts.SSONeedsIssuer)
+		return errors.New(texts.SSONeedsIssuer.String())
 	}
 	_, err = oidc.NewProvider(client(ctx), values[settings.SSOIssuer])
 	return err

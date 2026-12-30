@@ -16,6 +16,7 @@ import (
 	"github.com/go-sql-driver/mysql"
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/secret"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
 
 // DefaultPath is where the Windows service expects the file.
@@ -23,10 +24,11 @@ const DefaultPath = `C:\ProgramData\SurrwerkTickets\config.toml`
 
 // Config is the content of the bootstrap file.
 type Config struct {
-	Server   Server   `toml:"server"`
-	Database Database `toml:"database"`
-	Log      Log      `toml:"log"`
-	Security Security `toml:"security"`
+	Server    Server    `toml:"server"`
+	Database  Database  `toml:"database"`
+	Log       Log       `toml:"log"`
+	Security  Security  `toml:"security"`
+	Interface Interface `toml:"interface"`
 }
 
 // Server contains the settings of the web server.
@@ -56,12 +58,19 @@ type Security struct {
 	SecretKey string `toml:"secret_key"`
 }
 
+// Interface contains the settings of the web interface.
+type Interface struct {
+	// Language is used until an administrator chooses another one.
+	Language texts.Language `toml:"language"`
+}
+
 // Load reads and checks the file.
 func Load(path string) (Config, error) {
 	cfg := Config{
-		Server:   Server{Listen: "127.0.0.1:8080"},
-		Database: Database{Host: "127.0.0.1", Port: 3306, Name: "surrwerk"},
-		Log:      Log{Level: "info"},
+		Server:    Server{Listen: "127.0.0.1:8080"},
+		Database:  Database{Host: "127.0.0.1", Port: 3306, Name: "surrwerk"},
+		Log:       Log{Level: "info"},
+		Interface: Interface{Language: texts.English},
 	}
 	meta, err := toml.DecodeFile(path, &cfg)
 	if err != nil {
@@ -87,6 +96,9 @@ func (c Config) Validate() error {
 	}
 	if _, err := c.Log.SlogLevel(); err != nil {
 		return err
+	}
+	if !c.Interface.Language.Known() {
+		return fmt.Errorf("interface.language must be en or de")
 	}
 	if _, err := secret.NewBox(c.Security.SecretKey); err != nil {
 		return fmt.Errorf("security.%w", err)

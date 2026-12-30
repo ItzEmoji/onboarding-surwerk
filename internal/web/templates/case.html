@@ -1,28 +1,28 @@
 {{define "content"}}
 {{with .Data}}
-<nav class="crumbs" aria-label="Breadcrumb"><a href="/cases">Cases</a><span aria-current="page">{{.Number}}</span></nav>
+<nav class="crumbs" aria-label="{{t "Breadcrumb"}}"><a href="/cases">{{t "Cases"}}</a><span aria-current="page">{{.Number}}</span></nav>
 <header class="pagehead"><div><h1>{{.Type.Label}} {{.Employee}}</h1>
-<p class="meta">{{template "status" .Status}} <span>Started on {{datetime .CreatedAt}}</span>
-  {{if not .ClosedAt.IsZero}}<span>Closed on {{datetime .ClosedAt}}</span>{{end}}{{if .IBANFlag}}{{template "ibanflag"}}{{end}}</p></div>
-  {{if .Audit}}<a class="button" href="/cases/{{.Number}}/audit">Open audit record</a>{{end}}</header>
-{{if .CancelReason}}<p class="problem">{{template "icon" "alert"}}<span><strong>Cancelled:</strong> {{.CancelReason}}</span></p>{{end}}
-{{if .Audit}}<p class="notice">{{template "icon" "done"}}<span>All access has been removed.</span></p>{{end}}
+<p class="meta">{{template "status" .Status}} <span>{{t "Started on"}} {{datetime .CreatedAt}}</span>
+  {{if not .ClosedAt.IsZero}}<span>{{t "Closed on"}} {{datetime .ClosedAt}}</span>{{end}}{{if .IBANFlag}}{{template "ibanflag"}}{{end}}</p></div>
+  {{if .Audit}}<a class="button" href="/cases/{{.Number}}/audit">{{t "Open audit record"}}</a>{{end}}</header>
+{{if .CancelReason}}<p class="problem">{{template "icon" "alert"}}<span><strong>{{t "Cancelled:"}}</strong> {{.CancelReason}}</span></p>{{end}}
+{{if .Audit}}<p class="notice">{{template "icon" "done"}}<span>{{t "All access has been removed."}}</span></p>{{end}}
 {{if .Timers}}
-<section class="timers" aria-labelledby="waiting"><h2 id="waiting">{{template "icon" "clock"}}Waiting for a point in time</h2>
+<section class="timers" aria-labelledby="waiting"><h2 id="waiting">{{template "icon" "clock"}}{{t "Waiting for a point in time"}}</h2>
   <ul>{{range .Timers}}<li><span><strong>{{.Name}}</strong> {{datetime .DueAt}}</span>
-    {{if $.IsAdmin}}<form method="post" action="/cases/{{$.Data.Number}}/timers/{{.ID}}"><button>Trigger now</button></form>{{end}}</li>{{end}}</ul>
+    {{if $.IsAdmin}}<form method="post" action="/cases/{{$.Data.Number}}/timers/{{.ID}}"><button>{{t "Trigger now"}}</button></form>{{end}}</li>{{end}}</ul>
 </section>
 {{end}}
 <section class="card workflow" aria-labelledby="workflow">
-  <header><h2 id="workflow">Workflow</h2>
-    <ul class="legend"><li class="done">{{template "icon" "done"}}Done</li><li class="open">{{template "icon" "open"}}Open</li><li class="planned">{{template "icon" "planned"}}Planned</li></ul>
-    <div class="zoom" role="group" aria-label="View of the workflow" hidden><button data-zoom="open">Open steps</button><button data-zoom="all">Whole workflow</button><button data-zoom="out" aria-label="Zoom out">{{template "icon" "minus"}}</button><button data-zoom="in" aria-label="Zoom in">{{template "icon" "plus"}}</button></div></header>
-  {{with .Graph}}{{$g := .}}<div class="canvas" tabindex="0" role="region" aria-label="Workflow as a graph, can be moved with the arrow keys" data-canvas>
+  <header><h2 id="workflow">{{t "Workflow"}}</h2>
+    <ul class="legend"><li class="done">{{template "icon" "done"}}{{t "Done"}}</li><li class="open">{{template "icon" "open"}}{{t "Open"}}</li><li class="planned">{{template "icon" "planned"}}{{t "Planned"}}</li></ul>
+    <div class="zoom" role="group" aria-label="{{t "View of the workflow"}}" hidden><button data-zoom="open">{{t "Open steps"}}</button><button data-zoom="all">{{t "Whole workflow"}}</button><button data-zoom="out" aria-label="{{t "Zoom out"}}">{{template "icon" "minus"}}</button><button data-zoom="in" aria-label="{{t "Zoom in"}}">{{template "icon" "plus"}}</button></div></header>
+  {{with .Graph}}{{$g := .}}<div class="canvas" tabindex="0" role="region" aria-label="{{t "Workflow as a graph, can be moved with the arrow keys"}}" data-canvas>
   <svg width="{{.Width}}" height="{{.Height}}" viewBox="0 0 {{.Width}} {{.Height}}">
     <g aria-hidden="true">{{range .Links}}<path class="{{.Class}}" d="{{.Path}}" data-to="{{.To}}" data-column="{{.Column}}"{{if eq .Class "done"}} pathLength="1"{{end}}/>{{end}}{{range .Links}}{{if .Live}}<path class="flow" d="{{.Path}}" data-to="{{.To}}" data-column="{{.Column}}"/>{{end}}{{end}}{{range .Links}}{{if .Label}}<text class="{{.Class}}" x="{{.TextX}}" y="{{.TextY}}">{{.Label}}</text>{{end}}{{end}}</g>
     {{range .Nodes}}<foreignObject x="{{.X}}" y="{{.Y}}" width="{{$g.NodeWidth}}" height="{{$g.NodeHeight}}">{{if .Link}}<a href="{{.Link}}" class="node {{.Class}}" data-step="{{.ID}}" data-column="{{.Column}}" title="{{.Title}}" draggable="false">{{template "node" .}}</a>{{else}}<div class="node {{.Class}}" data-step="{{.ID}}" data-column="{{.Column}}" title="{{.Title}}">{{template "node" .}}</div>{{end}}</foreignObject>
     {{end}}</svg></div>{{end}}
-  <details><summary>All steps as a list</summary>
+  <details><summary>{{t "All steps as a list"}}</summary>
   <div class="process">
   {{range .Sections}}<div class="path {{if .Parallel}}parallel{{end}}"><h3>{{.Title}}</h3><ol>
     {{range .Steps}}<li class="step {{.State}}"><span>{{.Title}}</span><small>{{.State.Label}}{{if eq (printf "%s" .State) "active"}}, {{.Team}}{{end}}</small></li>{{end}}
@@ -32,26 +32,26 @@
 </section>
 <div class="columns case">
   <div>
-  <section><h2>Tickets</h2>
+  <section><h2>{{t "Tickets"}}</h2>
   {{if .Tickets}}<div class="table"><table>
-    <thead><tr><th>Task</th><th>Team</th><th class="medium">Responsible</th><th>Due</th><th>Status</th></tr></thead>
+    <thead><tr><th>{{t "Task"}}</th><th>{{t "Team"}}</th><th class="medium">{{t "Responsible"}}</th><th>{{t "Due"}}</th><th>{{t "Status"}}</th></tr></thead>
     <tbody>{{range .Tickets}}<tr>
       <td><a class="rowlink" href="/tickets/{{.Number}}">{{.Title}}</a><small>{{.Number}}</small></td>
-      <td>{{.Role.Label}}</td><td class="medium">{{if .Assignee}}{{template "who" .}}{{else if .CompletedBy}}{{.CompletedBy}}{{else}}Nobody yet{{end}}</td>
-      <td class="nowrap">{{day .DueAt}}{{if .Overdue}}<strong class="late">Overdue</strong>{{end}}</td><td>{{template "status" .Status}}</td></tr>{{end}}</tbody>
-  </table></div>{{else}}<p>No tickets yet.</p>{{end}}
+      <td>{{.Role.Label}}</td><td class="medium">{{if .Assignee}}{{template "who" .}}{{else if .CompletedBy}}{{.CompletedBy}}{{else}}{{t "Nobody yet"}}{{end}}</td>
+      <td class="nowrap">{{day .DueAt}}{{if .Overdue}}<strong class="late">{{t "Overdue"}}</strong>{{end}}</td><td>{{template "status" .Status}}</td></tr>{{end}}</tbody>
+  </table></div>{{else}}<p>{{t "No tickets yet."}}</p>{{end}}
   </section>
-  <section><h2>History</h2>
+  <section><h2>{{t "History"}}</h2>
     <ol class="history">{{range .History}}<li><time datetime="{{machine .At}}">{{datetime .At}}</time><div><p>{{.Text}}</p><small>{{.Actor}}</small></div></li>{{end}}</ol>
   </section>
   </div>
-  <aside><section class="card"><h2>Master data <small class="readonly">{{template "icon" "lock"}}read only</small></h2>{{template "details" .Details}}</section>
+  <aside><section class="card"><h2>{{t "Master data"}} <small class="readonly">{{template "icon" "lock"}}{{t "read only"}}</small></h2>{{template "details" .Details}}</section>
   {{if and $.IsAdmin (eq (printf "%s" .Status) "running")}}
-  <details class="danger card"><summary>Cancel case</summary>
+  <details class="danger card"><summary>{{t "Cancel case"}}</summary>
     <form method="post" action="/cases/{{.Number}}/cancel" class="stack">
-      <p>Open tickets are closed and reserved devices are released. Changes in Active Directory stay as they are and are listed in the history.</p>
-      <div class="field"><label for="reason">Reason</label><input id="reason" name="reason" required></div>
-      <button class="destructive">Cancel case for good</button>
+      <p>{{t "Open tickets are closed and reserved devices are released. Changes in Active Directory stay as they are and are listed in the history."}}</p>
+      <div class="field"><label for="reason">{{t "Reason"}}</label><input id="reason" name="reason" required></div>
+      <button class="destructive">{{t "Cancel case for good"}}</button>
     </form></details>
   {{end}}
   </aside>

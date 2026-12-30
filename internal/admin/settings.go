@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/mail"
 	"strings"
 
@@ -18,8 +19,8 @@ import (
 
 // settingFields turns the settings of a group into form fields. A stored
 // secret is never sent to the browser.
-func settingFields(group settings.Group, values settings.Values) (fields []tickets.Field) {
-	for _, d := range settings.Definitions {
+func (s *Service) settingFields(group settings.Group, values settings.Values) (fields []tickets.Field) {
+	for _, d := range settings.Definitions() {
 		if d.Group != group {
 			continue
 		}
@@ -28,10 +29,16 @@ func settingFields(group settings.Group, values settings.Values) (fields []ticke
 		switch d.Kind {
 		case settings.Bool:
 			field.Kind = tickets.SwitchField
+		case settings.Choice: // the language is the only one so far
+			field.Required = true
+			field.Options = []tickets.Option{{Value: settings.LanguageFromConfig, Label: fmt.Sprintf(texts.LanguageDefault.String(), s.Language.Name())}}
+			for _, language := range texts.Languages {
+				field.Options = append(field.Options, tickets.Option{Value: string(language.Code), Label: language.Name})
+			}
 		case settings.Secret:
-			field.Value, field.Help = "", texts.NotSet
+			field.Value, field.Help = "", texts.NotSet.String()
 			if values[d.Key] != "" {
-				field.Help = texts.PasswordSet
+				field.Help = texts.PasswordSet.String()
 			}
 		}
 		fields = append(fields, field)
@@ -51,17 +58,17 @@ func (s *Service) Settings(ctx context.Context) (values settings.Values, err err
 // SettingsForm returns the form of a group.
 func (s *Service) SettingsForm(ctx context.Context, group settings.Group) ([]tickets.Field, error) {
 	values, err := s.Settings(ctx)
-	return settingFields(group, values), err
+	return s.settingFields(group, values), err
 }
 
 // SaveSettings checks and stores the settings of a group.
 func (s *Service) SaveSettings(ctx context.Context, actor model.User, group settings.Group, input map[string]string) error {
-	return s.change(ctx, actor, func(tx *store.Tx) (string, error) {
+	err := s.change(ctx, actor, func(tx *store.Tx) (string, error) {
 		values, err := settings.Load(tx)
 		if err != nil {
 			return "", err
 		}
-		fields := settingFields(group, values)
+		fields := s.settingFields(group, values)
 		entered := map[string]string{}
 		for _, field := range fields {
 			value := strings.TrimSpace(strings.ReplaceAll(input[field.Name], "\r\n", "\n"))
@@ -95,8 +102,22 @@ func (s *Service) SaveSettings(ctx context.Context, actor model.User, group sett
 				return "", err
 			}
 		}
-		return changes(texts.Settings, false, fields, entered), nil
+		return changes(texts.Settings.String(), false, fields, entered), nil
 	})
+	if err != nil || group != settings.Interface {
+		return err
+	}
+	return s.ApplyLanguage(ctx)
+}
+
+// ApplyLanguage switches the interface to the configured language.
+func (s *Service) ApplyLanguage(ctx context.Context) error {
+	values, err := s.Settings(ctx)
+	if err != nil {
+		return err
+	}
+	texts.Use(values.Language(s.Language))
+	return nil
 }
 
 func storeSetting(tx *store.Tx, key, value string) error {
@@ -119,9 +140,9 @@ func (s *Service) TestDirectory(ctx context.Context) (string, error) {
 		return "", err
 	}
 	if d.Simulated() {
-		return texts.SimulationActive, nil
+		return texts.SimulationActive.String(), nil
 	}
-	return texts.DirectoryOK, d.Check(ctx)
+	return texts.DirectoryOK.String(), d.Check(ctx)
 }
 
 // SearchDirectory looks up people or groups and reports whether the results
@@ -142,20 +163,20 @@ func (s *Service) SearchDirectory(ctx context.Context, text string, groups bool)
 // TestMail sends a message with the stored settings.
 func (s *Service) TestMail(ctx context.Context, actor model.User, to string) error {
 	if address, err := mail.ParseAddress(to); err != nil || address.Address != to {
-		return invalid("to", texts.AddressInvalid)
+		return invalid("to", texts.AddressInvalid.String())
 	}
 	values, err := s.Settings(ctx)
 	if err != nil {
 		return err
 	}
 	if values[settings.SMTPHost] == "" {
-		return invalid("", texts.SMTPServerFirst)
+		return invalid("", texts.SMTPServerFirst.String())
 	}
-	if err := s.Mail.Send(ctx, values, model.Message{To: []string{to}, Subject: texts.TestSubject,
-		Body: texts.TestBody}); err != nil {
-		return invalid("", texts.SendingFailed+err.Error())
+	if err := s.Mail.Send(ctx, values, model.Message{To: []string{to}, Subject: texts.TestSubject.String(),
+		Body: texts.TestBody.String()}); err != nil {
+		return invalid("", texts.SendingFailed.String()+err.Error())
 	}
-	return s.change(ctx, actor, func(*store.Tx) (string, error) { return texts.TestSent + to, nil })
+	return s.change(ctx, actor, func(*store.Tx) (string, error) { return texts.TestSent.String() + to, nil })
 }
 
 // Outbox returns the newest messages.
@@ -175,17 +196,17 @@ func (s *Service) Resend(ctx context.Context, actor model.User, id int64) error 
 			return "", err
 		}
 		if !values.Bool(settings.SMTPEnabled) {
-			return "", &tickets.Error{Code: tickets.Conflict, Message: texts.SMTPOnFirst}
+			return "", &tickets.Error{Code: tickets.Conflict, Message: texts.SMTPOnFirst.String()}
 		}
 		message, err := tx.Messages.Lock(id)
 		if err != nil {
 			return "", err
 		}
 		if message.Status != model.MessageStored && message.Status != model.MessageFailed {
-			return "", &tickets.Error{Code: tickets.Conflict, Message: texts.MessageNotOpen}
+			return "", &tickets.Error{Code: tickets.Conflict, Message: texts.MessageNotOpen.String()}
 		}
 		message.Status, message.Attempts, message.Error = model.MessageQueued, 0, ""
-		return texts.MessageQueuedAgain + message.Subject, tx.Messages.Update(message)
+		return texts.MessageQueuedAgain.String() + message.Subject, tx.Messages.Update(message)
 	})
 }
 
@@ -245,15 +266,15 @@ func databaseFields(db config.Database) []tickets.Field {
 	}
 	return []tickets.Field{text("host", "Server", db.Host),
 		{Name: "port", Label: "Port", Kind: tickets.NumberField, Required: true, Max: 65535, Value: itoa(db.Port)},
-		text("name", texts.Database, db.Name), text("user", texts.User, db.User),
-		{Name: "password", Label: texts.Password, Kind: tickets.PasswordField, Help: texts.KeepPassword}}
+		text("name", texts.Database.String(), db.Name), text("user", texts.User.String(), db.User),
+		{Name: "password", Label: texts.Password.String(), Kind: tickets.PasswordField, Help: texts.KeepPassword.String()}}
 }
 
 // TestDatabase tries the entered connection and, if save is set, writes it
 // into the bootstrap file. It never saves a connection that does not work.
 func (s *Service) TestDatabase(ctx context.Context, actor model.User, d *Database, input map[string]string, save bool) error {
 	if !actor.Has(model.RoleAdmin) {
-		return &tickets.Error{Code: tickets.Forbidden, Message: texts.OnlyAdministratorsChange}
+		return &tickets.Error{Code: tickets.Forbidden, Message: texts.OnlyAdministratorsChange.String()}
 	}
 	cfg, err := config.Load(d.Path)
 	if err != nil {
@@ -274,7 +295,7 @@ func (s *Service) TestDatabase(ctx context.Context, actor model.User, d *Databas
 		err = errors.Join(db.Ping(ctx), db.Close())
 	}
 	if err != nil {
-		return invalid("", texts.ConnectionFailed+err.Error())
+		return invalid("", texts.ConnectionFailed.String()+err.Error())
 	}
 	if !save {
 		return nil
@@ -282,5 +303,7 @@ func (s *Service) TestDatabase(ctx context.Context, actor model.User, d *Databas
 	if err := config.Save(d.Path, cfg); err != nil {
 		return err
 	}
-	return s.change(ctx, actor, func(*store.Tx) (string, error) { return changes(texts.DatabaseConnection, false, fields, values), nil })
+	return s.change(ctx, actor, func(*store.Tx) (string, error) {
+		return changes(texts.DatabaseConnection.String(), false, fields, values), nil
+	})
 }

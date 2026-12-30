@@ -115,8 +115,18 @@ func (l *lookup) flagged(c model.Case) bool {
 	return l.actor.seesIBAN() && c.Type == model.Onboarding && c.Status == model.CaseRunning && l.employees[c.EmployeeID].IBANInvalid
 }
 
+// titleOf returns the title in the current language. The stored one is in the
+// language of the day on which the ticket was created.
+func titleOf(c model.Case, ticket model.Ticket) string {
+	if element, ok := process.For(c.Type).Element(ticket.Element); ok {
+		return element.Title()
+	}
+	return ticket.Title
+}
+
 func (l *lookup) ticket(ticket model.Ticket) TicketRow {
 	c := l.cases[ticket.CaseID]
+	ticket.Title = titleOf(c, ticket)
 	return TicketRow{Ticket: ticket, CaseNumber: c.Number, Employee: l.employees[c.EmployeeID].Name(),
 		Assignee: l.users[ticket.AssigneeID].Name, Picture: l.users[ticket.AssigneeID].PictureURL(), IBANFlag: l.flagged(c), Own: l.actor.owns(ticket),
 		Overdue: !ticket.Status.Closed() && !ticket.DueAt.IsZero() && ticket.DueAt.Before(l.now)}
@@ -197,7 +207,7 @@ func (s *Service) Ticket(ctx context.Context, actor Actor, number string) (view 
 		}
 		if ticket.Element == "I_IBAN" && !actor.seesIBAN() {
 			// The instruction and the comments say what is wrong with the account.
-			view.Instruction, view.Comments = texts.FinanceClarifies, nil
+			view.Instruction, view.Comments = texts.FinanceClarifies.String(), nil
 		}
 		return nil
 	})
@@ -205,9 +215,9 @@ func (s *Service) Ticket(ctx context.Context, actor Actor, number string) (view 
 }
 
 func (w *work) describe(view *TicketView, ticket model.Ticket, actor Actor) error {
-	task, manual := tasks[ticket.Element]
+	task, manual := tasks()[ticket.Element]
 	if !manual {
-		view.Instruction = texts.DoRetry
+		view.Instruction = texts.DoRetry.String()
 		view.CanRetry = view.Own && ticket.Status == model.TicketFailed
 		return nil
 	}
@@ -250,34 +260,34 @@ func (w *work) masterDetails() ([]Detail, error) {
 			details = append(details, Detail{label, value})
 		}
 	}
-	add(texts.PersonnelNumber, e.PersonnelNo)
-	add(texts.EntryLabel, e.EntryDate.Long())
-	add(texts.ExitLabel, w.Case.ExitDate.Long())
-	add(texts.LastWorkDay, w.Case.LastWorkDay.Long())
-	add(texts.JobFunction, e.Function)
+	add(texts.PersonnelNumber.String(), e.PersonnelNo)
+	add(texts.EntryLabel.String(), e.EntryDate.Long())
+	add(texts.ExitLabel.String(), w.Case.ExitDate.Long())
+	add(texts.LastWorkDay.String(), w.Case.LastWorkDay.Long())
+	add(texts.JobFunction.String(), e.Function)
 	if e.DepartmentID != 0 {
 		department, err := w.Tx.Departments.Get(e.DepartmentID)
 		if err != nil {
 			return nil, err
 		}
-		add(texts.Department, department.Name)
+		add(texts.Department.String(), department.Name)
 	}
 	if e.SupervisorID != 0 {
 		supervisor, err := w.Tx.Users.Get(e.SupervisorID)
 		if err != nil {
 			return nil, err
 		}
-		add(texts.Supervisor, supervisor.Name)
+		add(texts.Supervisor.String(), supervisor.Name)
 	}
 	if e.Workload != 0 {
-		add(texts.Workload, fmt.Sprintf("%d %%", e.Workload))
+		add(texts.Workload.String(), fmt.Sprintf("%d %%", e.Workload))
 	}
 	if e.LocationID != 0 {
 		location, err := w.Tx.Locations.Get(e.LocationID)
 		if err != nil {
 			return nil, err
 		}
-		add(texts.Location, location.Name)
+		add(texts.Location.String(), location.Name)
 	}
 	return details, nil
 }
@@ -349,10 +359,10 @@ func (w *work) describeCase(view *CaseView, actor Actor) (err error) {
 	if profile, chosen, err := w.profile(); err != nil {
 		return err
 	} else if chosen {
-		view.Details = append(view.Details, Detail{texts.RoleProfile, profile.Name})
+		view.Details = append(view.Details, Detail{texts.RoleProfile.String(), profile.Name})
 	}
 	if w.employee.Login != "" {
-		view.Details = append(view.Details, Detail{texts.LoginName, w.employee.Login})
+		view.Details = append(view.Details, Detail{texts.LoginName.String(), w.employee.Login})
 	}
 	if actor.seesIBAN() && w.employee.IBAN != "" {
 		view.Details = append(view.Details, Detail{"IBAN", iban.Mask(w.employee.IBAN)})
@@ -435,7 +445,7 @@ func (s *Service) OffboardingFields(ctx context.Context) (fields []Field, err er
 		for _, c := range running {
 			busy[c.EmployeeID] = true
 		}
-		person := Field{Name: "personnelNumber", Label: texts.Employee, Kind: SelectField, Required: true,
+		person := Field{Name: "personnelNumber", Label: texts.Employee.String(), Kind: SelectField, Required: true,
 			Options: options(employees, func(e model.Employee) (string, string, bool) {
 				return e.PersonnelNo, e.Name() + " (" + e.PersonnelNo + ")", !busy[e.ID]
 			})}

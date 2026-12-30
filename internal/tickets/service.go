@@ -52,18 +52,17 @@ type Error struct {
 
 func (e *Error) Error() string { return e.Message }
 
-func fail(code Code, format string, args ...any) error {
-	return &Error{Code: code, Message: fmt.Sprintf(format, args...)}
+func fail(code Code, text texts.Text, args ...any) error {
+	return &Error{Code: code, Message: fmt.Sprintf(text.String(), args...)}
 }
 
-func invalidField(field, format string, args ...any) error {
-	return &Error{Code: Invalid, Field: field, Message: fmt.Sprintf(format, args...)}
+func invalidField(field string, text texts.Text, args ...any) error {
+	return &Error{Code: Invalid, Field: field, Message: fmt.Sprintf(text.String(), args...)}
 }
 
 // errTraining is the rule "no high-voltage access without training". Nobody
 // can bypass it, not even an administrator.
-var errTraining = &Error{Code: Invalid,
-	Message: texts.TrainingMissing}
+func errTraining() error { return fail(Invalid, texts.TrainingMissing) }
 
 // Actor is whoever causes a change.
 type Actor struct {
@@ -79,7 +78,7 @@ func As(user model.User) Actor { return Actor{user: &user, name: user.Name} }
 // the rights of its owner. A service token works for all teams, limited by its
 // permissions, which the API checks. The history names the token and its owner.
 func ViaToken(token model.APIToken, owner model.User) Actor {
-	actor := Actor{token: &token, name: fmt.Sprintf(texts.ViaToken, owner.Name, token.Name)}
+	actor := Actor{token: &token, name: fmt.Sprintf(texts.ViaToken.String(), owner.Name, token.Name)}
 	if token.Kind != model.ServiceToken {
 		actor.user = &owner
 	}

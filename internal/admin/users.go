@@ -17,12 +17,10 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/tickets"
 )
 
-var users = userSection()
-
 func userSection() Section {
 	s := describe(
-		Section{Key: "users", Title: texts.UsersTitle, Singular: texts.User, Help: texts.UsersHelp,
-			Columns: []string{"Name", texts.UserName, texts.AccountTypeLabel, texts.Roles, texts.LastSignIn, texts.Active},
+		Section{Key: "users", Title: texts.UsersTitle.String(), Singular: texts.User.String(), Help: texts.UsersHelp.String(),
+			Columns: []string{"Name", texts.UserName.String(), texts.AccountTypeLabel.String(), texts.Roles.String(), texts.LastSignIn.String(), texts.Active.String()},
 			Filters: accountTypes(model.AccountLocal, model.AccountDomain, model.AccountSSO)},
 		func(tx *store.Tx) store.Table[model.User] { return tx.Users }, userRow, userForm, applyUser)
 	s.save = saveUser
@@ -46,7 +44,7 @@ func describeRoles(u model.User) string {
 	for _, role := range u.AllRoles() {
 		label := role.Label()
 		if !slices.Contains(u.Roles, role) {
-			label += texts.ByMapping
+			label += texts.ByMapping.String()
 		}
 		roles = append(roles, label)
 	}
@@ -55,18 +53,18 @@ func describeRoles(u model.User) string {
 
 func lastLogin(u model.User) string {
 	if u.LastLoginAt.IsZero() {
-		return texts.Never
+		return texts.Never.String()
 	}
-	return u.LastLoginAt.In(calendar.Zone).Format("2 Jan 2006 15:04")
+	return texts.Moment(u.LastLoginAt.In(calendar.Zone))
 }
 
 // activity shows why somebody cannot sign in.
 func activity(u model.User) string {
 	if u.Active && u.DirectoryDisabled {
 		if u.Type == model.AccountSSO {
-			return texts.DisabledAtProvider
+			return texts.DisabledAtProvider.String()
 		}
-		return texts.DisabledInDirectory
+		return texts.DisabledInDirectory.String()
 	}
 	return yesNo(u.Active)
 }
@@ -77,15 +75,15 @@ func userRow(u model.User) Row {
 }
 
 func userDetails(u model.User) []tickets.Detail {
-	details := []tickets.Detail{{Label: texts.UserName, Value: u.Username}, {Label: texts.AccountTypeLabel, Value: u.Type.Label()}}
+	details := []tickets.Detail{{Label: texts.UserName.String(), Value: u.Username}, {Label: texts.AccountTypeLabel.String(), Value: u.Type.Label()}}
 	if u.Type != model.AccountLocal {
-		details = append(details, tickets.Detail{Label: "Name", Value: u.Name}, tickets.Detail{Label: texts.Email, Value: u.Email},
-			tickets.Detail{Label: texts.Department, Value: u.Department})
+		details = append(details, tickets.Detail{Label: "Name", Value: u.Name}, tickets.Detail{Label: texts.Email.String(), Value: u.Email},
+			tickets.Detail{Label: texts.Department.String(), Value: u.Department})
 	}
 	if !u.SCIM.Meta.CreatedAt.IsZero() {
-		details = append(details, tickets.Detail{Label: "SCIM", Value: texts.ManagedBySCIM})
+		details = append(details, tickets.Detail{Label: "SCIM", Value: texts.ManagedBySCIM.String()})
 	}
-	details = append(details, tickets.Detail{Label: texts.Roles, Value: describeRoles(u)}, tickets.Detail{Label: texts.LastSignIn, Value: lastLogin(u)})
+	details = append(details, tickets.Detail{Label: texts.Roles.String(), Value: describeRoles(u)}, tickets.Detail{Label: texts.LastSignIn.String(), Value: lastLogin(u)})
 	return slices.DeleteFunc(details, func(d tickets.Detail) bool { return d.Value == "" })
 }
 
@@ -101,25 +99,25 @@ func userForm(tx *store.Tx, u model.User) ([]tickets.Field, error) {
 		fields = append(fields, field)
 	}
 	if u.ID == 0 {
-		fields = append(fields, tickets.Field{Name: "type", Label: texts.AccountTypeLabel, Kind: tickets.SelectField, Required: true,
-			Options: accountTypes(model.AccountLocal, model.AccountDomain), Help: texts.AccountTypeHelp})
+		fields = append(fields, tickets.Field{Name: "type", Label: texts.AccountTypeLabel.String(), Kind: tickets.SelectField, Required: true,
+			Options: accountTypes(model.AccountLocal, model.AccountDomain), Help: texts.AccountTypeHelp.String()})
 	}
 	if u.ID == 0 || u.Type == model.AccountLocal {
-		help := texts.PasswordHelp
+		help := texts.PasswordHelp.String()
 		if u.PasswordHash != "" {
-			help = texts.PasswordSet
+			help = texts.PasswordSet.String()
 		}
 		fields = append(fields,
 			with(tickets.PersonField("name", "Name"), u.Name),
-			tickets.Field{Name: "username", Label: texts.UserName, Kind: tickets.TextField, Required: true, MaxLength: 64, Value: u.Username,
-				Pattern: `[a-z0-9][a-z0-9._\-]*`, Rule: texts.UserNameRule},
-			tickets.Field{Name: "email", Label: texts.Email, Kind: tickets.TextField, Value: u.Email, MaxLength: 200, Help: texts.EmailHelp},
-			tickets.Field{Name: "password", Label: texts.NewPassword, Kind: tickets.PasswordField, Help: help})
+			tickets.Field{Name: "username", Label: texts.UserName.String(), Kind: tickets.TextField, Required: true, MaxLength: 64, Value: u.Username,
+				Pattern: `[a-z0-9][a-z0-9._\-]*`, Rule: texts.UserNameRule.String()},
+			tickets.Field{Name: "email", Label: texts.Email.String(), Kind: tickets.TextField, Value: u.Email, MaxLength: 200, Help: texts.EmailHelp.String()},
+			tickets.Field{Name: "password", Label: texts.NewPassword.String(), Kind: tickets.PasswordField, Help: help})
 	}
 	for _, role := range model.AssignableRoles {
-		field := toggle("role_"+string(role), texts.RolePrefix+role.Label(), slices.Contains(u.Roles, role))
+		field := toggle("role_"+string(role), texts.RolePrefix.String()+role.Label(), slices.Contains(u.Roles, role))
 		if u.Mapped(role) {
-			field.Help = texts.AlsoMapped
+			field.Help = texts.AlsoMapped.String()
 		}
 		fields = append(fields, field)
 	}
@@ -129,8 +127,8 @@ func userForm(tx *store.Tx, u model.User) ([]tickets.Field, error) {
 // linkField lets an administrator say which domain account belongs to the same
 // person. The program never does this by itself.
 func linkField(tx *store.Tx, u model.User) (tickets.Field, error) {
-	field := tickets.Field{Name: "linked_to", Label: texts.LinkedAccount, Kind: tickets.SelectField, Help: texts.LinkedAccountHelp,
-		Value: strconv.FormatInt(u.LinkedTo, 10), Options: []tickets.Option{{Value: "0", Label: texts.NotLinked}}}
+	field := tickets.Field{Name: "linked_to", Label: texts.LinkedAccount.String(), Kind: tickets.SelectField, Help: texts.LinkedAccountHelp.String(),
+		Value: strconv.FormatInt(u.LinkedTo, 10), Options: []tickets.Option{{Value: "0", Label: texts.NotLinked.String()}}}
 	domain, err := accounts.Links(tx)
 	for _, other := range domain {
 		field.Options = append(field.Options, tickets.Option{Value: strconv.FormatInt(other.ID, 10), Label: other.Name + " (" + other.Username + ")"})
@@ -145,7 +143,7 @@ func applyUser(tx *store.Tx, u *model.User, values map[string]string) error {
 	if u.ID == 0 || u.Type == model.AccountLocal {
 		if email := values["email"]; email != "" {
 			if address, err := mail.ParseAddress(email); err != nil || address.Address != email {
-				return invalid("email", texts.EmailInvalid)
+				return invalid("email", texts.EmailInvalid.String())
 			}
 		}
 		u.Name, u.Username, u.Email = values["name"], values["username"], values["email"]
@@ -156,10 +154,10 @@ func applyUser(tx *store.Tx, u *model.User, values map[string]string) error {
 	if u.Type == model.AccountSSO {
 		id, err := strconv.ParseInt(cmp.Or(values["linked_to"], "0"), 10, 64)
 		if err != nil {
-			return invalid("linked_to", texts.LinkUnknown)
+			return invalid("linked_to", texts.LinkUnknown.String())
 		}
 		if other, err := tx.Users.Get(id); id != 0 && (err != nil || other.Type != model.AccountDomain) {
-			return invalid("linked_to", texts.LinkUnknown)
+			return invalid("linked_to", texts.LinkUnknown.String())
 		}
 		u.LinkedTo = id
 	}
@@ -180,9 +178,9 @@ func applyUser(tx *store.Tx, u *model.User, values map[string]string) error {
 func applyPassword(u *model.User, password string) error {
 	switch {
 	case u.Type == model.AccountDomain && password != "":
-		return errors.New(texts.NoPasswordForDomain)
+		return errors.New(texts.NoPasswordForDomain.String())
 	case u.Type == model.AccountLocal && password == "" && u.PasswordHash == "":
-		return errors.New(texts.PasswordForLocal)
+		return errors.New(texts.PasswordForLocal.String())
 	case password == "":
 		return nil
 	}
@@ -227,6 +225,6 @@ func (s *Service) EndSessions(ctx context.Context, actor model.User, id int64) e
 			return "", err
 		}
 		accounts.EndSessions(&user)
-		return texts.LogSessionsEnded + user.Username, tx.Users.Update(user)
+		return texts.LogSessionsEnded.String() + user.Username, tx.Users.Update(user)
 	})
 }

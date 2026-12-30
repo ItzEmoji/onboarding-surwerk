@@ -1,19 +1,19 @@
 {{define "content"}}
-<header class="pagehead"><div><h1>Cases</h1><p class="lead">{{len .Data.Rows}} {{if eq (len .Data.Rows) 1}}case{{else}}cases{{end}}</p></div></header>
+<header class="pagehead"><div><h1>{{t "Cases"}}</h1><p class="lead">{{len .Data.Rows}} {{if eq (len .Data.Rows) 1}}{{t "case"}}{{else}}{{t "cases"}}{{end}}</p></div></header>
 <form method="get" class="filter">
-  <div class="field"><label for="search">Number or name</label><input id="search" name="search" type="search" value="{{.Data.Text}}"></div>
-  <div class="field"><label for="type">Type</label><select id="type" name="type" data-submit>
-    <option value="">All</option><option value="EIN" {{if eq .Data.Type "EIN"}}selected{{end}}>Onboarding</option><option value="AUS" {{if eq .Data.Type "AUS"}}selected{{end}}>Offboarding</option></select></div>
-  <div class="field"><label for="status">Status</label><select id="status" name="status" data-submit>
-    <option value="">All</option><option value="running" {{if eq .Data.Status "running"}}selected{{end}}>Running</option><option value="done" {{if eq .Data.Status "done"}}selected{{end}}>Done</option><option value="cancelled" {{if eq .Data.Status "cancelled"}}selected{{end}}>Cancelled</option></select></div>
-  <button>Search</button>
+  <div class="field"><label for="search">{{t "Number or name"}}</label><input id="search" name="search" type="search" value="{{.Data.Text}}"></div>
+  <div class="field"><label for="type">{{t "Type"}}</label><select id="type" name="type" data-submit>
+    <option value="">{{t "All"}}</option><option value="EIN" {{if eq .Data.Type "EIN"}}selected{{end}}>{{t "Onboarding"}}</option><option value="AUS" {{if eq .Data.Type "AUS"}}selected{{end}}>{{t "Offboarding"}}</option></select></div>
+  <div class="field"><label for="status">{{t "Status"}}</label><select id="status" name="status" data-submit>
+    <option value="">{{t "All"}}</option><option value="running" {{if eq .Data.Status "running"}}selected{{end}}>{{t "Running"}}</option><option value="done" {{if eq .Data.Status "done"}}selected{{end}}>{{t "Done"}}</option><option value="cancelled" {{if eq .Data.Status "cancelled"}}selected{{end}}>{{t "Cancelled"}}</option></select></div>
+  <button>{{t "Search"}}</button>
 </form>
 {{if .Data.Rows}}
 <div class="table"><table>
-  <thead><tr><th>Person</th><th>Case</th><th>Type</th><th>Started</th><th>Status</th></tr></thead>
+  <thead><tr><th>{{t "Person"}}</th><th>{{t "Case"}}</th><th>{{t "Type"}}</th><th>{{t "Started"}}</th><th>{{t "Status"}}</th></tr></thead>
   <tbody>{{range .Data.Rows}}<tr>
     <td><a class="rowlink" href="/cases/{{.Number}}">{{.Employee}}</a> {{if .IBANFlag}}{{template "ibanflag"}}{{end}}</td>
     <td class="nowrap">{{.Number}}</td><td>{{.Type.Label}}</td><td>{{day .CreatedAt}}</td><td>{{template "status" .Status}}</td></tr>{{end}}</tbody>
 </table></div>
-{{else}}<div class="empty"><h2>No cases found</h2><p>Change the search or the filters.</p></div>{{end}}
+{{else}}<div class="empty"><h2>{{t "No cases found"}}</h2><p>{{t "Change the search or the filters."}}</p></div>{{end}}
 {{end}}
