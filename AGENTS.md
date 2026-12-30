@@ -167,6 +167,7 @@ badge interfaces, a general workflow engine or process editor. Write other ideas
 |---|---|
 | Interface texts, error messages, log messages, history, scripts | English. Texts from Go code are constants in `internal/texts`; a text of one page stands in its template. Quote with “ ” |
 | Documentation, code, comments, tests, commits, pull requests | English |
+| `docs/de/` | German version of the documents, Swiss spelling. Update it in the same branch as the English one, which is binding |
 | BPMN file and the labels taken from it | German, unchanged |
 
 Dates look like `1 Feb 2027`. The German labels of the BPMN model stay in the process definition. Old German addresses redirect

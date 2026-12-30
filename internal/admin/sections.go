@@ -430,7 +430,7 @@ func show(field tickets.Field, value string) string {
 	}
 	switch value {
 	case "":
-		return "(leer)"
+		return texts.EmptyValue
 	case "true":
 		return texts.Yes
 	case "false":

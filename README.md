@@ -4,6 +4,8 @@ Ticket system for the onboarding and offboarding process of the fictional Surrwe
 company: every task becomes a ticket for the responsible team at the right time, accounts and rights are created
 automatically in Active Directory, and every offboarding ends with an audit record.
 
+Deutsche Dokumentation: [docs/de/README.md](docs/de/README.md)
+
 > School project for module M431. Surrwerk AG is a fictional company. **Not intended for production use.** Sign-in and
 > REST API are deliberately simple.
 
