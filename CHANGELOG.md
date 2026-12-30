@@ -1,5 +1,43 @@
 # Changelog
 
+## [0.3.0](https://github.com/ItzEmoji/onboarding-surwerk/compare/v0.2.0...v0.3.0) (2026-12-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* **api:** Every API request needs "Authorization: Bearer <token>". The field "actor", the endpoint /api/v1/health, the setting for additional host names and the script parameter -Actor are gone. /healthz answers whether the program is running. Limiting the API to certain addresses is now an optional setting. docs/api.md describes the change.
+* **config:** `listen = ":8080"` without `tls_cert` and `tls_key` no longer starts. Run powershell/setup/New-WebCertificate.ps1, or set `listen = "127.0.0.1:8080"`. Install-TicketService.ps1 has no parameter -Port any more.
+* **web:** the API returns English messages and page links such as /cases/EIN-2027-0001. Placeholders are {firstname}, {lastname}, {initial}, {start}, {case} and {supervisor}. The default group names in Initialize-LabDirectory.ps1 are English.
+* **process:** the field and the filter "lane" of the REST API contain codes such as "facility" and "finance" instead of German names. Ticket titles and step names are English.
+
+### Features
+
+* **accounts:** limit sign-in attempts and end sessions reliably ([1a22dc8](https://github.com/ItzEmoji/onboarding-surwerk/commit/1a22dc8af52fa791faee0ddd0221f54f818f2c90))
+* **accounts:** limit sign-in attempts and end sessions reliably ([125188f](https://github.com/ItzEmoji/onboarding-surwerk/commit/125188fffe48394716c1791f7dddb68c74c2c5d1))
+* **accounts:** manage SSO accounts and groups with SCIM 2.0 ([0e4ddeb](https://github.com/ItzEmoji/onboarding-surwerk/commit/0e4ddebb8be9839e3f3c93a73a3805c3bb9aba35))
+* **accounts:** manage SSO accounts and groups with SCIM 2.0 ([aca9e40](https://github.com/ItzEmoji/onboarding-surwerk/commit/aca9e4003c783fc55f7bd59a3409623ac4f4fba0))
+* **accounts:** separate local and domain accounts ([748238c](https://github.com/ItzEmoji/onboarding-surwerk/commit/748238c1d6db382935ab687dce490697635ba75d))
+* **accounts:** separate local and domain accounts ([01ac439](https://github.com/ItzEmoji/onboarding-surwerk/commit/01ac4397f3ecda35b24bf811f58293a03b68ff8b))
+* **accounts:** sign in with OpenID Connect ([e7eabb7](https://github.com/ItzEmoji/onboarding-surwerk/commit/e7eabb73caff1cc6731d70bfa7c80fe73443129a))
+* **accounts:** sign in with OpenID Connect ([a566bf5](https://github.com/ItzEmoji/onboarding-surwerk/commit/a566bf5f2c6ae1b2356aa4ee6effc8b91a2e034a))
+* **api:** require a token for every request ([bd564b7](https://github.com/ItzEmoji/onboarding-surwerk/commit/bd564b771ab37a24e278e7a0ffe17e6e4adbce3e))
+* **config:** refuse network access without HTTPS ([7b8960e](https://github.com/ItzEmoji/onboarding-surwerk/commit/7b8960ee94a2b4bdbf2614a89e5b320661063033))
+* **process:** store codes instead of German texts and add English titles ([264a48a](https://github.com/ItzEmoji/onboarding-surwerk/commit/264a48a4239fa58fd371d337918d819711526470))
+* **ps:** start cases from Microsoft Forms ([20bd1ab](https://github.com/ItzEmoji/onboarding-surwerk/commit/20bd1ab56737b3ad523499f0dd66ae7cf73a1832))
+* **ps:** start cases from Microsoft Forms ([196448c](https://github.com/ItzEmoji/onboarding-surwerk/commit/196448c22f752f047ee3134676cc08e89e3d8f59))
+* **web:** add an About page with licence and third-party software ([f834333](https://github.com/ItzEmoji/onboarding-surwerk/commit/f834333e01f9fc3c2f5961ed5a8f62afc6c398ef))
+* **web:** add an About page with licence and third-party software ([bd09613](https://github.com/ItzEmoji/onboarding-surwerk/commit/bd0961323cee17be77fe3bded40f6c9f9e102e2c))
+* **web:** add the profile with pictures, sessions and appearance ([c7edc3a](https://github.com/ItzEmoji/onboarding-surwerk/commit/c7edc3a5e6d1b990f62dbc4ea1fa075ac0cfb408))
+* **web:** add the profile with pictures, sessions and appearance ([b49027b](https://github.com/ItzEmoji/onboarding-surwerk/commit/b49027bb4529ff01d6b77b7ceb0d6072a349140c))
+* **web:** switch the whole application to English ([ee76ea4](https://github.com/ItzEmoji/onboarding-surwerk/commit/ee76ea4fdfc9e8d119ad4ed51a0e4c69a3c53158))
+
+
+### Bug Fixes
+
+* **web:** hide repeated IBAN checks from other teams ([e26aa0b](https://github.com/ItzEmoji/onboarding-surwerk/commit/e26aa0b492afb66b9e37a3b74546fb8a873e5c42))
+* **web:** hide repeated IBAN checks from other teams ([5a6b883](https://github.com/ItzEmoji/onboarding-surwerk/commit/5a6b88371561853d091c71b96a95569c4ea154de))
+* **web:** replace the last German words in the interface ([97f6571](https://github.com/ItzEmoji/onboarding-surwerk/commit/97f65718b052f96ea042058df65333fe17cb848c))
+
 ## [0.2.0](https://github.com/ItzEmoji/onboarding-surwerk/compare/v0.1.1...v0.2.0) (2026-12-26)
 
 
