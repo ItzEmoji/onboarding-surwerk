@@ -16,7 +16,7 @@
 #>
 [CmdletBinding()]
 param(
-    [int] $Port = 8080,
+    [int] $Port = 8443,
     [int] $MySqlPort = 3306,
     [string] $DomainController = [Net.Dns]::GetHostEntry('localhost').HostName
 )

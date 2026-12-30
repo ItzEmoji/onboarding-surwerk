@@ -84,14 +84,17 @@ Get-ChildItem -Recurse *.ps1 | Unblock-File
 # 2. Datenbank, Benutzer und config.toml mit zufälligen Passwörtern
 ./powershell/setup/Initialize-Database.ps1
 
-# 3. Dienst, Rechte und Firewall-Regel
+# 3. HTTPS: Zertifikat, Schlüssel und Einträge in config.toml
+./powershell/setup/New-WebCertificate.ps1
+
+# 4. Dienst, Rechte und Firewall-Regel
 ./powershell/setup/Install-TicketService.ps1
 
-# 4. Ersten Administrator einrichten. Zeigt das Passwort einmal an.
+# 5. Ersten Administrator einrichten. Zeigt das Passwort einmal an.
 & "$env:ProgramFiles\SurrwerkTickets\surrwerk-tickets.exe" --create-admin admin
 ```
 
-Danach unter `http://<server>:8080` anmelden und in der **Administration** Benutzer, Rollenprofile, Abteilungen, Standorte
+Danach unter `https://<server>:8443` anmelden und in der **Administration** Benutzer, Rollenprofile, Abteilungen, Standorte
 und Kostenstellen erfassen. Zum Üben legt Administration → Demo Beispieldaten an.
 
 **Active Directory anbinden** (freiwillig, auf dem Domänencontroller):
@@ -170,6 +173,7 @@ Pull Request, Merge-Commit nach grünen Prüfungen. Daraus pflegt release-please
 | Problem | Lösung |
 |---|---|
 | Dienst startet nicht | Ereignisanzeige → Windows-Protokolle → Anwendung, Quelle `SurrwerkTickets`; danach `surrwerk.log`. Oft läuft MySQL noch nicht; Windows versucht es erneut. |
+| `… reachable from the network without HTTPS` | `New-WebCertificate.ps1` ausführen, oder mit `listen = "127.0.0.1:8080"` nur auf dem Server verwenden. |
 | `port … is in use` | Demo: `--port 8090`. Dienst: `listen` in `config.toml` ändern und Dienst neu starten. |
 | Skript ist blockiert | `Get-ChildItem -Recurse *.ps1 \| Unblock-File` |
 | Skript meldet 403 | Aufruf von einem anderen Computer: Adresse unter Administration → API freigeben. |
@@ -182,7 +186,7 @@ Pull Request, Merge-Commit nach grünen Prüfungen. Daraus pflegt release-please
 - Kein Exchange: «Mailbox» bedeutet nur, dass die E-Mail-Adresse im AD steht.
 - ERP, Lieferant und Badge-System sind nicht angebunden. Die IBAN wird berechnet, nicht mit einer Überweisung getestet.
 - Neue Mitarbeitende erhalten keine Nachrichten.
-- Keine Mehrfaktor-Anmeldung. Ohne TLS-Zertifikat läuft die Weboberfläche über HTTP.
+- Keine Mehrfaktor-Anmeldung.
 - Was noch nicht auf einem echten Server geprüft ist, steht im [Testprotokoll](testprotokoll.md).
 
 ## Dokumente

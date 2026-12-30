@@ -69,13 +69,25 @@ failure. Open cases and timers are in the database and continue after a restart.
 Viewer under "Application". The log file grows; you may delete it while the service is stopped. It never contains IBANs or
 passwords.
 
+> **Updating from 0.2 or earlier:** the program no longer starts with `listen = ":8080"` and without a certificate. Run
+> `New-WebCertificate.ps1` first. The address changes to `https://<server>:8443`.
+
 **Update:** back up the database, then run `Install-TicketService.ps1 -Source <new surrwerk-tickets.exe>`. The program
 adapts the tables when it starts. The previous version stays as `surrwerk-tickets.alt.exe`. If role profiles from an
 earlier version use German group names such as `GG_Buero`, they stay valid: the program never renames groups.
 
 **Remove:** `Uninstall-TicketService.ps1`. The database and the configuration are kept.
 
-**HTTPS:** set `tls_cert` and `tls_key` in `config.toml` to PEM files that the service account may read, and restart the service.
+## HTTPS
+
+The program serves HTTPS itself. Without a certificate, it only accepts connections from the server itself; with any other
+address, it refuses to start and names the solution.
+
+- **Lab:** `New-WebCertificate.ps1` creates a self-signed certificate and changes `config.toml`. Browsers warn until
+  `web.pem` is a trusted root certificate on the computers, for example through a group policy.
+- **Own certification authority:** set `tls_cert` and `tls_key` to PEM files that the service account may read, and `listen = ":8443"`.
+
+Restart the service after a change. A certificate does not renew itself: `New-WebCertificate.ps1 -Force` creates a new one.
 
 ## Backup
 

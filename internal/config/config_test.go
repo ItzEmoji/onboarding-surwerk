@@ -31,7 +31,7 @@ func TestLoad_ExampleFileWorksOnceTheKeyIsSet(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Server.Listen != ":8080" || cfg.Database.MySQL().Addr != "127.0.0.1:3306" {
+	if cfg.Server.Listen != "127.0.0.1:8080" || cfg.Server.CheckEncryption() != nil || cfg.Database.MySQL().Addr != "127.0.0.1:3306" {
 		t.Errorf("unexpected values: %+v", cfg)
 	}
 }
@@ -68,5 +68,22 @@ func TestSave_CanBeLoadedAgain(t *testing.T) {
 	}
 	if again, err := Load(path); err != nil || again != cfg {
 		t.Errorf("got %+v (error %v), want %+v", again, err, cfg)
+	}
+}
+
+func TestCheckEncryption_PlainHTTPOnlyOnThisComputer(t *testing.T) {
+	for _, listen := range []string{"127.0.0.1:8080", "[::1]:8080", "localhost:8080", "127.0.0.2:80"} {
+		if err := (Server{Listen: listen}).CheckEncryption(); err != nil {
+			t.Errorf("%s: %v", listen, err)
+		}
+	}
+	for _, listen := range []string{":8080", "0.0.0.0:8080", "[::]:8080", "192.0.2.10:8080", "srv01.surrwerk.local:8080"} {
+		err := (Server{Listen: listen}).CheckEncryption()
+		if err == nil || !strings.Contains(err.Error(), "tls_cert") || !strings.Contains(err.Error(), `"127.0.0.1:8080"`) && strings.HasSuffix(listen, "8080") {
+			t.Errorf("%s: got error %v, want one that explains the solution", listen, err)
+		}
+		if err := (Server{Listen: listen, TLSCert: "a.pem", TLSKey: "a.key"}).CheckEncryption(); err != nil {
+			t.Errorf("%s with a certificate: %v", listen, err)
+		}
 	}
 }

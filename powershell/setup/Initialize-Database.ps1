@@ -85,7 +85,7 @@ if ($hasConfig) {
     if ($LASTEXITCODE) { throw "The permissions of $folder could not be set." }
     @"
 [server]
-listen = ":8080"
+listen = "127.0.0.1:8080"
 tls_cert = ""
 tls_key = ""
 

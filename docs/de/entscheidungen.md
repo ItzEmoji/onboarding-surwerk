@@ -45,6 +45,7 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 37 | Sitzungen bleiben im Speicher. Jede merkt sich eine Nummer ihres Benutzers; eine höhere Nummer beendet alle auf einmal. | Keine Sitzungstabelle zum Schützen und Aufräumen. Nach einem Neustart meldet man sich neu an. |
 | 38 | Fehlversuche zählen im Speicher, pro Konto und pro Adresse, bevor das Passwort geprüft wird. | Viele gleichzeitige Anfragen kommen nicht an der Grenze vorbei. Sie liegt unter der AD-Sperre, also kann hier niemand AD-Konten sperren. |
 | 39 | Der Austritt meldet ein lokales Konto mit demselben Benutzernamen nur. | Ein Name beweist nicht, dass das Konto der Person gehört. |
+| 40 | Ohne HTTPS ist das Programm nur auf dem Server selbst erreichbar und lehnt jede andere Adresse ab. | Eine Warnung im Protokoll würde übersehen. Passwörter dürfen nicht lesbar durchs Netz. |
 
 ## Möglichkeiten
 

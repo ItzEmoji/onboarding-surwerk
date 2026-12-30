@@ -82,14 +82,17 @@ Get-ChildItem -Recurse *.ps1 | Unblock-File
 # 2. Database, user and config.toml with random passwords
 ./powershell/setup/Initialize-Database.ps1
 
-# 3. Service, permissions and firewall rule
+# 3. HTTPS: certificate, key and the entries in config.toml
+./powershell/setup/New-WebCertificate.ps1
+
+# 4. Service, permissions and firewall rule
 ./powershell/setup/Install-TicketService.ps1
 
-# 4. Set up the first administrator. Shows the password once.
+# 5. Set up the first administrator. Shows the password once.
 & "$env:ProgramFiles\SurrwerkTickets\surrwerk-tickets.exe" --create-admin admin
 ```
 
-Then sign in at `http://<server>:8080` and enter users, role profiles, departments, locations and cost centres in the
+Then sign in at `https://<server>:8443` and enter users, role profiles, departments, locations and cost centres in the
 **Administration**. For practice, Administration → Demo creates sample data.
 
 **Connect Active Directory** (optional, on the domain controller):
@@ -168,6 +171,7 @@ version and the changelog. Merging it creates the release with the archive and i
 | Problem | Solution |
 |---|---|
 | The service does not start | Event Viewer → Windows Logs → Application, source `SurrwerkTickets`; then `surrwerk.log`. Often MySQL is not running yet; Windows tries again. |
+| `… reachable from the network without HTTPS` | Run `New-WebCertificate.ps1`, or set `listen = "127.0.0.1:8080"` to use it on the server only. |
 | `port … is in use` | Demo: `--port 8090`. Service: change `listen` in `config.toml` and restart the service. |
 | A script is blocked | `Get-ChildItem -Recurse *.ps1 \| Unblock-File` |
 | A script reports 403 | Call from another computer: allow the address in Administration → API. |
@@ -180,7 +184,7 @@ version and the changelog. Merging it creates the release with the archive and i
 - No Exchange: "mailbox" only means that the email address is in AD.
 - ERP, supplier and badge system are not connected. The IBAN is calculated, not tested with a transfer.
 - New employees receive no messages.
-- No multi-factor sign-in. Without a TLS certificate, the web interface uses HTTP.
+- No multi-factor sign-in.
 - The [test report](docs/test-report.md) lists what has not been checked on a real server yet.
 
 ## Documents

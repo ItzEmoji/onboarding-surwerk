@@ -10,9 +10,9 @@
     - service SurrwerkTickets: automatic start (delayed), restart after a failure, its own virtual account without
       administrator rights
     - permissions: the service account may read and write the folder of the configuration
-    - firewall: one rule for the port, only in the domain profile
+    - firewall: one rule for the port, only in the domain profile, if the program is reachable from the network
 
-    Create the configuration with Initialize-Database.ps1 first. Back up the database before an update.
+    Create the configuration with Initialize-Database.ps1 first, and switch HTTPS on with New-WebCertificate.ps1. Back up the database before an update.
 .PARAMETER Source
     Path to the new surrwerk-tickets.exe.
 .PARAMETER Port
@@ -31,7 +31,6 @@ param(
     [string] $Source = "$PSScriptRoot\..\..\surrwerk-tickets.exe",
     [string] $ProgramFolder = "$env:ProgramFiles\SurrwerkTickets",
     [string] $ConfigPath = "$env:ProgramData\SurrwerkTickets\config.toml",
-    [ValidateRange(1, 65535)] [int] $Port = 8080,
     [switch] $NoFirewallRule
 )
 
@@ -40,6 +39,16 @@ $name = 'SurrwerkTickets' # serviceName in cmd/surrwerk-tickets/service_windows.
 $exe = Join-Path $ProgramFolder 'surrwerk-tickets.exe'
 if (-not (Test-Path -LiteralPath $Source)) { throw "Program not found: $Source" }
 if (-not (Test-Path -LiteralPath $ConfigPath)) { throw "Configuration not found: $ConfigPath. Run Initialize-Database.ps1 first." }
+
+# The configuration decides about address, port and HTTPS.
+$config = Get-Content -LiteralPath $ConfigPath -Raw
+if ($config -notmatch '(?m)^\s*listen\s*=\s*["''](?<host>.*):(?<port>\d+)["'']') { throw "$ConfigPath contains no address in server.listen." }
+$port = [int] $Matches.port
+$onlyHere = $Matches.host -match '^(localhost|127\..*|\[::1\])$'
+$https = $config -match '(?m)^\s*tls_cert\s*=\s*["''][^"'']'
+if (-not $onlyHere -and -not $https) {
+    throw 'Without HTTPS, the program refuses an address that others can reach. Run New-WebCertificate.ps1 first.'
+}
 
 function Invoke-Sc {
     & sc.exe @args | Out-Null
@@ -74,17 +83,17 @@ if ($PSCmdlet.ShouldProcess($folder, "Allow access for NT SERVICE\$name")) {
     if ($LASTEXITCODE) { throw "The permissions of $folder could not be set." }
 }
 
-if (-not $NoFirewallRule -and $PSCmdlet.ShouldProcess("TCP $Port, domain profile", 'Set firewall rule')) {
+if (-not $NoFirewallRule -and -not $onlyHere -and $PSCmdlet.ShouldProcess("TCP $port, domain profile", 'Set firewall rule')) {
     if (Get-NetFirewallRule -Name $name -ErrorAction SilentlyContinue) {
-        Set-NetFirewallRule -Name $name -LocalPort $Port -Program $exe
+        Set-NetFirewallRule -Name $name -LocalPort $port -Program $exe
     } else {
         $null = New-NetFirewallRule -Name $name -DisplayName 'Surrwerk Tickets' -Direction Inbound -Action Allow -Protocol TCP `
-            -LocalPort $Port -Program $exe -Profile Domain
+            -LocalPort $port -Program $exe -Profile Domain
     }
 }
 
 if ($PSCmdlet.ShouldProcess($name, 'Start service')) {
     Start-Service $name
-    "Service started. Web interface: http://$([Environment]::MachineName.ToLower()):$Port"
+    "Service started. Web interface: $($https ? 'https' : 'http')://$($onlyHere ? 'localhost' : [Net.Dns]::GetHostEntry('localhost').HostName):$port"
     "Set up the first administrator: & '$exe' --config '$ConfigPath' --create-admin admin"
 }
