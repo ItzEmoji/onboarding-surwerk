@@ -24,6 +24,7 @@ type TicketRow struct {
 	CaseNumber string
 	Employee   string
 	Assignee   string
+	Picture    string // of the assignee; empty shows the initials
 	Overdue    bool
 	IBANFlag   bool // only for roles that may know about it
 	Own        bool // false: the actor may only read it
@@ -38,6 +39,7 @@ type TicketView struct {
 	Details     []Detail
 	Fields      []Field
 	Comments    []model.Comment
+	Pictures    map[int64]string // of the authors, by user ID
 	CanComplete bool
 	CanRetry    bool
 	HasPassword bool
@@ -116,7 +118,7 @@ func (l *lookup) flagged(c model.Case) bool {
 func (l *lookup) ticket(ticket model.Ticket) TicketRow {
 	c := l.cases[ticket.CaseID]
 	return TicketRow{Ticket: ticket, CaseNumber: c.Number, Employee: l.employees[c.EmployeeID].Name(),
-		Assignee: l.users[ticket.AssigneeID].Name, IBANFlag: l.flagged(c), Own: l.actor.owns(ticket),
+		Assignee: l.users[ticket.AssigneeID].Name, Picture: l.users[ticket.AssigneeID].PictureURL(), IBANFlag: l.flagged(c), Own: l.actor.owns(ticket),
 		Overdue: !ticket.Status.Closed() && !ticket.DueAt.IsZero() && ticket.DueAt.Before(l.now)}
 }
 
@@ -178,6 +180,10 @@ func (s *Service) Ticket(ctx context.Context, actor Actor, number string) (view 
 		}
 		if view.Comments, err = tx.Comments.Find(store.Eq{"ticket_id": ticket.ID}); err != nil {
 			return err
+		}
+		view.Pictures = map[int64]string{}
+		for _, comment := range view.Comments {
+			view.Pictures[comment.AuthorID] = l.users[comment.AuthorID].PictureURL()
 		}
 		if err := w.describe(&view, ticket, actor); err != nil {
 			return err

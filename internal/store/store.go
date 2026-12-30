@@ -69,6 +69,7 @@ type Tx struct {
 	Audits       Table[model.AuditRecord]
 	Simulated    Table[model.SimulatedAccount]
 	APITokens    Table[model.APIToken]
+	Pictures     Table[model.Picture]
 
 	// Next increases the named counter and returns the new value. It locks the
 	// counter until the transaction ends, so it also serves as a named lock.

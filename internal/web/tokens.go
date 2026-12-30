@@ -66,8 +66,7 @@ func (r *request) showTokens(status int, data tokenData) error {
 	if data.Admin {
 		return r.renderAdmin(status, "admintokens", "tokens", texts.ServiceTokensHelp, data)
 	}
-	r.render(status, "tokens", texts.APITokens, data)
-	return nil
+	return r.renderProfile(status, "tokens", data)
 }
 
 func (r *request) tokenPage(admin bool) error {

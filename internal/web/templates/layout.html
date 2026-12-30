@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/static/app.css">
   <script src="/static/app.js" defer></script>
 </head>
-<body>
+<body{{if .User.ID}} data-account="{{.User.Username}}"{{end}}>
   {{template "icons"}}
   <a class="skip" href="#content">Skip to content</a>
   {{if .User.ID}}
@@ -22,14 +22,11 @@
       <label class="hidden" for="topsearch">Search cases by number or name</label>{{template "icon" "search"}}
       <input id="topsearch" name="search" type="search" placeholder="Search cases"></form>
     {{template "demo" .}}
-    <details class="menu"><summary aria-label="Account of {{.User.Name}}"><span class="avatar" aria-hidden="true">{{initials .User.Name}}</span><span class="name">{{.User.Name}}</span>{{template "icon" "down"}}</summary>
+    <details class="menu"><summary aria-label="Account of {{.User.Name}}">{{template "avatar" (avatar .User.Name .User.PictureURL)}}<span class="name">{{.User.Name}}</span>{{template "icon" "down"}}</summary>
       <div class="panel">
         <p><strong>{{.User.Name}}</strong><small>{{range $i, $role := .User.AllRoles}}{{if $i}}, {{end}}{{$role.Label}}{{end}}</small></p>
-        {{template "theme"}}
-        <fieldset class="theme" data-animation="{{.User.Username}}"><legend>Animations</legend>
-          <label><input type="radio" name="animation" value="on" checked><span>On</span></label><label><input type="radio" name="animation" value="off"><span>Off</span></label></fieldset>
-        <p><a href="/profile/tokens">API tokens</a></p>
-        {{if eq .User.Type "local"}}<p><a href="/password">Change password</a></p>{{end}}
+        {{template "theme" "theme"}}
+        <p><a href="/profile/overview">My profile</a></p>
         <form method="post" action="/logout"><button class="plain">{{template "icon" "leave"}}Sign out</button></form>
       </div></details>
   </header>
@@ -49,7 +46,7 @@
     </main>
   </div>
   {{else}}
-  <header class="topbar guest"><a class="brand" href="/login">{{template "bolt"}}<span>Surrwerk Tickets</span></a>{{template "demo" .}}{{template "theme"}}</header>
+  <header class="topbar guest"><a class="brand" href="/login">{{template "bolt"}}<span>Surrwerk Tickets</span></a>{{template "demo" .}}{{template "theme" "theme"}}</header>
   <main id="content" tabindex="-1" class="guest">{{template "content" .}}</main>
   {{end}}
 </body>
@@ -60,7 +57,7 @@
 {{define "demo"}}{{if .Demo}}<p class="demo">{{template "icon" "demo"}}<span>Demo mode – data is not saved</span></p>{{end}}{{end}}
 
 {{define "theme"}}<fieldset class="theme"><legend>Appearance</legend>
-  <label><input type="radio" name="theme" value="system"><span>System</span></label><label><input type="radio" name="theme" value="light"><span>Light</span></label><label><input type="radio" name="theme" value="dark"><span>Dark</span></label></fieldset>{{end}}
+  <label><input type="radio" name="{{.}}" value="system" data-theme-choice><span>System</span></label><label><input type="radio" name="{{.}}" value="light" data-theme-choice><span>Light</span></label><label><input type="radio" name="{{.}}" value="dark" data-theme-choice><span>Dark</span></label></fieldset>{{end}}
 
 {{define "icons"}}<svg class="icons" width="0" height="0" aria-hidden="true">
   <symbol id="i-inbox" viewBox="0 0 20 20"><path d="M3 11.5 5.2 4h9.6l2.2 7.5V16H3zM3 11.5h4l1 2h4l1-2h4"/></symbol>
@@ -126,6 +123,18 @@
 {{end}}
 {{end}}
 
+{{define "avatar"}}{{if .URL}}<img class="avatar" src="{{.URL}}" alt="" width="32" height="32">{{else}}<span class="avatar" aria-hidden="true">{{initials .Name}}</span>{{end}}{{end}}
+{{define "who"}}<span class="who">{{template "avatar" (avatar .Assignee .Picture)}}{{.Assignee}}</span>{{end}}
+
+{{define "password"}}
+{{if .Local}}<form method="post" action="/password" class="stack card">
+  {{template "fields" .}}
+  <button class="primary">Change password</button>
+  <p class="help">You stay signed in here. All other sessions end.</p>
+</form>
+{{else}}<p>Your account has no password in this application. {{if eq .Type "domain"}}Change your domain password on your computer: press Ctrl+Alt+Delete and choose “Change a password”.{{else}}Change it where you manage your account.{{end}}</p>{{end}}
+{{end}}
+
 {{define "tokens"}}
 {{$list := .}}
 {{if .Secret}}<div class="card stack" role="status"><h2>New token “{{.Name}}”</h2>
@@ -148,5 +157,5 @@
 
 {{define "adminhead"}}
 <details class="sections" open><summary>Section: {{.Title}}{{template "icon" "down"}}</summary>
-  <nav aria-label="Administration">{{$current := .Current}}{{range .Groups}}<p class="group">{{.Title}}</p><ul aria-label="{{.Title}}">{{range .Links}}<li><a href="/admin/{{.Key}}" {{if eq .Key $current}}aria-current="page"{{end}}>{{.Title}}</a></li>{{end}}</ul>{{end}}</nav></details>
+  <nav aria-label="{{.Area}}">{{$current := .Current}}{{$base := .Base}}{{range .Groups}}{{if .Title}}<p class="group">{{.Title}}</p>{{end}}<ul{{if .Title}} aria-label="{{.Title}}"{{end}}>{{range .Links}}<li><a href="{{$base}}{{.Key}}" {{if eq .Key $current}}aria-current="page"{{end}}>{{.Title}}</a></li>{{end}}</ul>{{end}}</nav></details>
 {{end}}

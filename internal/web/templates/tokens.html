@@ -1,4 +1,7 @@
 {{define "content"}}
+<div class="admin">{{template "adminhead" .Data}}
+<section>
 <header class="pagehead"><div><h1>API tokens</h1><p class="lead">With a token, a script can work in your name. It never has more rights than you have right now.</p></div></header>
-{{template "tokens" .Data}}
+{{template "tokens" .Data.Content}}
+</section></div>
 {{end}}

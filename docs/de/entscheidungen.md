@@ -50,6 +50,9 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 42 | Tokens werden als SHA-256 ohne Salt gespeichert. | Ein Token hat 256 zufällige Bits und lässt sich nicht erraten. Ein langsamer Passwort-Hash würde nur jede Anfrage bremsen. |
 | 43 | Ein Dienst-Token arbeitet für alle Teams und bleibt gültig, wenn die erstellende Person geht. | Seine Berechtigungen begrenzen es, und ein Import soll nicht wegen eines Stellenwechsels stehen bleiben. Die Liste zeigt den Besitzer. |
 | 44 | Ein Token mit Bestätigung durch HR kann keine Tickets abschliessen. | Sonst könnte es seine eigenen Vorgänge bestätigen. |
+| 45 | Profilbilder stehen als Base64-Text in einer eigenen Tabelle und werden mit einer eigenen kleinen Funktion skaliert. | Benutzer werden auf jeder Seite gelesen, die Bilder nicht. Zwei Dutzend Zeilen ersparen eine weitere Abhängigkeit. |
+| 46 | Der Server folgt keiner Weiterleitung des Gravatar-Dienstes. | Sie könnte auf eine Adresse im eigenen Netz zeigen. |
+| 47 | Hell, dunkel und Animationen bleiben im Browser statt im Konto. | Die Anmeldeseite braucht sie, bevor jemand angemeldet ist. |
 
 ## Möglichkeiten
 

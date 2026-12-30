@@ -16,9 +16,10 @@ import (
 
 // Row is one line of a list in the administration.
 type Row struct {
-	ID     int64
-	Cells  []string
-	Filter string // value of the filter that shows this row
+	ID      int64
+	Cells   []string
+	Filter  string // value of the filter that shows this row
+	Picture string
 }
 
 // Section is a list that administrators can edit, such as departments.

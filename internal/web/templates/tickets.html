@@ -17,7 +17,7 @@
 <div class="board" data-inbox {{if .Complete}}data-complete{{end}} data-user="{{$.User.Username}}">{{range .Groups}}<section class="column"><h2>{{.Title}} <span>{{len .Rows}}</span></h2>
   {{if .Rows}}<ul>{{range .Rows}}<li class="ticketcard" {{if not .Closed}}data-ticket="{{.Number}}@{{.CreatedAt.Unix}}"{{end}}><a class="rowlink" href="/tickets/{{.Number}}">{{.Title}}</a> <span class="new" hidden>New</span>
     <p>{{.Employee}}<small>{{.Number}}</small></p>{{if .IBANFlag}}{{template "ibanflag"}}{{end}}
-    <p class="foot"><span>{{if .Overdue}}<strong class="late">{{template "icon" "alert"}}Overdue, {{.Due}}</strong>{{else if .Due}}{{template "icon" "clock"}} {{.Due}}{{end}}</span><span>{{if .Assignee}}{{.Assignee}}{{else if .CompletedBy}}{{.CompletedBy}}{{else}}{{.Role.Label}}{{end}}</span></p>
+    <p class="foot"><span>{{if .Overdue}}<strong class="late">{{template "icon" "alert"}}Overdue, {{.Due}}</strong>{{else if .Due}}{{template "icon" "clock"}} {{.Due}}{{end}}</span><span>{{if .Assignee}}{{template "who" .}}{{else if .CompletedBy}}{{.CompletedBy}}{{else}}{{.Role.Label}}{{end}}</span></p>
     {{if .CanTake}}<form method="post" action="/tickets/{{.Number}}/take"><button aria-label="Take ticket {{.Number}}">Take</button></form>{{end}}</li>{{end}}</ul>
   {{else}}<p class="none">No tickets</p>{{end}}</section>{{end}}</div>
 {{else if .Groups}}
@@ -31,7 +31,7 @@
     <td class="wide">{{template "stage" .Stage}}</td>
     <td class="nowrap">{{if .Overdue}}<strong class="late">Overdue, {{.Due}}</strong><small>{{day .DueAt}}</small>{{else if .Due}}{{.Due}}{{if not .DueAt.IsZero}}<small>{{day .DueAt}}</small>{{end}}{{else}}{{day .DueAt}}{{end}}</td>
     <td>{{template "status" .Status}}</td>
-    <td class="medium">{{if .Assignee}}{{.Assignee}}{{else if .CompletedBy}}{{.CompletedBy}}{{else}}{{.Role.Label}}{{end}}</td>
+    <td class="medium">{{if .Assignee}}{{template "who" .}}{{else if .CompletedBy}}{{.CompletedBy}}{{else}}{{.Role.Label}}{{end}}</td>
   </tr>{{end}}
   </tbody>{{end}}
 </table></div>

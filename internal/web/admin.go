@@ -10,6 +10,7 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/directory"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/settings"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/tickets"
 )
@@ -23,7 +24,7 @@ type adminGroup struct {
 
 // adminLinks is the navigation of the administration.
 var adminLinks = []adminGroup{
-	{texts.People, []adminLink{{"users", texts.UsersTitle}, {"role-profiles", texts.RoleProfiles}, {"access", texts.ADLogin}}},
+	{texts.People, []adminLink{{"users", texts.UsersTitle}, {"role-profiles", texts.RoleProfiles}, {"access", texts.ADLogin}, {"pictures", texts.ProfilePictures}}},
 	{texts.MasterData, []adminLink{{"departments", texts.Departments}, {"locations", texts.Locations}, {"cost-centres", texts.CostCentres},
 		{"devices", texts.Devices}, {"holidays", texts.Holidays}}},
 	{texts.Workflow, []adminLink{{"process", texts.Process}, {"mail", texts.Notifications}, {"outbox", texts.Outbox}}},
@@ -31,13 +32,14 @@ var adminLinks = []adminGroup{
 		{"database", texts.Database}, {"demo", "Demo"}, {"log", texts.AuditLog}}},
 }
 
-// adminData is the frame of every page in the administration.
+// adminData is the frame of every page in the administration and the profile.
 type adminData struct {
-	Groups  []adminGroup
-	Current string
-	Title   string
-	Help    string
-	Content any
+	Base, Area string // start of the addresses and name of the whole area
+	Groups     []adminGroup
+	Current    string
+	Title      string
+	Help       string
+	Content    any
 }
 
 func adminOnly(handler func(*request) error) func(*request) error {
@@ -58,6 +60,7 @@ func adminRoutes() []pageRoute {
 		{"POST /admin/{section}/{id}", (*request).saveEntry},
 		{"POST /admin/{section}/{id}/delete", (*request).deleteEntry},
 		{"POST /admin/users/{id}/sessions", (*request).endSessions},
+		{"POST /admin/users/{id}/picture", (*request).removePicture},
 		{"POST /admin/ldap/test", (*request).testDirectory},
 		{"GET " + serviceTokensPath, forTokens((*request).tokenPage, true)},
 		{"POST " + serviceTokensPath, forTokens((*request).createToken, true)},
@@ -83,7 +86,7 @@ func (r *request) renderAdmin(status int, page, key, help string, content any) e
 			}
 		}
 	}
-	r.render(status, page, title, adminData{adminLinks, key, title, help, content})
+	r.render(status, page, title, adminData{"/admin/", "Administration", adminLinks, key, title, help, content})
 	return nil
 }
 
@@ -100,11 +103,12 @@ func (r *request) section() (admin.Section, error) {
 // settingsGroup returns the group if the section consists of settings.
 func settingsGroup(key string) (settings.Group, string, bool) {
 	help, ok := map[settings.Group]string{
-		settings.LDAP:   texts.SimulationHelp,
-		settings.Rules:  texts.ProcessHelp,
-		settings.Mail:   texts.MailHelp,
-		settings.API:    texts.APIHelp,
-		settings.Access: texts.AccessHelp,
+		settings.LDAP:     texts.SimulationHelp,
+		settings.Rules:    texts.ProcessHelp,
+		settings.Mail:     texts.MailHelp,
+		settings.API:      texts.APIHelp,
+		settings.Access:   texts.AccessHelp,
+		settings.Pictures: texts.PicturesHelp,
 	}[settings.Group(key)]
 	return settings.Group(key), help, ok
 }
@@ -177,6 +181,7 @@ type entryData struct {
 	ID      int64
 	Form    form
 	Details []tickets.Detail
+	Picture string
 }
 
 // entry reads the section and the ID. The ID "new" stands for a new entry.
@@ -193,6 +198,13 @@ func (r *request) entry() (data entryData, err error) {
 		return data, err
 	}
 	data.Details, err = r.server.Admin.Details(r.Context(), data.Section, data.ID)
+	if err == nil && data.Key == "users" && data.ID != 0 {
+		err = r.server.Tickets.Store.View(r.Context(), func(tx *store.Tx) error {
+			user, err := tx.Users.Get(data.ID)
+			data.Picture = user.PictureURL()
+			return err
+		})
+	}
 	return data, err
 }
 

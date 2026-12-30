@@ -12,6 +12,7 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/accounts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/admin"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/pictures"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/tickets"
@@ -25,6 +26,7 @@ type Options struct {
 	Tickets  *tickets.Service
 	Admin    *admin.Service
 	Accounts *accounts.Service
+	Pictures *pictures.Service
 	LoadDemo func(ctx context.Context) error // adds the sample data, or resets it in demo mode
 	Demo     bool
 	Database *admin.Database // nil in demo mode
@@ -42,6 +44,9 @@ type Server struct {
 
 // maxBody limits what a client can send.
 const maxBody = 1 << 20
+
+// maxUpload leaves some room for the other parts of the form.
+const maxUpload = pictures.MaxBytes + 64<<10
 
 // New prepares the pages and routes.
 func New(options Options) (*Server, error) {
@@ -74,7 +79,7 @@ func New(options Options) (*Server, error) {
 	for _, route := range adminRoutes() {
 		mux.HandleFunc(route.pattern, s.page(adminOnly(route.handler)))
 	}
-	for _, route := range s.pageRoutes() {
+	for _, route := range append(s.pageRoutes(), profileRoutes()...) {
 		mux.HandleFunc(route.pattern, s.page(route.handler))
 	}
 	for _, route := range apiRoutes() {
@@ -108,7 +113,11 @@ func secure(next http.Handler) http.Handler {
 		header.Set("X-Content-Type-Options", "nosniff")
 		header.Set("Referrer-Policy", "same-origin")
 		header.Set("Cache-Control", "no-store")
-		r.Body = http.MaxBytesReader(w, r.Body, maxBody)
+		limit := int64(maxBody)
+		if r.URL.Path == uploadPath {
+			limit = maxUpload
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, limit)
 		next.ServeHTTP(w, r)
 	})
 }
@@ -139,9 +148,6 @@ type pageRoute struct {
 func (s *Server) pageRoutes() []pageRoute {
 	return []pageRoute{
 		{"GET /{$}", func(r *request) error { return r.redirect("/tickets", "") }},
-		{"GET " + ownTokensPath, forTokens((*request).tokenPage, false)},
-		{"POST " + ownTokensPath, forTokens((*request).createToken, false)},
-		{"POST " + ownTokensPath + "/{id}/revoke", forTokens((*request).revokeToken, false)},
 		{"GET " + passwordPath, (*request).passwordPage},
 		{"POST " + passwordPath, (*request).changePassword},
 		{"GET /tickets", (*request).inbox},

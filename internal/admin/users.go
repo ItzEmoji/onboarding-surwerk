@@ -67,7 +67,7 @@ func activity(u model.User) string {
 }
 
 func userRow(u model.User) Row {
-	return Row{ID: u.ID, Filter: string(u.Type),
+	return Row{ID: u.ID, Filter: string(u.Type), Picture: u.PictureURL(),
 		Cells: []string{u.Name, u.Username, u.Type.Label(), describeRoles(u), lastLogin(u), activity(u)}}
 }
 

@@ -48,6 +48,9 @@ Decisions with short reasons, the newest at the end. Later decisions can replace
 | 42 | Tokens are stored as SHA-256 without salt. | A token has 256 random bits and cannot be guessed. A slow password hash would only slow down every request. |
 | 43 | A service token works for all teams and stays valid when its creator leaves. | Its permissions limit it, and an import must not stop because an administrator changes jobs. The list shows the owner. |
 | 44 | A token that needs the confirmation of HR cannot complete tickets. | Otherwise it could confirm its own cases. |
+| 45 | Profile pictures are stored as Base64 text in their own table and scaled by our own small function. | Users are read on every page, the pictures are not. Two dozen lines avoid another dependency. |
+| 46 | The server never follows a redirect of the Gravatar service. | It could lead to an address inside the own network. |
+| 47 | Light, dark and animations stay in the browser instead of the account. | The login page needs them before anybody is signed in. |
 
 ## Possibilities
 

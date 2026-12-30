@@ -155,7 +155,7 @@ func (s *Service) Comment(ctx context.Context, actor Actor, number, text string)
 		if err != nil {
 			return err
 		}
-		return tx.Comments.Insert(&model.Comment{TicketID: ticket.ID, Author: actor.name, Text: text, CreatedAt: s.Now()})
+		return tx.Comments.Insert(&model.Comment{TicketID: ticket.ID, Author: actor.name, AuthorID: actor.userID(), Text: text, CreatedAt: s.Now()})
 	})
 }
 

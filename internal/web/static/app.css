@@ -89,6 +89,14 @@ kbd { background: var(--neutral); color: var(--on-neutral); padding: .1em .4em; 
 .menu .panel { position: absolute; right: 0; top: calc(100% + .35rem); width: 17rem; padding: 1rem; background: var(--surface); border-radius: var(--radius-card); box-shadow: var(--shadow); }
 .menu .panel { outline: 1px solid var(--line); }
 .avatar { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 50%; background: var(--text); color: var(--surface); font-weight: 600; font-size: .8125rem; }
+img.avatar { object-fit: cover; background: none; }
+.pagehead > .avatar:first-child { flex: none; width: 4rem; height: 4rem; font-size: 1.375rem; }
+.who { display: inline-flex; align-items: center; gap: .5rem; min-width: 0; }
+.who .avatar { width: 1.5rem; height: 1.5rem; font-size: .625rem; }
+.crop { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.25rem; align-items: center; }
+.crop[hidden] { display: none; }
+.crop canvas { width: 10rem; height: 10rem; border-radius: 50%; }
+input[type=range] { padding: 0; border: 0; accent-color: var(--accent); }
 .theme { display: flex; margin: 0; padding: 0; border: 0; }
 .panel .theme { margin: .5rem 0 1rem; }
 .theme legend { padding: 0; margin-bottom: .35rem; font-size: .875rem; color: var(--text-soft); }

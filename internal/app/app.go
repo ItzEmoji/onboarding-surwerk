@@ -17,6 +17,7 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/directory"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/notify"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/pictures"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/secret"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/settings"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
@@ -33,6 +34,7 @@ type App struct {
 	DemoToken string
 	mail      *notify.Service
 	accounts  *accounts.Service
+	pictures  *pictures.Service
 	wake      chan struct{}
 	working   sync.Mutex // timers and jobs allow one worker at a time
 }
@@ -58,6 +60,7 @@ func New(options Options) (*App, error) {
 		Directory: options.Directory, Wake: a.wakeUp}
 	a.mail = &notify.Service{Store: options.Store, Secrets: options.Secrets, Now: options.Now}
 	a.accounts = &accounts.Service{Store: options.Store, Directory: options.Directory, Now: options.Now}
+	a.pictures = pictures.New(options.Store, options.Now)
 	loadDemo := a.loadDemo
 	if options.ResetDemo != nil {
 		loadDemo = options.ResetDemo
@@ -65,6 +68,7 @@ func New(options Options) (*App, error) {
 	server, err := web.New(web.Options{
 		Tickets:  a.Tickets,
 		Accounts: a.accounts,
+		Pictures: a.pictures,
 		Admin: &admin.Service{Store: options.Store, Secrets: options.Secrets, Directory: options.Directory,
 			Mail: a.mail, Now: options.Now},
 		LoadDemo: loadDemo,
@@ -203,6 +207,7 @@ func (a *App) Work(ctx context.Context, interval time.Duration) {
 	var others sync.WaitGroup
 	others.Go(func() { repeat(ctx, nil, interval, a.mail.SendDue) })
 	others.Go(func() { repeat(ctx, nil, syncInterval, a.accounts.Sync) })
+	others.Go(func() { repeat(ctx, a.pictures.Wake(), syncInterval, a.pictures.Refresh) })
 	repeat(ctx, a.wake, interval, a.runDue)
 	others.Wait()
 }

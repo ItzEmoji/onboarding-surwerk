@@ -1,0 +1,14 @@
+{{define "content"}}
+<div class="admin">{{template "adminhead" .Data}}
+<section>
+<header class="pagehead"><h1>Security</h1></header>
+{{with .Data.Content}}
+<h2>Password</h2>
+{{template "password" .Password}}
+<h2>Active sessions</h2>
+<div class="table"><table><thead><tr><th>Device</th><th>Address</th><th>Signed in</th><th>Last use</th></tr></thead>
+<tbody>{{range .Sessions}}<tr><td>{{.Device}}{{if .Current}}<small>This session</small>{{end}}</td><td>{{.Address}}</td><td>{{datetime .Created}}</td><td>{{datetime .Seen}}</td></tr>{{end}}</tbody></table></div>
+{{if gt (len .Sessions) 1}}<form method="post" action="/profile/sessions" class="actions"><button>Sign out all other sessions</button></form>{{end}}
+{{end}}
+</section></div>
+{{end}}

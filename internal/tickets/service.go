@@ -86,6 +86,14 @@ func ViaToken(token model.APIToken, owner model.User) Actor {
 	return actor
 }
 
+// userID is 0 for the system and service tokens.
+func (a Actor) userID() int64 {
+	if a.user == nil {
+		return 0
+	}
+	return a.user.ID
+}
+
 func (a Actor) isService() bool { return a.token != nil && a.user == nil }
 
 var system = Actor{name: "System"}

@@ -42,8 +42,15 @@ gestrichelt ist nicht nötig.
 - **Ticket öffnen:** auf das Kästchen klicken. Tickets anderer Teams können Sie ansehen, aber nicht ändern.
 - **Animation:** Beim Öffnen läuft der Weg des Vorgangs einmal von Anfang an ab.
 
-Oben rechts unter Ihrem Namen wählen Sie die Darstellung **Light**, **Dark** oder **System** und schalten **Animations**
-ein oder aus. Beides gilt für diesen Browser.
+## Mein Profil
+
+Wählen Sie oben rechts Ihren Namen. Dort wechseln Sie zwischen **Light**, **Dark** und **System** und öffnen **My profile**:
+
+- **Overview:** Ihre Daten und woher sie stammen.
+- **Picture:** Ihre Initialen, eine eigene PNG- oder JPEG-Datei oder Gravatar, falls die Administration es erlaubt. Den Ausschnitt wählen Sie mit den drei Reglern.
+- **Appearance:** hell oder dunkel sowie die Animationen im Ablauf. Beides gilt für diesen Browser.
+- **Security:** Passwort eines lokalen Kontos ändern, aktive Sitzungen ansehen, alle anderen Sitzungen abmelden.
+- **API tokens:** für eigene Skripte, siehe [REST-API und Tokens](api.md).
 
 ## HR
 

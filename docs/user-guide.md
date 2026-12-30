@@ -25,8 +25,15 @@ The page of a case shows all steps as a graph. Green is done, orange is open, re
 - **Open a ticket:** select its box. You can view the tickets of other teams, but not change them.
 - **Animation:** when the page opens, the path of the case plays once from the beginning.
 
-Under your name at the top right, choose the appearance **Light**, **Dark** or **System**, and switch **Animations** on or
-off. Both apply to this browser.
+## My profile
+
+Select your name at the top right. There you can switch between **Light**, **Dark** and **System** and open **My profile**:
+
+- **Overview:** your data and where it comes from.
+- **Picture:** your initials, your own PNG or JPEG file, or Gravatar if an administrator allows it. Zoom and move your own picture with the three sliders.
+- **Appearance:** light or dark, and the animations of the workflow. Both apply to this browser.
+- **Security:** change the password of a local account, see where you are signed in, and sign out all other sessions.
+- **API tokens:** for your own scripts, see [REST API and tokens](api.md).
 
 ## HR
 
