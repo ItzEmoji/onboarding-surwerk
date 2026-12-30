@@ -4,6 +4,8 @@
   <p>Onboarding and offboarding at Surrwerk AG</p>
   <form method="post" action="/login">
     {{if .Data.Error}}<p class="problem" role="alert">{{template "icon" "alert"}}<span>{{.Data.Error}}</span></p>{{end}}
+    {{if .Data.Methods}}<fieldset class="theme"><legend>Account</legend>{{range .Data.Methods}}
+      <label><input type="radio" name="method" value="{{.Type}}" required {{if .Chosen}}checked{{end}}><span>{{.Type.Label}}</span></label>{{end}}</fieldset>{{end}}
     <div class="field"><label for="username">User name</label>
       <input id="username" name="username" value="{{.Data.Username}}" autocomplete="username" autocapitalize="none" required autofocus></div>
     <div class="field"><label for="password">Password</label>

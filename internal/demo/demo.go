@@ -10,6 +10,7 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
+	"github.com/ItzEmoji/onboarding-surwerk/internal/accounts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/calendar"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
@@ -72,10 +73,17 @@ func Master(tx *store.Tx) error {
 	users := slices.Clone(Users)
 	for i := range users {
 		users[i].Email = users[i].Username + "@surrwerk.local"
-		users[i].PasswordHash, users[i].Active = string(hash), true
+		users[i].Type, users[i].PasswordHash, users[i].Active = model.AccountLocal, string(hash), true
 	}
 	for _, insert := range []func() error{
-		func() error { return insertAll(tx.Users, users) },
+		func() error {
+			for _, user := range users {
+				if err := accounts.Insert(tx, &user); err != nil && !errors.Is(err, store.ErrConflict) {
+					return err
+				}
+			}
+			return nil
+		},
 		func() error {
 			return insertAll(tx.Departments, []model.Department{{Name: "Administration", Active: true},
 				{Name: "Finance", Active: true}, {Name: "Development", IsDevelopment: true, Active: true}})
@@ -174,10 +182,10 @@ func Load(ctx context.Context, service *tickets.Service) error {
 	}
 	l := loader{ctx: ctx, service: service}
 	err := service.Store.View(ctx, func(tx *store.Tx) (err error) {
-		if l.admin, err = store.One(tx.Users, store.Eq{"username": Admin}); err != nil {
+		if l.admin, err = store.One(tx.Users, store.Eq{"type": model.AccountLocal, "username": Admin}); err != nil {
 			return err
 		}
-		l.hr, err = store.One(tx.Users, store.Eq{"username": "anna.keller"})
+		l.hr, err = store.One(tx.Users, store.Eq{"type": model.AccountLocal, "username": "anna.keller"})
 		return err
 	})
 	if err != nil {

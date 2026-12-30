@@ -148,6 +148,10 @@ func (w *work) person() (person directory.Person, err error) {
 		return person, err
 	}
 	supervisor, err := w.Tx.Users.Get(w.employee.SupervisorID)
+	if supervisor.Type != model.AccountDomain {
+		// An account with the same name in AD may belong to somebody else.
+		supervisor.Username = ""
+	}
 	return directory.Person{FirstName: w.employee.FirstName, LastName: w.employee.LastName, EmployeeNo: w.employee.PersonnelNo,
 		Title: w.employee.Function, Department: department.Name, Location: location.Name, ManagerLogin: supervisor.Username,
 		LoginPattern: w.values[settings.LoginPattern], Domain: w.values[settings.MailDomain]}, err

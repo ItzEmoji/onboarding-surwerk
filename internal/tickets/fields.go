@@ -215,13 +215,6 @@ func options[T any](rows []T, option func(T) (value, label string, ok bool)) (li
 	return list
 }
 
-func userOptions(tx *store.Tx, role model.Role) ([]Option, error) {
-	users, err := tx.Users.Find(store.Eq{"active": true})
-	return options(users, func(u model.User) (string, string, bool) {
-		return u.Username, u.Name, role == "" || u.Has(role)
-	}), err
-}
-
 // masterFields are the fields of T_Stamm. Starting a case uses the same ones.
 func masterFields(tx *store.Tx, today model.Date) ([]Field, error) {
 	departments, err := tx.Departments.Find(store.Eq{"active": true})

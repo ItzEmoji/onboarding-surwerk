@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ItzEmoji/onboarding-surwerk/internal/accounts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/admin"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/secret"
@@ -74,16 +75,16 @@ func TestAdministration_SettingsAreCheckedAndSecretsHidden(t *testing.T) {
 func TestAdministration_LastAdministratorStays(t *testing.T) {
 	b := open(t, startDemo(t), "admin")
 	b.post("/admin/users/1", url.Values{"name": {"Alex Admin"}, "username": {"admin"}, "active": {"true"}},
-		http.StatusUnprocessableEntity, "At least one active person")
-	b.post("/admin/users/new", url.Values{"name": {"Mia New"}, "username": {"mia.new"}, "password": {"short"}, "active": {"true"}},
+		http.StatusUnprocessableEntity, "At least one active local account")
+	b.post("/admin/users/new", url.Values{"type": {"local"}, "name": {"Mia New"}, "username": {"mia.new"}, "password": {"short"}, "active": {"true"}},
 		http.StatusUnprocessableEntity, "between 8")
-	b.post("/admin/users/new", url.Values{"name": {"Mia New"}, "username": {"mia.new"}, "password": {"long-enough-1"},
+	b.post("/admin/users/new", url.Values{"type": {"local"}, "name": {"Mia New"}, "username": {"mia.new"}, "password": {"long-enough-1"},
 		"role_hr": {"true"}, "active": {"true"}}, http.StatusOK, "Mia New")
 }
 
 func TestAdministration_DirectorySearch(t *testing.T) {
 	b := open(t, startDemo(t), "admin")
-	b.get("/admin/directory?search=meier", http.StatusOK, "username=hans.meier")
+	b.get("/admin/directory?search=meier", http.StatusOK, "username=hans.meier&amp;type=domain")
 	b.get("/admin/directory?kind=groups&search=gg_", http.StatusOK, "GG_Office")
 	b.get("/admin/directory?search=nobody", http.StatusOK, "No results")
 	b.get("/admin/users/new?name=Mia+New&username=mia.new", http.StatusOK, `value="mia.new"`)
@@ -110,12 +111,12 @@ func TestEmptySystem_FirstAdministratorAndSamples(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := &admin.Service{Store: data, Secrets: box, Now: clock, Directory: FromSettings(data, box)}
+	service := &accounts.Service{Store: data, Now: clock, Directory: FromSettings(data, box)}
 	password, err := service.EnsureAdmin(ctx, "Chef")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if user, err := service.Login(ctx, "chef", password); err != nil || !user.Has(model.RoleAdmin) {
+	if user, err := service.Login(ctx, model.AccountLocal, "chef", password); err != nil || !user.Has(model.RoleAdmin) {
 		t.Fatalf("the first administrator cannot log in: %v", err)
 	}
 	if err := program.loadDemo(ctx); err != nil {
@@ -162,4 +163,37 @@ func TestWork_StopsWithTheContext(t *testing.T) {
 	if !errors.Is(ctx.Err(), context.DeadlineExceeded) {
 		t.Error("the worker stopped before the context ended")
 	}
+}
+
+func TestAdministration_AccountTypes(t *testing.T) {
+	b := open(t, startDemo(t), "admin")
+	b.post("/admin/users/new", url.Values{"type": {"local"}, "name": {"Mia New"}, "username": {"mia.new"}, "active": {"true"}},
+		http.StatusUnprocessableEntity, "needs a password")
+	b.post("/admin/users/new", url.Values{"type": {"domain"}, "name": {"Hans Meier"}, "username": {"hans.meier"}, "password": {"long-enough-1"}, "active": {"true"}},
+		http.StatusUnprocessableEntity, "has no password here")
+	b.post("/admin/users/new", url.Values{"type": {"domain"}, "name": {"Hans Meier"}, "username": {"hans.meier"}, "role_it": {"true"}, "active": {"true"}},
+		http.StatusOK, "User saved")
+	b.post("/admin/users/new", url.Values{"type": {"local"}, "name": {"Hans Meier"}, "username": {"hans.meier"}, "password": {"long-enough-1"}, "active": {"true"}},
+		http.StatusUnprocessableEntity, "already exists")
+	if page := b.get("/admin/users?type=domain", http.StatusOK, "hans.meier"); strings.Contains(page, "beat.huber") {
+		t.Error("the filter shows a local account")
+	}
+	// Name and email of a domain account belong to Active Directory.
+	if page := b.get("/admin/users/10", http.StatusOK, "Domain account"); strings.Contains(page, `name="email"`) || strings.Contains(page, `name="password"`) {
+		t.Error("the form of a domain account offers fields that belong to Active Directory")
+	}
+	b.post("/admin/users/10", url.Values{"active": {"true"}, "role_hr": {"true"}}, http.StatusOK, "User saved")
+	b.get("/admin/log?search=hans.meier", http.StatusOK, "Role: HR: No → Yes")
+}
+
+func TestLogin_OffersOnlyWhatIsSwitchedOn(t *testing.T) {
+	server := startDemo(t)
+	b := open(t, server, "")
+	if page := b.get("/login", http.StatusOK, "Password"); strings.Contains(page, `name="method"`) {
+		t.Error("the login page offers a choice although only local accounts work")
+	}
+	open(t, server, "admin").post("/admin/access", url.Values{settings.ADLogin: {"true"}}, http.StatusOK, "saved")
+	b.get("/login", http.StatusOK, `name="method" value="domain" required`)
+	b.post("/login", url.Values{"method": {"domain"}, "username": {"admin"}, "password": {"demo"}}, http.StatusUnauthorized, `value="domain" required checked`)
+	b.post("/login", url.Values{"method": {"local"}, "username": {"admin"}, "password": {"demo"}}, http.StatusOK, "My tickets")
 }

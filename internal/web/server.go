@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/ItzEmoji/onboarding-surwerk/internal/accounts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/admin"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
@@ -23,6 +24,7 @@ var embedded embed.FS
 type Options struct {
 	Tickets  *tickets.Service
 	Admin    *admin.Service
+	Accounts *accounts.Service
 	LoadDemo func(ctx context.Context) error // adds the sample data, or resets it in demo mode
 	Demo     bool
 	Database *admin.Database // nil in demo mode

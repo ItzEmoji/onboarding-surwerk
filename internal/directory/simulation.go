@@ -137,6 +137,6 @@ func contains(text, part string) bool {
 }
 
 // Login implements Directory. Simulated accounts have no password.
-func (Simulation) Login(context.Context, string, string) ([]string, error) {
-	return nil, ErrWrongPassword
+func (Simulation) Login(context.Context, string, string) (Identity, error) {
+	return Identity{}, ErrWrongPassword
 }

@@ -10,8 +10,8 @@ Die Installation steht im [README](README.md#installation-auf-windows-server-202
 
 | Bereich | Inhalt |
 |---|---|
-| Users and roles (Benutzer und Rollen) | Konten, Teams, lokale Passwörter. Der letzte aktive Administrator lässt sich nicht entfernen. |
-| Sign-in through AD (Anmeldung über AD) | Anmeldung mit AD-Passwort, Zuordnung von AD-Gruppen zu Rollen |
+| Users and roles (Benutzer und Rollen) | Lokale und Domänenkonten, Teams, Passwörter lokaler Konten. Der letzte aktive lokale Administrator lässt sich nicht entfernen. |
+| Sign-in through AD (Anmeldung über AD) | «Domain account» auf der Anmeldeseite anbieten, Zuordnung von AD-Gruppen zu Rollen |
 | Role profiles (Rollenprofile) | AD-Gruppen, Software, Stockwerke, Werkstatt, Ladestation, Hochvolt |
 | Departments, Locations, Cost centres, Devices (Abteilungen, Standorte, Kostenstellen, Geräte) | Stammdaten und Inventar |
 | Process (Prozess) | Erinnerungsfrist, Badge-Zeitfenster, Uhrzeiten beim Austritt, Fälligkeiten |
@@ -27,6 +27,21 @@ Stammdaten, die ein Vorgang verwendet, werden deaktiviert statt gelöscht. Geän
 laufende Zeitereignisse nicht.
 
 ![Einstellungen für das Active Directory](../images/administration.png)
+
+## Konten
+
+| | Lokales Konto | Domänenkonto |
+|---|---|---|
+| Passwort | hier geprüft und gespeichert (bcrypt) | vom Active Directory geprüft, nie hier gespeichert |
+| Name, E-Mail, Abteilung | hier bearbeitet | bei jeder Anmeldung aus dem Active Directory |
+| Rollen | hier vergeben | aus zugeordneten AD-Gruppen, zusätzlich hier vergeben |
+| Entstehung | hier | automatisch bei der ersten Anmeldung mit zugeordneter Gruppe, oder hier im Voraus |
+
+Beide Typen dürfen denselben Benutzernamen haben. «(by mapping)» kennzeichnet in der Liste Rollen aus einer AD-Gruppe. Ein
+Domänenkonto im Voraus erfassen, wenn jemand schon vor der ersten Anmeldung vorgesetzte Person oder Einführungsperson sein soll.
+
+Beim Aktualisieren werden Konten mit Passwort zu lokalen Konten und alle anderen zu Domänenkonten. Waren nur Domänenkonten
+Administratoren, ein lokales anlegen: `surrwerk-tickets.exe --create-admin <Name>`.
 
 ## Active Directory
 

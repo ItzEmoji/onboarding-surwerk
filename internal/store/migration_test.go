@@ -40,7 +40,7 @@ func TestMySQL_GermanValuesBecomeCodes(t *testing.T) {
 	if err := db.Apply(ctx, "0001_initial.sql"); err != nil {
 		t.Fatal(err)
 	}
-	run(`INSERT INTO users VALUES (1, 'a', 'Finanzen Hausdienst', '', '', '["HR","Fachabteilung","IT","Hausdienst","Finanzen","Entwicklung","Administrator"]', TRUE), (2, 'b', 'B', '', '', '[]', TRUE)`)
+	run(`INSERT INTO users VALUES (1, 'a', 'Finanzen Hausdienst', '', '', '["HR","Fachabteilung","IT","Hausdienst","Finanzen","Entwicklung","Administrator"]', TRUE), (2, 'b', 'B', '', '$2a$hash', '[]', TRUE)`)
 	run(`INSERT INTO employees (id, first_name, last_name, job_function, workload, iban, iban_invalid, workplace, training_by, login, mail, initial_password, active)
 		VALUES (1, 'Lea', 'Müller', '', 80, '', FALSE, '', '', '', '', '', TRUE)`)
 	run(`INSERT INTO cases (id, number, type, status, employee_id, ticket_count, created_at, cancel_reason) VALUES (1, 'EIN-2027-0001', 'EIN', 'running', 1, 0, NOW(), '')`)
@@ -74,6 +74,10 @@ func TestMySQL_GermanValuesBecomeCodes(t *testing.T) {
 	if err := db.Migrate(ctx); err != nil {
 		t.Fatal(err)
 	}
+	run(`DELETE FROM schema_migrations WHERE version = '0005_existing_accounts.sql'`)
+	if err := db.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
 
 	err := db.View(ctx, func(tx *store.Tx) error {
 		user, err := tx.Users.Get(1)
@@ -82,6 +86,12 @@ func TestMySQL_GermanValuesBecomeCodes(t *testing.T) {
 		}
 		if !slices.Equal(user.Roles, model.AssignableRoles) || user.Name != "Finanzen Hausdienst" {
 			t.Errorf("the user became %+v", user)
+		}
+		if user.Type != model.AccountDomain || user.Key != "domain:name=a" || user.AutoCreated {
+			t.Errorf("the account without a password became %+v", user)
+		}
+		if user, err = tx.Users.Get(2); err != nil || user.Type != model.AccountLocal || user.Key != "local:2" || user.PasswordHash == "" {
+			t.Errorf("the account with a password became %+v (error %v)", user, err)
 		}
 		tickets, err := tx.Tickets.Find(nil)
 		if err != nil {

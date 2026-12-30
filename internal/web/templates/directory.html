@@ -12,7 +12,7 @@
 {{if .Simulated}}<p class="help">Simulation mode: The search shows the users of this program and the groups of the role profiles, not Active Directory.</p>{{end}}
 {{if .Problem}}<p class="problem" role="alert">{{template "icon" "alert"}}<span>The search failed: {{.Problem}}</span></p>
 {{else if .Entries}}<div class="table"><table><thead><tr><th>Name</th><th>Login name (sAMAccountName)</th>{{if not .Groups}}<th>Action</th>{{end}}</tr></thead>
-<tbody>{{range .Entries}}<tr><td>{{.Name}}</td><td>{{.Login}}</td>{{if not $groups}}<td><a href="/admin/users/new?name={{.Name}}&amp;username={{.Login}}">Add {{.Name}} as a user</a></td>{{end}}</tr>{{end}}</tbody></table></div>
+<tbody>{{range .Entries}}<tr><td>{{.Name}}</td><td>{{.Login}}</td>{{if not $groups}}<td><a href="/admin/users/new?name={{.Name}}&amp;username={{.Login}}&amp;type=domain">Add {{.Name}} as a user</a></td>{{end}}</tr>{{end}}</tbody></table></div>
 {{else if .Text}}<div class="empty"><h2>No results</h2><p>Change the search text.</p></div>{{end}}{{end}}
 </section>
 </div>

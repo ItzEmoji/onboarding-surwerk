@@ -4,6 +4,7 @@
 <section>
 <header class="pagehead"><div><h1>{{.Data.Title}}</h1>{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}</div><a class="button" href="/admin/{{.Data.Content.Key}}/new">Add {{lower .Data.Content.Singular}}</a></header>
 {{with .Data.Content}}{{$section := .}}
+{{if .Filters}}<nav class="switch" aria-label="Filter"><a href="/admin/{{.Key}}" {{if not .Filter}}aria-current="true"{{end}}>All</a>{{range .Filters}}<a href="/admin/{{$section.Key}}?type={{.Value}}" {{if eq .Value $section.Filter}}aria-current="true"{{end}}>{{.Label}}</a>{{end}}</nav>{{end}}
 {{if .Rows}}<div class="table"><table>
   <thead><tr>{{range .Columns}}<th>{{.}}</th>{{end}}</tr></thead>
   <tbody>{{range .Rows}}{{$id := .ID}}<tr>{{range $i, $cell := .Cells}}<td>{{if eq $i 0}}<a class="rowlink" href="/admin/{{$section.Key}}/{{$id}}">{{$cell}}</a>{{else}}{{$cell}}{{end}}</td>{{end}}</tr>{{end}}</tbody>

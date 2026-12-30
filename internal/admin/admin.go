@@ -1,0 +1,29 @@
+// Package admin contains the administration: users, master data and settings.
+package admin
+
+import (
+	"context"
+	"strconv"
+	"time"
+
+	"github.com/ItzEmoji/onboarding-surwerk/internal/directory"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/notify"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/secret"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
+)
+
+// Service manages users, master data and settings.
+type Service struct {
+	Store     store.Store
+	Secrets   *secret.Box
+	Directory func(ctx context.Context) (directory.Directory, error)
+	Mail      *notify.Service
+	Now       func() time.Time
+}
+
+func itoa(number int) string { return strconv.Itoa(number) }
+
+func atoi(text string) int {
+	number, _ := strconv.Atoi(text) // the form check has accepted the text
+	return number
+}

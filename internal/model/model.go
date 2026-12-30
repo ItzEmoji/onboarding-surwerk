@@ -62,19 +62,51 @@ const (
 // AssignableRoles lists the roles a user account can have.
 var AssignableRoles = []Role{RoleHR, RoleSupervisor, RoleIT, RoleFacility, RoleFinance, RoleDevelopment, RoleAdmin}
 
-// User is a person who can log in.
+// AccountType says which system knows the person and checks the password.
+type AccountType string
+
+// The account types. Every account has exactly one.
+const (
+	AccountLocal  AccountType = "local"  // this application
+	AccountDomain AccountType = "domain" // Active Directory
+	AccountSSO    AccountType = "sso"    // an OpenID Connect provider
+)
+
+// User is an account of a person who can log in.
 type User struct {
-	ID           int64  `db:"id"`
-	Username     string `db:"username,unique"`
-	Name         string `db:"name"`
-	Email        string `db:"email"`
-	PasswordHash string `db:"password_hash"`
-	Roles        []Role `db:"roles,json"`
-	Active       bool   `db:"active"`
+	ID           int64       `db:"id"`
+	Type         AccountType `db:"type"`
+	Key          string      `db:"account_key,null,unique"` // type and permanent identifier, see package accounts
+	Username     string      `db:"username"`                // can repeat in another type
+	Name         string      `db:"name"`
+	Email        string      `db:"email"`
+	Department   string      `db:"department"`
+	PasswordHash string      `db:"password_hash"` // local accounts only
+	Roles        []Role      `db:"roles,json"`    // given by an administrator
+	MappedRoles  []Role      `db:"mapped_roles,json"`
+	AutoCreated  bool        `db:"auto_created"` // by the first login, not by an administrator
+	LastLoginAt  time.Time   `db:"last_login_at,null"`
+	Active       bool        `db:"active"`
 }
 
-// Has reports whether the user has the role.
-func (u User) Has(role Role) bool { return slices.Contains(u.Roles, role) }
+// Has reports whether the user has the role, whatever its source.
+func (u User) Has(role Role) bool {
+	return slices.Contains(u.Roles, role) || slices.Contains(u.MappedRoles, role)
+}
+
+// AllRoles returns the roles from both sources in display order.
+func (u User) AllRoles() (roles []Role) {
+	for _, role := range AssignableRoles {
+		if u.Has(role) {
+			roles = append(roles, role)
+		}
+	}
+	return roles
+}
+
+// MayEnter reports whether the account can be used. An account that a login has
+// created depends on its mapping: without any role it is worth nothing.
+func (u User) MayEnter() bool { return u.Active && (!u.AutoCreated || len(u.AllRoles()) > 0) }
 
 // Department is a unit of the company. IsDevelopment decides gateway G_Entw.
 type Department struct {

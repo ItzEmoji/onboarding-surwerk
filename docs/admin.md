@@ -8,8 +8,8 @@ Changes apply at once, except for the database connection. Every change is in th
 
 | Section | Content |
 |---|---|
-| Users and roles | Accounts, teams, local passwords. The last active administrator cannot be removed. |
-| Sign-in through AD | Sign-in with the AD password, mapping of AD groups to roles |
+| Users and roles | Local and domain accounts, teams, passwords of local accounts. The last active local administrator cannot be removed. |
+| Sign-in through AD | Offer “Domain account” on the sign-in page, mapping of AD groups to roles |
 | Role profiles | AD groups, software, floors, workshop, charging station, high voltage |
 | Departments, Locations, Cost centres, Devices | Master data and inventory |
 | Process | Reminder, badge time window, times on the last working day, due dates |
@@ -25,6 +25,22 @@ Master data that a case uses is deactivated, not deleted. Changed deadlines and 
 already running.
 
 ![Settings for Active Directory](images/administration.png)
+
+## Accounts
+
+| | Local account | Domain account |
+|---|---|---|
+| Password | Checked and stored here (bcrypt) | Checked by Active Directory, never stored here |
+| Name, email, department | Edited here | From Active Directory at every sign-in |
+| Roles | Given here | From mapped AD groups, and additionally given here |
+| Created | Here | Automatically at the first sign-in with a mapped group, or here in advance |
+
+Both types can have the same user name without a conflict. In the user list, “(by mapping)” marks roles that come from an AD group.
+Create a domain account in advance if somebody must be a supervisor or an onboarding buddy before their first sign-in. It is
+connected with the `objectGUID` at that sign-in.
+
+When the program updates a database from an earlier version, accounts with a password become local accounts and all others domain accounts.
+If only domain accounts were administrators, create a local one: `surrwerk-tickets.exe --create-admin <name>`.
 
 ## Active Directory
 

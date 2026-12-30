@@ -60,3 +60,8 @@ func (s MessageStatus) Label() string {
 	return cmp.Or(map[MessageStatus]string{MessageStored: "Stored", MessageQueued: "Waiting", MessageSent: "Sent",
 		MessageFailed: "Failed"}[s], string(s))
 }
+
+// Label returns the name of the account type for people.
+func (t AccountType) Label() string {
+	return cmp.Or(map[AccountType]string{AccountLocal: "Local account", AccountDomain: "Domain account", AccountSSO: "SSO account"}[t], string(t))
+}

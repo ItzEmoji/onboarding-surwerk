@@ -2,6 +2,7 @@ package web
 
 import (
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -106,7 +107,8 @@ func settingsGroup(key string) (settings.Group, string, bool) {
 
 type listData struct {
 	admin.Section
-	Rows []admin.Row
+	Rows   []admin.Row
+	Filter string
 }
 
 func (r *request) adminSection() error {
@@ -125,7 +127,11 @@ func (r *request) adminSection() error {
 	if err != nil {
 		return err
 	}
-	return r.renderAdmin(http.StatusOK, "list", section.Key, section.Help, listData{section, rows})
+	filter := r.FormValue("type")
+	if filter != "" {
+		rows = slices.DeleteFunc(rows, func(row admin.Row) bool { return row.Filter != filter })
+	}
+	return r.renderAdmin(http.StatusOK, "list", section.Key, section.Help, listData{section, rows, filter})
 }
 
 // refill keeps the input after an error, except for passwords.
@@ -164,8 +170,9 @@ func (r *request) saveSettings() error {
 
 type entryData struct {
 	admin.Section
-	ID   int64
-	Form form
+	ID      int64
+	Form    form
+	Details []tickets.Detail
 }
 
 // entry reads the section and the ID. The ID "new" stands for a new entry.
@@ -178,7 +185,10 @@ func (r *request) entry() (data entryData, err error) {
 			return data, &tickets.Error{Code: tickets.NotFound, Message: texts.EntryUnknown}
 		}
 	}
-	data.Form.Fields, err = r.server.Admin.Form(r.Context(), data.Section, data.ID)
+	if data.Form.Fields, err = r.server.Admin.Form(r.Context(), data.Section, data.ID); err != nil {
+		return data, err
+	}
+	data.Details, err = r.server.Admin.Details(r.Context(), data.Section, data.ID)
 	return data, err
 }
 
@@ -189,7 +199,7 @@ func (r *request) adminEntry() error {
 	}
 	if data.ID == 0 { // the directory search hands over the names of a person
 		for i, field := range data.Form.Fields {
-			if field.Kind == tickets.TextField && r.FormValue(field.Name) != "" {
+			if (field.Kind == tickets.TextField || field.Kind == tickets.SelectField) && r.FormValue(field.Name) != "" {
 				data.Form.Fields[i].Value = r.FormValue(field.Name)
 			}
 		}

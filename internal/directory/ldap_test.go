@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -424,8 +425,13 @@ func TestLDAP_Login(t *testing.T) {
 	if err := d.AddToGroups(ctx, account.GUID, []string{"GG_Office"}); err != nil {
 		t.Fatal(err)
 	}
-	if groups, err := d.Login(ctx, account.Login, account.InitialPassword); err != nil || !slices.Equal(groups, []string{"GG_Office"}) {
-		t.Errorf("groups = %v (error %v)", groups, err)
+	identity, err := d.Login(ctx, strings.ToUpper(account.Login), account.InitialPassword)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := Identity{GUID: account.GUID, Login: account.Login, Name: "Lea Müller", Email: account.Mail, Department: "Workshop", Groups: []string{"GG_Office"}}
+	if !reflect.DeepEqual(identity, want) {
+		t.Errorf("identity = %+v, want %+v", identity, want)
 	}
 	for _, attempt := range [][2]string{{account.Login, "falsch"}, {account.Login, ""}, {"niemand", "x"}, {"*", account.InitialPassword}} {
 		if _, err := d.Login(ctx, attempt[0], attempt[1]); !errors.Is(err, ErrWrongPassword) {
