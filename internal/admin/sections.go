@@ -118,7 +118,7 @@ var users = describe(
 	func(u model.User) Row {
 		var roles []string
 		for _, role := range u.Roles {
-			roles = append(roles, string(role))
+			roles = append(roles, role.Label())
 		}
 		return Row{u.ID, []string{u.Name, u.Username, strings.Join(roles, ", "), yesNo(u.Active)}}
 	},
@@ -135,7 +135,7 @@ var users = describe(
 			{Name: "password", Label: "Neues Passwort", Kind: tickets.PasswordField, Help: help},
 		}
 		for _, role := range model.AssignableRoles {
-			fields = append(fields, toggle("role_"+string(role), "Rolle "+string(role), u.Has(role)))
+			fields = append(fields, toggle("role_"+string(role), "Role: "+role.Label(), u.Has(role)))
 		}
 		return append(fields, active(u.ID, u.Active)), nil
 	},
@@ -241,27 +241,27 @@ var devices = describe(
 		Help: "Reservierte und ausgegebene Geräte ändern ihren Status nur über die Tickets."},
 	func(tx *store.Tx) store.Table[model.Device] { return tx.Devices },
 	func(d model.Device) Row {
-		return Row{d.ID, []string{string(d.Kind), d.Model, d.Serial, string(d.Status)}}
+		return Row{d.ID, []string{d.Kind.Label(), d.Model, d.Serial, d.Status.Label()}}
 	},
 	func(_ *store.Tx, d model.Device) ([]tickets.Field, error) {
 		if d.ID == 0 {
 			d.Status = model.DeviceInStock
 		}
-		choice := func(name, label, value string, values ...string) tickets.Field {
-			field := tickets.Field{Name: name, Label: label, Kind: tickets.SelectField, Required: true, Value: value}
-			for _, option := range values {
-				field.Options = append(field.Options, tickets.Option{Value: option, Label: option})
-			}
-			return field
+		kinds, states := []tickets.Option{}, []tickets.Option{}
+		for _, kind := range model.DeviceKinds {
+			kinds = append(kinds, tickets.Option{Value: string(kind), Label: kind.Label()})
 		}
-		states := []string{string(model.DeviceInStock), string(model.DeviceRetired)}
+		possible := []model.DeviceStatus{model.DeviceInStock, model.DeviceRetired}
 		if inUse(d) {
-			states = []string{string(d.Status)}
+			possible = []model.DeviceStatus{d.Status}
 		}
-		return []tickets.Field{choice("kind", "Art", string(d.Kind), string(model.Laptop), string(model.Phone)),
+		for _, status := range possible {
+			states = append(states, tickets.Option{Value: string(status), Label: status.Label()})
+		}
+		return []tickets.Field{{Name: "kind", Label: "Art", Kind: tickets.SelectField, Required: true, Value: string(d.Kind), Options: kinds},
 			with(tickets.ShortField("model", "Modell", "Hersteller und Typ"), d.Model),
 			with(tickets.SerialField("serial", "Seriennummer"), d.Serial),
-			choice("status", "Status", string(d.Status), states...)}, nil
+			{Name: "status", Label: "Status", Kind: tickets.SelectField, Required: true, Value: string(d.Status), Options: states}}, nil
 	},
 	func(tx *store.Tx, d *model.Device, values map[string]string) error {
 		if inUse(*d) && values["kind"] != string(d.Kind) {
@@ -395,7 +395,7 @@ func title(fields []tickets.Field, values map[string]string) string {
 func changes(subject string, created bool, fields []tickets.Field, values map[string]string) string {
 	var list []string
 	for _, field := range fields {
-		before, after := show(field.Value), show(values[field.Name])
+		before, after := show(field, field.Value), show(field, values[field.Name])
 		switch {
 		case field.Kind == tickets.PasswordField:
 			if values[field.Name] != "" {
@@ -419,7 +419,12 @@ func changes(subject string, created bool, fields []tickets.Field, values map[st
 	return subject + verb + strings.Join(list, "; ")
 }
 
-func show(value string) string {
+func show(field tickets.Field, value string) string {
+	for _, option := range field.Options {
+		if option.Value == value {
+			return option.Label
+		}
+	}
 	switch value {
 	case "":
 		return "(leer)"

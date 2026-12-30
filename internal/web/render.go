@@ -41,24 +41,7 @@ var functions = template.FuncMap{
 		}
 		return letters
 	},
-	"casetype": func(t model.CaseType) string {
-		if t == model.Offboarding {
-			return "Austritt"
-		}
-		return "Eintritt"
-	},
-	"casestatus": func(s model.CaseStatus) string {
-		return map[model.CaseStatus]string{model.CaseRunning: "Läuft", model.CaseDone: "Abgeschlossen", model.CaseCancelled: "Abgebrochen"}[s]
-	},
-	// slug turns a status into a CSS class.
-	"slug": func(status any) string {
-		return strings.NewReplacer(" ", "-", "ä", "ae", "ö", "oe", "ü", "ue").Replace(strings.ToLower(toText(status)))
-	},
 	"ibanwarning": func() string { return tickets.IBANWarning },
-}
-
-func toText(value any) string {
-	return strings.TrimSpace(template.HTMLEscaper(value))
 }
 
 // parsePages combines every page with the layout and the shared parts.

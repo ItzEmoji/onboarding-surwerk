@@ -250,7 +250,7 @@ func TestOnboarding_OutsideEntwicklungWithStock_EndsWithAccountAndGroups(t *test
 	if state.Login != "lea.mueller" || !state.Enabled || !slices.Equal(state.Groups, []string{"GG_Buero", "GG_Drucker"}) {
 		t.Errorf("account = %+v, want lea.mueller enabled with the groups of the profile", state)
 	}
-	f.wantHistory(number, "Personalnummer 10001", "Eintritt in die Entwicklung? Nein", "Geräte an Lager? Ja", "Überweisung angekommen? Ja")
+	f.wantHistory(number, "Personalnummer 10001", "Joining Development? No", "Devices in stock? Yes", "Transfer arrived? Yes")
 }
 
 func TestOnboarding_EntwicklungWithoutDevices_OrdersAndTrains(t *testing.T) {
@@ -265,7 +265,7 @@ func TestOnboarding_EntwicklungWithoutDevices_OrdersAndTrains(t *testing.T) {
 		t.Error("the badge ticket exists before the training")
 	}
 	f.do(number, "T_HV", "T_Budget")
-	f.wantHistory(number, "Bestellung B-"+number, "1 × Laptop, 1 × Mobiltelefon")
+	f.wantHistory(number, "Bestellung B-"+number, "1 × Laptop, 1 × Mobile phone")
 	f.wantOpen(number, "T_KST", "T_Badge", "I_Lieferung")
 	f.do(number, "I_Lieferung", "T_Aufsetzen", "T_Badge", "T_Kaffee", "T_KST", "T_Konten")
 	f.wantOpen(number, "T_Personal")
@@ -324,7 +324,7 @@ func TestIBAN_InvalidNumberIsFlagged_AndOtherPathsContinue(t *testing.T) {
 	if f.view(number).IBANFlag {
 		t.Error("the marker is still there after the correction")
 	}
-	f.wantHistory(number, "nicht bestanden (CH** **** 2958)", "Überweisung angekommen? Nein", "IBAN-Prüfung bestanden (CH** **** 2957)")
+	f.wantHistory(number, "nicht bestanden (CH** **** 2958)", "Transfer arrived? No", "IBAN-Prüfung bestanden (CH** **** 2957)")
 	if strings.Contains(f.history(number), "00762011623852") {
 		t.Error("the history contains an unmasked IBAN")
 	}

@@ -174,11 +174,11 @@ func (e *Engine) leave(run *Run, token model.Token) error {
 		if err != nil {
 			return err
 		}
-		if err := run.Log(element.ID, "%s %s", element.Name, label); err != nil {
-			return err
-		}
 		for _, flow := range flows {
 			if flow.Label == label {
+				if err := run.Log(element.ID, "%s %s", element.Title(), flow.Answer()); err != nil {
+					return err
+				}
 				return e.follow(run, element, []Flow{flow})
 			}
 		}

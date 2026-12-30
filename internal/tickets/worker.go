@@ -36,7 +36,7 @@ func (s *Service) runTimers(ctx context.Context) error {
 		}
 		err := s.change(ctx, timer.CaseID, system, func(w *work) error {
 			element, _ := process.For(w.Case.Type).Element(timer.Element)
-			if err := w.Log(timer.Element, "Zeitereignis eingetreten: %s", element.Name); err != nil {
+			if err := w.Log(timer.Element, "Zeitereignis eingetreten: %s", element.Title()); err != nil {
 				return err
 			}
 			return w.engine().Fire(&w.Run, timer.ID)

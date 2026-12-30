@@ -27,7 +27,7 @@ ticket; automatic steps run by themselves, including creating and disabling Acti
 | Token | Marks where a case is. Ended tokens stay stored and are the trace of the path |
 | Job | An automatic step that talks to AD. Stored first, executed later by the worker |
 | Timer | Makes a token wait until a point in time |
-| Role | The team that receives a ticket: HR, Fachabteilung, IT, Hausdienst, Finanzen, Entwicklung, Administrator |
+| Role | The team that receives a ticket: HR, Department (supervisor), IT, Facility services, Finance, Development, Administrator |
 
 ## 2. Commands
 
@@ -122,7 +122,8 @@ All other automatic steps run directly inside the transaction, in `work.Automati
 
 1. The code follows the BPMN model: elements, names, lanes, flows. Never change `onboarding.go` or `offboarding.go` to
    something the model does not contain, and never change the model without being asked to.
-2. Ticket titles are the exact labels from the model, including odd hyphens such as "Geheimhaltungs-vereinbarung".
+2. `Name` in the process definition is the exact German label of the model, including odd hyphens. The interface shows the
+   English title from `internal/process/titles.go`; the ticket page also shows the original label and the BPMN ID.
 3. No workshop or high-voltage access without the confirmed training from `T_HV`. This is checked in several places
    (`applyProfile`, `badgeDetails`, `grantRights`). Nobody can bypass it, not even an administrator or the API.
 4. Offboarding ends only after the account state was read back and shows that the account is disabled and has no groups.
@@ -233,6 +234,9 @@ API both use it. Then update the tests, `openapi.json` if an example changes, an
 5. The table in `docs/prozess.md`
 
 Tests fail if an element, its behaviour, its section or its place in the graph is missing.
+
+**Add a status, role or kind.** Store a code such as `in_progress`, never a text for people. Its English text belongs into
+`internal/model/labels.go`.
 
 **Add a column.** Add the field with its `db` tag in `internal/model/model.go`, and a new file such as
 `migrations/0002_short_name.sql`. Statements are separated by a semicolon at the end of a line. MySQL cannot roll back

@@ -106,8 +106,8 @@ func TestSettle_CancelledCaseShowsNothingAsDoneThatNobodyDid(t *testing.T) {
 	}
 	view.Status = model.CaseCancelled
 	got := states()
-	for id, want := range map[string]process.State{"T_KST": process.StateDone, "T_Rolle": stateCancelled,
-		"B_Frist": stateCancelled, "T_Einf": process.StateSkipped} {
+	for id, want := range map[string]process.State{"T_KST": process.StateDone, "T_Rolle": process.StateCancelled,
+		"B_Frist": process.StateCancelled, "T_Einf": process.StateSkipped} {
 		if got[id] != want {
 			t.Errorf("%s: got %q, want %q", id, got[id], want)
 		}

@@ -86,7 +86,7 @@ func links(definition *process.Definition) (found []link) {
 			next, _ := definition.Element(flow.To)
 			answer := label
 			if flow.Label != "" {
-				answer = flow.Label
+				answer = flow.Answer()
 			}
 			choice := choice || flow.Label != ""
 			if next.Kind == process.Exclusive || next.Kind == process.Parallel {
@@ -196,9 +196,6 @@ func (l *link) draw() {
 	l.TextX, l.TextY = x2-gapX/2, (y1+y2)/2
 }
 
-// stateCancelled marks a step that was open when its case was cancelled.
-const stateCancelled process.State = "Abgebrochen"
-
 // settle corrects the steps of a cancelled case. The process only knows that
 // they are over, but what was still open is not done.
 func settle(view tickets.CaseView) []process.Step {
@@ -223,7 +220,7 @@ func settle(view tickets.CaseView) []process.Step {
 	steps := slices.Clone(view.Steps)
 	for i, step := range steps {
 		if step.State == process.StateDone && open[step.ID] {
-			steps[i].State = stateCancelled
+			steps[i].State = process.StateCancelled
 		}
 	}
 	return steps
@@ -234,28 +231,26 @@ func describeNode(step process.Step, view tickets.CaseView) node {
 	automatic := step.Kind == process.ServiceTask || step.Kind == process.SendTask
 	switch step.State {
 	case process.StateDone:
-		n.Class, n.Icon, n.Note = "done", "done", "Erledigt"
+		n.Class, n.Icon, n.Note = "done", "done", step.State.Label()
 		if automatic {
-			n.Note = "Automatisch erledigt"
+			n.Note = "Done automatically"
 		}
 	case process.StateActive:
-		n.Class, n.Icon, n.Note = "open", "open", "Offen, "+step.Lane
+		n.Class, n.Icon, n.Note = "open", "open", model.TicketOpen.Label()+", "+step.Team()
 		if automatic {
-			n.Note = "Läuft automatisch"
+			n.Note = "Running automatically"
 		}
-	case process.StateSkipped:
-		n.Class, n.Icon, n.Note = "skipped", "skip", "Nicht nötig"
-	case stateCancelled:
-		n.Class, n.Icon, n.Note = "skipped", "skip", "Abgebrochen"
+	case process.StateSkipped, process.StateCancelled:
+		n.Class, n.Icon, n.Note = "skipped", "skip", step.State.Label()
 	default:
-		n.Class, n.Icon, n.Note = "planned", "planned", "Geplant"
+		n.Class, n.Icon, n.Note = "planned", "planned", step.State.Label()
 		if automatic {
-			n.Note = "Geplant, automatisch"
+			n.Note = "Planned, automatic"
 		}
 	}
 	for _, timer := range view.Timers {
 		if timer.Element == step.ID {
-			n.Icon, n.Note = "clock", "Wartet bis "+timer.DueAt.In(calendar.Zone).Format("02.01.2006")
+			n.Icon, n.Note = "clock", "Waiting until "+timer.DueAt.In(calendar.Zone).Format("02.01.2006")
 		}
 	}
 	for _, ticket := range view.Tickets { // the last ticket counts, a loop can create several
@@ -268,9 +263,9 @@ func describeNode(step process.Step, view tickets.CaseView) node {
 		}
 		who := ticket.Assignee
 		if who == "" {
-			who = "Team " + string(ticket.Role)
+			who = ticket.Role.Label() + " team"
 		}
-		n.Note = string(ticket.Status) + ", " + who
+		n.Note = ticket.Status.Label() + ", " + who
 		if ticket.Status == model.TicketFailed {
 			n.Class, n.Icon = "failed", "alert"
 		}

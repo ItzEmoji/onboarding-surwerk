@@ -32,6 +32,7 @@ type TicketRow struct {
 type TicketView struct {
 	TicketRow
 	Instruction string
+	ModelLabel  string // the original label in the BPMN model
 	Employee    model.Employee
 	Details     []Detail
 	Fields      []Field
@@ -69,11 +70,11 @@ type TimerRow struct {
 type TicketFilter struct {
 	Case   string
 	Lane   string
-	Status string // a ticket status, "" for open work, "alle" for everything
+	Status string // a ticket status, "" for open work, AllStatuses for everything
 }
 
 // AllStatuses is the filter value that includes closed tickets.
-const AllStatuses = "alle"
+const AllStatuses = "all"
 
 // lookup holds the rows that lists need for display.
 type lookup struct {
@@ -169,7 +170,8 @@ func (s *Service) Ticket(ctx context.Context, actor Actor, number string) (view 
 		if err != nil {
 			return err
 		}
-		view = TicketView{TicketRow: l.ticket(ticket), Employee: w.employee}
+		element, _ := process.For(c.Type).Element(ticket.Element)
+		view = TicketView{TicketRow: l.ticket(ticket), ModelLabel: element.Name, Employee: w.employee}
 		if view.Details, err = w.masterDetails(); err != nil {
 			return err
 		}
@@ -361,7 +363,7 @@ func (w *work) describeCase(view *CaseView, actor Actor) (err error) {
 	}
 	for _, timer := range timers {
 		element, _ := definition.Element(timer.Element)
-		view.Timers = append(view.Timers, TimerRow{timer, element.Name})
+		view.Timers = append(view.Timers, TimerRow{timer, element.Title()})
 	}
 	record, err := w.audit()
 	if errors.Is(err, store.ErrNotFound) {

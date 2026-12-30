@@ -2,7 +2,8 @@
 {{with .Data}}
 <nav class="crumbs" aria-label="Pfad" data-opened="{{.Number}}@{{.CreatedAt.Unix}}" data-user="{{$.User.Username}}">{{if .Own}}<a href="/tickets">Meine Tickets</a>{{else}}<a href="/vorgaenge">Vorgänge</a>{{end}}<a href="/vorgaenge/{{.CaseNumber}}">Vorgang {{.CaseNumber}}</a><span aria-current="page">{{.Number}}</span></nav>
 <header class="pagehead"><div><h1>{{.Title}}</h1>
-<p class="meta">{{template "status" .Status}}{{if .Overdue}}<strong class="late">{{template "icon" "alert"}}Überfällig {{.Due}}</strong>{{end}}{{if .IBANFlag}}{{template "ibanflag"}}{{end}}</p></div>
+<p class="meta">{{template "status" .Status}}{{if .Overdue}}<strong class="late">{{template "icon" "alert"}}Überfällig {{.Due}}</strong>{{end}}{{if .IBANFlag}}{{template "ibanflag"}}{{end}}</p>
+<p class="origin">BPMN: {{.Element}}, <span lang="de">«{{.ModelLabel}}»</span></p></div>
 {{if .CanTake}}<form method="post" action="/tickets/{{.Number}}/uebernehmen"><button title="Zeigt dem Team, dass Sie daran arbeiten.">Übernehmen</button></form>{{end}}
 {{if .CanRelease}}<form method="post" action="/tickets/{{.Number}}/freigeben"><button>Wieder freigeben</button></form>{{end}}</header>
 {{if not .Own}}<p class="notice reading">{{template "icon" "lock"}}<span><strong>Nur lesbar.</strong> Sie können dieses Ticket ansehen, aber nicht ändern.</span></p>{{end}}
@@ -41,7 +42,7 @@
   </div>
   <aside>
     <section class="card" aria-labelledby="ticketangaben"><h2 id="ticketangaben">Ticket</h2>
-      <dl class="details"><div><dt>Zuständig</dt><dd>{{if .Assignee}}{{.Assignee}}{{else}}Team {{.Role}}{{end}}</dd></div>
+      <dl class="details"><div><dt>Zuständig</dt><dd>{{if .Assignee}}{{.Assignee}}{{else}}{{.Role.Label}}{{end}}</dd></div>
       <div><dt>Fällig</dt><dd>{{day .DueAt}}{{if not (or .CompletedBy .DueAt.IsZero)}}<small>{{.Due}}</small>{{end}}</dd></div></dl></section>
     <section class="card" aria-labelledby="angaben"><h2 id="angaben">Angaben <small class="readonly">{{template "icon" "lock"}}nur lesbar</small></h2>
     {{template "details" .Details}}</section>

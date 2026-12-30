@@ -246,7 +246,7 @@
         "operationId": "listTickets",
         "summary": "Tickets auflisten",
         "description": "Ohne status erscheint alles, was noch zu tun ist. status=all zeigt auch abgeschlossene Tickets.",
-        "x-powershell": "(Invoke-RestMethod -Uri 'http://localhost:8080/api/v1/tickets?case=EIN-2026-0001&lane=IT').tickets",
+        "x-powershell": "(Invoke-RestMethod -Uri 'http://localhost:8080/api/v1/tickets?case=EIN-2026-0001&lane=it').tickets",
         "parameters": [
           {
             "name": "case",
@@ -264,13 +264,13 @@
             "schema": {
               "type": "string",
               "enum": [
-                "HR",
-                "Fachabteilung",
-                "IT",
-                "Hausdienst",
-                "Finanzen",
-                "Entwicklung",
-                "Einführungsperson"
+                "hr",
+                "department",
+                "it",
+                "facility",
+                "finance",
+                "development",
+                "onboarding_buddy"
               ]
             },
             "description": "Nur dieses Team"
@@ -816,13 +816,13 @@
           "lane": {
             "type": "string",
             "enum": [
-              "HR",
-              "Fachabteilung",
-              "IT",
-              "Hausdienst",
-              "Finanzen",
-              "Entwicklung",
-              "Einführungsperson"
+              "hr",
+              "department",
+              "it",
+              "facility",
+              "finance",
+              "development",
+              "onboarding_buddy"
             ]
           },
           "status": {
@@ -1194,13 +1194,13 @@
           "lane": {
             "type": "string",
             "enum": [
-              "HR",
-              "Fachabteilung",
-              "IT",
-              "Hausdienst",
-              "Finanzen",
-              "Entwicklung",
-              "Einführungsperson"
+              "hr",
+              "department",
+              "it",
+              "facility",
+              "finance",
+              "development",
+              "onboarding_buddy"
             ]
           },
           "status": {

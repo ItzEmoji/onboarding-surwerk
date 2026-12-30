@@ -24,7 +24,7 @@ func (w *work) OpenTicket(_ *process.Run, token model.Token, element process.Ele
 func (w *work) openTicket(token model.Token, element process.Element, role model.Role, data map[string]string) (model.Ticket, error) {
 	w.Case.TicketCount++
 	ticket := model.Ticket{Number: fmt.Sprintf("%s-%02d", w.Case.Number, w.Case.TicketCount), CaseID: w.Case.ID,
-		TokenID: token.ID, Element: element.ID, Title: element.Name, Role: role, Status: model.TicketOpen,
+		TokenID: token.ID, Element: element.ID, Title: element.Title(), Role: role, Status: model.TicketOpen,
 		Data: data, DueAt: w.dueAt(element.ID), CreatedAt: w.Now}
 	switch role {
 	case model.RoleSupervisor:
@@ -35,7 +35,7 @@ func (w *work) openTicket(token model.Token, element process.Element, role model
 	if err := w.Tx.Tickets.Insert(&ticket); err != nil {
 		return ticket, err
 	}
-	return ticket, w.Log(element.ID, "Ticket %s für %s erstellt: %s", ticket.Number, role, ticket.Title)
+	return ticket, w.Log(element.ID, "Ticket %s für %s erstellt: %s", ticket.Number, role.Label(), ticket.Title)
 }
 
 // dueAt is the end of the working day at which a ticket should be done.
@@ -247,7 +247,7 @@ func (w *work) completeAudit() error {
 	}
 	for _, ticket := range tickets {
 		record.Tickets = append(record.Tickets, model.AuditTicket{Number: ticket.Number, Title: ticket.Title,
-			Role: string(ticket.Role), CompletedBy: ticket.CompletedBy, CompletedAt: ticket.CompletedAt})
+			Role: ticket.Role.Label(), CompletedBy: ticket.CompletedBy, CompletedAt: ticket.CompletedAt})
 	}
 	record.CompletedAt = w.Now
 	if err := w.Tx.Audits.Update(record); err != nil {

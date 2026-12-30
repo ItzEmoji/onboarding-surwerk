@@ -39,7 +39,7 @@ func TestAdministration_ListsAndLog(t *testing.T) {
 	b.post("/verwaltung/abteilungen/neu", url.Values{"name": {"Einkauf"}, "active": {"true"}}, http.StatusOK, "Einkauf")
 	b.get("/neu/eintritt", http.StatusOK, "Einkauf")
 	b.post("/verwaltung/abteilungen/neu", url.Values{"name": {"Einkauf"}}, http.StatusUnprocessableEntity, "gibt es bereits")
-	b.post("/verwaltung/geraete/neu", url.Values{"kind": {"Laptop"}, "model": {"ThinkPad"}, "serial": {"nur Text"}, "status": {"An Lager"}},
+	b.post("/verwaltung/geraete/neu", url.Values{"kind": {"laptop"}, "model": {"ThinkPad"}, "serial": {"nur Text"}, "status": {"in_stock"}},
 		http.StatusUnprocessableEntity, "mindestens einer Ziffer")
 	b.post("/verwaltung/feiertage/1/loeschen", nil, http.StatusOK, "gelöscht")
 	b.post("/verwaltung/standorte/1/loeschen", nil, http.StatusForbidden, "nur deaktiviert")
@@ -78,7 +78,7 @@ func TestAdministration_LastAdministratorStays(t *testing.T) {
 	b.post("/verwaltung/benutzer/neu", url.Values{"name": {"Mia Neu"}, "username": {"mia.neu"}, "password": {"kurz"}, "active": {"true"}},
 		http.StatusUnprocessableEntity, "mindestens 8")
 	b.post("/verwaltung/benutzer/neu", url.Values{"name": {"Mia Neu"}, "username": {"mia.neu"}, "password": {"lang-genug-1"},
-		"role_HR": {"true"}, "active": {"true"}}, http.StatusOK, "Mia Neu")
+		"role_hr": {"true"}, "active": {"true"}}, http.StatusOK, "Mia Neu")
 }
 
 func TestAdministration_DirectorySearch(t *testing.T) {
