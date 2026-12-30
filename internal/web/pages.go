@@ -31,7 +31,7 @@ func (r *request) fill(fields []tickets.Field, err *tickets.Error) form {
 // values returns the posted form.
 func (r *request) values() (map[string]string, error) {
 	if err := r.ParseForm(); err != nil {
-		return nil, &tickets.Error{Code: tickets.Invalid, Message: texts.FormUnreadable}
+		return nil, &tickets.Error{Code: tickets.Invalid, Message: texts.FormUnreadable.String()}
 	}
 	values := map[string]string{}
 	for name := range r.PostForm {
@@ -90,9 +90,9 @@ func (r *request) completeTicket() error {
 		return err
 	}
 	if view.CanRetry {
-		return r.redirect("/tickets/"+number, texts.StepRetried)
+		return r.redirect("/tickets/"+number, texts.StepRetried.String())
 	}
-	return r.redirect("/tickets", texts.Ticket+number+texts.TicketDoneEnd)
+	return r.redirect("/tickets", texts.Ticket.String()+number+texts.TicketDoneEnd.String())
 }
 
 func (r *request) takeTicket() error {
@@ -100,7 +100,7 @@ func (r *request) takeTicket() error {
 	if err := r.server.Tickets.Take(r.Context(), r.user, number); err != nil {
 		return err
 	}
-	return r.redirect("/tickets/"+number, texts.TicketTaken)
+	return r.redirect("/tickets/"+number, texts.TicketTaken.String())
 }
 
 func (r *request) releaseTicket() error {
@@ -108,7 +108,7 @@ func (r *request) releaseTicket() error {
 	if err := r.server.Tickets.Release(r.Context(), r.user, number); err != nil {
 		return err
 	}
-	return r.redirect("/tickets/"+number, texts.TicketReleased)
+	return r.redirect("/tickets/"+number, texts.TicketReleased.String())
 }
 
 func (r *request) commentTicket() error {
@@ -116,7 +116,7 @@ func (r *request) commentTicket() error {
 	if err := r.server.Tickets.Comment(r.Context(), r.actor(), number, r.PostFormValue("text")); err != nil {
 		return err
 	}
-	return r.redirect("/tickets/"+number+"#comments", texts.CommentSaved)
+	return r.redirect("/tickets/"+number+"#comments", texts.CommentSaved.String())
 }
 
 func (r *request) revealPassword() error {
@@ -144,7 +144,7 @@ func (r *request) caseList() error {
 	if err != nil {
 		return err
 	}
-	r.render(http.StatusOK, "cases", texts.Cases, data)
+	r.render(http.StatusOK, "cases", texts.Cases.String(), data)
 	return nil
 }
 
@@ -170,9 +170,9 @@ func (r *request) auditPage() error {
 		return err
 	}
 	if view.Audit == nil {
-		return &tickets.Error{Code: tickets.NotFound, Message: texts.NoAuditYet}
+		return &tickets.Error{Code: tickets.NotFound, Message: texts.NoAuditYet.String()}
 	}
-	r.render(http.StatusOK, "audit", texts.AuditRecord+view.Number, view)
+	r.render(http.StatusOK, "audit", texts.AuditRecord.String()+view.Number, view)
 	return nil
 }
 
@@ -181,19 +181,19 @@ func (r *request) cancelCase() error {
 	if err := r.server.Tickets.Cancel(r.Context(), r.user, number, r.PostFormValue("reason")); err != nil {
 		return err
 	}
-	return r.redirect("/cases/"+number, texts.CaseCancelledNotice)
+	return r.redirect("/cases/"+number, texts.CaseCancelledNotice.String())
 }
 
 func (r *request) fireTimer() error {
 	number := r.PathValue("number")
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		return &tickets.Error{Code: tickets.NotFound, Message: texts.TimerUnknown}
+		return &tickets.Error{Code: tickets.NotFound, Message: texts.TimerUnknown.String()}
 	}
 	if err := r.server.Tickets.FireTimer(r.Context(), r.user, number, id); err != nil {
 		return err
 	}
-	return r.redirect("/cases/"+number, texts.TimerTriggered)
+	return r.redirect("/cases/"+number, texts.TimerTriggered.String())
 }
 
 type startData struct {
@@ -206,26 +206,29 @@ type startData struct {
 
 func (r *request) mayStart() error {
 	if !startsCases(r.user) {
-		return &tickets.Error{Code: tickets.Forbidden, Message: texts.OnlyHRStarts}
+		return &tickets.Error{Code: tickets.Forbidden, Message: texts.OnlyHRStarts.String()}
 	}
 	return nil
 }
 
-var (
-	onboardingStart = startData{Action: "/new/onboarding", Button: texts.StartOnboarding,
-		Intro: texts.OnboardingIntro}
-	offboardingStart = startData{Action: "/new/offboarding", Button: texts.StartOffboarding,
-		Intro: texts.OffboardingIntro}
-)
+func onboardingStart() startData {
+	return startData{Action: "/new/onboarding", Button: texts.StartOnboarding.String(),
+		Intro: texts.OnboardingIntro.String()}
+}
+
+func offboardingStart() startData {
+	return startData{Action: "/new/offboarding", Button: texts.StartOffboarding.String(),
+		Intro: texts.OffboardingIntro.String()}
+}
 
 func (r *request) newOnboarding() error {
 	fields, err := r.server.Tickets.OnboardingFields(r.Context())
-	return r.showStart(texts.NewOnboarding, onboardingStart, fields, err)
+	return r.showStart(texts.NewOnboarding.String(), onboardingStart(), fields, err)
 }
 
 func (r *request) newOffboarding() error {
 	fields, err := r.server.Tickets.OffboardingFields(r.Context())
-	return r.showStart(texts.NewOffboarding, offboardingStart, fields, err)
+	return r.showStart(texts.NewOffboarding.String(), offboardingStart(), fields, err)
 }
 
 func (r *request) showStart(title string, data startData, fields []tickets.Field, err error) error {
@@ -248,7 +251,7 @@ func (r *request) startOnboarding() error {
 	started, err := r.server.Tickets.StartOnboarding(r.Context(), r.actor(), values)
 	if known, ok := correctable(err); ok {
 		fields, err := r.server.Tickets.OnboardingFields(r.Context())
-		return r.showStartError(texts.NewOnboarding, onboardingStart, fields, known, err)
+		return r.showStartError(texts.NewOnboarding.String(), onboardingStart(), fields, known, err)
 	}
 	return r.started(started, err)
 }
@@ -261,7 +264,7 @@ func (r *request) startOffboarding() error {
 	started, err := r.server.Tickets.StartOffboarding(r.Context(), r.actor(), values)
 	if known, ok := correctable(err); ok {
 		fields, err := r.server.Tickets.OffboardingFields(r.Context())
-		return r.showStartError(texts.NewOffboarding, offboardingStart, fields, known, err)
+		return r.showStartError(texts.NewOffboarding.String(), offboardingStart(), fields, known, err)
 	}
 	return r.started(started, err)
 }
@@ -279,9 +282,9 @@ func (r *request) started(started tickets.Started, err error) error {
 	if err != nil {
 		return err
 	}
-	message := texts.CaseWord + started.CaseNumber + texts.StartedEnd
+	message := texts.CaseWord.String() + started.CaseNumber + texts.StartedEnd.String()
 	for _, warning := range started.Warnings {
-		message += texts.Attention + warning
+		message += texts.Attention.String() + warning
 	}
 	return r.redirect("/cases/"+started.CaseNumber, message)
 }

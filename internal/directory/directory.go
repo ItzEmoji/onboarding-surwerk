@@ -6,7 +6,6 @@ package directory
 import (
 	"context"
 	"crypto/rand"
-	"errors"
 	"math/big"
 	"strconv"
 	"strings"
@@ -54,8 +53,8 @@ type Entry struct{ Name, Login string }
 
 // Errors that callers handle.
 var (
-	ErrNotFound      = errors.New(texts.AccountNotFound)
-	ErrWrongPassword = errors.New(texts.DirectoryLoginWrong)
+	ErrNotFound      = texts.NewError(texts.AccountNotFound)
+	ErrWrongPassword = texts.NewError(texts.DirectoryLoginWrong)
 )
 
 // Directory manages accounts. All changes are idempotent: repeating a step

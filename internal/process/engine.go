@@ -6,6 +6,7 @@ import (
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
 
 // Run is one change to one case. The caller must have locked the case, so that
@@ -18,9 +19,9 @@ type Run struct {
 }
 
 // Log writes a line into the case history.
-func (r *Run) Log(element, format string, args ...any) error {
+func (r *Run) Log(element string, text texts.Text, args ...any) error {
 	return r.Tx.Log.Insert(&model.LogEntry{At: r.Now, CaseID: r.Case.ID, Element: element,
-		Actor: r.Actor, Text: fmt.Sprintf(format, args...)})
+		Actor: r.Actor, Text: fmt.Sprintf(text.String(), args...)})
 }
 
 // Behaviour is what the elements do. The engine knows the order of the steps,

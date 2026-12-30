@@ -49,7 +49,7 @@ func TestAdministration_ListsAndLog(t *testing.T) {
 
 func TestAdministration_EveryListEntryCanBeOpened(t *testing.T) {
 	b := open(t, startDemo(t), "admin")
-	for _, section := range admin.Sections {
+	for _, section := range admin.Sections() {
 		b.get("/admin/"+section.Key+"/1", http.StatusOK, "</form>")
 		b.get("/admin/"+section.Key+"/new", http.StatusOK, "</form>")
 	}

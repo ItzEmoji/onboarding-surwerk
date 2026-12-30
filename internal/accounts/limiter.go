@@ -1,7 +1,6 @@
 package accounts
 
 import (
-	"errors"
 	"net/netip"
 	"strings"
 	"sync"
@@ -15,7 +14,7 @@ import (
 )
 
 // ErrTooManyAttempts says nothing about whether the account exists.
-var ErrTooManyAttempts = errors.New(texts.TooManyAttempts)
+var ErrTooManyAttempts = texts.NewError(texts.TooManyAttempts)
 
 // addressFactor allows more attempts per address than per account, because
 // several people can share an address.

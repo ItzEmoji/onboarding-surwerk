@@ -1,9 +1,14 @@
 package process
 
-import "cmp"
+import (
+	"cmp"
+
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
+)
 
 // The model is German and stays the source of truth: Name and Lane are its
-// original labels. The interface shows the English texts of this file.
+// original labels, which the German interface shows. The English interface shows
+// the texts of this file.
 var titles = map[string]string{
 	"S_Start":     "Employment contract signed",
 	"T_Stamm":     "Enter master data once",
@@ -59,13 +64,20 @@ var laneTitles = map[string]string{
 	LaneDevelopment: "Development", LaneIT: "IT", LaneFacility: "Facility services", LaneFinance: "Finance",
 }
 
-// Title returns the English name of the element.
-func (e Element) Title() string { return cmp.Or(titles[e.ID], e.Name) }
+// Title returns the name of the element in the language of the interface.
+func (e Element) Title() string { return translate(titles[e.ID], e.Name) }
 
-// Team returns the English name of the lane.
-func (e Element) Team() string { return cmp.Or(laneTitles[e.Lane], e.Lane) }
+// Team returns the name of the lane in the language of the interface.
+func (e Element) Team() string { return translate(laneTitles[e.Lane], e.Lane) }
 
-// Answer returns the English text of a flow that leaves a decision.
+// Answer returns the text of a flow that leaves a decision.
 func (f Flow) Answer() string {
-	return cmp.Or(map[string]string{Yes: "Yes", No: "No"}[f.Label], f.Label)
+	return translate(map[string]string{Yes: "Yes", No: "No"}[f.Label], f.Label)
+}
+
+func translate(english, model string) string {
+	if texts.Current() == texts.German {
+		return model
+	}
+	return cmp.Or(english, model)
 }

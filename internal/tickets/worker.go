@@ -161,7 +161,7 @@ func (w *work) person() (person directory.Person, err error) {
 
 func simulatedNote(d directory.Directory) string {
 	if d.Simulated() {
-		return texts.Simulated
+		return texts.Simulated.String()
 	}
 	return ""
 }
@@ -190,7 +190,7 @@ func (s *Service) createAccount(ctx context.Context, person directory.Person) (f
 
 func (s *Service) grantRights(ctx context.Context, employee model.Employee, profile model.RoleProfile) (func(*work) error, error) {
 	if profile.NeedsTraining() && !employee.Trained() {
-		return nil, errTraining
+		return nil, errTraining()
 	}
 	d, err := s.Directory(ctx)
 	if err != nil {
@@ -242,10 +242,10 @@ func (s *Service) revokeAccess(ctx context.Context, employee model.Employee, cas
 	disabledAt := s.Now()
 	after, err := d.State(ctx, employee.ObjectGUID)
 	if err != nil {
-		return nil, fmt.Errorf(texts.CheckAfterLock, err)
+		return nil, fmt.Errorf(texts.CheckAfterLock.String(), err)
 	}
 	if after.Enabled || len(after.Groups) > 0 {
-		return nil, fmt.Errorf(texts.LockNotConfirmed, after.Enabled, orNone(after.Groups))
+		return nil, fmt.Errorf(texts.LockNotConfirmed.String(), after.Enabled, orNone(after.Groups))
 	}
 	return func(w *work) error {
 		var removed []string

@@ -1,6 +1,6 @@
 # Abhängigkeiten
 
-> Deutsche Fassung. Verbindlich ist die [englische Fassung](../dependencies.md). Die Oberfläche ist englisch, darum stehen Beschriftungen hier englisch.
+> Deutsche Fassung. Verbindlich ist die [englische Fassung](../dependencies.md).
 
 Alle Lizenzen sind mit GPLv3 vereinbar.
 

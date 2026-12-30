@@ -1,6 +1,6 @@
 # Vorgänge mit Microsoft Forms und Power Automate starten
 
-> Deutsche Fassung von [power-automate.md](../power-automate.md). Verbindlich ist die englische Fassung. Die Oberfläche und die Formulare sind englisch, darum stehen Beschriftungen hier englisch.
+> Deutsche Fassung von [power-automate.md](../power-automate.md). Verbindlich ist die englische Fassung. Beschriftungen dieser Anwendung stehen so da, wie sie die deutsche Oberfläche zeigt. Die Formulare und die Microsoft-Produkte sind englisch beschrieben.
 
 HR füllt ein Formular aus, und im Ticketsystem startet ein Eintritt oder Austritt. HR bestätigt die Angaben danach dort. Ein Formular
 erstellt oder sperrt also nie selbst ein Konto.
@@ -29,10 +29,10 @@ Domäne. Beide Varianten brauchen nur ausgehende Verbindungen.
 
 ## 1. Dienst-Token
 
-**Administration** → **API tokens** → ein Service-Token erstellen:
+**Administration** → **API-Tokens** → ein Service-Token erstellen:
 
-- Berechtigung: nur **Start cases** (`cases:create`)
-- **Require HR confirmation for new cases: ein.** Sonst könnte ein falsches Formular ein Konto sperren.
+- Berechtigung: nur **Vorgänge starten** (`cases:create`)
+- **Bestätigung durch HR für neue Vorgänge verlangen: ein.** Sonst könnte ein falsches Formular ein Konto sperren.
 - Variante B: nur die Adresse des Computers erlauben, der das Skript ausführt (`127.0.0.1` und `::1` auf dem Server selbst)
 
 Das Token wird einmal angezeigt. Es gehört nicht in E-Mails, Chats oder Skripte. Vor dem Ablauf ein neues erstellen und das alte widerrufen.
@@ -40,7 +40,7 @@ Das Token wird einmal angezeigt. Es gehört nicht in E-Mails, Chats oder Skripte
 ## 2. Formulare
 
 Beide Formulare in [Microsoft Forms](https://forms.office.com/) **als Gruppenformulare der HR-Gruppe** erstellen, damit sie keiner Einzelperson gehören.
-Unter **Settings** **Specific people in my organization** wählen und die HR-Gruppe eintragen. Nie «Anyone can respond» wählen.
+Unter **Einstellungen** **Specific people in my organization** wählen und die HR-Gruppe eintragen. Nie «Anyone can respond» wählen.
 **Record name** einschalten.
 
 **Nicht nach der IBAN fragen.** Sie läge sonst unnötig in mehreren Cloud-Diensten. Finanzen erhält ein Ticket und trägt sie ein.
@@ -53,10 +53,10 @@ Unter **Settings** **Specific people in my organization** wählen und die HR-Gru
 | Last name | Text | Ja | | `lastName` |
 | Start date | Datum | Ja | Ab heute | `entryDate` |
 | Function | Text | Ja | | `function` |
-| Department | Auswahl | Ja | Die Namen aus Administration → Departments | `department` |
+| Department | Auswahl | Ja | Die Namen aus Administration → Abteilungen | `department` |
 | Login name of the supervisor | Auswahl | Ja | Zum Beispiel `hans.meier`, `petra.wolf` | `supervisor` |
 | Workload in per cent | Auswahl | Ja | 100, 80, 60, 50, 40 | `workload` |
-| Location | Auswahl | Ja | Die Namen aus Administration → Locations | `location` |
+| Location | Auswahl | Ja | Die Namen aus Administration → Standorte | `location` |
 
 ### Formular «Employee leaves»
 
@@ -186,7 +186,7 @@ Der Computer muss dem Zertifikat des Ticketsystems vertrauen, siehe [HTTPS](admi
    [`connector.swagger.json`](../connector.swagger.json). Power Automate nimmt nur OpenAPI 2.0 an, darum wird diese Datei aus der Beschreibung der API erzeugt.
    Ein Test prüft, ob beide übereinstimmen. Die IBAN fehlt darin.
 3. **General**: **Connect via on-premises data gateway** einschalten und als Host den eigenen Server eintragen, z. B. `srv01.surrwerk.local:8443`.
-   **Security**: API key, Header `Authorization`.
+   **Sicherheit**: API key, Header `Authorization`.
 4. **Create connector** → **Test** → **New connection**: als Schlüssel `Bearer swt_…` eingeben und das Gateway wählen. Das Token liegt in der Verbindung. Diese nicht teilen.
 5. Ein Flow pro Formular: Trigger und **Get response details** wie in Schritt 4 von Variante B, danach **Start an onboarding** oder **Start an offboarding** des Connectors:
 
@@ -196,7 +196,7 @@ Der Computer muss dem Zertifikat des Ticketsystems vertrauen, siehe [HTTPS](admi
    | `workload` | Ausdruck `int(<Antwort>)` |
    | Alle anderen | Die passende Antwort |
 
-6. In den **Settings** dieser Aktion **Secure inputs** und **Secure outputs** einschalten. Der Verlauf des Flows zeigt dann keine Personendaten.
+6. In den **Einstellungen** dieser Aktion **Secure inputs** und **Secure outputs** einschalten. Der Verlauf des Flows zeigt dann keine Personendaten.
 7. Danach **Send an email (V2)** an HR anfügen. Unter **Configure run after** **has failed** und **has timed out** wählen. Text: «The request of
    `Responders' Email` was not accepted. Please look at it in the ticket system.» Mit Secure outputs steht die Meldung der API in der E-Mail nicht zur Verfügung.
 
@@ -231,7 +231,7 @@ Der Computer muss dem Zertifikat des Ticketsystems vertrauen, siehe [HTTPS](admi
  "url": "https://srv01.surrwerk.local:8443/cases/EIN-2027-0001", "warnings": ["HR must confirm the data before the case continues"]}
 ```
 
-**Ergebnis:** Vorgang `EIN-2027-0001` (die Personalnummer folgt nach der Bestätigung) mit dem offenen, bereits ausgefüllten Ticket «Enter master data once» für HR. Sobald HR es abschliesst, läuft der Prozess weiter.
+**Ergebnis:** Vorgang `EIN-2027-0001` (die Personalnummer folgt nach der Bestätigung) mit dem offenen, bereits ausgefüllten Ticket «Stammdaten einmalig erfassen» für HR. Sobald HR es abschliesst, läuft der Prozess weiter.
 Finanzen erhält ein Ticket für die fehlende IBAN.
 
 ## Fehlersuche

@@ -24,13 +24,15 @@ type adminGroup struct {
 }
 
 // adminLinks is the navigation of the administration.
-var adminLinks = []adminGroup{
-	{texts.People, []adminLink{{"users", texts.UsersTitle}, {"role-profiles", texts.RoleProfiles}, {"access", texts.ADLogin}, {"sso", texts.SSOTitle}, {"scim", "SCIM"}, {"pictures", texts.ProfilePictures}}},
-	{texts.MasterData, []adminLink{{"departments", texts.Departments}, {"locations", texts.Locations}, {"cost-centres", texts.CostCentres},
-		{"devices", texts.Devices}, {"holidays", texts.Holidays}}},
-	{texts.Workflow, []adminLink{{"process", texts.Process}, {"mail", texts.Notifications}, {"outbox", texts.Outbox}}},
-	{"System", []adminLink{{"ldap", "Active Directory"}, {"directory", texts.DirectorySearch}, {"api", "API"}, {"tokens", texts.APITokens},
-		{"database", texts.Database}, {"demo", "Demo"}, {"log", texts.AuditLog}}},
+func adminLinks() []adminGroup {
+	return []adminGroup{
+		{texts.People.String(), []adminLink{{"users", texts.UsersTitle.String()}, {"role-profiles", texts.RoleProfiles.String()}, {"access", texts.ADLogin.String()}, {"sso", texts.SSOTitle.String()}, {"scim", "SCIM"}, {"pictures", texts.ProfilePictures.String()}}},
+		{texts.MasterData.String(), []adminLink{{"departments", texts.Departments.String()}, {"locations", texts.Locations.String()}, {"cost-centres", texts.CostCentres.String()},
+			{"devices", texts.Devices.String()}, {"holidays", texts.Holidays.String()}}},
+		{texts.Workflow.String(), []adminLink{{"process", texts.Process.String()}, {"mail", texts.Notifications.String()}, {"outbox", texts.Outbox.String()}}},
+		{"System", []adminLink{{"language", texts.LanguageTitle.String()}, {"ldap", "Active Directory"}, {"directory", texts.DirectorySearch.String()}, {"api", "API"}, {"tokens", texts.APITokens.String()},
+			{"database", texts.Database.String()}, {"demo", "Demo"}, {"log", texts.AuditLog.String()}}},
+	}
 }
 
 // adminData is the frame of every page in the administration and the profile.
@@ -46,7 +48,7 @@ type adminData struct {
 func adminOnly(handler func(*request) error) func(*request) error {
 	return func(r *request) error {
 		if !isAdmin(r.user) {
-			return &tickets.Error{Code: tickets.Forbidden, Message: texts.AdminOnly}
+			return &tickets.Error{Code: tickets.Forbidden, Message: texts.AdminOnly.String()}
 		}
 		return handler(r)
 	}
@@ -82,23 +84,25 @@ func adminRoutes() []pageRoute {
 
 func (r *request) renderAdmin(status int, page, key, help string, content any) error {
 	title := key
-	for _, group := range adminLinks {
+	for _, group := range adminLinks() {
 		for _, link := range group.Links {
 			if link.Key == key {
 				title = link.Title
 			}
 		}
 	}
-	r.render(status, page, title, adminData{"/admin/", "Administration", adminLinks, key, title, help, content})
+	r.render(status, page, title, adminData{"/admin/", "Administration", adminLinks(), key, title, help, content})
 	return nil
 }
 
-var errNoSection = &tickets.Error{Code: tickets.NotFound, Message: texts.SectionUnknown}
+func errNoSection() error {
+	return &tickets.Error{Code: tickets.NotFound, Message: texts.SectionUnknown.String()}
+}
 
 func (r *request) section() (admin.Section, error) {
 	section, ok := admin.FindSection(r.PathValue("section"))
 	if !ok {
-		return section, errNoSection
+		return section, errNoSection()
 	}
 	return section, nil
 }
@@ -106,14 +110,15 @@ func (r *request) section() (admin.Section, error) {
 // settingsGroup returns the group if the section consists of settings.
 func settingsGroup(key string) (settings.Group, string, bool) {
 	help, ok := map[settings.Group]string{
-		settings.LDAP:     texts.SimulationHelp,
-		settings.Rules:    texts.ProcessHelp,
-		settings.Mail:     texts.MailHelp,
-		settings.API:      texts.APIHelp,
-		settings.Access:   texts.AccessHelp,
-		settings.Pictures: texts.PicturesHelp,
-		settings.SSO:      texts.SSOHelp,
-		settings.SCIM:     texts.SCIMHelp,
+		settings.LDAP:      texts.SimulationHelp.String(),
+		settings.Rules:     texts.ProcessHelp.String(),
+		settings.Mail:      texts.MailHelp.String(),
+		settings.API:       texts.APIHelp.String(),
+		settings.Access:    texts.AccessHelp.String(),
+		settings.Pictures:  texts.PicturesHelp.String(),
+		settings.SSO:       texts.SSOHelp.String(),
+		settings.Interface: texts.LanguagePageHelp.String(),
+		settings.SCIM:      texts.SCIMHelp.String(),
 	}[settings.Group(key)]
 	return settings.Group(key), help, ok
 }
@@ -141,7 +146,7 @@ func (r *request) createSCIMToken() error {
 	}
 	data := r.settingsData(form{Fields: fields})
 	data.Secret = secret
-	return r.renderAdmin(http.StatusOK, "settings", string(settings.SCIM), texts.SCIMHelp, data)
+	return r.renderAdmin(http.StatusOK, "settings", string(settings.SCIM), texts.SCIMHelp.String(), data)
 }
 
 type listData struct {
@@ -187,7 +192,7 @@ func (r *request) refill(fields []tickets.Field, problem *tickets.Error) form {
 func (r *request) saveSettings() error {
 	group, help, ok := settingsGroup(r.PathValue("section"))
 	if !ok {
-		return errNoSection
+		return errNoSection()
 	}
 	values, err := r.values()
 	if err != nil {
@@ -204,7 +209,7 @@ func (r *request) saveSettings() error {
 	if err != nil {
 		return err
 	}
-	return r.redirect("/admin/"+string(group), texts.SettingsSaved)
+	return r.redirect("/admin/"+string(group), texts.SettingsSaved.String())
 }
 
 type entryData struct {
@@ -222,7 +227,7 @@ func (r *request) entry() (data entryData, err error) {
 	}
 	if r.PathValue("id") != "new" {
 		if data.ID, err = strconv.ParseInt(r.PathValue("id"), 10, 64); err != nil || data.ID < 1 {
-			return data, &tickets.Error{Code: tickets.NotFound, Message: texts.EntryUnknown}
+			return data, &tickets.Error{Code: tickets.NotFound, Message: texts.EntryUnknown.String()}
 		}
 	}
 	if data.Form.Fields, err = r.server.Admin.Form(r.Context(), data.Section, data.ID); err != nil {
@@ -271,7 +276,7 @@ func (r *request) saveEntry() error {
 	if err != nil {
 		return err
 	}
-	return r.redirect("/admin/"+data.Key, data.Singular+texts.SavedEnd)
+	return r.redirect("/admin/"+data.Key, data.Singular+texts.SavedEnd.String())
 }
 
 func (r *request) deleteEntry() error {
@@ -282,13 +287,13 @@ func (r *request) deleteEntry() error {
 	if err := r.server.Admin.Delete(r.Context(), r.user, data.Section, data.ID); err != nil {
 		return err
 	}
-	return r.redirect("/admin/"+data.Key, data.Singular+texts.DeletedEnd)
+	return r.redirect("/admin/"+data.Key, data.Singular+texts.DeletedEnd.String())
 }
 
 func (r *request) testDirectory() error {
 	message, err := r.server.Admin.TestDirectory(r.Context())
 	if err != nil {
-		message = texts.ConnectionTestFailed + err.Error()
+		message = texts.ConnectionTestFailed.String() + err.Error()
 	}
 	return r.redirect("/admin/ldap", message)
 }
@@ -310,12 +315,12 @@ func (r *request) searchDirectory() error {
 		data.Problem = err.Error()
 	}
 	return r.renderAdmin(http.StatusOK, "directory", "directory",
-		texts.DirectorySearchHelp, data)
+		texts.DirectorySearchHelp.String(), data)
 }
 
 func (r *request) testMail() error {
 	to := r.PostFormValue("to")
-	message := texts.TestSentTo + to + "."
+	message := texts.TestSentTo.String() + to + "."
 	err := r.server.Admin.TestMail(r.Context(), r.user, to)
 	if problem, ok := correctable(err); ok {
 		message = problem.Message
@@ -340,18 +345,18 @@ func (r *request) outbox() error {
 		rows = append(rows, outboxRow{message, message.Status == model.MessageStored || message.Status == model.MessageFailed})
 	}
 	return r.renderAdmin(http.StatusOK, "outbox", "outbox",
-		texts.OutboxHelp, rows)
+		texts.OutboxHelp.String(), rows)
 }
 
 func (r *request) resend() error {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		return &tickets.Error{Code: tickets.NotFound, Message: texts.MessageUnknown}
+		return &tickets.Error{Code: tickets.NotFound, Message: texts.MessageUnknown.String()}
 	}
 	if err := r.server.Admin.Resend(r.Context(), r.user, id); err != nil {
 		return err
 	}
-	return r.redirect("/admin/outbox", texts.MessageSoon)
+	return r.redirect("/admin/outbox", texts.MessageSoon.String())
 }
 
 type databaseData struct {
@@ -359,8 +364,6 @@ type databaseData struct {
 	Path    string
 	Version string
 }
-
-const databaseHelp = texts.DatabaseHelp
 
 func (r *request) databaseData() (data databaseData, err error) {
 	db := r.server.Database
@@ -380,12 +383,12 @@ func (r *request) database() error {
 	if err != nil {
 		return err
 	}
-	return r.renderAdmin(http.StatusOK, "database", "database", databaseHelp, data)
+	return r.renderAdmin(http.StatusOK, "database", "database", texts.DatabaseHelp.String(), data)
 }
 
 func (r *request) saveDatabase() error {
 	if r.server.Database == nil {
-		return &tickets.Error{Code: tickets.Conflict, Message: texts.DemoNoDatabase}
+		return &tickets.Error{Code: tickets.Conflict, Message: texts.DemoNoDatabase.String()}
 	}
 	values, err := r.values()
 	if err != nil {
@@ -400,26 +403,26 @@ func (r *request) saveDatabase() error {
 			return err
 		}
 		data.Form = r.refill(data.Form.Fields, problem)
-		return r.renderAdmin(http.StatusUnprocessableEntity, "database", "database", databaseHelp, data)
+		return r.renderAdmin(http.StatusUnprocessableEntity, "database", "database", texts.DatabaseHelp.String(), data)
 	}
 	if err != nil {
 		return err
 	}
 	if save {
-		return r.redirect("/admin/database", texts.DatabaseSaved)
+		return r.redirect("/admin/database", texts.DatabaseSaved.String())
 	}
-	return r.redirect("/admin/database", texts.DatabaseWorks)
+	return r.redirect("/admin/database", texts.DatabaseWorks.String())
 }
 
 func (r *request) demoPage() error {
-	return r.renderAdmin(http.StatusOK, "demo", "demo", texts.DemoHelp, r.server.Demo)
+	return r.renderAdmin(http.StatusOK, "demo", "demo", texts.DemoHelp.String(), r.server.Demo)
 }
 
 func (r *request) loadDemo() error {
 	if err := r.server.LoadDemo(r.Context()); err != nil {
 		return err
 	}
-	return r.redirect("/admin/demo", texts.SampleLoaded)
+	return r.redirect("/admin/demo", texts.SampleLoaded.String())
 }
 
 type logData struct {
@@ -433,16 +436,16 @@ func (r *request) auditLog() error {
 	if err != nil {
 		return err
 	}
-	return r.renderAdmin(http.StatusOK, "log", "log", texts.LogHelp, logData{text, rows})
+	return r.renderAdmin(http.StatusOK, "log", "log", texts.LogHelp.String(), logData{text, rows})
 }
 
 func (r *request) endSessions() error {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		return &tickets.Error{Code: tickets.NotFound, Message: texts.EntryUnknown}
+		return &tickets.Error{Code: tickets.NotFound, Message: texts.EntryUnknown.String()}
 	}
 	if err := r.server.Admin.EndSessions(r.Context(), r.user, id); err != nil {
 		return err
 	}
-	return r.redirect("/admin/users", texts.SessionsEnded)
+	return r.redirect("/admin/users", texts.SessionsEnded.String())
 }

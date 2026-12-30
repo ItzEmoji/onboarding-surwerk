@@ -6,7 +6,7 @@
 
 Jedes Konto hat genau einen Typ. Ein lokales und ein Domänenkonto dürfen gleich heissen; es bleiben zwei Konten.
 
-| | Lokales Konto (Local account) | Domänenkonto (Domain account) | SSO-Konto (SSO account) |
+| | Lokales Konto | Domänenkonto | SSO-Konto |
 |---|---|---|---|
 | Passwort geprüft durch | diese Anwendung (bcrypt) | Active Directory über LDAPS, nie hier gespeichert | den Anbieter, hier nie sichtbar |
 | Dauerhafte Kennung | interne ID | `objectGUID` | Entra ID: Tenant-ID und Objekt-ID. Andere: Issuer und Subject |
@@ -20,7 +20,7 @@ E-Mail-Adressen werden nie verglichen, weil sonst jemand ein Konto übernehmen k
 
 ## Anmelden
 
-«Domain account» erscheint nur, wenn die Administration es eingeschaltet hat. Den Typ wählt man selbst. Beides nacheinander zu
+«Domänenkonto» erscheint nur, wenn die Administration es eingeschaltet hat. Den Typ wählt man selbst. Beides nacheinander zu
 versuchen, würde lokale Passwörter an das Active Directory senden.
 
 - **Lokale Passwörter** haben 12 bis 72 Zeichen. Häufige Passwörter und Abwandlungen wie `Password2027!` werden abgelehnt. Es
@@ -39,7 +39,7 @@ versuchen, würde lokale Passwörter an das Active Directory senden.
 - Sie enden nach 60 Minuten ohne Aktivität und spätestens nach 12 Stunden; beides ist einstellbar. Ein Neustart des Programms
   beendet alle.
 - Ein Passwortwechsel beendet alle anderen Sitzungen, das Deaktivieren alle Sitzungen des Kontos. Geänderte Rollen gelten ab dem nächsten Klick.
-- Die Administration beendet Sitzungen unter **Users and roles** → Person → **End all sessions**.
+- Die Administration beendet Sitzungen unter **Benutzer und Rollen** → Person → **Alle Sitzungen beenden**.
 - Das Cookie ist `HttpOnly` und `SameSite=Lax`, mit HTTPS auch `Secure`.
 
 ## Austritt

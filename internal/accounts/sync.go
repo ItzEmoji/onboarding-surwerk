@@ -68,7 +68,7 @@ func (s *Service) apply(ctx context.Context, known model.User, identity director
 			user.DirectoryDisabled = true
 			EndSessions(&user)
 			slog.Info("Domain account lost its access", "user", user.Username)
-			if err := tx.Log.Insert(&model.LogEntry{At: s.Now(), Actor: texts.System, Text: texts.LogDirectoryDisabled + user.Username}); err != nil {
+			if err := tx.Log.Insert(&model.LogEntry{At: s.Now(), Actor: texts.System.String(), Text: texts.LogDirectoryDisabled.String() + user.Username}); err != nil {
 				return err
 			}
 		}

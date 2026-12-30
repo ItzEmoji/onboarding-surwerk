@@ -20,8 +20,10 @@ import (
 
 const profileBase = "/profile/"
 
-var profileLinks = []adminGroup{{Links: []adminLink{{"overview", texts.ProfileOverview}, {"picture", texts.ProfilePicture},
-	{"appearance", texts.Appearance}, {"security", texts.Security}, {"tokens", texts.APITokens}}}}
+func profileLinks() []adminGroup {
+	return []adminGroup{{Links: []adminLink{{"overview", texts.ProfileOverview.String()}, {"picture", texts.ProfilePicture.String()},
+		{"appearance", texts.Appearance.String()}, {"security", texts.Security.String()}, {"tokens", texts.APITokens.String()}}}}
+}
 
 func profileRoutes() []pageRoute {
 	return []pageRoute{
@@ -42,13 +44,13 @@ func profileRoutes() []pageRoute {
 
 // renderProfile shows a page of the profile. Its key is also the name of the template.
 func (r *request) renderProfile(status int, key string, content any) error {
-	title := texts.Profile
-	for _, link := range profileLinks[0].Links {
+	title := texts.Profile.String()
+	for _, link := range profileLinks()[0].Links {
 		if link.Key == key {
 			title = link.Title
 		}
 	}
-	r.render(status, key, title, adminData{Base: profileBase, Area: texts.Profile, Groups: profileLinks, Current: key, Title: title, Content: content})
+	r.render(status, key, title, adminData{Base: profileBase, Area: texts.Profile.String(), Groups: profileLinks(), Current: key, Title: title, Content: content})
 	return nil
 }
 
@@ -56,14 +58,14 @@ type profileFact struct{ Label, Value, Source string }
 
 func (r *request) profileOverview() error {
 	u := r.user
-	source := map[model.AccountType]string{model.AccountDomain: texts.SourceDirectory, model.AccountSSO: texts.SourceSSO}[u.Type]
-	source = cmp.Or(source, texts.SourceLocal)
+	source := map[model.AccountType]string{model.AccountDomain: texts.SourceDirectory.String(), model.AccountSSO: texts.SourceSSO.String()}[u.Type]
+	source = cmp.Or(source, texts.SourceLocal.String())
 	var roles []string
 	for _, role := range u.AllRoles() {
 		roles = append(roles, role.Label())
 	}
-	facts := []profileFact{{"Name", u.Name, source}, {texts.UserName, u.Username, source}, {texts.Email, u.Email, source}, {texts.Department, u.Department, source},
-		{texts.Roles, strings.Join(roles, ", "), texts.SourceRoles}, {texts.AccountTypeLabel, u.Type.Label(), ""}}
+	facts := []profileFact{{"Name", u.Name, source}, {texts.UserName.String(), u.Username, source}, {texts.Email.String(), u.Email, source}, {texts.Department.String(), u.Department, source},
+		{texts.Roles.String(), strings.Join(roles, ", "), texts.SourceRoles.String()}, {texts.AccountTypeLabel.String(), u.Type.Label(), ""}}
 	return r.renderProfile(http.StatusOK, "overview", slices.DeleteFunc(facts, func(f profileFact) bool { return f.Value == "" }))
 }
 
@@ -94,13 +96,13 @@ func (r *request) uploadPicture() error {
 	if err := r.ParseMultipartForm(maxUpload); err != nil {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
-			return refuse(texts.PictureTooLarge)
+			return refuse(texts.PictureTooLarge.String())
 		}
-		return refuse(texts.PictureFormat)
+		return refuse(texts.PictureFormat.String())
 	}
 	upload, _, err := r.FormFile("picture")
 	if err != nil {
-		return refuse(texts.PictureFormat)
+		return refuse(texts.PictureFormat.String())
 	}
 	defer func() { _ = upload.Close() }()
 	file, err := io.ReadAll(upload)
@@ -121,20 +123,20 @@ func (r *request) uploadPicture() error {
 	if err != nil {
 		return err
 	}
-	return r.redirect(uploadPath, texts.PictureSaved)
+	return r.redirect(uploadPath, texts.PictureSaved.String())
 }
 
 func (r *request) choosePicture() error {
 	var err error
-	message := texts.PictureInitials
+	message := texts.PictureInitials.String()
 	switch r.PathValue("source") {
 	case "initials":
 		err = r.server.Pictures.UseInitials(r.Context(), r.user.ID)
 	case "gravatar":
-		message = texts.PictureRequested
+		message = texts.PictureRequested.String()
 		err = r.server.Pictures.UseGravatar(r.Context(), r.user.ID)
 	default:
-		return &tickets.Error{Code: tickets.NotFound, Message: texts.PageUnknown}
+		return &tickets.Error{Code: tickets.NotFound, Message: texts.PageUnknown.String()}
 	}
 	var problem *pictures.Problem
 	if errors.As(err, &problem) {
@@ -171,7 +173,7 @@ func (r *request) removePicture() error {
 	if err := r.server.Pictures.RemoveFor(r.Context(), r.user, id); err != nil {
 		return err
 	}
-	return r.redirect("/admin/users/"+r.PathValue("id"), texts.PictureRemoved)
+	return r.redirect("/admin/users/"+r.PathValue("id"), texts.PictureRemoved.String())
 }
 
 type sessionRow struct {
@@ -195,7 +197,7 @@ func (r *request) profileSecurity() error {
 
 func (r *request) endOtherSessions() error {
 	r.server.sessions.removeOthers(r.user.ID, r.session)
-	return r.redirect("/profile/security", texts.OthersSignedOut)
+	return r.redirect("/profile/security", texts.OthersSignedOut.String())
 }
 
 // device names the browser and the system. It is only a help to recognise a
@@ -213,7 +215,7 @@ func device(agent string) string {
 	browser := first("Edg/", "Edge", "OPR/", "Opera", "Firefox/", "Firefox", "Chrome/", "Chrome", "Safari/", "Safari")
 	system := first("Windows", "Windows", "Android", "Android", "iPhone", "iPhone", "iPad", "iPad", "Mac OS", "macOS", "Linux", "Linux")
 	if browser == "" || system == "" {
-		return cmp.Or(browser, system, texts.UnknownDevice)
+		return cmp.Or(browser, system, texts.UnknownDevice.String())
 	}
 	return browser + ", " + system
 }

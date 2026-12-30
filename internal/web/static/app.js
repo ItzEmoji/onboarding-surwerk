@@ -1,6 +1,11 @@
 // Small conveniences. Every page also works without JavaScript.
 "use strict";
 
+// The server renders the pages in the chosen language. These are the few words
+// that the script writes itself.
+const german = { "Copied": "Kopiert", "Selected, copy with Ctrl+C": "Markiert, mit Ctrl+C kopieren", "Copy": "Kopieren", "new": "neu" };
+const word = (english) => document.documentElement.lang === "de" ? german[english] : english;
+
 // A second click must not send the same form twice.
 document.addEventListener("submit", (event) => {
   const button = event.submitter;
@@ -24,12 +29,12 @@ document.querySelectorAll("[data-copy]").forEach((button) => {
   button.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(source.textContent);
-      button.textContent = "Copied";
+      button.textContent = word("Copied");
     } catch {
       getSelection().selectAllChildren(source);
-      button.textContent = "Selected, copy with Ctrl+C";
+      button.textContent = word("Selected, copy with Ctrl+C");
     }
-    setTimeout(() => { button.textContent = "Copy"; }, 3000);
+    setTimeout(() => { button.textContent = word("Copy"); }, 3000);
   });
 });
 
@@ -140,7 +145,7 @@ if (inbox || opened) {
       const fresh = rows.filter((row) => !known.includes(row.dataset.ticket));
       fresh.forEach((row) => { row.querySelector(".new").hidden = false; });
       const count = document.querySelector("[data-new-count]");
-      if (fresh.length && count) { count.textContent = ", " + fresh.length + " new"; }
+      if (fresh.length && count) { count.textContent = ", " + fresh.length + " " + word("new"); }
     } else if ("complete" in inbox.dataset) {
       save(rows.map((row) => row.dataset.ticket));
     }

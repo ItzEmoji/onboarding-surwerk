@@ -30,10 +30,10 @@ type External struct {
 
 // ErrNoAccess means that the provider knows the person, but this application
 // gives no role to them.
-var ErrNoAccess = errors.New(texts.NoAccess)
+var ErrNoAccess = texts.NewError(texts.NoAccess)
 
 // ErrTooManyGroups explains why a mapping by groups did not work.
-var ErrTooManyGroups = errors.New(texts.TooManyGroups)
+var ErrTooManyGroups = texts.NewError(texts.TooManyGroups)
 
 // SSOKey identifies an account by issuer and subject. An issuer never contains
 // the character #, so two different accounts cannot get the same key.
@@ -120,13 +120,13 @@ func ExternalKey(issuer, externalID string) (string, error) {
 	tenant, entra := settings.EntraTenant(issuer)
 	switch {
 	case issuer == "":
-		return "", errors.New(texts.SSONeedsIssuer)
+		return "", errors.New(texts.SSONeedsIssuer.String())
 	case entra && !settings.IsGUID(externalID):
-		return "", errors.New(texts.SCIMNeedsObjectID)
+		return "", errors.New(texts.SCIMNeedsObjectID.String())
 	case entra:
 		return EntraKey(tenant, externalID), nil
 	case externalID == "":
-		return "", errors.New(texts.SCIMNeedsExternalID)
+		return "", errors.New(texts.SCIMNeedsExternalID.String())
 	}
 	return SSOKey(issuer, externalID), nil
 }
@@ -180,8 +180,8 @@ func ApplyGroups(tx *store.Tx, values settings.Values, now time.Time) error {
 		for _, role := range roles {
 			labels = append(labels, role.Label())
 		}
-		if err := errors.Join(tx.Users.Update(user), tx.Log.Insert(&model.LogEntry{At: now, Actor: texts.System,
-			Text: texts.LogGroupRoles + user.Username + ": " + cmp.Or(strings.Join(labels, ", "), texts.EmptyValue)})); err != nil {
+		if err := errors.Join(tx.Users.Update(user), tx.Log.Insert(&model.LogEntry{At: now, Actor: texts.System.String(),
+			Text: texts.LogGroupRoles.String() + user.Username + ": " + cmp.Or(strings.Join(labels, ", "), texts.EmptyValue.String())})); err != nil {
 			return err
 		}
 	}
@@ -193,7 +193,7 @@ func (s *Service) CreateSCIMToken(ctx context.Context, owner model.User) (secret
 	secret = NewSecret()
 	err = s.Store.Update(ctx, func(tx *store.Tx) error {
 		return errors.Join(StoreToken(tx, &model.APIToken{Kind: model.SCIMToken, Name: "SCIM", OwnerID: owner.ID, CreatedAt: s.Now(), ExpiresAt: s.Now().AddDate(0, 0, maxTokenDays)}, secret),
-			tx.Log.Insert(&model.LogEntry{At: s.Now(), Actor: owner.Name, Text: texts.LogSCIMToken}))
+			tx.Log.Insert(&model.LogEntry{At: s.Now(), Actor: owner.Name, Text: texts.LogSCIMToken.String()}))
 	})
 	return secret, err
 }

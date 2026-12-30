@@ -36,18 +36,18 @@ type Crop struct {
 // fixed size. Only the pixels survive: the location and all other data are gone.
 func Normalize(file []byte, crop Crop) ([]byte, error) {
 	if len(file) > MaxBytes {
-		return nil, errors.New(texts.PictureTooLarge)
+		return nil, errors.New(texts.PictureTooLarge.String())
 	}
 	config, format, err := image.DecodeConfig(bytes.NewReader(file))
 	if err != nil || format != "png" && format != "jpeg" {
-		return nil, errors.New(texts.PictureFormat)
+		return nil, errors.New(texts.PictureFormat.String())
 	}
 	if config.Width < 1 || config.Height < 1 || config.Width > maxSide || config.Height > maxSide || config.Width*config.Height > maxPixels {
-		return nil, errors.New(texts.PictureDimensions)
+		return nil, errors.New(texts.PictureDimensions.String())
 	}
 	decoded, _, err := image.Decode(bytes.NewReader(file))
 	if err != nil {
-		return nil, errors.New(texts.PictureFormat)
+		return nil, errors.New(texts.PictureFormat.String())
 	}
 	turn := 1
 	if format == "jpeg" {

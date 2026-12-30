@@ -1,24 +1,24 @@
 {{define "content"}}
 {{with .Data.Audit}}
-<nav class="crumbs" aria-label="Breadcrumb"><a href="/cases">Cases</a><a href="/cases/{{.CaseNumber}}">Case {{.CaseNumber}}</a><span aria-current="page">Audit record</span></nav>
+<nav class="crumbs" aria-label="{{t "Breadcrumb"}}"><a href="/cases">{{t "Cases"}}</a><a href="/cases/{{.CaseNumber}}">{{t "Case"}} {{.CaseNumber}}</a><span aria-current="page">{{t "Audit record"}}</span></nav>
 <article class="audit card">
-  <header class="pagehead"><h1>Audit record: offboarding of {{.EmployeeName}}</h1><button class="primary no-print" data-print>Print</button></header>
-  {{if .Simulated}}<p class="problem simulated">{{template "icon" "demo"}}<span><strong>Simulated.</strong> Active Directory was not changed. This record is for demonstration only.</span></p>{{end}}
+  <header class="pagehead"><h1>{{t "Audit record: offboarding of %s" .EmployeeName}}</h1><button class="primary no-print" data-print>{{t "Print"}}</button></header>
+  {{if .Simulated}}<p class="problem simulated">{{template "icon" "demo"}}<span><strong>{{t "Simulated."}}</strong> {{t "Active Directory was not changed. This record is for demonstration only."}}</span></p>{{end}}
   <dl class="details">
-    <div><dt>Case</dt><dd>{{.CaseNumber}}</dd></div>
-    <div><dt>Personnel number</dt><dd>{{.PersonnelNo}}</dd></div>
-    <div><dt>AD account</dt><dd>{{.Login}}</dd></div>
+    <div><dt>{{t "Case"}}</dt><dd>{{.CaseNumber}}</dd></div>
+    <div><dt>{{t "Personnel number"}}</dt><dd>{{.PersonnelNo}}</dd></div>
+    <div><dt>{{t "AD account"}}</dt><dd>{{.Login}}</dd></div>
     <div><dt>objectGUID</dt><dd>{{.ObjectGUID}}</dd></div>
-    <div><dt>Account disabled on</dt><dd>{{datetime .DisabledAt}}</dd></div>
-    <div><dt>Removed groups</dt><dd>{{if .RemovedGroups}}{{join .RemovedGroups ", "}}{{else}}None{{end}}</dd></div>
-    <div><dt>Accounts in this application</dt><dd>{{range $i, $line := .AppAccounts}}{{if $i}}<br>{{end}}{{$line}}{{end}}</dd></div>
+    <div><dt>{{t "Account disabled on"}}</dt><dd>{{datetime .DisabledAt}}</dd></div>
+    <div><dt>{{t "Removed groups"}}</dt><dd>{{if .RemovedGroups}}{{join .RemovedGroups ", "}}{{else}}{{t "None"}}{{end}}</dd></div>
+    <div><dt>{{t "Accounts in this application"}}</dt><dd>{{range $i, $line := .AppAccounts}}{{if $i}}<br>{{end}}{{$line}}{{end}}</dd></div>
   </dl>
-  <h2>Check after locking</h2>
-  <p>Read back from the directory on {{datetime .ReadBackAt}}: account {{if .Enabled}}enabled{{else}}disabled{{end}}, remaining groups: {{if .GroupsAfter}}{{join .GroupsAfter ", "}}{{else}}none{{end}}.</p>
-  <h2>Completed tickets</h2>
-  <div class="table"><table><thead><tr><th>Ticket</th><th>Team</th><th>Completed by</th><th>Time</th></tr></thead>
+  <h2>{{t "Check after locking"}}</h2>
+  <p>{{t "Read back from the directory on %s." (datetime .ReadBackAt)}} {{if .Enabled}}{{t "The account is enabled."}}{{else}}{{t "The account is disabled."}}{{end}} {{t "Remaining groups:"}} {{if .GroupsAfter}}{{join .GroupsAfter ", "}}{{else}}{{t "none"}}{{end}}.</p>
+  <h2>{{t "Completed tickets"}}</h2>
+  <div class="table"><table><thead><tr><th>{{t "Ticket"}}</th><th>{{t "Team"}}</th><th>{{t "Completed by"}}</th><th>{{t "Time"}}</th></tr></thead>
   <tbody>{{range .Tickets}}<tr><td>{{.Title}}<small>{{.Number}}</small></td><td>{{.Role}}</td><td>{{.CompletedBy}}</td><td>{{datetime .CompletedAt}}</td></tr>{{end}}</tbody></table></div>
-  <p>Record created on {{datetime .CompletedAt}}.</p>
+  <p>{{t "Record created on"}} {{datetime .CompletedAt}}.</p>
 </article>
 {{end}}
 {{end}}

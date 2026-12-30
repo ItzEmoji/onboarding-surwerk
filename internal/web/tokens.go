@@ -49,22 +49,22 @@ func (r *request) tokenData(admin bool) (tokenData, error) {
 
 func tokenFields(admin bool) []tickets.Field {
 	fields := []tickets.Field{
-		{Name: "name", Label: texts.TokenNameLabel, Kind: tickets.TextField, Required: true, MaxLength: 60, Help: texts.TokenNameHelp},
-		{Name: "days", Label: texts.TokenDaysLabel, Kind: tickets.NumberField, Required: true, Max: 365, Value: strconv.Itoa(accounts.DefaultTokenDays), Help: texts.TokenDaysHelp},
+		{Name: "name", Label: texts.TokenNameLabel.String(), Kind: tickets.TextField, Required: true, MaxLength: 60, Help: texts.TokenNameHelp.String()},
+		{Name: "days", Label: texts.TokenDaysLabel.String(), Kind: tickets.NumberField, Required: true, Max: 365, Value: strconv.Itoa(accounts.DefaultTokenDays), Help: texts.TokenDaysHelp.String()},
 	}
 	for _, permission := range model.Permissions {
-		fields = append(fields, tickets.Field{Name: permissionField + string(permission), Label: texts.PermissionPrefix + permission.Label(),
+		fields = append(fields, tickets.Field{Name: permissionField + string(permission), Label: texts.PermissionPrefix.String() + permission.Label(),
 			Kind: tickets.SwitchField, Help: string(permission)})
 	}
 	if admin {
-		fields = append(fields, tickets.Field{Name: "hrConfirmation", Label: texts.TokenConfirmLabel, Kind: tickets.SwitchField, Help: texts.TokenConfirmHelp})
+		fields = append(fields, tickets.Field{Name: "hrConfirmation", Label: texts.TokenConfirmLabel.String(), Kind: tickets.SwitchField, Help: texts.TokenConfirmHelp.String()})
 	}
-	return append(fields, tickets.Field{Name: "allowedFrom", Label: texts.TokenFromLabel, Kind: tickets.LongField, Help: texts.TokenFromHelp})
+	return append(fields, tickets.Field{Name: "allowedFrom", Label: texts.TokenFromLabel.String(), Kind: tickets.LongField, Help: texts.TokenFromHelp.String()})
 }
 
 func (r *request) showTokens(status int, data tokenData) error {
 	if data.Admin {
-		return r.renderAdmin(status, "admintokens", "tokens", texts.ServiceTokensHelp, data)
+		return r.renderAdmin(status, "admintokens", "tokens", texts.ServiceTokensHelp.String(), data)
 	}
 	return r.renderProfile(status, "tokens", data)
 }
@@ -111,15 +111,15 @@ func (r *request) createToken(admin bool) error {
 func (r *request) revokeToken(admin bool) error {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		return &tickets.Error{Code: tickets.NotFound, Message: texts.EntryUnknown}
+		return &tickets.Error{Code: tickets.NotFound, Message: texts.EntryUnknown.String()}
 	}
 	if err := r.server.Accounts.RevokeToken(r.Context(), r.user, id); err != nil {
 		return err
 	}
 	if admin {
-		return r.redirect(serviceTokensPath, texts.TokenRevoked)
+		return r.redirect(serviceTokensPath, texts.TokenRevoked.String())
 	}
-	return r.redirect(ownTokensPath, texts.TokenRevoked)
+	return r.redirect(ownTokensPath, texts.TokenRevoked.String())
 }
 
 // forTokens binds a handler to the personal tokens or to all tokens.

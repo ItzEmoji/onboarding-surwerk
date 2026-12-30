@@ -44,7 +44,7 @@ func (s *Server) apiDocs(w http.ResponseWriter, httpRequest *http.Request) {
 		}
 		docs[i] = doc
 	}
-	r.render(http.StatusOK, "apidocs", texts.RESTAPI, docs)
+	r.render(http.StatusOK, "apidocs", texts.RESTAPI.String(), docs)
 }
 
 func openAPIFile(w http.ResponseWriter, _ *http.Request) {

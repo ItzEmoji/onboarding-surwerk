@@ -6,6 +6,8 @@ ticket in it. `EIN` is an onboarding, `AUS` an offboarding.
 
 ![Ticket list of IT](images/my-tickets.png)
 
+The administrators choose English or German for everybody. German titles of tickets are the labels of the BPMN model.
+
 ## Work on a ticket
 
 1. Open the ticket. The left side says what to do, the right side shows the details of the person.

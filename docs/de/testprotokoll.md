@@ -1,6 +1,6 @@
 # Testprotokoll
 
-> Deutsche Fassung. Verbindlich ist die [englische Fassung](../test-report.md). Die Oberfläche ist englisch, darum stehen Beschriftungen hier englisch.
+> Deutsche Fassung. Verbindlich ist die [englische Fassung](../test-report.md).
 
 Es stehen nur Ergebnisse hier, die wirklich beobachtet wurden. Umgebung: Windows 11 Pro (Entwicklungsrechner ohne Domäne),
 Go 1.27.5, PowerShell 7.7.1. MySQL: 8.4.13 für die Ergebnisse vom 25.12.2026, 8.4.7 für jene vom 30.12.2026.
@@ -22,6 +22,7 @@ Go 1.27.5, PowerShell 7.7.1. MySQL: 8.4.13 für die Ergebnisse vom 25.12.2026, 8
 | Speichertests mit MySQL 8.4.7 nach der letzten Migration | alle bestanden | 13 von 13 bestanden | 30.12.2026 |
 | Pester-Tests mit dem Import aus Forms | alle bestanden | 68 von 68 bestanden | 30.12.2026 |
 | Anfragen aus der SCIM-Dokumentation von Microsoft | Konto erstellt, geändert, geschlossen und wieder geöffnet | wie erwartet, gegen das Programm im Test | 30.12.2026 |
+| Deutsche Oberfläche: `go test ./...` (jede Seite als jeder Demo-Benutzer), Linter, Pester, Speichertests mit MySQL 8.4.7 | alle bestanden, keine Meldung | alle bestanden, 0 Meldungen, 68 von 68, 13 von 13 | 30.12.2026 |
 
 Welcher Test welches Element abdeckt, steht in [prozess.md](prozess.md).
 
@@ -45,6 +46,8 @@ Welcher Test welches Element abdeckt, steht in [prozess.md](prozess.md).
 | 14 | Daten mit Version 0.2.0 in MySQL erstellt (9 Benutzer, 8 Vorgänge, 45 Tickets, 170 Verlaufszeilen), dann Start der aktuellen Version | gleiche Zahlen, altes Passwort gilt, Vorgang lässt sich öffnen | wie erwartet | 30.12.2026 |
 | 15 | `Import-FormsRequests.ps1` gegen den Demo-Server, SharePoint-Liste simuliert: neue Anfrage, Duplikat, unbekannte Person, Server aus | Vorgang, bestehende Nummer, verständlicher Fehler, Anfrage wartet | wie erwartet | 30.12.2026 |
 | 16 | Seiten für Anmeldung, About, Single Sign-on und SCIM im Demo-Modus | vollständig und lesbar | wie erwartet | 30.12.2026 |
+| 17 | Deutsche Seiten im Demo-Modus: Sprache, Benutzer, Vorgang und Ticket hell, Ticketliste und Board dunkel, Anmeldung | deutsch, nichts abgeschnitten | wie erwartet | 30.12.2026 |
+| 18 | Programm mit MySQL und `config.toml`: `language` ist `de`, fehlt, `fr`; danach `en` mit Deutsch als Wahl in der Datenbank | deutsch, englisch, mit Begründung abgelehnt; deutsch | wie erwartet | 30.12.2026 |
 
 ## Noch offen
 

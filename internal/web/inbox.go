@@ -58,17 +58,17 @@ func relativeDay(due, now time.Time) string {
 	days := daysUntil(due, now)
 	switch {
 	case due.IsZero():
-		return texts.NoDueDate
+		return texts.NoDueDate.String()
 	case days < -1:
-		return fmt.Sprintf(texts.DaysAgo, -days)
+		return fmt.Sprintf(texts.DaysAgo.String(), -days)
 	case days == -1:
-		return texts.Yesterday
+		return texts.Yesterday.String()
 	case days == 0:
-		return texts.Today
+		return texts.Today.String()
 	case days == 1:
-		return texts.Tomorrow
+		return texts.Tomorrow.String()
 	default:
-		return fmt.Sprintf(texts.InDays, days)
+		return fmt.Sprintf(texts.InDays.String(), days)
 	}
 }
 
@@ -94,18 +94,18 @@ type inboxGroup struct {
 func groupByUrgency(rows []inboxRow, now time.Time) []inboxGroup {
 	var groups []inboxGroup
 	for _, row := range rows {
-		title, days := texts.Later, daysUntil(row.DueAt, now)
+		title, days := texts.Later.String(), daysUntil(row.DueAt, now)
 		switch {
 		case row.Status.Closed():
-			title = texts.Closed
+			title = texts.Closed.String()
 		case row.Overdue:
-			title = texts.Overdue
+			title = texts.Overdue.String()
 		case row.DueAt.IsZero():
-			title = texts.WithoutDueDate
+			title = texts.WithoutDueDate.String()
 		case days <= 7:
-			title = texts.NextDays
+			title = texts.NextDays.String()
 		case days <= 21:
-			title = texts.NextWeeks
+			title = texts.NextWeeks.String()
 		}
 		if len(groups) == 0 || groups[len(groups)-1].Title != title {
 			groups = append(groups, inboxGroup{Title: title, Late: row.Overdue})
@@ -131,7 +131,7 @@ func groupByStatus(rows []inboxRow) []inboxGroup {
 		}
 		if status == model.TicketDone {
 			slices.SortStableFunc(column.Rows, func(a, b inboxRow) int { return b.CompletedAt.Compare(a.CompletedAt) })
-			column.Title = texts.RecentlyDone
+			column.Title = texts.RecentlyDone.String()
 			column.Rows = column.Rows[:min(len(column.Rows), boardLimit)]
 		}
 		if status == model.TicketFailed && len(column.Rows) == 0 {
@@ -189,6 +189,6 @@ func (r *request) inbox() error {
 	} else {
 		data.Groups = groupByUrgency(rows, now)
 	}
-	r.render(http.StatusOK, "tickets", texts.MyTickets, data)
+	r.render(http.StatusOK, "tickets", texts.MyTickets.String(), data)
 	return nil
 }

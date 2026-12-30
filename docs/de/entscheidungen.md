@@ -1,6 +1,6 @@
 # Entscheidungen
 
-> Deutsche Fassung. Verbindlich ist die [englische Fassung](../decisions.md). Die Oberfläche ist englisch, darum stehen Beschriftungen hier englisch.
+> Deutsche Fassung. Verbindlich ist die [englische Fassung](../decisions.md).
 
 Kurz begründete Entscheidungen, neueste Themen am Schluss.
 
@@ -35,7 +35,7 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 27 | Das LDAPS-Zertifikat im Labor ist selbst signiert. | Eine eigene Zertifizierungsstelle wäre für ein Labor zu viel. Geprüft wird das Zertifikat trotzdem, über die CA-Datei. |
 | 28 | Alle angemeldeten Personen dürfen alle Vorgänge und Tickets lesen. Ändern und kommentieren darf nur das zuständige Team. «My tickets» zeigt weiterhin nur die eigenen. | So sehen alle, wo ein Vorgang steht. Die IBAN mit Prüfergebnis und den Kommentaren dazu sehen weiterhin nur HR, Finanzen und Administratoren, das Initialpasswort nur das zuständige Team und Administratoren. |
 | 29 | Zustände, Rollen und Gerätearten werden als Codes gespeichert (`in_progress`, `facility`); `Label()` liefert den englischen Text. Migration `0002` wandelt vorhandene Zeilen um. Protokoll, Audit-Nachweise und Kommentare behalten ihren Wortlaut. | Ein geänderter Text darf die Daten nicht berühren. Der Verlauf ist ein Beleg und wird nur ergänzt. |
-| 30 | Die ganze Anwendung ist englisch. Texte aus Go stehen in `internal/texts`, Texte einer Seite in ihrer Vorlage. Es gibt keine Sprachumschaltung. Alte deutsche Adressen wie `/vorgaenge` leiten dauerhaft weiter. Migration `0003` benennt die Platzhalter um, lässt die Texte darum herum aber stehen. | Auftrag 3 verlangt Englisch und eine zentrale Stelle. Links in alten E-Mails müssen weiterhin funktionieren. |
+| 30 | (Teilweise ersetzt durch 61) Die ganze Anwendung ist englisch. Texte aus Go stehen in `internal/texts`, Texte einer Seite in ihrer Vorlage. Es gibt keine Sprachumschaltung. Alte deutsche Adressen wie `/vorgaenge` leiten dauerhaft weiter. Migration `0003` benennt die Platzhalter um, lässt die Texte darum herum aber stehen. | Auftrag 3 verlangt Englisch und eine zentrale Stelle. Links in alten E-Mails müssen weiterhin funktionieren. |
 | 31 | Die Dokumentation ist englisch; unter `docs/de` steht eine deutsche Fassung. | Verbindlich ist die englische, damit bei Abweichungen klar ist, was gilt. |
 | 32 | Jedes Konto hat einen Typ und einen Schlüssel wie `local:7` oder `domain:<objectGUID>`. Der Benutzername darf in einem anderen Typ nochmals vorkommen; teilen ihn zwei Personen, brauchen Formulare und API `domain:hans.meier`. | Name und E-Mail-Adresse können sich ändern oder jemand anderem gehören, der Schlüssel nicht. |
 | 33 | Bei der Anmeldung wählt man «Domain account» oder «Local account». | Beides nacheinander zu versuchen, würde lokale Passwörter an das Active Directory senden. |
@@ -66,6 +66,8 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 58 | Das Skript verwendet das Modul `Microsoft.Graph.Authentication`. | Es meldet sich mit einem Zertifikat an. Die Anfrage selbst zu signieren wäre eigene Kryptografie. |
 | 59 | Die Datei für den Custom Connector enthält die IBAN nicht. | Sie soll nicht durch mehrere Cloud-Dienste laufen. |
 | 60 | Andere Teams sehen Wiederholungen der IBAN-Schritte nicht. | Eine zweite Anfrage oder «Transfer arrived? No» würde ihnen verraten, dass die Prüfung fehlgeschlagen ist. |
+| 61 | Die Oberfläche ist englisch oder deutsch, immer in einer Sprache für alle. `config.toml` legt die Sprache der Installation fest, eine Wahl in der Administration hat Vorrang. Der englische Text ist der Schlüssel der Übersetzung in `internal/texts/german.go`; ein Test schlägt fehl, wenn eine fehlt. | Der Auftraggeber möchte die deutsche Oberfläche zurück. Eine Sprache pro Person bräuchte jede Nachricht in der Sprache ihres Empfängers. Mit dem englischen Text als Schlüssel bleibt der Code lesbar und braucht keine Bibliothek. |
+| 62 | Tickets zeigen ihren Titel in der aktuellen Sprache, Verlauf und Nachrichten behalten die Sprache, in der sie geschrieben wurden. | Ein Titel lässt sich aus der BPMN-ID berechnen. Der Verlauf ist ein Beleg und wird nur ergänzt. |
 
 ## Möglichkeiten
 

@@ -1,6 +1,6 @@
 # Umsetzungsplan
 
-> Deutsche Fassung. Verbindlich ist die [englische Fassung](../plan.md). Die Oberfläche ist englisch, darum stehen Beschriftungen hier englisch.
+> Deutsche Fassung. Verbindlich ist die [englische Fassung](../plan.md).
 
 Grundlage ist [`docs/prompts/1.md`](../prompts/1.md), verbindliches Prozessmodell ist
 [`docs/bpmn/Onboarding_Surrwerk.bpmn`](../bpmn/Onboarding_Surrwerk.bpmn).

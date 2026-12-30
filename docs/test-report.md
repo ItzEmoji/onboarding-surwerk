@@ -20,6 +20,7 @@ domain), Go 1.27.5, PowerShell 7.7.1. MySQL: 8.4.13 for the results of 25 Dec 20
 | Storage tests with MySQL 8.4.7 after the last migration | All pass | 13 of 13 passed | 30 Dec 2026 |
 | Pester tests with the import from Forms | All pass | 68 of 68 passed | 30 Dec 2026 |
 | Requests from the SCIM documentation of Microsoft | User created, changed, closed and opened again | As expected, against the program in the test | 30 Dec 2026 |
+| German interface: `go test ./...` (every page as every demo user), linter, Pester, storage tests with MySQL 8.4.7 | All pass, no findings | All passed, 0 findings, 68 of 68, 13 of 13 | 30 Dec 2026 |
 
 [process.md](process.md) shows which test covers which element.
 
@@ -43,6 +44,8 @@ domain), Go 1.27.5, PowerShell 7.7.1. MySQL: 8.4.13 for the results of 25 Dec 20
 | 14 | Data created with version 0.2.0 in MySQL (9 users, 8 cases, 45 tickets, 170 history lines), then start of the current version | Same numbers, the old password works, the case opens | As expected | 30 Dec 2026 |
 | 15 | `Import-FormsRequests.ps1` against the demo server, SharePoint list simulated: new request, duplicate, unknown person, server off | Case, existing number, readable error, request waits | As expected | 30 Dec 2026 |
 | 16 | Pages for sign-in, About, single sign-on and SCIM in demo mode | Complete and readable | As expected | 30 Dec 2026 |
+| 17 | German pages in demo mode: language, users, case and ticket in light, ticket list and board in dark, sign-in | German, nothing cut off | As expected | 30 Dec 2026 |
+| 18 | Program with MySQL and `config.toml`: `language` is `de`, missing, `fr`; then `en` with German chosen in the database | German, English, refused with a reason; German | As expected | 30 Dec 2026 |
 
 ## Still open
 

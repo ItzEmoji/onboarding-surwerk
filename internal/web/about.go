@@ -21,8 +21,8 @@ type aboutData struct {
 // anything about the server.
 func (s *Server) aboutPage(w http.ResponseWriter, httpRequest *http.Request) {
 	r := &request{Request: httpRequest, w: w, server: s}
-	data := aboutData{Description: about.Description, Author: about.Author, AuthorURL: about.AuthorURL, Repository: about.Repository,
-		License: about.License, Copyright: about.Copyright, Notice: about.Notice}
+	data := aboutData{Description: texts.T(about.Description), Author: about.Author, AuthorURL: about.AuthorURL, Repository: about.Repository,
+		License: about.License, Copyright: about.Copyright, Notice: texts.T(about.Notice)}
 	if r.authenticate() {
 		data.Build = version.Text()
 	}
@@ -31,7 +31,7 @@ func (s *Server) aboutPage(w http.ResponseWriter, httpRequest *http.Request) {
 		r.showError(err)
 		return
 	}
-	r.render(http.StatusOK, "about", texts.About, data)
+	r.render(http.StatusOK, "about", texts.About.String(), data)
 }
 
 func plainText(text string) http.HandlerFunc {

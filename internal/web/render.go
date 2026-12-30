@@ -23,19 +23,21 @@ var functions = template.FuncMap{
 		if t.IsZero() {
 			return ""
 		}
-		return t.In(calendar.Zone).Format("2 Jan 2006 15:04")
+		return texts.Moment(t.In(calendar.Zone))
 	},
 	"day": func(t time.Time) string {
 		if t.IsZero() {
-			return texts.NoDueDate
+			return texts.NoDueDate.String()
 		}
-		return t.In(calendar.Zone).Format("2 Jan 2006")
+		return texts.Day(t.In(calendar.Zone))
 	},
-	"machine": func(t time.Time) string { return t.UTC().Format(time.RFC3339) },
-	"join":    strings.Join,
-	"under":   strings.HasPrefix,
-	"lower":   strings.ToLower,
-	"avatar":  func(name, url string) avatar { return avatar{name, url} },
+	"machine":  func(t time.Time) string { return t.UTC().Format(time.RFC3339) },
+	"join":     strings.Join,
+	"under":    strings.HasPrefix,
+	"inline":   texts.Inline,
+	"t":        texts.T,
+	"language": texts.Current,
+	"avatar":   func(name, url string) avatar { return avatar{name, url} },
 	"initials": func(name string) string {
 		letters := ""
 		for _, part := range strings.Fields(name) {
@@ -43,7 +45,7 @@ var functions = template.FuncMap{
 		}
 		return letters
 	},
-	"ibanwarning": func() string { return tickets.IBANWarning },
+	"ibanwarning": tickets.IBANWarning,
 }
 
 // avatar is the data of the template with the same name.
@@ -102,7 +104,7 @@ func (r *request) render(status int, page, title string, data any) {
 	var buffer bytes.Buffer
 	if err := templates[page].Execute(&buffer, f); err != nil {
 		slog.Error("Page cannot be rendered", "page", page, "error", err)
-		http.Error(r.w, texts.InternalErrorShort, http.StatusInternalServerError)
+		http.Error(r.w, texts.InternalErrorShort.String(), http.StatusInternalServerError)
 		return
 	}
 	r.w.Header().Set("Content-Type", "text/html; charset=utf-8")

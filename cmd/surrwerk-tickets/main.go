@@ -117,7 +117,7 @@ func run(ctx context.Context, configPath, newAdmin string) (err error) {
 	if err := cfg.Server.CheckEncryption(); err != nil {
 		return err
 	}
-	program, err := app.New(app.Options{Store: db, Secrets: box, Now: app.Clock,
+	program, err := app.New(app.Options{Store: db, Secrets: box, Now: app.Clock, Language: cfg.Interface.Language,
 		Directory: app.FromSettings(db, box), Database: &admin.Database{Path: configPath, Version: db.SchemaVersion}})
 	if err != nil {
 		return err

@@ -4,7 +4,6 @@ package accounts
 
 import (
 	"context"
-	"errors"
 	"slices"
 	"strconv"
 	"strings"
@@ -27,7 +26,7 @@ type Service struct {
 
 // ErrLastAdministrator protects the emergency access: a local administrator can
 // log in even if Active Directory and the SSO provider fail.
-var ErrLastAdministrator = errors.New(texts.LastAdministrator)
+var ErrLastAdministrator = texts.NewError(texts.LastAdministrator)
 
 // The key of an account consists of its type and its permanent identifier, so
 // accounts of different types never meet, even if they have the same name.

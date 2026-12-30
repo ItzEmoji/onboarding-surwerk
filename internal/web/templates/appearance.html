@@ -1,11 +1,11 @@
 {{define "content"}}
 <div class="admin">{{template "adminhead" .Data}}
 <section>
-<header class="pagehead"><div><h1>Appearance</h1><p class="lead">These choices are stored in this browser.</p></div></header>
+<header class="pagehead"><div><h1>{{t "Appearance"}}</h1><p class="lead">{{t "These choices are stored in this browser."}}</p></div></header>
 <div class="card stack">
   {{template "theme" "theme-page"}}
-  <fieldset class="theme"><legend>Animations in the workflow</legend>
-    <label><input type="radio" name="animation" value="on" checked><span>On</span></label><label><input type="radio" name="animation" value="off"><span>Off</span></label></fieldset>
+  <fieldset class="theme"><legend>{{t "Animations in the workflow"}}</legend>
+    <label><input type="radio" name="animation" value="on" checked><span>{{t "On"}}</span></label><label><input type="radio" name="animation" value="off"><span>{{t "Off"}}</span></label></fieldset>
 </div>
 </section></div>
 {{end}}

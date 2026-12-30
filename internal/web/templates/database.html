@@ -4,13 +4,13 @@
 <section>
 <header class="pagehead"><div><h1>{{.Data.Title}}</h1>{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}</div></header>
 {{with .Data.Content}}{{if .Path}}
-<dl class="details"><div><dt>Configuration file</dt><dd>{{.Path}}</dd></div><div><dt>Schema version</dt><dd>{{.Version}}</dd></div></dl>
-<h2>Connection</h2>
+<dl class="details"><div><dt>{{t "Configuration file"}}</dt><dd>{{.Path}}</dd></div><div><dt>{{t "Schema version"}}</dt><dd>{{.Version}}</dd></div></dl>
+<h2>{{t "Connection"}}</h2>
 <form method="post" action="/admin/database" class="stack card">
   {{template "fields" .Form}}
-  <div class="actions"><button class="primary" name="action" value="save">Test and save</button><button name="action" value="test">Test only</button></div>
+  <div class="actions"><button class="primary" name="action" value="save">{{t "Test and save"}}</button><button name="action" value="test">{{t "Test only"}}</button></div>
 </form>
-{{else}}<div class="empty"><h2>No database in demo mode</h2><p>All data is kept in memory and is lost when the program stops.</p></div>{{end}}{{end}}
+{{else}}<div class="empty"><h2>{{t "No database in demo mode"}}</h2><p>{{t "All data is kept in memory and is lost when the program stops."}}</p></div>{{end}}{{end}}
 </section>
 </div>
 {{end}}
