@@ -73,6 +73,16 @@ Your own scripts can use the same function:
 (Invoke-TicketApi /api/v1/cases -Token $token).cases | Format-Table caseNumber, employee, status
 ```
 
+## Use it from curl
+
+`curl` reads the header from a file, so that the token appears neither in the list of processes nor in the history of the shell.
+The file contains one line, `Authorization: Bearer swt_…`. Only you should be able to read it; delete it afterwards.
+
+```shell
+curl --header @token.txt https://srv01.surrwerk.local:8443/api/v1/cases
+curl --header @token.txt --json @onboarding.json https://srv01.surrwerk.local:8443/api/v1/onboardings
+```
+
 In demo mode, the program creates a new token at every start and prints it.
 
 ## Change from version 0.2

@@ -225,11 +225,11 @@ The computer must trust the certificate of the ticket system, see [HTTPS](admin.
 **Answer**, status `201`
 
 ```json
-{"caseNumber": "EIN-2027-0001", "personnelNumber": "10001", "status": "running",
+{"caseNumber": "EIN-2027-0001", "personnelNumber": "", "status": "running",
  "url": "https://srv01.surrwerk.local:8443/cases/EIN-2027-0001", "warnings": ["HR must confirm the data before the case continues"]}
 ```
 
-**Result:** case `EIN-2027-0001` with the open ticket “Enter master data once” for HR, already filled in. After HR has completed it, the process continues.
+**Result:** case `EIN-2027-0001` (the personnel number follows after the confirmation) with the open ticket “Enter master data once” for HR, already filled in. After HR has completed it, the process continues.
 Finance receives a ticket for the missing IBAN.
 
 ## Troubleshooting

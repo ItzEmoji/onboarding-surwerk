@@ -10,9 +10,9 @@ Jedes Konto hat genau einen Typ. Ein lokales und ein Domänenkonto dürfen gleic
 |---|---|---|---|
 | Passwort geprüft durch | diese Anwendung (bcrypt) | Active Directory über LDAPS, nie hier gespeichert | den Anbieter, hier nie sichtbar |
 | Dauerhafte Kennung | interne ID | `objectGUID` | Entra ID: Tenant-ID und Objekt-ID. Andere: Issuer und Subject |
-| Name, E-Mail, Abteilung | durch die Administration | aus dem AD, bei jeder Anmeldung und alle 10 Minuten | vom Anbieter, bei jeder Anmeldung |
-| Rollen | durch die Administration | aus zugeordneten AD-Gruppen, zusätzlich durch die Administration | aus zugeordneten App-Rollen oder Gruppen, zusätzlich durch die Administration |
-| Entstehung | durch die Administration | bei der ersten Anmeldung mit zugeordneter Gruppe oder im Voraus durch die Administration | bei der ersten Anmeldung mit zugeordneter Rolle |
+| Name, E-Mail, Abteilung | durch die Administration | aus dem AD, bei jeder Anmeldung und alle 10 Minuten | vom Anbieter, bei jeder Anmeldung oder durch SCIM |
+| Rollen | durch die Administration | aus zugeordneten AD-Gruppen, zusätzlich durch die Administration | aus zugeordneten App-Rollen, Gruppen oder SCIM-Gruppen, zusätzlich durch die Administration |
+| Entstehung | durch die Administration | bei der ersten Anmeldung mit zugeordneter Gruppe oder im Voraus durch die Administration | bei der ersten Anmeldung mit zugeordneter Rolle oder durch [SCIM](scim.md) |
 
 Einrichtung und Einzelheiten der SSO-Konten: [Single Sign-on mit Microsoft Entra ID](entra-id.md).
 

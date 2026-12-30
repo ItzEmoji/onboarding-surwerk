@@ -65,6 +65,7 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 57 | In der SharePoint-Liste sind Datumsangaben Text. | Eine Datumsspalte speichert Mitternacht in der Zeitzone der Site und kann zum Vortag werden. |
 | 58 | Das Skript verwendet das Modul `Microsoft.Graph.Authentication`. | Es meldet sich mit einem Zertifikat an. Die Anfrage selbst zu signieren wäre eigene Kryptografie. |
 | 59 | Die Datei für den Custom Connector enthält die IBAN nicht. | Sie soll nicht durch mehrere Cloud-Dienste laufen. |
+| 60 | Andere Teams sehen Wiederholungen der IBAN-Schritte nicht. | Eine zweite Anfrage oder «Transfer arrived? No» würde ihnen verraten, dass die Prüfung fehlgeschlagen ist. |
 
 ## Möglichkeiten
 

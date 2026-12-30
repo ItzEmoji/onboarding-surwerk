@@ -164,6 +164,13 @@ func (s *Service) Ticket(ctx context.Context, actor Actor, number string) (view 
 		if err != nil {
 			return err
 		}
+		requests, err := tx.Tickets.Find(store.Eq{"case_id": ticket.CaseID, "element": "I_IBAN"})
+		if err != nil {
+			return err
+		}
+		if !actor.seesIBAN() && repeated(requests, ticket) {
+			return fail(NotFound, texts.TicketUnknown, number)
+		}
 		l, err := s.newLookup(tx, actor)
 		if err != nil {
 			return err
@@ -317,7 +324,9 @@ func (s *Service) Case(ctx context.Context, actor Actor, number string) (view Ca
 			return err
 		}
 		for _, ticket := range tickets {
-			view.Tickets = append(view.Tickets, l.ticket(ticket))
+			if actor.seesIBAN() || !repeated(tickets, ticket) {
+				view.Tickets = append(view.Tickets, l.ticket(ticket))
+			}
 		}
 		w, err := s.newWork(tx, &c, actor)
 		if err != nil {
@@ -359,10 +368,12 @@ func (w *work) describeCase(view *CaseView, actor Actor) (err error) {
 		return err
 	}
 	for _, entry := range history {
-		// The marker for an invalid IBAN is meant for three roles only.
-		if actor.seesIBAN() || !strings.Contains(entry.Text, "IBAN") {
+		if actor.seesIBAN() || !strings.Contains(entry.Text, "IBAN") && !slices.Contains(ibanSteps, entry.Element) {
 			view.History = append(view.History, entry)
 		}
+	}
+	if !actor.seesIBAN() {
+		hideFailedCheck(view.Steps)
 	}
 	timers, err := w.Tx.Timers.Find(store.Eq{"case_id": w.Case.ID, "status": model.TimerWaiting})
 	if err != nil {
@@ -380,6 +391,26 @@ func (w *work) describeCase(view *CaseView, actor Actor) (err error) {
 		view.Audit = &record
 	}
 	return err
+}
+
+// ibanSteps form the loop that repeats until the bank account is right. Only
+// three roles may know that a check has failed, and a repetition would show it.
+var ibanSteps = []string{"T_IBAN", "I_IBAN", "T_Test", "G_Test"}
+
+// repeated reports whether the process has asked for the IBAN again later.
+func repeated(tickets []model.Ticket, ticket model.Ticket) bool {
+	return ticket.Element == "I_IBAN" && slices.ContainsFunc(tickets, func(other model.Ticket) bool {
+		return other.Element == ticket.Element && other.ID > ticket.ID
+	})
+}
+
+func hideFailedCheck(steps []process.Step) {
+	waiting := slices.ContainsFunc(steps, func(s process.Step) bool { return s.ID == "I_IBAN" && s.State == process.StateActive })
+	for i := range steps {
+		if waiting && steps[i].ID == "T_Test" {
+			steps[i].State = process.StatePlanned
+		}
+	}
 }
 
 // OnboardingFields returns the input fields for a new onboarding.
