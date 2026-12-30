@@ -1,17 +1,29 @@
 package process
 
-import "github.com/ItzEmoji/onboarding-surwerk/internal/model"
+import (
+	"cmp"
+
+	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
+)
 
 // State says how far a step of a case is.
 type State string
 
-// The states of a step, as shown on the case page.
+// The states of a step. StateCancelled marks a step that was open when its case
+// was cancelled.
 const (
-	StateDone    State = "Erledigt"
-	StateActive  State = "Läuft"
-	StatePlanned State = "Geplant"
-	StateSkipped State = "Nicht nötig"
+	StateDone      State = "done"
+	StateActive    State = "active"
+	StatePlanned   State = "planned"
+	StateSkipped   State = "skipped"
+	StateCancelled State = "cancelled"
 )
+
+// Label returns the state for people.
+func (s State) Label() string {
+	return cmp.Or(map[State]string{StateDone: "Done", StateActive: "Running", StatePlanned: "Planned", StateSkipped: "Not needed",
+		StateCancelled: "Cancelled"}[s], string(s))
+}
 
 // Step is a task or event of a process with its current state.
 type Step struct {
@@ -78,19 +90,19 @@ type sectionPlan struct {
 
 var onboardingSections = []sectionPlan{
 	{"Start", false, []string{"S_Start", "T_Stamm", "T_Nr", "T_Dossier"}},
-	{"Rolle und Zugänge", true, []string{"T_Rolle", "B_Frist", "T_Mahnen", "E_Gemahnt", "T_Einf", "T_NDA", "T_HV",
+	{"Role and access", true, []string{"T_Rolle", "B_Frist", "T_Mahnen", "E_Gemahnt", "T_Einf", "T_NDA", "T_HV",
 		"T_AD", "T_Rechte", "I_Fenster", "T_Badge", "T_Kaffee"}},
-	{"Finanzen und Lohnkonto", true, []string{"T_KST", "T_IBAN", "I_IBAN", "T_Test", "T_Konten"}},
-	{"Geräte", true, []string{"T_Lager", "T_Budget", "T_Bestellen", "I_Lieferung", "T_Aufsetzen"}},
-	{"Abschluss", false, []string{"T_Personal", "T_Status", "I_Tag1", "T_Begr", "E_Ende"}},
+	{"Finance and salary account", true, []string{"T_KST", "T_IBAN", "I_IBAN", "T_Test", "T_Konten"}},
+	{"Devices", true, []string{"T_Lager", "T_Budget", "T_Bestellen", "I_Lieferung", "T_Aufsetzen"}},
+	{"Completion", false, []string{"T_Personal", "T_Status", "I_Tag1", "T_Begr", "E_Ende"}},
 }
 
 var offboardingSections = []sectionPlan{
 	{"Start", false, []string{"S2_Start", "T2_Datum", "T2_Verteilen"}},
-	{"Finanzen", true, []string{"T2_Fin"}},
-	{"Badge und Arbeitsplatz", true, []string{"T2_Ablauf", "I2_HD", "T2_Einzug"}},
-	{"Konto und Geräte", true, []string{"I2_IT", "T2_Sperren", "T2_Geraete"}},
-	{"Abschluss", false, []string{"T2_Audit", "E2_Ende"}},
+	{"Finance", true, []string{"T2_Fin"}},
+	{"Badge and workplace", true, []string{"T2_Ablauf", "I2_HD", "T2_Einzug"}},
+	{"Account and devices", true, []string{"I2_IT", "T2_Sperren", "T2_Geraete"}},
+	{"Completion", false, []string{"T2_Audit", "E2_Ende"}},
 }
 
 // Sections groups the steps of a case for display.

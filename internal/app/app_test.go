@@ -156,7 +156,11 @@ func TestStartOnboarding(t *testing.T) {
 func TestDeliveryNeedsRealSerialNumbers(t *testing.T) {
 	b := open(t, startDemo(t), "reto.frei")
 	const ticket = "/tickets/EIN-2027-0001-05"
-	b.get(ticket, http.StatusOK, "Lieferung eingetroffen")
+	// The page names the original label, so that the way back to the model stays visible.
+	page := b.get(ticket, http.StatusOK, "Delivery arrived")
+	if !strings.Contains(page, "BPMN: I_Lieferung") || !strings.Contains(page, "«Lieferung eingetroffen»") {
+		t.Error("the ticket does not show the label of the BPMN model")
+	}
 	form := url.Values{}
 	for name, value := range demo.Answers("I_Lieferung", "EIN-2027-0001", "2027-01-04") {
 		form.Set(name, value)
@@ -171,8 +175,8 @@ func TestDeliveryNeedsRealSerialNumbers(t *testing.T) {
 func TestTicketActions(t *testing.T) {
 	b := open(t, startDemo(t), "reto.frei")
 	const ticket = "/tickets/EIN-2027-0004-04"
-	b.post(ticket+"/uebernehmen", nil, http.StatusOK, "In Bearbeitung")
-	b.post(ticket+"/freigeben", nil, http.StatusOK, "Offen")
+	b.post(ticket+"/uebernehmen", nil, http.StatusOK, "In progress")
+	b.post(ticket+"/freigeben", nil, http.StatusOK, "Open")
 	b.post(ticket+"/kommentar", url.Values{"text": {"Gerät liegt bereit"}}, http.StatusOK, "Gerät liegt bereit")
 }
 

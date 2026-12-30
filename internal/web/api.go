@@ -252,15 +252,10 @@ func (r *apiRequest) base() string {
 	return "http://" + r.Host
 }
 
-// The API has its own names for states, so that German texts in the interface
-// can change without breaking scripts.
-var (
-	caseTypes = map[string]model.CaseType{"onboarding": model.Onboarding, "offboarding": model.Offboarding}
-	states    = map[string]model.TicketStatus{"open": model.TicketOpen, "in_progress": model.TicketInProgress,
-		"done": model.TicketDone, "failed": model.TicketFailed, "cancelled": model.TicketCancelled}
-	stepStates = map[string]process.State{"done": process.StateDone, "active": process.StateActive,
-		"planned": process.StatePlanned, "skipped": process.StateSkipped}
-)
+// The prefixes EIN and AUS belong to the case numbers. The API uses full words.
+var caseTypes = map[string]model.CaseType{"onboarding": model.Onboarding, "offboarding": model.Offboarding}
+
+var ticketStatuses = []model.TicketStatus{model.TicketOpen, model.TicketInProgress, model.TicketDone, model.TicketFailed, model.TicketCancelled}
 
 func nameOf[T comparable](names map[string]T, value T) string {
 	for name, candidate := range names {
@@ -357,9 +352,9 @@ type caseJSON struct {
 }
 
 type stepJSON struct {
-	Element string `json:"element"`
-	Name    string `json:"name"`
-	State   string `json:"state"`
+	Element string        `json:"element"`
+	Name    string        `json:"name"`
+	State   process.State `json:"state"`
 }
 
 type timerJSON struct {
@@ -425,7 +420,7 @@ func (r *apiRequest) showCase() error {
 		return err
 	}
 	result := caseDetailJSON{caseJSON: r.caseRow(view.CaseRow), Details: list(view.Details, same), Tickets: list(view.Tickets, r.ticketRow),
-		Steps: list(view.Steps, func(s process.Step) stepJSON { return stepJSON{s.ID, s.Name, nameOf(stepStates, s.State)} }),
+		Steps: list(view.Steps, func(s process.Step) stepJSON { return stepJSON{s.ID, s.Title(), s.State} }),
 		Timers: list(view.Timers, func(t tickets.TimerRow) timerJSON {
 			return timerJSON{t.Element, t.Name, moment(t.DueAt)}
 		}),
@@ -443,21 +438,21 @@ func (r *apiRequest) showCase() error {
 // Tickets
 
 type ticketJSON struct {
-	TicketNumber string     `json:"ticketNumber"`
-	CaseNumber   string     `json:"caseNumber"`
-	Employee     string     `json:"employee"`
-	Element      string     `json:"element"`
-	Title        string     `json:"title"`
-	Lane         model.Role `json:"lane"`
-	Status       string     `json:"status"`
-	Assignee     string     `json:"assignee,omitempty"`
-	CreatedAt    *time.Time `json:"createdAt"`
-	DueAt        *time.Time `json:"dueAt"`
-	Overdue      bool       `json:"overdue"`
-	CompletedAt  *time.Time `json:"completedAt"`
-	CompletedBy  string     `json:"completedBy,omitempty"`
-	Error        string     `json:"error,omitempty"`
-	URL          string     `json:"url"`
+	TicketNumber string             `json:"ticketNumber"`
+	CaseNumber   string             `json:"caseNumber"`
+	Employee     string             `json:"employee"`
+	Element      string             `json:"element"`
+	Title        string             `json:"title"`
+	Lane         model.Role         `json:"lane"`
+	Status       model.TicketStatus `json:"status"`
+	Assignee     string             `json:"assignee,omitempty"`
+	CreatedAt    *time.Time         `json:"createdAt"`
+	DueAt        *time.Time         `json:"dueAt"`
+	Overdue      bool               `json:"overdue"`
+	CompletedAt  *time.Time         `json:"completedAt"`
+	CompletedBy  string             `json:"completedBy,omitempty"`
+	Error        string             `json:"error,omitempty"`
+	URL          string             `json:"url"`
 }
 
 type commentJSON struct {
@@ -479,24 +474,17 @@ type ticketDetailJSON struct {
 
 func (r *apiRequest) ticketRow(row tickets.TicketRow) ticketJSON {
 	return ticketJSON{TicketNumber: row.Number, CaseNumber: row.CaseNumber, Employee: row.Employee, Element: row.Element, Title: row.Title,
-		Lane: row.Role, Status: nameOf(states, row.Status), Assignee: row.Assignee, CreatedAt: moment(row.CreatedAt), DueAt: moment(row.DueAt),
+		Lane: row.Role, Status: row.Status, Assignee: row.Assignee, CreatedAt: moment(row.CreatedAt), DueAt: moment(row.DueAt),
 		Overdue: row.Overdue, CompletedAt: moment(row.CompletedAt), CompletedBy: row.CompletedBy, Error: row.Error,
 		URL: r.base() + "/tickets/" + row.Number}
 }
 
 func (r *apiRequest) listTickets() error {
 	query := r.URL.Query()
-	filter := tickets.TicketFilter{Case: query.Get("case"), Lane: query.Get("lane")}
-	switch name := query.Get("status"); name {
-	case "": // all work that is not finished
-	case "all":
-		filter.Status = tickets.AllStatuses
-	default:
-		status, known := states[name]
-		if !known {
-			return &tickets.Error{Code: tickets.Invalid, Field: "status", Message: "status: Möglich sind all, " + names(states)}
-		}
-		filter.Status = string(status)
+	filter := tickets.TicketFilter{Case: query.Get("case"), Lane: query.Get("lane"), Status: query.Get("status")}
+	if filter.Status != "" && filter.Status != tickets.AllStatuses && !slices.Contains(ticketStatuses, model.TicketStatus(filter.Status)) {
+		return &tickets.Error{Code: tickets.Invalid, Field: "status",
+			Message: "status: Möglich sind all, open, in_progress, done, failed und cancelled"}
 	}
 	rows, err := r.server.Tickets.Tickets(r.Context(), tickets.ViaAPI(""), filter)
 	if err != nil {

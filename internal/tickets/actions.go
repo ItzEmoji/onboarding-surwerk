@@ -182,7 +182,7 @@ func (s *Service) FireTimer(ctx context.Context, user model.User, caseNumber str
 			return fail(Conflict, "Dieses Zeitereignis wartet nicht mehr")
 		}
 		element, _ := process.For(w.Case.Type).Element(timer.Element)
-		if err := w.Log(timer.Element, "Zeitereignis «%s» vorzeitig ausgelöst (Demo-Funktion)", element.Name); err != nil {
+		if err := w.Log(timer.Element, "Zeitereignis «%s» vorzeitig ausgelöst (Demo-Funktion)", element.Title()); err != nil {
 			return err
 		}
 		return w.engine().Fire(&w.Run, timerID)

@@ -32,6 +32,7 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 26 | Das Dienstkonto für LDAPS liegt ausserhalb der Ziel-OU und erhält nur einzelne Rechte darauf. | Es kann seine eigenen Rechte nicht ändern und nichts löschen. |
 | 27 | Das LDAPS-Zertifikat im Labor ist selbst signiert. | Eine eigene Zertifizierungsstelle wäre für ein Labor zu viel. Geprüft wird das Zertifikat trotzdem, über die CA-Datei. |
 | 28 | Alle angemeldeten Personen dürfen alle Vorgänge und Tickets lesen. Ändern und kommentieren darf nur das zuständige Team. «Meine Tickets» zeigt weiterhin nur die eigenen. | So sehen alle, wo ein Vorgang steht. Die IBAN mit Prüfergebnis und den Kommentaren dazu sehen weiterhin nur HR, Finanzen und Administratoren, das Initialpasswort nur das zuständige Team und Administratoren. |
+| 29 | Statuses, roles and device kinds are stored as codes (`in_progress`, `facility`); `Label()` gives the English text. Migration `0002` converts existing rows. The audit log, audit records and comments keep their original wording. | A change of a text must not touch the data. The history is evidence and is only ever appended to. |
 
 ## Möglichkeiten
 

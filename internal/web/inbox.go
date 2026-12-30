@@ -122,7 +122,7 @@ const boardLimit = 8
 func groupByStatus(rows []inboxRow) []inboxGroup {
 	var columns []inboxGroup
 	for _, status := range []model.TicketStatus{model.TicketOpen, model.TicketInProgress, model.TicketFailed, model.TicketDone} {
-		column := inboxGroup{Title: string(status)}
+		column := inboxGroup{Title: status.Label()}
 		for _, row := range rows {
 			if row.Status == status {
 				column.Rows = append(column.Rows, row)

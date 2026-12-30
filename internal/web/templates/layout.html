@@ -24,7 +24,7 @@
     {{template "demo" .}}
     <details class="menu"><summary aria-label="Konto von {{.User.Name}}"><span class="avatar" aria-hidden="true">{{initials .User.Name}}</span><span class="name">{{.User.Name}}</span>{{template "icon" "down"}}</summary>
       <div class="panel">
-        <p><strong>{{.User.Name}}</strong><small>{{range $i, $role := .User.Roles}}{{if $i}}, {{end}}{{$role}}{{end}}</small></p>
+        <p><strong>{{.User.Name}}</strong><small>{{range $i, $role := .User.Roles}}{{if $i}}, {{end}}{{$role.Label}}{{end}}</small></p>
         {{template "theme"}}
         <fieldset class="theme" data-animation="{{.User.Username}}"><legend>Animationen</legend>
           <label><input type="radio" name="animation" value="ja" checked><span>Ein</span></label><label><input type="radio" name="animation" value="nein"><span>Aus</span></label></fieldset>
@@ -84,7 +84,7 @@
   <symbol id="i-lock" viewBox="0 0 20 20"><path d="M4.5 9h11v7.5h-11zM7 9V6.5a3 3 0 0 1 6 0V9"/></symbol>
 </svg>{{end}}
 
-{{define "status"}}<span class="status {{slug .}}">{{.}}</span>{{end}}
+{{define "status"}}<span class="status {{.}}">{{.Label}}</span>{{end}}
 
 {{define "ibanflag"}}<strong class="flag">{{template "icon" "alert"}}{{ibanwarning}}</strong>{{end}}
 

@@ -123,7 +123,7 @@ var Definitions = append([]Definition{
 	{APIHosts, API, Long, "Weitere Hostnamen des Servers", "Ein Name pro Zeile, unter dem Aufrufer den Server ansprechen. localhost und der Rechnername sind immer erlaubt.", ""},
 
 	{ADLogin, Access, Bool, "Anmeldung mit AD-Passwort", "Zusätzlich zum lokalen Passwort. Benötigt eine LDAPS-Verbindung.", "false"},
-	{GroupRoles, Access, Long, "AD-Gruppen zu Rollen", "Eine Zuordnung pro Zeile: Gruppenname=Rolle, z. B. GG_IT=IT", ""},
+	{GroupRoles, Access, Long, "AD-Gruppen zu Rollen", "Eine Zuordnung pro Zeile: Gruppenname=Rolle, z. B. GG_IT=it", ""},
 }, dueDefinitions()...)
 
 // dueOffsets are the default due dates in working days, relative to the entry
@@ -221,8 +221,9 @@ func parseNetwork(text string) (netip.Prefix, error) {
 func (v Values) RolesByGroup() map[string]model.Role {
 	mapping := map[string]model.Role{}
 	for _, line := range v.Lines(GroupRoles) {
-		if group, role, ok := strings.Cut(line, "="); ok {
-			mapping[strings.ToLower(strings.TrimSpace(group))] = model.Role(strings.TrimSpace(role))
+		group, name, _ := strings.Cut(line, "=")
+		if role, known := model.ParseRole(name); known {
+			mapping[strings.ToLower(strings.TrimSpace(group))] = role
 		}
 	}
 	return mapping
@@ -310,19 +311,10 @@ func (d Definition) check(value string) error {
 	case GroupRoles:
 		for _, line := range lines {
 			group, role, _ := strings.Cut(line, "=")
-			if strings.TrimSpace(group) == "" || !assignable(model.Role(strings.TrimSpace(role))) {
+			if _, known := model.ParseRole(role); !known || strings.TrimSpace(group) == "" {
 				return fmt.Errorf("%q: Bitte Gruppenname=Rolle mit einer bestehenden Rolle eingeben", line)
 			}
 		}
 	}
 	return nil
-}
-
-func assignable(role model.Role) bool {
-	for _, known := range model.AssignableRoles {
-		if role == known {
-			return true
-		}
-	}
-	return false
 }

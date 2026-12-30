@@ -28,14 +28,14 @@ func TestRelativeDay(t *testing.T) {
 
 func TestStageOf(t *testing.T) {
 	got := stageOf(tickets.TicketRow{Ticket: model.Ticket{Element: "T_KST"}, CaseNumber: "EIN-2027-0001"})
-	if want := (stage{"Finanzen und Lohnkonto", 1, 5}); got != want {
+	if want := (stage{"Finance and salary account", 1, 5}); got != want {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
 	if want := []string{"here", "after", "after", "after", "after"}; !slices.Equal(got.Steps(), want) {
 		t.Errorf("got %v, want %v", got.Steps(), want)
 	}
 	got = stageOf(tickets.TicketRow{Ticket: model.Ticket{Element: "T2_Einzug"}, CaseNumber: "AUS-2027-0001"})
-	if want := (stage{"Badge und Arbeitsplatz", 3, 3}); got != want {
+	if want := (stage{"Badge and workplace", 3, 3}); got != want {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
 }

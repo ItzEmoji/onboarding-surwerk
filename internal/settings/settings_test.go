@@ -64,11 +64,14 @@ func TestValidate_RejectsBadValues(t *testing.T) {
 }
 
 func TestLists_AreParsed(t *testing.T) {
-	values := Values{APIAllowed: "192.168.1.5\r\n\r\n10.0.0.0/8\n", GroupRoles: "GG_IT = IT\nGG_HR=HR"}
+	values := Values{APIAllowed: "192.168.1.5\r\n\r\n10.0.0.0/8\n", GroupRoles: "GG_IT = it\nGG_HD=Facility services"}
 	if networks := values.AllowedNetworks(); len(networks) != 2 || networks[0].Bits() != 32 {
 		t.Errorf("networks = %v, want one address and one network", networks)
 	}
 	if role := values.RolesByGroup()["gg_it"]; role != model.RoleIT {
-		t.Errorf("GG_IT gives role %q, want IT", role)
+		t.Errorf("GG_IT gives role %q, want it", role)
+	}
+	if role := values.RolesByGroup()["gg_hd"]; role != model.RoleFacility {
+		t.Errorf("GG_HD gives role %q, want the role behind the label", role)
 	}
 }

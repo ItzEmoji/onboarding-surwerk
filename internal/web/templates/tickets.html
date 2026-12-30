@@ -8,8 +8,8 @@
   <div class="field"><label for="status">Status</label>
     <select id="status" name="status" data-submit>
       <option value="">Zu erledigen</option>
-      {{range .Statuses}}<option {{if eq (printf "%s" .) $.Data.Filter.Status}}selected{{end}}>{{.}}</option>{{end}}
-      <option value="alle" {{if eq .Filter.Status "alle"}}selected{{end}}>Alle</option>
+      {{range .Statuses}}<option {{if eq (printf "%s" .) $.Data.Filter.Status}}selected{{end}}>{{.Label}}</option>{{end}}
+      <option value="all" {{if eq .Filter.Status "all"}}selected{{end}}>Alle</option>
     </select></div>{{end}}
   <button>Filtern</button>
 </form>
@@ -17,7 +17,7 @@
 <div class="board" data-inbox {{if .Complete}}data-complete{{end}} data-user="{{$.User.Username}}">{{range .Groups}}<section class="column"><h2>{{.Title}} <span>{{len .Rows}}</span></h2>
   {{if .Rows}}<ul>{{range .Rows}}<li class="ticketcard" {{if not .Closed}}data-ticket="{{.Number}}@{{.CreatedAt.Unix}}"{{end}}><a class="rowlink" href="/tickets/{{.Number}}">{{.Title}}</a> <span class="new" hidden>Neu</span>
     <p>{{.Employee}}<small>{{.Number}}</small></p>{{if .IBANFlag}}{{template "ibanflag"}}{{end}}
-    <p class="foot"><span>{{if .Overdue}}<strong class="late">{{template "icon" "alert"}}Überfällig {{.Due}}</strong>{{else if .Due}}{{template "icon" "clock"}} {{.Due}}{{end}}</span><span>{{if .Assignee}}{{.Assignee}}{{else if .CompletedBy}}{{.CompletedBy}}{{else}}Team {{.Role}}{{end}}</span></p>
+    <p class="foot"><span>{{if .Overdue}}<strong class="late">{{template "icon" "alert"}}Überfällig {{.Due}}</strong>{{else if .Due}}{{template "icon" "clock"}} {{.Due}}{{end}}</span><span>{{if .Assignee}}{{.Assignee}}{{else if .CompletedBy}}{{.CompletedBy}}{{else}}{{.Role.Label}}{{end}}</span></p>
     {{if .CanTake}}<form method="post" action="/tickets/{{.Number}}/uebernehmen"><button aria-label="Ticket {{.Number}} übernehmen">Übernehmen</button></form>{{end}}</li>{{end}}</ul>
   {{else}}<p class="none">Keine Tickets</p>{{end}}</section>{{end}}</div>
 {{else if .Groups}}
@@ -31,7 +31,7 @@
     <td class="wide">{{template "stage" .Stage}}</td>
     <td class="nowrap">{{if .Overdue}}<strong class="late">Überfällig {{.Due}}</strong><small>{{day .DueAt}}</small>{{else if .Due}}{{.Due}}{{if not .DueAt.IsZero}}<small>{{day .DueAt}}</small>{{end}}{{else}}{{day .DueAt}}{{end}}</td>
     <td>{{template "status" .Status}}</td>
-    <td class="medium">{{if .Assignee}}{{.Assignee}}{{else if .CompletedBy}}{{.CompletedBy}}{{else}}Team {{.Role}}{{end}}</td>
+    <td class="medium">{{if .Assignee}}{{.Assignee}}{{else if .CompletedBy}}{{.CompletedBy}}{{else}}{{.Role.Label}}{{end}}</td>
   </tr>{{end}}
   </tbody>{{end}}
 </table></div>

@@ -47,16 +47,16 @@ type Role string
 
 // The roles of the process. The new employee and the supplier have none.
 const (
-	RoleHR          Role = "HR"
-	RoleSupervisor  Role = "Fachabteilung"
-	RoleIT          Role = "IT"
-	RoleFacility    Role = "Hausdienst"
-	RoleFinance     Role = "Finanzen"
-	RoleDevelopment Role = "Entwicklung"
-	RoleAdmin       Role = "Administrator"
-	// RoleIntroducer belongs to a single ticket, not to a user account: any
-	// active user can be chosen as introduction person.
-	RoleIntroducer Role = "Einführungsperson"
+	RoleHR          Role = "hr"
+	RoleSupervisor  Role = "department"
+	RoleIT          Role = "it"
+	RoleFacility    Role = "facility"
+	RoleFinance     Role = "finance"
+	RoleDevelopment Role = "development"
+	RoleAdmin       Role = "administrator"
+	// RoleIntroducer is the onboarding buddy. It belongs to a single ticket, not
+	// to a user account: any active user can be chosen.
+	RoleIntroducer Role = "onboarding_buddy"
 )
 
 // AssignableRoles lists the roles a user account can have.
@@ -206,13 +206,13 @@ type Token struct {
 // TicketStatus is the state of a ticket.
 type TicketStatus string
 
-// The states of a ticket, as shown in the interface.
+// The states of a ticket.
 const (
-	TicketOpen       TicketStatus = "Offen"
-	TicketInProgress TicketStatus = "In Bearbeitung"
-	TicketDone       TicketStatus = "Erledigt"
-	TicketFailed     TicketStatus = "Fehlgeschlagen"
-	TicketCancelled  TicketStatus = "Abgebrochen"
+	TicketOpen       TicketStatus = "open"
+	TicketInProgress TicketStatus = "in_progress"
+	TicketDone       TicketStatus = "done"
+	TicketFailed     TicketStatus = "failed"
+	TicketCancelled  TicketStatus = "cancelled"
 )
 
 // Closed reports whether nobody has to work on the ticket any more.
@@ -297,8 +297,8 @@ type DeviceKind string
 
 // The device kinds every employee receives.
 const (
-	Laptop DeviceKind = "Laptop"
-	Phone  DeviceKind = "Mobiltelefon"
+	Laptop DeviceKind = "laptop"
+	Phone  DeviceKind = "phone"
 )
 
 // DeviceKinds lists the kinds in display order.
@@ -309,10 +309,10 @@ type DeviceStatus string
 
 // The states of a device.
 const (
-	DeviceInStock  DeviceStatus = "An Lager"
-	DeviceReserved DeviceStatus = "Reserviert"
-	DeviceIssued   DeviceStatus = "Ausgegeben"
-	DeviceRetired  DeviceStatus = "Ausgemustert"
+	DeviceInStock  DeviceStatus = "in_stock"
+	DeviceReserved DeviceStatus = "reserved"
+	DeviceIssued   DeviceStatus = "issued"
+	DeviceRetired  DeviceStatus = "retired"
 )
 
 // Device is one laptop or phone in the inventory.
@@ -330,10 +330,10 @@ type MessageStatus string
 
 // The states of a message.
 const (
-	MessageStored MessageStatus = "Gespeichert" // SMTP is off
-	MessageQueued MessageStatus = "Wartet"
-	MessageSent   MessageStatus = "Gesendet"
-	MessageFailed MessageStatus = "Fehlgeschlagen"
+	MessageStored MessageStatus = "stored" // SMTP is off
+	MessageQueued MessageStatus = "queued"
+	MessageSent   MessageStatus = "sent"
+	MessageFailed MessageStatus = "failed"
 )
 
 // Message is an internal notification in the outbox.

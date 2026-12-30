@@ -21,6 +21,16 @@ func forEachStore(t *testing.T, test func(*testing.T, Store)) {
 
 func openTestMySQL(t *testing.T) *MySQL {
 	t.Helper()
+	db := emptyTestMySQL(t)
+	if err := db.Migrate(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	return db
+}
+
+// emptyTestMySQL returns the test database without any table.
+func emptyTestMySQL(t *testing.T) *MySQL {
+	t.Helper()
 	dsn := os.Getenv("SURRWERK_TEST_DSN")
 	if dsn == "" {
 		t.Skip("SURRWERK_TEST_DSN is not set: the MySQL part of the storage tests does not run")
@@ -46,9 +56,6 @@ func openTestMySQL(t *testing.T) *MySQL {
 	}
 	db.db.SetMaxIdleConns(0) // drop connections that point at the old database
 	db.db.SetMaxIdleConns(2)
-	if err := db.Migrate(ctx); err != nil {
-		t.Fatal(err)
-	}
 	return db
 }
 

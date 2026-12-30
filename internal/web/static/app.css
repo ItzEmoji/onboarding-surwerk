@@ -120,6 +120,7 @@ main.guest { max-width: 72rem; margin: 0 auto; }
 .pagehead > :first-child { flex: 1 1 20rem; min-width: 0; }
 .lead { margin: .25rem 0 0; color: var(--text-soft); }
 .meta { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; margin: .5rem 0 0; color: var(--text-soft); max-width: none; }
+.origin { margin: .35rem 0 0; color: var(--text-soft); font-size: .8125rem; }
 
 /* Controls */
 button, .button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem; padding: .45rem 1.1rem; font: inherit; font-weight: 600; color: var(--text); background: var(--surface); border: 1px solid var(--edge); border-radius: var(--radius); text-decoration: none; cursor: pointer; }
@@ -183,10 +184,10 @@ tbody tr:not(.group):hover { background: var(--hover); }
 .rowlink { font-weight: 600; color: var(--text); text-decoration: none; }
 .rowlink:hover { color: var(--accent-text); text-decoration: underline; }
 .status { display: inline-block; white-space: nowrap; font-size: .875rem; font-weight: 600; padding: .1rem .55rem; border-radius: 4px; background: var(--neutral); color: var(--on-neutral); }
-.status.offen, .status.laeuft { background: var(--accent-tint); color: var(--on-accent-tint); }
-.status.in-bearbeitung, .status.wartet { background: var(--busy); color: var(--on-busy); }
-.status.erledigt, .status.abgeschlossen, .status.gesendet { background: var(--good); color: var(--on-good); }
-.status.fehlgeschlagen { background: var(--bad); color: var(--on-bad); }
+.status.open, .status.running { background: var(--accent-tint); color: var(--on-accent-tint); }
+.status.in_progress, .status.queued { background: var(--busy); color: var(--on-busy); }
+.status.done, .status.sent { background: var(--good); color: var(--on-good); }
+.status.failed { background: var(--bad); color: var(--on-bad); }
 .late { color: var(--bad-text); font-weight: 600; }
 td .late { display: block; }
 .late > .icon { margin-right: .3rem; }
@@ -249,13 +250,13 @@ form.card { margin-top: 0; }
 .step { position: relative; padding: 0 0 .8rem 1.75rem; line-height: 1.35; overflow-wrap: anywhere; hyphens: auto; }
 .step::before { content: ""; position: absolute; left: 0; top: .2rem; width: 1rem; height: 1rem; border-radius: 50%; border: 2px solid var(--edge); background: var(--surface); }
 .parallel .step:not(:last-child)::after { content: ""; position: absolute; left: .4375rem; top: 1.3rem; bottom: -.1rem; width: 2px; background: var(--line); }
-.step.erledigt::before { background: var(--good-line); border-color: var(--good-line); }
-.parallel .step.erledigt:not(:last-child)::after { background: var(--good-line); }
-.step.laeuft { font-weight: 600; }
-.step.laeuft::before { border: 4px solid var(--accent-line); }
-.step.laeuft small { color: var(--accent-text); font-weight: 500; }
-.step.nicht-noetig span, .step.abgebrochen span { color: var(--text-soft); }
-.step.nicht-noetig::before, .step.abgebrochen::before { border-style: dashed; }
+.step.done::before { background: var(--good-line); border-color: var(--good-line); }
+.parallel .step.done:not(:last-child)::after { background: var(--good-line); }
+.step.active { font-weight: 600; }
+.step.active::before { border: 4px solid var(--accent-line); }
+.step.active small { color: var(--accent-text); font-weight: 500; }
+.step.skipped span, .step.cancelled span { color: var(--text-soft); }
+.step.skipped::before, .step.cancelled::before { border-style: dashed; }
 
 /* Workflow graph: drag, scroll and zoom */
 .workflow > header { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; margin-bottom: .9rem; }

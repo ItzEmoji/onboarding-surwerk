@@ -341,7 +341,7 @@ func (w *work) deviceDetails() ([]Detail, error) {
 	devices, err := w.devices()
 	var details []Detail
 	for _, device := range devices {
-		details = append(details, Detail{string(device.Kind), fmt.Sprintf("%s, Seriennummer %s", device.Model, device.Serial)})
+		details = append(details, Detail{device.Kind.Label(), fmt.Sprintf("%s, Seriennummer %s", device.Model, device.Serial)})
 	}
 	if len(details) == 0 {
 		details = []Detail{{"Geräte", "Keine Geräte erfasst"}}
@@ -367,7 +367,7 @@ func (w *work) missingDevices() ([]model.DeviceKind, error) {
 func joinKinds(kinds []model.DeviceKind) string {
 	var names []string
 	for _, kind := range kinds {
-		names = append(names, "1 × "+string(kind))
+		names = append(names, "1 × "+kind.Label())
 	}
 	return orNone(names)
 }
@@ -387,7 +387,7 @@ func (w *work) reserveFromStock() error {
 			return err
 		}
 		if len(stock) == 0 {
-			if err := w.Log("T_Lager", "%s: keines an Lager", kind); err != nil {
+			if err := w.Log("T_Lager", "%s: keines an Lager", kind.Label()); err != nil {
 				return err
 			}
 			continue
@@ -397,7 +397,7 @@ func (w *work) reserveFromStock() error {
 		if err := w.Tx.Devices.Update(device); err != nil {
 			return err
 		}
-		if err := w.Log("T_Lager", "%s reserviert: %s, Seriennummer %s", kind, device.Model, device.Serial); err != nil {
+		if err := w.Log("T_Lager", "%s reserviert: %s, Seriennummer %s", kind.Label(), device.Model, device.Serial); err != nil {
 			return err
 		}
 	}
@@ -423,7 +423,7 @@ func (w *work) moveDevices(from, to model.DeviceStatus) error {
 		if err := w.Tx.Devices.Update(device); err != nil {
 			return err
 		}
-		if err := w.Log("", "%s %s, Seriennummer %s: neuer Zustand «%s»", device.Kind, device.Model, device.Serial, to); err != nil {
+		if err := w.Log("", "%s %s, Seriennummer %s: neuer Zustand «%s»", device.Kind.Label(), device.Model, device.Serial, to.Label()); err != nil {
 			return err
 		}
 	}
@@ -444,8 +444,8 @@ func (w *work) deliveryFields() ([]Field, error) {
 	for _, kind := range missing {
 		modelName, serialName := deviceField(kind)
 		fields = append(fields,
-			ShortField(modelName, string(kind)+": Modell", "Hersteller und Typ"),
-			SerialField(serialName, string(kind)+": Seriennummer"))
+			ShortField(modelName, kind.Label()+": Modell", "Hersteller und Typ"),
+			SerialField(serialName, kind.Label()+": Seriennummer"))
 	}
 	return fields, err
 }
@@ -468,7 +468,7 @@ func (w *work) applyDelivery(values map[string]string) error {
 		if err := w.Tx.Devices.Insert(&device); err != nil {
 			return err
 		}
-		if err := w.Log("I_Lieferung", "%s eingetroffen und reserviert: %s, Seriennummer %s", kind, device.Model, device.Serial); err != nil {
+		if err := w.Log("I_Lieferung", "%s eingetroffen und reserviert: %s, Seriennummer %s", kind.Label(), device.Model, device.Serial); err != nil {
 			return err
 		}
 	}
