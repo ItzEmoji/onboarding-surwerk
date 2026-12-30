@@ -87,7 +87,7 @@ internal/app connects the parts and runs the background worker
 | `internal/tickets` | **All business rules**: starting, completing, permissions, fields, notifications, the worker for timers and jobs |
 | `internal/store` | `Store` interface with a MySQL and an in-memory version, migrations runner |
 | `internal/directory` | `Directory` interface with an LDAPS and a simulated version, login names, passwords |
-| `internal/accounts` | Account types, login, where roles come from, the last administrator |
+| `internal/accounts` | Account types, login and its limits, passwords, AD synchronisation, the last administrator |
 | `internal/admin` | Users, master data, saving settings |
 | `internal/settings` | Definition, default and validation of every setting |
 | `internal/web` | Pages, REST API, templates, CSS, JavaScript, `openapi.json`, the workflow graph |
@@ -288,6 +288,7 @@ and to `openapi.json`, with a summary and an `x-powershell` example. A test comp
 | Who are the users, and what matters to them? | [`PRODUCT.md`](PRODUCT.md) |
 | How should it look? | [`DESIGN.md`](DESIGN.md) |
 | How is it installed and operated? | [`README.md`](README.md), [`docs/admin.md`](docs/admin.md) |
+| How do accounts, sign-in and sessions work? | [`docs/authentication.md`](docs/authentication.md) |
 | How do the teams use it? | [`docs/user-guide.md`](docs/user-guide.md) |
 | How is it presented? | [`docs/demo.md`](docs/demo.md) |
 | What was really tested, and what is still open? | [`docs/test-report.md`](docs/test-report.md): enter only results you have observed |

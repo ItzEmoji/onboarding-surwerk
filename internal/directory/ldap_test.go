@@ -429,7 +429,7 @@ func TestLDAP_Login(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Identity{GUID: account.GUID, Login: account.Login, Name: "Lea Müller", Email: account.Mail, Department: "Workshop", Groups: []string{"GG_Office"}}
+	want := Identity{GUID: account.GUID, Login: account.Login, Name: "Lea Müller", Email: account.Mail, Department: "Workshop", Groups: []string{"GG_Office"}, Enabled: true}
 	if !reflect.DeepEqual(identity, want) {
 		t.Errorf("identity = %+v, want %+v", identity, want)
 	}
@@ -437,6 +437,15 @@ func TestLDAP_Login(t *testing.T) {
 		if _, err := d.Login(ctx, attempt[0], attempt[1]); !errors.Is(err, ErrWrongPassword) {
 			t.Errorf("login %q: got error %v, want ErrWrongPassword", attempt[0], err)
 		}
+	}
+	if again, err := d.Identity(ctx, account.GUID); err != nil || !reflect.DeepEqual(again, want) {
+		t.Errorf("Identity = %+v (error %v), want the same as at login", again, err)
+	}
+	if err := d.Revoke(ctx, account.GUID); err != nil {
+		t.Fatal(err)
+	}
+	if locked, err := d.Identity(ctx, account.GUID); err != nil || locked.Enabled || len(locked.Groups) > 0 {
+		t.Errorf("after the lock Identity = %+v (error %v)", locked, err)
 	}
 	// A wrong service password is a configuration problem, not a typing error of the user.
 	d.config.Password = "alt"

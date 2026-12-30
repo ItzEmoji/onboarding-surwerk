@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"sync"
 	"testing"
 	"time"
 
@@ -19,13 +20,17 @@ var now = time.Date(2027, 1, 4, 9, 0, 0, 0, time.UTC)
 // fakeDirectory knows people by login name and counts the passwords it sees.
 type fakeDirectory struct {
 	directory.Directory
-	people map[string]directory.Identity
-	asked  int
+	people  map[string]directory.Identity
+	asked   int
+	offline bool
+	mu      sync.Mutex
 }
 
 const domainPassword = "domain-password"
 
 func (d *fakeDirectory) Login(_ context.Context, login, password string) (directory.Identity, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
 	d.asked++
 	identity, ok := d.people[login]
 	if !ok || password != domainPassword {
@@ -55,11 +60,11 @@ func (s *Service) update(t *testing.T, fn func(*store.Tx) error) {
 	}
 }
 
-const localPassword = "local-password"
+const localPassword = "quiet-river-lantern"
 
 func (s *Service) addLocal(t *testing.T, username string, roles ...model.Role) model.User {
 	t.Helper()
-	hash, err := HashPassword(localPassword)
+	hash, err := HashPassword(username, localPassword)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,21 +79,21 @@ func TestLogin_SameNameInBothTypes_StaysSeparate(t *testing.T) {
 	d.people["reto.frei"] = directory.Identity{GUID: "guid-1", Login: "Reto.Frei", Name: "Reto Frei", Groups: []string{"GG_IT"}}
 	local := s.addLocal(t, "reto.frei", model.RoleAdmin)
 
-	domain, err := s.Login(ctx, model.AccountDomain, "reto.frei", domainPassword)
+	domain, err := s.Login(ctx, model.AccountDomain, "reto.frei", domainPassword, "192.0.2.1")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if domain.ID == local.ID || domain.Has(model.RoleAdmin) || !domain.Has(model.RoleIT) || domain.Username != "reto.frei" {
 		t.Errorf("the domain login returned %+v", domain)
 	}
-	if _, err := s.Login(ctx, model.AccountDomain, "reto.frei", localPassword); !errors.Is(err, ErrLogin) {
+	if _, err := s.Login(ctx, model.AccountDomain, "reto.frei", localPassword, "192.0.2.1"); !errors.Is(err, ErrLogin) {
 		t.Errorf("the local password works for the domain account: %v", err)
 	}
 	asked := d.asked
-	if user, err := s.Login(ctx, model.AccountLocal, " Reto.Frei ", localPassword); err != nil || user.ID != local.ID || user.LastLoginAt != now {
+	if user, err := s.Login(ctx, model.AccountLocal, " Reto.Frei ", localPassword, "192.0.2.1"); err != nil || user.ID != local.ID || user.LastLoginAt != now {
 		t.Errorf("local login = %+v (error %v)", user, err)
 	}
-	if _, err := s.Login(ctx, model.AccountLocal, "reto.frei", domainPassword); !errors.Is(err, ErrLogin) {
+	if _, err := s.Login(ctx, model.AccountLocal, "reto.frei", domainPassword, "192.0.2.1"); !errors.Is(err, ErrLogin) {
 		t.Errorf("the domain password works for the local account: %v", err)
 	}
 	if d.asked != asked {
@@ -100,7 +105,7 @@ func TestDomainLogin_FollowsTheObjectGUIDAndTheMapping(t *testing.T) {
 	ctx := context.Background()
 	s, d := setup(t)
 	d.people["lea"] = directory.Identity{GUID: "guid-1", Login: "lea", Name: "Lea Müller", Groups: []string{"gg_it"}}
-	first, err := s.Login(ctx, model.AccountDomain, "lea", domainPassword)
+	first, err := s.Login(ctx, model.AccountDomain, "lea", domainPassword, "192.0.2.1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +113,7 @@ func TestDomainLogin_FollowsTheObjectGUIDAndTheMapping(t *testing.T) {
 	first.Roles = []model.Role{model.RoleFinance}
 	s.update(t, func(tx *store.Tx) error { return tx.Users.Update(first) })
 	d.people["lea.kunz"] = directory.Identity{GUID: "guid-1", Login: "lea.kunz", Name: "Lea Kunz", Department: "HR", Groups: []string{"GG_HR"}}
-	renamed, err := s.Login(ctx, model.AccountDomain, "lea.kunz", domainPassword)
+	renamed, err := s.Login(ctx, model.AccountDomain, "lea.kunz", domainPassword, "192.0.2.1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -118,7 +123,7 @@ func TestDomainLogin_FollowsTheObjectGUIDAndTheMapping(t *testing.T) {
 	}
 	// Somebody else gets the old name. That is another person.
 	d.people["lea"] = directory.Identity{GUID: "guid-2", Login: "lea", Name: "Lea Rossi", Groups: []string{"GG_IT"}}
-	if other, err := s.Login(ctx, model.AccountDomain, "lea", domainPassword); err != nil || other.ID == first.ID || other.Has(model.RoleFinance) {
+	if other, err := s.Login(ctx, model.AccountDomain, "lea", domainPassword, "192.0.2.1"); err != nil || other.ID == first.ID || other.Has(model.RoleFinance) {
 		t.Errorf("the new person got %+v (error %v)", other, err)
 	}
 }
@@ -129,13 +134,13 @@ func TestDomainLogin_NeedsAMappedGroupOrAnAdministrator(t *testing.T) {
 	d.people["lina"] = directory.Identity{GUID: "guid-1", Login: "lina", Name: "Lina Vogt", Groups: []string{"GG_Other"}}
 	refused := func(when string) {
 		t.Helper()
-		if _, err := s.Login(ctx, model.AccountDomain, "lina", domainPassword); err == nil || err.Error() != texts.NoAccess {
+		if _, err := s.Login(ctx, model.AccountDomain, "lina", domainPassword, "192.0.2.1"); err == nil || err.Error() != texts.NoAccess {
 			t.Errorf("%s: got error %v, want %q", when, err, texts.NoAccess)
 		}
 	}
 	refused("without a mapped group")
 	d.people["lina"] = directory.Identity{GUID: "guid-1", Login: "lina", Groups: []string{"GG_IT"}}
-	user, err := s.Login(ctx, model.AccountDomain, "lina", domainPassword)
+	user, err := s.Login(ctx, model.AccountDomain, "lina", domainPassword, "192.0.2.1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,12 +152,12 @@ func TestDomainLogin_NeedsAMappedGroupOrAnAdministrator(t *testing.T) {
 	expected := model.User{Type: model.AccountDomain, Username: "beat", Name: "Beat", Active: true}
 	s.update(t, func(tx *store.Tx) error { return Insert(tx, &expected) })
 	d.people["beat"] = directory.Identity{GUID: "guid-3", Login: "Beat", Name: "Beat Huber"}
-	if user, err = s.Login(ctx, model.AccountDomain, "beat", domainPassword); err != nil || user.ID != expected.ID || user.Key != "domain:guid-3" {
+	if user, err = s.Login(ctx, model.AccountDomain, "beat", domainPassword, "192.0.2.1"); err != nil || user.ID != expected.ID || user.Key != "domain:guid-3" {
 		t.Errorf("the prepared account became %+v (error %v)", user, err)
 	}
 	user.Active = false
 	s.update(t, func(tx *store.Tx) error { return tx.Users.Update(user) })
-	if _, err := s.Login(ctx, model.AccountDomain, "beat", domainPassword); !errors.Is(err, ErrLogin) {
+	if _, err := s.Login(ctx, model.AccountDomain, "beat", domainPassword, "192.0.2.1"); !errors.Is(err, ErrLogin) {
 		t.Errorf("a deactivated account: got error %v", err)
 	}
 }
@@ -165,7 +170,7 @@ func TestLogin_RefusesBeforeAskingAnybody(t *testing.T) {
 		accountType        model.AccountType
 		username, password string
 	}{{model.AccountDomain, "admin", ""}, {model.AccountDomain, "", "x"}, {model.AccountLocal, "admin", ""}, {"", "admin", localPassword}, {model.AccountSSO, "admin", localPassword}} {
-		if _, err := s.Login(ctx, attempt.accountType, attempt.username, attempt.password); !errors.Is(err, ErrLogin) {
+		if _, err := s.Login(ctx, attempt.accountType, attempt.username, attempt.password, "192.0.2.1"); !errors.Is(err, ErrLogin) {
 			t.Errorf("%+v: got error %v, want ErrLogin", attempt, err)
 		}
 	}
@@ -174,7 +179,7 @@ func TestLogin_RefusesBeforeAskingAnybody(t *testing.T) {
 		setting.Value = "false"
 		return errors.Join(err, tx.Settings.Update(setting))
 	})
-	if _, err := s.Login(ctx, model.AccountDomain, "admin", localPassword); !errors.Is(err, ErrLogin) {
+	if _, err := s.Login(ctx, model.AccountDomain, "admin", localPassword, "192.0.2.1"); !errors.Is(err, ErrLogin) {
 		t.Errorf("domain login is off: got error %v", err)
 	}
 	if d.asked != 0 {

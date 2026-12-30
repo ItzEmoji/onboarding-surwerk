@@ -11,7 +11,7 @@ Die Installation steht im [README](README.md#installation-auf-windows-server-202
 | Bereich | Inhalt |
 |---|---|
 | Users and roles (Benutzer und Rollen) | Lokale und Domänenkonten, Teams, Passwörter lokaler Konten. Der letzte aktive lokale Administrator lässt sich nicht entfernen. |
-| Sign-in through AD (Anmeldung über AD) | «Domain account» auf der Anmeldeseite anbieten, Zuordnung von AD-Gruppen zu Rollen |
+| Sign-in (Anmeldung) | «Domain account» auf der Anmeldeseite, AD-Gruppen und Rollen, Versuche, Dauer der Sitzungen |
 | Role profiles (Rollenprofile) | AD-Gruppen, Software, Stockwerke, Werkstatt, Ladestation, Hochvolt |
 | Departments, Locations, Cost centres, Devices (Abteilungen, Standorte, Kostenstellen, Geräte) | Stammdaten und Inventar |
 | Process (Prozess) | Erinnerungsfrist, Badge-Zeitfenster, Uhrzeiten beim Austritt, Fälligkeiten |
@@ -30,18 +30,14 @@ laufende Zeitereignisse nicht.
 
 ## Konten
 
-| | Lokales Konto | Domänenkonto |
-|---|---|---|
-| Passwort | hier geprüft und gespeichert (bcrypt) | vom Active Directory geprüft, nie hier gespeichert |
-| Name, E-Mail, Abteilung | hier bearbeitet | bei jeder Anmeldung aus dem Active Directory |
-| Rollen | hier vergeben | aus zugeordneten AD-Gruppen, zusätzlich hier vergeben |
-| Entstehung | hier | automatisch bei der ersten Anmeldung mit zugeordneter Gruppe, oder hier im Voraus |
+Kontotypen, Passwortregeln, Sitzungen und Notzugang: [Konten und Anmeldung](anmeldung.md).
 
-Beide Typen dürfen denselben Benutzernamen haben. «(by mapping)» kennzeichnet in der Liste Rollen aus einer AD-Gruppe. Ein
-Domänenkonto im Voraus erfassen, wenn jemand schon vor der ersten Anmeldung vorgesetzte Person oder Einführungsperson sein soll.
+«(by mapping)» kennzeichnet in der Benutzerliste Rollen aus einer AD-Gruppe. Ein Domänenkonto im Voraus erfassen, wenn jemand schon
+vor der ersten Anmeldung vorgesetzte Person oder Einführungsperson sein soll. Bei dieser Anmeldung wird es mit der
+`objectGUID` verbunden.
 
 Beim Aktualisieren werden Konten mit Passwort zu lokalen Konten und alle anderen zu Domänenkonten. Waren nur Domänenkonten
-Administratoren, ein lokales anlegen: `surrwerk-tickets.exe --create-admin <Name>`.
+Administratoren, ein lokales mit `--create-admin` anlegen.
 
 ## Active Directory
 

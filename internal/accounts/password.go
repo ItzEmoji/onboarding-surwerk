@@ -1,0 +1,177 @@
+package accounts
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"strings"
+	"unicode"
+
+	"golang.org/x/crypto/bcrypt"
+
+	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
+)
+
+const (
+	minPassword = 12 // characters
+	maxPassword = 72 // bytes, the limit of bcrypt
+)
+
+// commonWords are what remains of the most popular passwords without digits
+// and symbols. "Password2027!" is as easy to guess as "password".
+var commonWords = []string{"", "password", "passwort", "passwd", "kennwort", "motdepasse", "contrasena", "geheim", "secret", "welcome",
+	"willkommen", "bienvenue", "letmein", "iloveyou", "ichliebedich", "admin", "administrator", "root", "user", "guest", "login", "changeme",
+	"default", "test", "testtest", "qwerty", "qwertz", "qwertyuiop", "qwertzuiop", "qwertyuiopasdfghjkl", "asdfgh", "asdfghjkl", "yxcvbnm",
+	"zxcvbnm", "qazwsx", "qazwsxedc", "abc", "abcd", "abcdef", "abcdefgh", "abcdefghijkl", "monkey", "dragon", "football", "baseball",
+	"superman", "batman", "sunshine", "princess", "master", "shadow", "michael", "trustno", "starwars", "whatever", "correcthorsebatterystaple",
+	"sommer", "winter", "fruehling", "herbst", "summer", "spring", "autumn", "schweiz", "switzerland", "zuerich", "surrwerk", "surrwerkag",
+	"surrwerktickets", "onboarding", "offboarding"}
+
+// asLetters undoes the usual replacements: "P4$$w0rd" is "password".
+var asLetters = strings.NewReplacer("0", "o", "1", "i", "3", "e", "4", "a", "5", "s", "7", "t", "@", "a", "$", "s", "!", "i")
+
+func onlyLetters(text string) string {
+	return strings.Map(func(char rune) rune {
+		if unicode.IsLetter(char) {
+			return char
+		}
+		return -1
+	}, text)
+}
+
+// PasswordError says why a new password is not accepted.
+type PasswordError string
+
+func (e PasswordError) Error() string { return string(e) }
+
+// CheckPassword applies the rules for local passwords. There are no rules
+// about special characters, because length protects better.
+func CheckPassword(username, password string) error {
+	if len([]rune(password)) < minPassword || len(password) > maxPassword {
+		return PasswordError(texts.PasswordLength)
+	}
+	lower := strings.ToLower(password)
+	different := map[rune]bool{}
+	for _, char := range lower {
+		different[char] = true
+	}
+	name := onlyLetters(Name(username))
+	for _, letters := range []string{onlyLetters(lower), onlyLetters(asLetters.Replace(lower)), onlyLetters(asLetters.Replace(strings.TrimRight(lower, "0123456789!?.$*#-_ ")))} {
+		// A word that is repeated is still the same word.
+		for _, word := range append([]string{name}, commonWords...) {
+			if letters == word || word != "" && len(letters) > len(word) && strings.ReplaceAll(letters, word, "") == "" {
+				return PasswordError(texts.PasswordCommon)
+			}
+		}
+	}
+	if len(different) < 5 {
+		return PasswordError(texts.PasswordCommon)
+	}
+	return nil
+}
+
+// HashPassword checks a password and returns its bcrypt hash.
+func HashPassword(username, password string) (string, error) {
+	if err := CheckPassword(username, password); err != nil {
+		return "", err
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	return string(hash), err
+}
+
+// ErrCurrentPassword means that the person does not know the current password.
+var ErrCurrentPassword = errors.New(texts.CurrentPasswordWrong)
+
+// ChangePassword replaces the password of a local account and ends all its
+// sessions. It returns the account, so that the caller can start a new session.
+func (s *Service) ChangePassword(ctx context.Context, id int64, address, current, next string) (user model.User, err error) {
+	err = s.Store.View(ctx, func(tx *store.Tx) (err error) {
+		user, err = tx.Users.Get(id)
+		return err
+	})
+	if err != nil {
+		return user, err
+	}
+	if user.Type != model.AccountLocal {
+		return user, errors.New(texts.NoPasswordHere)
+	}
+	// Somebody at an unlocked computer must not be able to guess either.
+	values, err := s.settings(ctx)
+	if err != nil {
+		return user, err
+	}
+	if _, err := s.limited(values, user.Type, user.Username, address, func() (model.User, error) {
+		return s.checkLocal(ctx, user.Username, current)
+	}); errors.Is(err, ErrLogin) {
+		return user, ErrCurrentPassword
+	} else if err != nil {
+		return user, err
+	}
+	if current == next {
+		return user, PasswordError(texts.PasswordUnchanged)
+	}
+	hash, err := HashPassword(user.Username, next)
+	if err != nil {
+		return user, err
+	}
+	checked := user.PasswordHash
+	err = s.Store.Update(ctx, func(tx *store.Tx) (err error) {
+		if user, err = tx.Users.Lock(id); err != nil {
+			return err
+		}
+		if user.PasswordHash != checked || !user.MayEnter() { // changed in the meantime
+			return ErrCurrentPassword
+		}
+		SetPassword(&user, hash, false)
+		return errors.Join(tx.Users.Update(user),
+			tx.Log.Insert(&model.LogEntry{At: s.Now(), Actor: user.Name, Text: texts.LogPasswordChanged}))
+	})
+	return user, err
+}
+
+// SetPassword replaces the hash and ends all sessions. A password that somebody
+// else knows works only until the first login.
+func SetPassword(user *model.User, hash string, once bool) {
+	user.PasswordHash, user.MustChangePassword = hash, once
+	EndSessions(user)
+}
+
+// EndSessions ends all sessions of a person as soon as the user is saved.
+func EndSessions(user *model.User) { user.SessionEpoch++ }
+
+// Deactivate takes away the access of a person at once.
+func Deactivate(user *model.User) {
+	user.Active = false
+	EndSessions(user)
+}
+
+// Offboard deactivates the accounts of a person who leaves. A local account
+// with the same login is only reported: it may belong to somebody else.
+func Offboard(tx *store.Tx, guid, login string) (results []string, err error) {
+	users, err := tx.Users.Find(nil)
+	if err != nil {
+		return nil, err
+	}
+	for _, user := range users {
+		switch {
+		case user.Key == domainKey(guid), user.Key == expectedKey(Name(login)):
+			if user, err = tx.Users.Lock(user.ID); err != nil {
+				return nil, err
+			}
+			Deactivate(&user)
+			if err := tx.Users.Update(user); err != nil {
+				return nil, err
+			}
+			results = append(results, user.Type.Label()+" "+user.Username+texts.AppAccountClosed)
+		case user.Type == model.AccountLocal && user.Username == Name(login) && user.Active:
+			results = append(results, user.Type.Label()+" "+user.Username+texts.AppAccountToCheck)
+		}
+	}
+	if results == nil {
+		results = []string{texts.NoAppAccount}
+	}
+	slices.Sort(results)
+	return results, nil
+}

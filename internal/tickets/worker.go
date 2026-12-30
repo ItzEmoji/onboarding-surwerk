@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"strings"
 
+	"github.com/ItzEmoji/onboarding-surwerk/internal/accounts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/directory"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/process"
@@ -214,8 +216,16 @@ func (s *Service) revokeAccess(ctx context.Context, employee model.Employee, cas
 		return nil, err
 	}
 	err = s.change(ctx, caseID, system, func(w *work) error {
+		// The access to this application ends first, even if AD then fails.
+		closed, err := accounts.Offboard(w.Tx, employee.ObjectGUID, before.Login)
+		if err != nil {
+			return err
+		}
+		if err := w.Log("T2_Sperren", texts.LogAppAccounts, strings.Join(closed, "; ")); err != nil {
+			return err
+		}
 		return w.updateAudit(func(record *model.AuditRecord) {
-			record.Login, record.Simulated = before.Login, d.Simulated()
+			record.Login, record.Simulated, record.AppAccounts = before.Login, d.Simulated(), closed
 			for _, group := range before.Groups {
 				if !slices.Contains(record.RemovedGroups, group) {
 					record.RemovedGroups = append(record.RemovedGroups, group)

@@ -2,18 +2,19 @@ package web
 
 import (
 	"crypto/rand"
+	"errors"
+	"net"
 	"net/http"
 	"sync"
 	"time"
 
+	"github.com/ItzEmoji/onboarding-surwerk/internal/accounts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/settings"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
 
-const (
-	cookieName      = "surrwerk_session"
-	sessionLifetime = 12 * time.Hour
-)
+const cookieName = "surrwerk_session"
 
 // sessions keeps the logins in memory. After a restart people log in again.
 type sessions struct {
@@ -23,33 +24,51 @@ type sessions struct {
 }
 
 type session struct {
-	userID  int64
-	expires time.Time
-	flash   string // message for the next page
+	userID        int64
+	epoch         int64 // of the user at login; a higher one ends the session
+	created, seen time.Time
+	flash         string // message for the next page
 }
 
 func newSessions(now func() time.Time) *sessions {
 	return &sessions{now: now, byID: map[string]session{}}
 }
 
-func (s *sessions) create(userID int64) string {
+func (s *sessions) create(user model.User) string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	now := s.now()
 	for id, old := range s.byID {
-		if old.expires.Before(s.now()) {
+		if now.Sub(old.created) > settings.MaxSessionHours*time.Hour {
 			delete(s.byID, id)
 		}
 	}
 	id := rand.Text()
-	s.byID[id] = session{userID: userID, expires: s.now().Add(sessionLifetime)}
+	s.byID[id] = session{userID: user.ID, epoch: user.SessionEpoch, created: now, seen: now}
 	return id
 }
 
-func (s *sessions) user(id string) (userID int64, ok bool) {
+func (s *sessions) get(id string) (session, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	found, ok := s.byID[id]
-	return found.userID, ok && found.expires.After(s.now())
+	return found, ok
+}
+
+// use notes the activity of a session. It returns false and removes the
+// session if it has ended.
+func (s *sessions) use(id string, user model.User, limits accounts.SessionLimits) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	found, ok := s.byID[id]
+	now := s.now()
+	if !ok || found.epoch != user.SessionEpoch || now.Sub(found.seen) >= limits.Idle || now.Sub(found.created) >= limits.Lifetime {
+		delete(s.byID, id)
+		return false
+	}
+	found.seen = now
+	s.byID[id] = found
+	return true
 }
 
 func (s *sessions) remove(id string) {
@@ -86,13 +105,16 @@ func (r *request) authenticate() bool {
 	if err != nil {
 		return false
 	}
-	userID, ok := r.server.sessions.user(cookie.Value)
+	found, ok := r.server.sessions.get(cookie.Value)
 	if !ok {
 		return false
 	}
-	r.user, err = r.server.Accounts.User(r.Context(), userID)
-	r.session = cookie.Value
-	return err == nil
+	user, limits, err := r.server.Accounts.User(r.Context(), found.userID)
+	if err != nil || !r.server.sessions.use(cookie.Value, user, limits) {
+		return false
+	}
+	r.user, r.session = user, cookie.Value
+	return true
 }
 
 type loginData struct {
@@ -129,13 +151,36 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	if method == "" { // the page has nothing to choose from
 		method = model.AccountLocal
 	}
-	user, err := s.Accounts.Login(r.Context(), method, username, r.PostFormValue("password"))
+	user, err := s.Accounts.Login(r.Context(), method, username, r.PostFormValue("password"), clientAddress(r))
 	if err != nil {
-		s.showLogin(w, r, http.StatusUnauthorized, loginData{Username: username, Error: err.Error()}, method)
+		status := http.StatusUnauthorized
+		if errors.Is(err, accounts.ErrTooManyAttempts) {
+			status = http.StatusTooManyRequests
+		}
+		s.showLogin(w, r, status, loginData{Username: username, Error: err.Error()}, method)
 		return
 	}
-	s.setCookie(w, r, s.sessions.create(user.ID), int(sessionLifetime.Seconds()))
+	s.startSession(w, r, user)
 	http.Redirect(w, r, "/tickets", http.StatusSeeOther)
+}
+
+// startSession always creates a new ID, so that an ID from before the login is
+// worth nothing.
+func (s *Server) startSession(w http.ResponseWriter, r *http.Request, user model.User) {
+	if cookie, err := r.Cookie(cookieName); err == nil {
+		s.sessions.remove(cookie.Value)
+	}
+	s.setCookie(w, r, s.sessions.create(user), 0)
+}
+
+// clientAddress is the other end of the connection. Headers such as
+// X-Forwarded-For could be invented.
+func clientAddress(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return host
 }
 
 func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
@@ -146,6 +191,8 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/login", http.StatusSeeOther)
 }
 
+// setCookie without an age lasts until the browser is closed. The server decides
+// on its own when a session ends.
 func (s *Server) setCookie(w http.ResponseWriter, r *http.Request, value string, maxAge int) {
 	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: value, Path: "/", MaxAge: maxAge,
 		HttpOnly: true, Secure: r.TLS != nil, SameSite: http.SameSiteLaxMode})

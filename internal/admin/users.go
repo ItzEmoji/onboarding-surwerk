@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"context"
 	"errors"
 	"net/mail"
 	"slices"
@@ -57,9 +58,17 @@ func lastLogin(u model.User) string {
 	return u.LastLoginAt.In(calendar.Zone).Format("2 Jan 2006 15:04")
 }
 
+// activity shows why somebody cannot sign in.
+func activity(u model.User) string {
+	if u.Active && u.DirectoryDisabled {
+		return texts.DisabledInDirectory
+	}
+	return yesNo(u.Active)
+}
+
 func userRow(u model.User) Row {
 	return Row{ID: u.ID, Filter: string(u.Type),
-		Cells: []string{u.Name, u.Username, u.Type.Label(), describeRoles(u), lastLogin(u), yesNo(u.Active)}}
+		Cells: []string{u.Name, u.Username, u.Type.Label(), describeRoles(u), lastLogin(u), activity(u)}}
 }
 
 func userDetails(u model.User) []tickets.Detail {
@@ -117,6 +126,9 @@ func applyUser(_ *store.Tx, u *model.User, values map[string]string) error {
 			return invalid("password", err.Error())
 		}
 	}
+	if u.Active && values["active"] != "true" {
+		accounts.Deactivate(u)
+	}
 	u.Active, u.Roles = values["active"] == "true", nil
 	for _, role := range model.AssignableRoles {
 		if values["role_"+string(role)] == "true" {
@@ -135,8 +147,10 @@ func applyPassword(u *model.User, password string) error {
 	case password == "":
 		return nil
 	}
-	hash, err := accounts.HashPassword(password)
-	u.PasswordHash = hash
+	hash, err := accounts.HashPassword(u.Username, password)
+	if err == nil {
+		accounts.SetPassword(u, hash, true)
+	}
 	return err
 }
 
@@ -164,4 +178,16 @@ func saveUser(tx *store.Tx, id int64, values map[string]string) (err error) {
 		return err
 	}
 	return tx.Users.Update(user)
+}
+
+// EndSessions signs a person out everywhere.
+func (s *Service) EndSessions(ctx context.Context, actor model.User, id int64) error {
+	return s.change(ctx, actor, func(tx *store.Tx) (string, error) {
+		user, err := tx.Users.Lock(id)
+		if err != nil {
+			return "", err
+		}
+		accounts.EndSessions(&user)
+		return texts.LogSessionsEnded + user.Username, tx.Users.Update(user)
+	})
 }

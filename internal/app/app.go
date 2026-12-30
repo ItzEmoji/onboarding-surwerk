@@ -26,11 +26,12 @@ import (
 
 // App is the running program.
 type App struct {
-	Tickets *tickets.Service
-	Handler http.Handler
-	mail    *notify.Service
-	wake    chan struct{}
-	working sync.Mutex // timers and jobs allow one worker at a time
+	Tickets  *tickets.Service
+	Handler  http.Handler
+	mail     *notify.Service
+	accounts *accounts.Service
+	wake     chan struct{}
+	working  sync.Mutex // timers and jobs allow one worker at a time
 }
 
 // Options select the parts that differ between normal operation and demo mode.
@@ -53,13 +54,14 @@ func New(options Options) (*App, error) {
 	a.Tickets = &tickets.Service{Store: options.Store, Secrets: options.Secrets, Now: options.Now,
 		Directory: options.Directory, Wake: a.wakeUp}
 	a.mail = &notify.Service{Store: options.Store, Secrets: options.Secrets, Now: options.Now}
+	a.accounts = &accounts.Service{Store: options.Store, Directory: options.Directory, Now: options.Now}
 	loadDemo := a.loadDemo
 	if options.ResetDemo != nil {
 		loadDemo = options.ResetDemo
 	}
 	server, err := web.New(web.Options{
 		Tickets:  a.Tickets,
-		Accounts: &accounts.Service{Store: options.Store, Directory: options.Directory, Now: options.Now},
+		Accounts: a.accounts,
 		Admin: &admin.Service{Store: options.Store, Secrets: options.Secrets, Directory: options.Directory,
 			Mail: a.mail, Now: options.Now},
 		LoadDemo: loadDemo,
@@ -167,17 +169,19 @@ func (a *App) wakeUp() {
 	}
 }
 
+// syncInterval is how long somebody keeps the access after AD has disabled the
+// account.
+const syncInterval = 10 * time.Minute
+
 // Work runs timers and jobs until the context ends. It looks for due work
 // after every change and at the given interval.
 func (a *App) Work(ctx context.Context, interval time.Duration) {
-	// A slow mail server must not hold up the process.
-	mails := make(chan struct{})
-	go func() {
-		defer close(mails)
-		repeat(ctx, nil, interval, a.mail.SendDue)
-	}()
+	// A slow mail server or directory must not hold up the process.
+	var others sync.WaitGroup
+	others.Go(func() { repeat(ctx, nil, interval, a.mail.SendDue) })
+	others.Go(func() { repeat(ctx, nil, syncInterval, a.accounts.Sync) })
 	repeat(ctx, a.wake, interval, a.runDue)
-	<-mails
+	others.Wait()
 }
 
 func repeat(ctx context.Context, wake <-chan struct{}, interval time.Duration, work func(context.Context) error) {

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"strings"
+	"time"
 
 	"golang.org/x/crypto/bcrypt"
 
@@ -19,21 +20,9 @@ import (
 // nobody can find out which user names exist.
 var ErrLogin = errors.New(texts.WrongLogin)
 
-// maxPassword is the limit of bcrypt in bytes.
-const maxPassword = 72
-
 // unknownUser is compared when the user does not exist, so that the answer
 // takes the same time.
 var unknownUser, _ = bcrypt.GenerateFromPassword([]byte("nobody"), bcrypt.DefaultCost)
-
-// HashPassword returns the bcrypt hash of a password.
-func HashPassword(password string) (string, error) {
-	if len([]rune(password)) < 8 || len(password) > maxPassword {
-		return "", errors.New(texts.PasswordLength)
-	}
-	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
-	return string(hash), err
-}
 
 // DomainLogin reports whether people can log in with their AD password.
 func (s *Service) DomainLogin(ctx context.Context) (bool, error) {
@@ -50,23 +39,69 @@ func (s *Service) settings(ctx context.Context) (values settings.Values, err err
 }
 
 // Login checks a password. The person has chosen the account type, and only
-// that system sees the password: a local password never reaches AD.
-func (s *Service) Login(ctx context.Context, accountType model.AccountType, username, password string) (model.User, error) {
+// that system sees the password: a local password never reaches AD. The address
+// is where the request comes from.
+func (s *Service) Login(ctx context.Context, accountType model.AccountType, username, password, address string) (model.User, error) {
 	username = Name(username)
-	// LDAP accepts an empty password as an anonymous login.
-	if username == "" || password == "" {
-		return model.User{}, ErrLogin
-	}
+	var check func(values settings.Values) (model.User, error)
 	switch accountType {
 	case model.AccountLocal:
-		return s.localLogin(ctx, username, password)
+		check = func(settings.Values) (model.User, error) { return s.localLogin(ctx, username, password) }
 	case model.AccountDomain:
-		return s.domainLogin(ctx, username, password)
+		check = func(values settings.Values) (model.User, error) {
+			return s.domainLogin(ctx, values, username, password)
+		}
 	}
-	return model.User{}, ErrLogin
+	values, err := s.settings(ctx)
+	if err != nil {
+		return model.User{}, err
+	}
+	// LDAP accepts an empty password as an anonymous login.
+	if username == "" || password == "" || check == nil || accountType == model.AccountDomain && !values.Bool(settings.ADLogin) {
+		return model.User{}, ErrLogin
+	}
+	user, err := s.limited(values, accountType, username, address, func() (model.User, error) { return check(values) })
+	if err != nil {
+		slog.Warn("Sign-in failed", "type", accountType, "user", s.knownName(ctx, accountType, username), "address", address, "reason", err)
+		return model.User{}, err
+	}
+	slog.Info("Signed in", "type", accountType, "user", user.Username, "address", address)
+	return user, nil
 }
 
-func (s *Service) localLogin(ctx context.Context, username, password string) (model.User, error) {
+// limited runs a password check unless there were too many wrong passwords.
+func (s *Service) limited(values settings.Values, accountType model.AccountType, username, address string, check func() (model.User, error)) (model.User, error) {
+	account := limiterKey(accountType, username)
+	refund, err := s.failed.reserve(s.Now(), values.Int(settings.LoginAttempts),
+		time.Duration(values.Int(settings.LoginPause))*time.Minute, account, addressKey(address))
+	if err != nil {
+		return model.User{}, err
+	}
+	user, err := check()
+	if !errors.Is(err, ErrLogin) {
+		refund()
+	}
+	if err == nil {
+		s.failed.forget(account)
+	}
+	return user, err
+}
+
+// knownName keeps text out of the log that is no user name. Some people type
+// their password into the wrong field.
+func (s *Service) knownName(ctx context.Context, accountType model.AccountType, username string) string {
+	name := "(unknown)"
+	_ = s.Store.View(ctx, func(tx *store.Tx) error {
+		if _, err := store.One(tx.Users, store.Eq{"type": accountType, "username": username}); err == nil {
+			name = username
+		}
+		return nil
+	})
+	return name
+}
+
+// checkLocal returns the local account if the password is right.
+func (s *Service) checkLocal(ctx context.Context, username, password string) (model.User, error) {
 	var user model.User
 	err := s.Store.View(ctx, func(tx *store.Tx) (err error) {
 		user, err = store.One(tx.Users, store.Eq{"type": model.AccountLocal, "username": username})
@@ -85,9 +120,21 @@ func (s *Service) localLogin(ctx context.Context, username, password string) (mo
 	if bcrypt.CompareHashAndPassword(hash, []byte(password)) != nil || user.PasswordHash == "" || !user.MayEnter() {
 		return model.User{}, ErrLogin
 	}
+	return user, nil
+}
+
+func (s *Service) localLogin(ctx context.Context, username, password string) (model.User, error) {
+	checked, err := s.checkLocal(ctx, username, password)
+	if err != nil {
+		return checked, err
+	}
+	var user model.User
 	err = s.Store.Update(ctx, func(tx *store.Tx) (err error) {
-		if user, err = tx.Users.Lock(user.ID); err != nil {
+		if user, err = tx.Users.Lock(checked.ID); err != nil {
 			return err
+		}
+		if user.PasswordHash != checked.PasswordHash || !user.MayEnter() { // changed in the meantime
+			return ErrLogin
 		}
 		user.LastLoginAt = s.Now()
 		return tx.Users.Update(user)
@@ -95,14 +142,7 @@ func (s *Service) localLogin(ctx context.Context, username, password string) (mo
 	return user, err
 }
 
-func (s *Service) domainLogin(ctx context.Context, username, password string) (model.User, error) {
-	values, err := s.settings(ctx)
-	if err != nil {
-		return model.User{}, err
-	}
-	if !values.Bool(settings.ADLogin) {
-		return model.User{}, ErrLogin
-	}
+func (s *Service) domainLogin(ctx context.Context, values settings.Values, username, password string) (model.User, error) {
 	d, err := s.Directory(ctx)
 	if err != nil {
 		return model.User{}, err
@@ -129,6 +169,8 @@ func (s *Service) domainLogin(ctx context.Context, username, password string) (m
 		}
 		if user.ID == 0 {
 			user.Type, user.Active, user.AutoCreated = model.AccountDomain, true, true
+		} else if user, err = tx.Users.Lock(user.ID); err != nil { // an offboarding may run right now
+			return err
 		}
 		if !user.Active {
 			return ErrLogin
@@ -168,7 +210,7 @@ func synchronise(user *model.User, identity directory.Identity, mapped []model.R
 	user.Key = domainKey(identity.GUID)
 	user.Username, user.Name = Name(identity.Login), identity.Name
 	user.Email, user.Department = identity.Email, identity.Department
-	user.MappedRoles = mapped
+	user.MappedRoles, user.DirectoryDisabled = mapped, false
 }
 
 func mappedRoles(mapping map[string]model.Role, groups []string) (roles []model.Role) {

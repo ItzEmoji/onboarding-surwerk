@@ -68,7 +68,7 @@ The column "Test" names the most meaningful test. Both processes also run comple
 | `I2_HD` | Letzter Arbeitstag | Last working day | Waits for the last working day, 07:00 | `TestOffboarding_EndsWithAuditRecord` |
 | `T2_Einzug` | Badge einziehen, Kaffeeguthaben und Arbeitsplatz freigeben | Collect badge, release coffee credit and workplace | Ticket | `TestOffboarding_EndsWithAuditRecord` |
 | `I2_IT` | Letzter Arbeitstag | Last working day | Waits for the last working day, 17:00 | `TestOffboarding_EndsWithAuditRecord` |
-| `T2_Sperren` | Konto und Mailbox sperren, alle Rechte entziehen | Lock account and mailbox, remove all rights | Automatic: lock, remove groups, read back | `TestOffboarding_ReadBackFailureBlocksCompletion` |
+| `T2_Sperren` | Konto und Mailbox sperren, alle Rechte entziehen | Lock account and mailbox, remove all rights | Automatic: close the account in this application, lock in AD, remove groups, read back | `TestOffboarding_ReadBackFailureBlocksCompletion` |
 | `T2_Geraete` | Laptop und Mobiltelefon zurücknehmen | Take back laptop and mobile phone | Ticket with the devices of the person, which then return to the inventory | `TestOffboarding_EndsWithAuditRecord` |
 | `G2_Join` | – | – | Waits for all three paths | `TestOffboarding_EndsWithAuditRecord` |
 | `T2_Audit` | Austritt protokollieren (Audit-Nachweis) | Record offboarding (audit record) | Automatic: audit record | `TestOffboarding_EndsWithAuditRecord` |

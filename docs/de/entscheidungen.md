@@ -42,6 +42,9 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 34 | Von Hand vergebene Rollen und Rollen aus einer Gruppenzuordnung sind getrennt gespeichert. Ein bei der Anmeldung entstandenes Konto gilt nur, solange es eine Rolle hat. | Wer die AD-Gruppe verlässt, verliert den Zugang; Entscheide der Administration bleiben erhalten. |
 | 35 | Der letzte aktive lokale Administrator lässt sich weder deaktivieren noch zurückstufen. | So kommt man auch hinein, wenn Active Directory oder SSO ausfällt. |
 | 36 | Ein Konto, das ein Passwort hatte und sich auch über das AD anmeldete, wird ein lokales Konto. | Das Passwort zeigt, dass es zu dieser Anwendung gehört. Das Domänenkonto lässt sich zusätzlich erfassen. |
+| 37 | Sitzungen bleiben im Speicher. Jede merkt sich eine Nummer ihres Benutzers; eine höhere Nummer beendet alle auf einmal. | Keine Sitzungstabelle zum Schützen und Aufräumen. Nach einem Neustart meldet man sich neu an. |
+| 38 | Fehlversuche zählen im Speicher, pro Konto und pro Adresse, bevor das Passwort geprüft wird. | Viele gleichzeitige Anfragen kommen nicht an der Grenze vorbei. Sie liegt unter der AD-Sperre, also kann hier niemand AD-Konten sperren. |
+| 39 | Der Austritt meldet ein lokales Konto mit demselben Benutzernamen nur. | Ein Name beweist nicht, dass das Konto der Person gehört. |
 
 ## Möglichkeiten
 

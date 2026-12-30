@@ -11,6 +11,7 @@
     <div><dt>objectGUID</dt><dd>{{.ObjectGUID}}</dd></div>
     <div><dt>Account disabled on</dt><dd>{{datetime .DisabledAt}}</dd></div>
     <div><dt>Removed groups</dt><dd>{{if .RemovedGroups}}{{join .RemovedGroups ", "}}{{else}}None{{end}}</dd></div>
+    <div><dt>Accounts in this application</dt><dd>{{range $i, $line := .AppAccounts}}{{if $i}}<br>{{end}}{{$line}}{{end}}</dd></div>
   </dl>
   <h2>Check after locking</h2>
   <p>Read back from the directory on {{datetime .ReadBackAt}}: account {{if .Enabled}}enabled{{else}}disabled{{end}}, remaining groups: {{if .GroupsAfter}}{{join .GroupsAfter ", "}}{{else}}none{{end}}.</p>

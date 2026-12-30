@@ -69,7 +69,7 @@ Die Spalte «Test» nennt den aussagekräftigsten Test. Beide Prozesse laufen zu
 | `I2_HD` | Letzter Arbeitstag | Wartet auf den letzten Arbeitstag, 07:00 | `TestOffboarding_EndsWithAuditRecord` |
 | `T2_Einzug` | Badge einziehen, Kaffeeguthaben und Arbeitsplatz freigeben | Ticket | `TestOffboarding_EndsWithAuditRecord` |
 | `I2_IT` | Letzter Arbeitstag | Wartet auf den letzten Arbeitstag, 17:00 | `TestOffboarding_EndsWithAuditRecord` |
-| `T2_Sperren` | Konto und Mailbox sperren, alle Rechte entziehen | Automatisch: sperren, Gruppen entfernen, zurücklesen | `TestOffboarding_ReadBackFailureBlocksCompletion` |
+| `T2_Sperren` | Konto und Mailbox sperren, alle Rechte entziehen | Automatisch: Konto in dieser Anwendung schliessen, im AD sperren, Gruppen entfernen, zurücklesen | `TestOffboarding_ReadBackFailureBlocksCompletion` |
 | `T2_Geraete` | Laptop und Mobiltelefon zurücknehmen | Ticket mit den Geräten der Person, danach wieder im Inventar | `TestOffboarding_EndsWithAuditRecord` |
 | `G2_Join` | (ohne Bezeichnung) | Wartet auf alle drei Pfade | `TestOffboarding_EndsWithAuditRecord` |
 | `T2_Audit` | Austritt protokollieren (Audit-Nachweis) | Automatisch: Audit-Nachweis | `TestOffboarding_EndsWithAuditRecord` |

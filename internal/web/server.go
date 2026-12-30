@@ -136,6 +136,8 @@ type pageRoute struct {
 func (s *Server) pageRoutes() []pageRoute {
 	return []pageRoute{
 		{"GET /{$}", func(r *request) error { return r.redirect("/tickets", "") }},
+		{"GET " + passwordPath, (*request).passwordPage},
+		{"POST " + passwordPath, (*request).changePassword},
 		{"GET /tickets", (*request).inbox},
 		{"GET /tickets/{number}", (*request).ticket},
 		{"POST /tickets/{number}/complete", (*request).completeTicket},
@@ -161,6 +163,10 @@ func (s *Server) page(handler func(*request) error) http.HandlerFunc {
 		r := &request{Request: httpRequest, w: w, server: s}
 		if !r.authenticate() {
 			http.Redirect(w, httpRequest, "/login", http.StatusSeeOther)
+			return
+		}
+		if r.user.MustChangePassword && r.URL.Path != passwordPath {
+			http.Redirect(w, httpRequest, passwordPath, http.StatusSeeOther)
 			return
 		}
 		if err := handler(r); err != nil {
