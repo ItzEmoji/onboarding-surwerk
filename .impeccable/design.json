@@ -6,7 +6,7 @@
     "colorMeta": {
       "accent": {
         "role": "primary",
-        "displayName": "Hochvolt orange",
+        "displayName": "High-voltage orange",
         "canonical": "#ff7a1a",
         "tonalRamp": [
           "oklch(15% 0.068 50)",
@@ -145,7 +145,7 @@
       "kind": "button",
       "refersTo": "button",
       "description": "Every other action.",
-      "html": "<button class=\"ds-button\">Übernehmen</button>",
+      "html": "<button class=\"ds-button\">Take</button>",
       "css": ".ds-button{font:600 1rem Barlow,sans-serif;min-height:2.75rem;padding:.45rem 1.1rem;border-radius:5px;cursor:pointer;background:var(--surface);color:var(--text);border:1px solid var(--edge)} .ds-button:hover{background:var(--hover)} .ds-button:active{background:var(--neutral)} .ds-button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}"
     },
     {
@@ -159,7 +159,7 @@
       "name": "Status label",
       "kind": "chip",
       "description": "Compact, always with the word.",
-      "html": "<span class=\"ds-status\">Offen</span>",
+      "html": "<span class=\"ds-status\">Open</span>",
       "css": ".ds-status{display:inline-block;padding:.1rem .55rem;border-radius:4px;font:600 .875rem Barlow,sans-serif;background:var(--accent-tint);color:var(--on-accent-tint)}"
     },
     {
@@ -167,7 +167,7 @@
       "kind": "nav",
       "refersTo": "nav-current",
       "description": "Current page in the side navigation.",
-      "html": "<a class=\"ds-nav\" href=\"#\" aria-current=\"page\">Meine Tickets</a>",
+      "html": "<a class=\"ds-nav\" href=\"#\" aria-current=\"page\">My tickets</a>",
       "css": ".ds-nav{display:flex;align-items:center;min-height:2.75rem;padding:.4rem .75rem;border-radius:5px;font:600 1rem Barlow,sans-serif;text-decoration:none;background:var(--accent-tint);color:var(--on-accent-tint)} .ds-nav:focus-visible{outline:3px solid var(--focus);outline-offset:2px}"
     },
     {
@@ -179,7 +179,7 @@
     }
   ],
   "narrative": {
-    "northStar": "Hochvolt",
+    "northStar": "High voltage",
     "overview": "High-voltage cables in electric vehicles are orange, so that everyone sees at once which line is live. This design uses the same convention: neutral grey surfaces, and orange only for what is live, which is the current page, the main action and the steps that are open now. Green marks the way a process has already gone.\n\nThe interface is a tool that people use between other work. It is dense, calm and familiar: a top bar, a side navigation, lists that can be scanned, and one obvious action per page. Light and dark mode are equal; both are designed, neither is derived.",
     "keyCharacteristics": [
       "Neutral surfaces, one accent",
@@ -202,14 +202,14 @@
     "dos": [
       "**Do** use the custom properties; tests refuse colours and inline styles in templates.",
       "**Do** check every new pair in both modes: 4.5:1 for text, 3:1 for edges and icons.",
-      "**Do** write due dates in words first (\"in 3 Tagen\", \"seit gestern\"), with the date below.",
+      "**Do** write due dates in words first (\"in 3 days\", \"yesterday\"), with the date below.",
       "**Do** keep print light, without navigation."
     ],
     "donts": [
       "**Don't** use orange for warnings or decoration.",
       "**Don't** add a second main action to a page.",
       "**Don't** use shadows for cards, or a coloured bar on one side of a box.",
-      "**Don't** animate anything without a function. Hover takes 150 ms; only the workflow graph moves longer, because its motion shows the way of the process. Motion that does not end needs a switch. It plays by itself until the person switches \"Animationen\" off in the account menu; other motion follows the system setting for reduced motion."
+      "**Don't** animate anything without a function. Hover takes 150 ms; only the workflow graph moves longer, because its motion shows the way of the process. Motion that does not end needs a switch. It plays by itself until the person switches \"Animations\" off in the account menu; other motion follows the system setting for reduced motion."
     ]
   },
   "designMdFingerprint": {

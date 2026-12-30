@@ -21,7 +21,7 @@ ticket; automatic steps run by themselves, including creating and disabling Acti
 
 | Term | Meaning |
 |---|---|
-| Vorgang (case) | One run of a process for one person. `EIN-2027-0001` is an onboarding, `AUS-2027-0001` an offboarding |
+| Case (German: Vorgang) | One run of a process for one person. `EIN-2027-0001` is an onboarding, `AUS-2027-0001` an offboarding |
 | Ticket | One piece of work in a case, e.g. `EIN-2027-0001-03`. It exists only once the process has reached its task |
 | Element | A node of the BPMN model, always named by its ID: `T_Rolle`, `G_Join1`, `I_IBAN`. Offboarding IDs contain a `2`: `T2_Sperren` |
 | Token | Marks where a case is. Ended tokens stay stored and are the trace of the path |
@@ -52,9 +52,9 @@ keeps its data in memory. The password of every user is `demo`:
 
 | User | Role | User | Role |
 |---|---|---|---|
-| `admin` | Administrator | `beat.huber` | Hausdienst |
-| `anna.keller` | HR | `monika.graf` | Finanzen |
-| `hans.meier`, `petra.wolf` | Fachabteilung | `sven.arnold` | Entwicklung |
+| `admin` | Administrator | `beat.huber` | Facility services |
+| `anna.keller` | HR | `monika.graf` | Finance |
+| `hans.meier`, `petra.wolf` | Department | `sven.arnold` | Development |
 | `reto.frei` | IT | `lina.vogt` | no team |
 
 With `--assets`, templates and static files are read from disk, so a reload shows changes. Go code still needs a restart.
@@ -141,7 +141,7 @@ All other automatic steps run directly inside the transaction, in `work.Automati
 
 **Privacy and security**
 
-10. Only HR, Finanzen and administrators may know about the IBAN, including whether its check failed. Everywhere else
+10. Only HR, Finance and administrators may know about the IBAN, including whether its check failed. Everywhere else
     it is masked or missing. History lines are hidden from other teams **by the word "IBAN" in their text**, so every
     history line about the bank account must contain that word.
 11. The initial password is encrypted, shown exactly once, and never returned by the API or written to a log.
@@ -157,7 +157,7 @@ All other automatic steps run directly inside the transaction, in `work.Automati
 
 **Out of scope:** messages to the new employee, budget rejection, test transfers, Exchange, real ERP, bank, supplier or
 badge interfaces, a general workflow engine or process editor. Write other ideas into
-[`docs/decisions.md`](docs/decisions.md) under "Möglichkeiten" instead of building them.
+[`docs/decisions.md`](docs/decisions.md) under "Possibilities" instead of building them.
 
 ## 5. Conventions
 
@@ -166,9 +166,9 @@ badge interfaces, a general workflow engine or process editor. Write other ideas
 | What | Language |
 |---|---|
 | Interface texts, error messages, log messages, history, scripts | English. Texts from Go code are constants in `internal/texts`; a text of one page stands in its template. Quote with “ ” |
-| Documentation in `docs/` and `README.md` | German, Swiss spelling |
-| Code, comments, tests, commits, pull requests | English |
-| `AGENTS.md`, `PRODUCT.md`, `DESIGN.md` | English |
+| Documentation, code, comments, tests, commits, pull requests | English |
+| `docs/de/` | German version of the documents, Swiss spelling. Update it in the same branch as the English one, which is binding |
+| BPMN file and the labels taken from it | German, unchanged |
 
 Dates look like `1 Feb 2027`. The German labels of the BPMN model stay in the process definition. Old German addresses redirect
 (`internal/web/redirects.go`).
@@ -183,7 +183,7 @@ Dates look like `1 Feb 2027`. The German labels of the BPMN model stay in the pr
 - Error messages for people may start with a capital letter. The linter is configured for that.
 - Validate on the server with `Field` and `Check`. The browser checks are only a convenience.
 - Avoid new dependencies. If one is necessary, its license must fit GPLv3; explain it in `docs/decisions.md` and list it
-  in `docs/abhaengigkeiten.md`.
+  in `docs/dependencies.md`.
 
 ### Web interface
 
@@ -232,7 +232,7 @@ API both use it. Then update the tests, `openapi.json` if an example changes, an
    `runJob` in `worker.go` if the step talks to AD
 3. The section in `internal/process/progress.go` and the position in `graphPlaces` in `internal/web/graph.go`
 4. A default due date in `dueOffsets` in `internal/settings/settings.go`, if a ticket needs one
-5. The table in `docs/prozess.md`
+5. The table in `docs/process.md`
 
 Tests fail if an element, its behaviour, its section or its place in the graph is missing.
 
@@ -282,14 +282,14 @@ and to `openapi.json`, with a summary and an `x-powershell` example. A test comp
 
 | Question | Document |
 |---|---|
-| What does each BPMN element do, and which test covers it? | [`docs/prozess.md`](docs/prozess.md) |
+| What does each BPMN element do, and which test covers it? | [`docs/process.md`](docs/process.md) |
 | Why was it built this way? | [`docs/decisions.md`](docs/decisions.md): read it before you "fix" something that looks odd |
 | Who are the users, and what matters to them? | [`PRODUCT.md`](PRODUCT.md) |
 | How should it look? | [`DESIGN.md`](DESIGN.md) |
 | How is it installed and operated? | [`README.md`](README.md), [`docs/admin.md`](docs/admin.md) |
-| How do the teams use it? | [`docs/benutzerhandbuch.md`](docs/benutzerhandbuch.md) |
+| How do the teams use it? | [`docs/user-guide.md`](docs/user-guide.md) |
 | How is it presented? | [`docs/demo.md`](docs/demo.md) |
-| What was really tested, and what is still open? | [`docs/testprotokoll.md`](docs/testprotokoll.md): enter only results you have observed |
+| What was really tested, and what is still open? | [`docs/test-report.md`](docs/test-report.md): enter only results you have observed |
 | What was the original assignment? | [`docs/prompts/`](docs/prompts/): background; later decisions replace parts of it |
 
 If this file and the code disagree, the code is right. Correct this file in the same branch.

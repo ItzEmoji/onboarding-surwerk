@@ -24,6 +24,8 @@ const (
 // Texts of internal/admin/sections.go.
 const (
 	No                       = "No"
+	Yes                      = "Yes"
+	EmptyValue               = "(empty)"
 	Active                   = "Active"
 	OnePerLine               = "One entry per line"
 	UsersTitle               = "Users and roles"

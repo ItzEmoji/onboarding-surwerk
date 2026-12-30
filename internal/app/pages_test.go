@@ -39,6 +39,9 @@ func TestEveryPageRendersForEveryRole(t *testing.T) {
 						t.Errorf("%s does not contain %s", path, part)
 					}
 				}
+				if word := german.FindString(original.ReplaceAllString(page, "")); word != "" {
+					t.Errorf("%s contains the German word %q", path, word)
+				}
 				for _, link := range links.FindAllStringSubmatch(page, -1) {
 					queue = append(queue, link[1])
 				}
@@ -49,6 +52,13 @@ func TestEveryPageRendersForEveryRole(t *testing.T) {
 		})
 	}
 }
+
+// The interface is English. Only the original label of the BPMN model is German,
+// and it is marked as such.
+var (
+	german   = regexp.MustCompile(`\b(Ja|Nein|und|oder|nicht|mit|wird|Vorgang|Eintritt|Austritt|Benutzer|Passwort|Erledigt|Offen|Hausdienst|Finanzen|Entwicklung)\b`)
+	original = regexp.MustCompile(`<[^>]* lang="de"[^>]*>[^<]*<`)
+)
 
 // The mode must be set before the browser draws anything, and the server's
 // security policy does not allow inline styles or scripts.

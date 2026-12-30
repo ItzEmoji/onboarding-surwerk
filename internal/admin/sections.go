@@ -74,7 +74,7 @@ func describe[T any](s Section, table func(*store.Tx) store.Table[T], row func(T
 
 func yesNo(value bool) string {
 	if value {
-		return "Ja"
+		return texts.Yes
 	}
 	return texts.No
 }
@@ -430,9 +430,9 @@ func show(field tickets.Field, value string) string {
 	}
 	switch value {
 	case "":
-		return "(leer)"
+		return texts.EmptyValue
 	case "true":
-		return "Ja"
+		return texts.Yes
 	case "false":
 		return texts.No
 	}

@@ -1,8 +1,10 @@
 # Prozess
 
-Verbindlich ist das Modell [`Onboarding_Surrwerk.bpmn`](bpmn/Onboarding_Surrwerk.bpmn). Der Test
+> Deutsche Fassung. Verbindlich ist die [englische Fassung](../process.md). Die Oberfläche ist englisch, darum stehen Beschriftungen hier englisch.
+
+Verbindlich ist das Modell [`Onboarding_Surrwerk.bpmn`](../bpmn/Onboarding_Surrwerk.bpmn). Der Test
 `TestConformance_DefinitionsMatchBPMNFile` vergleicht jedes Element und jeden Sequenzfluss mit
-[`onboarding.go`](../internal/process/onboarding.go) und [`offboarding.go`](../internal/process/offboarding.go).
+[`onboarding.go`](../../internal/process/onboarding.go) und [`offboarding.go`](../../internal/process/offboarding.go).
 `TestEveryElementIsImplemented` prüft, dass zu jeder Aufgabe ein Verhalten gehört.
 
 Die Spalte «Test» nennt den aussagekräftigsten Test. Beide Prozesse laufen zusätzlich vollständig über HTTP in
@@ -14,33 +16,33 @@ Die Spalte «Test» nennt den aussagekräftigsten Test. Beide Prozesse laufen zu
 |---|---|---|---|
 | `S_Start` | Arbeitsvertrag unterschrieben | Start über Weboberfläche, API oder `New-Onboarding.ps1` | `TestAPI_StartOnboarding` |
 | `T_Stamm` | Stammdaten einmalig erfassen | Formular; bei vollständigen Daten sofort erledigt, sonst Ticket für HR | `TestStart_IncompleteData_GivesHRATicketWithTheInput` |
-| `T_Nr` | Personal- und Ablaufnummer generieren | Automatisch: Personalnummer aus einem gesperrten Zähler | `TestOnboarding_OutsideEntwicklungWithStock_EndsWithAccountAndGroups` |
-| `T_Dossier` | Eintrittsdossier anlegen und Aufgaben zuweisen | Automatisch: Zuständige bestimmen | `TestOnboarding_OutsideEntwicklungWithStock_EndsWithAccountAndGroups` |
+| `T_Nr` | Personal- und Ablaufnummer generieren | Automatisch: Personalnummer aus einem gesperrten Zähler | `TestOnboarding_OutsideDevelopmentWithStock_EndsWithAccountAndGroups` |
+| `T_Dossier` | Eintrittsdossier anlegen und Aufgaben zuweisen | Automatisch: Zuständige bestimmen | `TestOnboarding_OutsideDevelopmentWithStock_EndsWithAccountAndGroups` |
 | `G_Split1` | (ohne Bezeichnung) | Startet drei Pfade | `TestJoins_ThreePathsInAnyOrder_ContinueExactlyOnce` |
-| `T_Rolle` | Rollenprofil wählen (Rechte, Software, Zutritte) | Ticket für die vorgesetzte Person | `TestOnboarding_OutsideEntwicklung_RefusesHighVoltageProfile` |
+| `T_Rolle` | Rollenprofil wählen (Rechte, Software, Zutritte) | Ticket für die vorgesetzte Person | `TestOnboarding_OutsideDevelopment_RefusesHighVoltageProfile` |
 | `B_Frist` | 10 Arbeitstage vor Eintritt | Zeitereignis, bricht das Ticket nicht ab | `TestReminder_B_Frist` |
 | `T_Mahnen` | Vorgesetzte mahnen, HR in Kopie | Automatisch: Nachricht in den Postausgang, HR in Kopie | `TestReminder_B_Frist` |
 | `E_Gemahnt` | Erinnerung versendet | Beendet nur den Pfad der Erinnerung | `TestReminder_B_Frist` |
-| `T_Einf` | Einführungsperson bestimmen | Ticket für die vorgesetzte Person | `TestOnboarding_OutsideEntwicklungWithStock_EndsWithAccountAndGroups` |
+| `T_Einf` | Einführungsperson bestimmen | Ticket für die vorgesetzte Person | `TestOnboarding_OutsideDevelopmentWithStock_EndsWithAccountAndGroups` |
 | `G_Entw` | Eintritt in die Entwicklung? | Entscheidet nach der Abteilung | `TestOnboarding_DevelopmentWithoutStock_TakesLongPaths` |
-| `T_NDA` | Geheimhaltungs-vereinbarung unterzeichnen lassen | Ticket mit Datum | `TestOnboarding_EntwicklungWithoutDevices_OrdersAndTrains` |
-| `T_HV` | Hochvolt-Sicherheits-unterweisung durchführen und bestätigen | Ticket mit Datum und Instruktor/in | `TestOnboarding_EntwicklungWithoutDevices_OrdersAndTrains` |
+| `T_NDA` | Geheimhaltungs-vereinbarung unterzeichnen lassen | Ticket mit Datum | `TestOnboarding_DevelopmentWithoutDevices_OrdersAndTrains` |
+| `T_HV` | Hochvolt-Sicherheits-unterweisung durchführen und bestätigen | Ticket mit Datum und Instruktor/in | `TestOnboarding_DevelopmentWithoutDevices_OrdersAndTrains` |
 | `G_EntwJoin` | (ohne Bezeichnung) | Führt beide Wege zusammen | `TestOnboarding_OutsideDevelopmentWithStock_TakesShortPaths` |
 | `G_Split2` | (ohne Bezeichnung) | Startet Konto und Badge | `TestOnboarding_OutsideDevelopmentWithStock_TakesShortPaths` |
 | `T_AD` | AD-Konto und Mailbox anlegen | Automatisch über LDAPS oder simuliert | `TestLDAPFailure_StopsOnlyItsPath_AndCanBeRetried` |
-| `T_Rechte` | Rechte gemäss Rollenprofil vergeben | Automatisch: Gruppen des Rollenprofils, nach Prüfung der Hochvolt-Regel | `TestOnboarding_OutsideEntwicklungWithStock_EndsWithAccountAndGroups` |
+| `T_Rechte` | Rechte gemäss Rollenprofil vergeben | Automatisch: Gruppen des Rollenprofils, nach Prüfung der Hochvolt-Regel | `TestOnboarding_OutsideDevelopmentWithStock_EndsWithAccountAndGroups` |
 | `I_Fenster` | Nächstes Zeitfenster | Wartet auf 07:00–09:30 an einem Arbeitstag | `TestBadgeWindow_TicketAppearsWhenTheWindowOpens` |
 | `T_Badge` | Badge programmieren (Standort, Stockwerke, Werkstatt, Ladestation) | Ticket mit den genauen Zutritten | `TestBadgeWindow_TicketAppearsWhenTheWindowOpens` |
-| `T_Kaffee` | Kaffeeguthaben aktivieren und Arbeitsplatz zuweisen | Ticket mit Arbeitsplatz | `TestOnboarding_OutsideEntwicklungWithStock_EndsWithAccountAndGroups` |
+| `T_Kaffee` | Kaffeeguthaben aktivieren und Arbeitsplatz zuweisen | Ticket mit Arbeitsplatz | `TestOnboarding_OutsideDevelopmentWithStock_EndsWithAccountAndGroups` |
 | `G_Join2` | (ohne Bezeichnung) | Wartet auf Konto und Badge | `TestOnboarding_OutsideDevelopmentWithStock_TakesShortPaths` |
 | `T_Lager` | Lagerbestand Laptop und Mobiltelefon prüfen | Automatisch: reserviert Geräte aus dem Inventar | `TestOnboarding_OnlyOneDeviceMissing_OrdersOnlyThatOne` |
 | `G_Lager` | Geräte an Lager? | Ja nur, wenn Laptop und Mobiltelefon vorhanden sind | `TestOnboarding_OnlyOneDeviceMissing_OrdersOnlyThatOne` |
-| `T_Budget` | Budget digital freigeben | Ticket mit Betrag | `TestOnboarding_EntwicklungWithoutDevices_OrdersAndTrains` |
+| `T_Budget` | Budget digital freigeben | Ticket mit Betrag | `TestOnboarding_DevelopmentWithoutDevices_OrdersAndTrains` |
 | `T_Bestellen` | Laptop und Mobiltelefon bestellen | Automatisch: Bestellung der fehlenden Geräte im Verlauf | `TestOnboarding_OnlyOneDeviceMissing_OrdersOnlyThatOne` |
-| `I_Lieferung` | Lieferung eingetroffen | Ticket für den Wareneingang mit Seriennummern | `TestOnboarding_EntwicklungWithoutDevices_OrdersAndTrains` |
+| `I_Lieferung` | Lieferung eingetroffen | Ticket für den Wareneingang mit Seriennummern | `TestOnboarding_DevelopmentWithoutDevices_OrdersAndTrains` |
 | `G_LagerJoin` | (ohne Bezeichnung) | Führt beide Wege zusammen | `TestOnboarding_DevelopmentWithoutStock_TakesLongPaths` |
-| `T_Aufsetzen` | Laptop und Mobiltelefon aufsetzen | Ticket mit Geräten und Software | `TestOnboarding_OutsideEntwicklungWithStock_EndsWithAccountAndGroups` |
-| `T_KST` | Kostenstelle zuweisen | Ticket | `TestOnboarding_OutsideEntwicklungWithStock_EndsWithAccountAndGroups` |
+| `T_Aufsetzen` | Laptop und Mobiltelefon aufsetzen | Ticket mit Geräten und Software | `TestOnboarding_OutsideDevelopmentWithStock_EndsWithAccountAndGroups` |
+| `T_KST` | Kostenstelle zuweisen | Ticket | `TestOnboarding_OutsideDevelopmentWithStock_EndsWithAccountAndGroups` |
 | `G_IBANJoin` | (ohne Bezeichnung) | Einstieg der IBAN-Schleife | `TestIBANLoop_RunsUntilCheckPasses` |
 | `T_IBAN` | Lohnkonto (IBAN) beim Mitarbeitenden anfragen | Nur im Verlauf, keine Nachricht | `TestIBAN_InvalidNumberIsFlagged_AndOtherPathsContinue` |
 | `I_IBAN` | IBAN erhalten | Weiter, sobald eine IBAN da ist; sonst Ticket für Finanzen | `TestIBAN_InvalidNumberIsFlagged_AndOtherPathsContinue` |
@@ -49,10 +51,10 @@ Die Spalte «Test» nennt den aussagekräftigsten Test. Beide Prozesse laufen zu
 | `T_Konten` | Lohn- und Spesenkonto im ERP eröffnen | Ticket, Bestätigung | `TestIBAN_InvalidNumberIsFlagged_AndOtherPathsContinue` |
 | `G_Join1` | (ohne Bezeichnung) | Wartet auf alle drei Pfade | `TestJoins_ThreePathsInAnyOrder_ContinueExactlyOnce` |
 | `T_Personal` | Geräte personalisieren und übergabebereit machen | Ticket, zeigt das Initialpasswort einmal | `TestInitialPassword_IsShownOnceAndDeleted` |
-| `T_Status` | Willkommensinfo und Status an alle Beteiligten senden | Automatisch: Nachricht an die internen Beteiligten | `TestOnboarding_OutsideEntwicklungWithStock_EndsWithAccountAndGroups` |
-| `I_Tag1` | Erster Arbeitstag | Wartet bis zum Eintrittsdatum | `TestOnboarding_OutsideEntwicklungWithStock_EndsWithAccountAndGroups` |
-| `T_Begr` | Begrüssung und Einführung durch Einführungsperson | Ticket für die Einführungsperson | `TestOnboarding_OutsideEntwicklungWithStock_EndsWithAccountAndGroups` |
-| `E_Ende` | Mitarbeitende/r ab Tag 1 arbeitsfähig | Schliesst den Vorgang | `TestOnboarding_OutsideEntwicklungWithStock_EndsWithAccountAndGroups` |
+| `T_Status` | Willkommensinfo und Status an alle Beteiligten senden | Automatisch: Nachricht an die internen Beteiligten | `TestOnboarding_OutsideDevelopmentWithStock_EndsWithAccountAndGroups` |
+| `I_Tag1` | Erster Arbeitstag | Wartet bis zum Eintrittsdatum | `TestOnboarding_OutsideDevelopmentWithStock_EndsWithAccountAndGroups` |
+| `T_Begr` | Begrüssung und Einführung durch Einführungsperson | Ticket für die Einführungsperson | `TestOnboarding_OutsideDevelopmentWithStock_EndsWithAccountAndGroups` |
+| `E_Ende` | Mitarbeitende/r ab Tag 1 arbeitsfähig | Schliesst den Vorgang | `TestOnboarding_OutsideDevelopmentWithStock_EndsWithAccountAndGroups` |
 
 ## Austritt
 
@@ -95,7 +97,7 @@ Die Spalte «Test» nennt den aussagekräftigsten Test. Beide Prozesse laufen zu
 
 | Situation | Verhalten |
 |---|---|
-| Automatischer Schritt schlägt fehl | Die IT erhält ein Ticket mit der Ursache und «Erneut versuchen». Andere Pfade laufen weiter. |
+| Automatischer Schritt schlägt fehl | Die IT erhält ein Ticket mit der Ursache und «Try again». Andere Pfade laufen weiter. |
 | Termin liegt in der Vergangenheit | Das Zeitereignis löst sofort aus. |
 | `T_Rolle` ist vor der Frist erledigt | Die Erinnerung entfällt. |
 | Vorgang irrtümlich gestartet | Administratoren brechen ihn mit Begründung ab. Reservierte Geräte werden frei, Änderungen im AD bleiben und stehen als Liste im Verlauf. |

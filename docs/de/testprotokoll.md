@@ -1,5 +1,7 @@
 # Testprotokoll
 
+> Deutsche Fassung. Verbindlich ist die [englische Fassung](../test-report.md). Die Oberfläche ist englisch, darum stehen Beschriftungen hier englisch.
+
 Es stehen nur Ergebnisse hier, die wirklich beobachtet wurden. Umgebung: Windows 11 Pro (Entwicklungsrechner ohne Domäne),
 Go 1.27.5, MySQL 8.4.13, PowerShell 7.7.1.
 
@@ -13,6 +15,9 @@ Go 1.27.5, MySQL 8.4.13, PowerShell 7.7.1.
 | Vergleich mit dem BPMN-Modell | Definition und Modell gleich | gleich | 25.12.2026 |
 | Beide Prozesse nur über die REST-API | bis zum Ende | bis zum Ende | 25.12.2026 |
 | Release-Archiv aus einem sauberen Checkout | ZIP und Prüfsumme | beide erstellt, Inhalt vollständig | 25.12.2026 |
+| Englische Fassung: `go test ./...`, Linter | alle bestanden, keine Meldung | alle bestanden, 0 Meldungen | 30.12.2026 |
+| Speichertests mit MySQL 8.4.7, mit Umwandlung deutscher Daten | Codes und Platzhalter umgewandelt, Verlauf unverändert | wie erwartet | 30.12.2026 |
+| Pester-Tests (Pester 5.9.2, PowerShell 7.7.1) | alle bestanden | 47 von 47 bestanden | 30.12.2026 |
 
 Welcher Test welches Element abdeckt, steht in [prozess.md](prozess.md).
 
@@ -32,6 +37,7 @@ Welcher Test welches Element abdeckt, steht in [prozess.md](prozess.md).
 | 10 | `Test-Iban` gegen die gemeinsame Liste | gleiches Ergebnis wie der Server | keine Abweichung | 25.12.2026 |
 | 11 | `Test-Prerequisites.ps1` | Liste ohne Änderungen | Liste vollständig | 25.12.2026 |
 | 12 | Befehle aus README und demo.md im entpackten Release-Archiv, Demo-Modus | Vorgänge starten | gestartet; Austritt vor abgeschlossenem Eintritt richtig abgelehnt | 25.12.2026 |
+| 13 | Englische Seiten im Demo-Modus, hell und dunkel: Ticketliste, Board, Vorgang, Ticket, Audit-Nachweis, Einstellungen für Active Directory | kein Deutsch ausser der BPMN-Bezeichnung | wie erwartet | 30.12.2026 |
 
 ## Noch offen
 
@@ -39,10 +45,9 @@ Diese Punkte sind **nicht geprüft**. Sie brauchen den Server oder zusätzliche 
 
 | Prüfung | Vorgehen |
 |---|---|
-| Pester-Tests | Pester 5 installieren, `Invoke-Pester powershell/tests` |
 | Skripte auf PowerShell 7.0 | Testfälle 8 bis 11 mit `pwsh` 7.0 wiederholen |
 | Echtes Active Directory über LDAPS | Snapshot, `Initialize-LabDirectory.ps1`, dann `TestRealAD` und je ein Ein- und Austritt |
 | `Initialize-LabDirectory.ps1`, `Initialize-LdapsCertificate.ps1` | zuerst mit `-WhatIf`, dann zweimal ausführen |
 | Windows-Dienst | `Install-TicketService.ps1`, Server neu starten, offene Vorgänge prüfen, `Uninstall-TicketService.ps1` |
-| Versand über einen echten SMTP-Server | Administration → Benachrichtigungen → Testnachricht |
+| Versand über einen echten SMTP-Server | Administration → Notifications → Test message |
 | Installation nach README auf einem neuen Windows Server 2025 | alle Schritte der Reihe nach |

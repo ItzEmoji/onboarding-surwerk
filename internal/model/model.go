@@ -33,7 +33,7 @@ func (d Date) At(hour, minute int, loc *time.Location) time.Time {
 	return time.Date(day.Year(), day.Month(), day.Day(), hour, minute, 0, 0, loc)
 }
 
-// Long returns the date as 01.02.2027.
+// Long returns the date as 1 Feb 2027.
 func (d Date) Long() string {
 	day, err := time.Parse(time.DateOnly, string(d))
 	if err != nil {
