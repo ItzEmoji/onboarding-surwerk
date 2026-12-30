@@ -140,3 +140,8 @@ func contains(text, part string) bool {
 func (Simulation) Login(context.Context, string, string) (Identity, error) {
 	return Identity{}, ErrWrongPassword
 }
+
+// Identity implements Directory. Nobody logs in with a simulated account.
+func (Simulation) Identity(context.Context, string) (Identity, error) {
+	return Identity{}, ErrNotFound
+}

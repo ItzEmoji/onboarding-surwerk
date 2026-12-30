@@ -12,6 +12,7 @@ import (
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/directory"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/settings"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
@@ -21,6 +22,7 @@ type Service struct {
 	Store     store.Store
 	Directory func(ctx context.Context) (directory.Directory, error)
 	Now       func() time.Time
+	failed    limiter
 }
 
 // ErrLastAdministrator protects the emergency access: a local administrator can
@@ -103,14 +105,23 @@ func (s *Service) HasAdministrator(ctx context.Context) (exists bool, err error)
 	return exists, err
 }
 
-// User returns an account by ID if it may still use the application.
-func (s *Service) User(ctx context.Context, id int64) (user model.User, err error) {
-	err = s.Store.View(ctx, func(tx *store.Tx) (err error) {
+// SessionLimits say when a login ends.
+type SessionLimits struct{ Idle, Lifetime time.Duration }
+
+// User returns an account by ID if it may still use the application, and how
+// long its sessions last.
+func (s *Service) User(ctx context.Context, id int64) (user model.User, limits SessionLimits, err error) {
+	err = s.Store.View(ctx, func(tx *store.Tx) error {
+		values, err := settings.Load(tx)
+		if err != nil {
+			return err
+		}
+		limits = SessionLimits{time.Duration(values.Int(settings.SessionIdle)) * time.Minute, time.Duration(values.Int(settings.SessionHours)) * time.Hour}
 		user, err = tx.Users.Get(id)
 		if err == nil && !user.MayEnter() {
 			err = store.ErrNotFound
 		}
 		return err
 	})
-	return user, err
+	return user, limits, err
 }

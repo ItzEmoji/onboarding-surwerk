@@ -77,8 +77,8 @@ func TestAdministration_LastAdministratorStays(t *testing.T) {
 	b.post("/admin/users/1", url.Values{"name": {"Alex Admin"}, "username": {"admin"}, "active": {"true"}},
 		http.StatusUnprocessableEntity, "At least one active local account")
 	b.post("/admin/users/new", url.Values{"type": {"local"}, "name": {"Mia New"}, "username": {"mia.new"}, "password": {"short"}, "active": {"true"}},
-		http.StatusUnprocessableEntity, "between 8")
-	b.post("/admin/users/new", url.Values{"type": {"local"}, "name": {"Mia New"}, "username": {"mia.new"}, "password": {"long-enough-1"},
+		http.StatusUnprocessableEntity, "Several unrelated words")
+	b.post("/admin/users/new", url.Values{"type": {"local"}, "name": {"Mia New"}, "username": {"mia.new"}, "password": {"quiet-river-lantern"},
 		"role_hr": {"true"}, "active": {"true"}}, http.StatusOK, "Mia New")
 }
 
@@ -116,7 +116,7 @@ func TestEmptySystem_FirstAdministratorAndSamples(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if user, err := service.Login(ctx, model.AccountLocal, "chef", password); err != nil || !user.Has(model.RoleAdmin) {
+	if user, err := service.Login(ctx, model.AccountLocal, "chef", password, "192.0.2.1"); err != nil || !user.Has(model.RoleAdmin) {
 		t.Fatalf("the first administrator cannot log in: %v", err)
 	}
 	if err := program.loadDemo(ctx); err != nil {
@@ -169,11 +169,11 @@ func TestAdministration_AccountTypes(t *testing.T) {
 	b := open(t, startDemo(t), "admin")
 	b.post("/admin/users/new", url.Values{"type": {"local"}, "name": {"Mia New"}, "username": {"mia.new"}, "active": {"true"}},
 		http.StatusUnprocessableEntity, "needs a password")
-	b.post("/admin/users/new", url.Values{"type": {"domain"}, "name": {"Hans Meier"}, "username": {"hans.meier"}, "password": {"long-enough-1"}, "active": {"true"}},
+	b.post("/admin/users/new", url.Values{"type": {"domain"}, "name": {"Hans Meier"}, "username": {"hans.meier"}, "password": {"quiet-river-lantern"}, "active": {"true"}},
 		http.StatusUnprocessableEntity, "has no password here")
 	b.post("/admin/users/new", url.Values{"type": {"domain"}, "name": {"Hans Meier"}, "username": {"hans.meier"}, "role_it": {"true"}, "active": {"true"}},
 		http.StatusOK, "User saved")
-	b.post("/admin/users/new", url.Values{"type": {"local"}, "name": {"Hans Meier"}, "username": {"hans.meier"}, "password": {"long-enough-1"}, "active": {"true"}},
+	b.post("/admin/users/new", url.Values{"type": {"local"}, "name": {"Hans Meier"}, "username": {"hans.meier"}, "password": {"quiet-river-lantern"}, "active": {"true"}},
 		http.StatusUnprocessableEntity, "already exists")
 	if page := b.get("/admin/users?type=domain", http.StatusOK, "hans.meier"); strings.Contains(page, "beat.huber") {
 		t.Error("the filter shows a local account")
@@ -192,7 +192,8 @@ func TestLogin_OffersOnlyWhatIsSwitchedOn(t *testing.T) {
 	if page := b.get("/login", http.StatusOK, "Password"); strings.Contains(page, `name="method"`) {
 		t.Error("the login page offers a choice although only local accounts work")
 	}
-	open(t, server, "admin").post("/admin/access", url.Values{settings.ADLogin: {"true"}}, http.StatusOK, "saved")
+	open(t, server, "admin").post("/admin/access", url.Values{settings.ADLogin: {"true"},
+		settings.LoginAttempts: {"4"}, settings.LoginPause: {"30"}, settings.SessionIdle: {"60"}, settings.SessionHours: {"12"}}, http.StatusOK, "saved")
 	b.get("/login", http.StatusOK, `name="method" value="domain" required`)
 	b.post("/login", url.Values{"method": {"domain"}, "username": {"admin"}, "password": {"demo"}}, http.StatusUnauthorized, `value="domain" required checked`)
 	b.post("/login", url.Values{"method": {"local"}, "username": {"admin"}, "password": {"demo"}}, http.StatusOK, "My tickets")

@@ -180,7 +180,7 @@ version and the changelog. Merging it creates the release with the archive and i
 - No Exchange: "mailbox" only means that the email address is in AD.
 - ERP, supplier and badge system are not connected. The IBAN is calculated, not tested with a transfer.
 - New employees receive no messages.
-- No multi-factor sign-in and no lock after wrong passwords. Without a TLS certificate, the web interface uses HTTP.
+- No multi-factor sign-in. Without a TLS certificate, the web interface uses HTTP.
 - The [test report](docs/test-report.md) lists what has not been checked on a real server yet.
 
 ## Documents
@@ -189,6 +189,7 @@ version and the changelog. Merging it creates the release with the archive and i
 |---|---|
 | [process.md](docs/process.md) | Every BPMN element with its German label, English title, implementation and test |
 | [user-guide.md](docs/user-guide.md) | Guide for every role |
+| [authentication.md](docs/authentication.md) | Account types, password rules, sessions, emergency access |
 | [admin.md](docs/admin.md) | Settings, Active Directory, backup, service |
 | [demo.md](docs/demo.md) | Presentation in 10 minutes |
 | [test-report.md](docs/test-report.md) | Observed test results |

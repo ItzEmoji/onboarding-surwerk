@@ -46,6 +46,7 @@ type Identity struct {
 	GUID, Login             string
 	Name, Email, Department string
 	Groups                  []string
+	Enabled                 bool
 }
 
 // Entry is one result of a search.
@@ -76,6 +77,9 @@ type Directory interface {
 	FindGroups(ctx context.Context, text string) ([]Entry, error)
 	// Login checks a password and returns the person with the names of the groups.
 	Login(ctx context.Context, login, password string) (Identity, error)
+	// Identity reads the same facts about a known account. The error is ErrNotFound
+	// if the account does not exist any more.
+	Identity(ctx context.Context, guid string) (Identity, error)
 }
 
 // MaxLogin is the longest sAMAccountName that Active Directory accepts for users.

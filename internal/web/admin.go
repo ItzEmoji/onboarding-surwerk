@@ -57,6 +57,7 @@ func adminRoutes() []pageRoute {
 		{"GET /admin/{section}/{id}", (*request).adminEntry},
 		{"POST /admin/{section}/{id}", (*request).saveEntry},
 		{"POST /admin/{section}/{id}/delete", (*request).deleteEntry},
+		{"POST /admin/users/{id}/sessions", (*request).endSessions},
 		{"POST /admin/ldap/test", (*request).testDirectory},
 		{"GET /admin/directory", (*request).searchDirectory},
 		{"POST /admin/mail/test", (*request).testMail},
@@ -387,4 +388,15 @@ func (r *request) auditLog() error {
 		return err
 	}
 	return r.renderAdmin(http.StatusOK, "log", "log", texts.LogHelp, logData{text, rows})
+}
+
+func (r *request) endSessions() error {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		return &tickets.Error{Code: tickets.NotFound, Message: texts.EntryUnknown}
+	}
+	if err := r.server.Admin.EndSessions(r.Context(), r.user, id); err != nil {
+		return err
+	}
+	return r.redirect("/admin/users", texts.SessionsEnded)
 }

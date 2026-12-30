@@ -74,19 +74,22 @@ const (
 
 // User is an account of a person who can log in.
 type User struct {
-	ID           int64       `db:"id"`
-	Type         AccountType `db:"type"`
-	Key          string      `db:"account_key,null,unique"` // type and permanent identifier, see package accounts
-	Username     string      `db:"username"`                // can repeat in another type
-	Name         string      `db:"name"`
-	Email        string      `db:"email"`
-	Department   string      `db:"department"`
-	PasswordHash string      `db:"password_hash"` // local accounts only
-	Roles        []Role      `db:"roles,json"`    // given by an administrator
-	MappedRoles  []Role      `db:"mapped_roles,json"`
-	AutoCreated  bool        `db:"auto_created"` // by the first login, not by an administrator
-	LastLoginAt  time.Time   `db:"last_login_at,null"`
-	Active       bool        `db:"active"`
+	ID                 int64       `db:"id"`
+	Type               AccountType `db:"type"`
+	Key                string      `db:"account_key,null,unique"` // type and permanent identifier, see package accounts
+	Username           string      `db:"username"`                // can repeat in another type
+	Name               string      `db:"name"`
+	Email              string      `db:"email"`
+	Department         string      `db:"department"`
+	PasswordHash       string      `db:"password_hash"`        // local accounts only
+	MustChangePassword bool        `db:"must_change_password"` // somebody else knows the password
+	SessionEpoch       int64       `db:"session_epoch"`        // a higher number ends all older sessions
+	Roles              []Role      `db:"roles,json"`           // given by an administrator
+	MappedRoles        []Role      `db:"mapped_roles,json"`
+	AutoCreated        bool        `db:"auto_created"` // by the first login, not by an administrator
+	LastLoginAt        time.Time   `db:"last_login_at,null"`
+	Active             bool        `db:"active"`
+	DirectoryDisabled  bool        `db:"directory_disabled"` // the synchronisation found the AD account disabled or gone
 }
 
 // Has reports whether the user has the role, whatever its source.
@@ -106,7 +109,9 @@ func (u User) AllRoles() (roles []Role) {
 
 // MayEnter reports whether the account can be used. An account that a login has
 // created depends on its mapping: without any role it is worth nothing.
-func (u User) MayEnter() bool { return u.Active && (!u.AutoCreated || len(u.AllRoles()) > 0) }
+func (u User) MayEnter() bool {
+	return u.Active && !u.DirectoryDisabled && (!u.AutoCreated || len(u.AllRoles()) > 0)
+}
 
 // Department is a unit of the company. IsDevelopment decides gateway G_Entw.
 type Department struct {
@@ -416,6 +421,7 @@ type AuditRecord struct {
 	Enabled       bool          `db:"enabled"`
 	GroupsAfter   []string      `db:"groups_after,json"`
 	Simulated     bool          `db:"simulated"`
+	AppAccounts   []string      `db:"app_accounts,json"` // what happened to the accounts in this application
 	Tickets       []AuditTicket `db:"tickets,json"`
 	CompletedAt   time.Time     `db:"completed_at,null"`
 }

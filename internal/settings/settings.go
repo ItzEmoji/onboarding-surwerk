@@ -77,6 +77,11 @@ const (
 
 	ADLogin    = "auth.ad_login"
 	GroupRoles = "auth.group_roles"
+
+	LoginAttempts = "auth.max_attempts"
+	LoginPause    = "auth.pause_minutes"
+	SessionIdle   = "auth.idle_minutes"
+	SessionHours  = "auth.session_hours"
 )
 
 // Definition describes one setting.
@@ -125,7 +130,17 @@ var Definitions = append([]Definition{
 
 	{ADLogin, Access, Bool, texts.ADLoginOn, texts.ADLoginOnHelp, "false"},
 	{GroupRoles, Access, Long, texts.GroupRoles, texts.GroupRolesHelp, ""},
+	{LoginAttempts, Access, Number, texts.LoginAttempts, texts.LoginAttemptsHelp, "4"},
+	{LoginPause, Access, Number, texts.LoginPause, texts.LoginPauseHelp, "30"},
+	{SessionIdle, Access, Number, texts.SessionIdle, "", "60"},
+	{SessionHours, Access, Number, texts.SessionHours, texts.SessionHoursHelp, "12"},
 }, dueDefinitions()...)
+
+// MaxSessionHours is the highest value of SessionHours.
+const MaxSessionHours = 168
+
+// numberLimits are the smallest and largest value of numbers that are not days.
+var numberLimits = map[string][2]int{LoginAttempts: {1, 20}, LoginPause: {1, 1440}, SessionIdle: {5, 1440}, SessionHours: {1, MaxSessionHours}}
 
 // dueOffsets are the default due dates in working days, relative to the entry
 // date or the last working day.
@@ -270,6 +285,12 @@ func (d Definition) check(value string) error {
 		number, err := strconv.Atoi(value)
 		if err != nil {
 			return errors.New(texts.WholeNumber)
+		}
+		if limits, ok := numberLimits[d.Key]; ok {
+			if number < limits[0] || number > limits[1] {
+				return fmt.Errorf(texts.NumberLimits, limits[0], limits[1])
+			}
+			return nil
 		}
 		isPort := d.Key == LDAPPort || d.Key == SMTPPort
 		if isPort && (number < 1 || number > 65535) {

@@ -182,7 +182,7 @@ Pull Request, Merge-Commit nach grünen Prüfungen. Daraus pflegt release-please
 - Kein Exchange: «Mailbox» bedeutet nur, dass die E-Mail-Adresse im AD steht.
 - ERP, Lieferant und Badge-System sind nicht angebunden. Die IBAN wird berechnet, nicht mit einer Überweisung getestet.
 - Neue Mitarbeitende erhalten keine Nachrichten.
-- Keine Mehrfaktor-Anmeldung und keine Sperre nach falschen Passwörtern. Ohne TLS-Zertifikat läuft die Weboberfläche über HTTP.
+- Keine Mehrfaktor-Anmeldung. Ohne TLS-Zertifikat läuft die Weboberfläche über HTTP.
 - Was noch nicht auf einem echten Server geprüft ist, steht im [Testprotokoll](testprotokoll.md).
 
 ## Dokumente
@@ -191,6 +191,7 @@ Pull Request, Merge-Commit nach grünen Prüfungen. Daraus pflegt release-please
 |---|---|
 | [prozess.md](prozess.md) | jedes BPMN-Element mit Umsetzung und Test, Vereinfachungen |
 | [benutzerhandbuch.md](benutzerhandbuch.md) | Anleitung für jede Rolle |
+| [anmeldung.md](anmeldung.md) | Kontotypen, Passwortregeln, Sitzungen, Notzugang |
 | [admin.md](admin.md) | Einstellungen, Active Directory, Sicherung, Dienst |
 | [demo.md](demo.md) | Vorführung in 10 Minuten |
 | [testprotokoll.md](testprotokoll.md) | beobachtete Testergebnisse |

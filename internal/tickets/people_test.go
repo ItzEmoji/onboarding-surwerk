@@ -33,3 +33,34 @@ func isInvalid(err error) bool {
 	problem, ok := err.(*tickets.Error)
 	return ok && problem.Code == tickets.Invalid
 }
+
+func TestOffboarding_ClosesTheAccountHere_EvenIfADFails(t *testing.T) {
+	f := setup(t, 1)
+	f.hired("Marco")
+	user := model.User{Type: model.AccountDomain, Key: "domain:name=marco.brunner", Username: "marco.brunner", Name: "Marco Brunner",
+		Roles: []model.Role{model.RoleIT}, Active: true}
+	f.update(func(tx *store.Tx) error { return tx.Users.Insert(&user) })
+	started, err := f.service.StartOffboarding(f.ctx, f.as("anna.keller"),
+		map[string]string{"login": "marco.brunner", "exitDate": "2027-01-12", "lastWorkDay": "2027-01-11"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	number := started.CaseNumber
+	f.directory.staysEnabled = true
+	f.run()
+	f.do(number, "T2_Ablauf", "T2_Fin", "T2_Einzug")
+	f.wantOpen(number, "T2_Sperren")
+	f.update(func(tx *store.Tx) error {
+		now, err := tx.Users.Get(user.ID)
+		if now.MayEnter() || now.SessionEpoch == user.SessionEpoch {
+			t.Errorf("the person can still sign in: %+v", now)
+		}
+		return err
+	})
+	f.directory.staysEnabled = false
+	f.do(number, "T2_Sperren", "T2_Geraete")
+	if audit := f.view(number).Audit; audit == nil || len(audit.AppAccounts) != 1 || audit.AppAccounts[0] != "Domain account marco.brunner: deactivated, sessions ended" {
+		t.Errorf("audit record = %+v", audit)
+	}
+	f.wantHistory(number, "Access to this application: Domain account marco.brunner")
+}

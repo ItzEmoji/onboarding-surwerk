@@ -528,9 +528,7 @@ func (d *LDAP) Login(ctx context.Context, login, password string) (identity Iden
 		if user == nil {
 			return ErrWrongPassword
 		}
-		found, err := search(conn, d.config.BaseDN, ldap.ScopeWholeSubtree, 0,
-			"(&(objectCategory=group)(member="+ldap.EscapeFilter(user.DN)+"))", "sAMAccountName")
-		if err != nil {
+		if identity, err = d.identify(conn, user); err != nil {
 			return err
 		}
 		if err := conn.Bind(user.DN, password); ldap.IsErrorWithCode(err, ldap.LDAPResultInvalidCredentials) {
@@ -538,8 +536,7 @@ func (d *LDAP) Login(ctx context.Context, login, password string) (identity Iden
 		} else if err != nil {
 			return failed(texts.ActionLogin, err)
 		}
-		identity, err = identityOf(user, found)
-		return err
+		return nil
 	})
 	if err != nil {
 		return Identity{}, err
@@ -547,10 +544,31 @@ func (d *LDAP) Login(ctx context.Context, login, password string) (identity Iden
 	return identity, nil
 }
 
-func identityOf(user *ldap.Entry, groups []*ldap.Entry) (identity Identity, err error) {
+// Identity implements Directory.
+func (d *LDAP) Identity(ctx context.Context, guid string) (identity Identity, err error) {
+	err = d.session(ctx, func(conn connection) error {
+		user, err := d.findAccount(conn, guid)
+		if err == nil {
+			identity, err = d.identify(conn, user)
+		}
+		return err
+	})
+	return identity, err
+}
+
+func (d *LDAP) identify(conn connection, user *ldap.Entry) (identity Identity, err error) {
+	groups, err := search(conn, d.config.BaseDN, ldap.ScopeWholeSubtree, 0,
+		"(&(objectCategory=group)(member="+ldap.EscapeFilter(user.DN)+"))", "sAMAccountName")
+	if err != nil {
+		return identity, err
+	}
+	control, err := accountControl(user)
+	if err != nil {
+		return identity, err
+	}
 	identity = Identity{Login: user.GetAttributeValue("sAMAccountName"), Email: user.GetAttributeValue("mail"),
 		Name:       cmp.Or(user.GetAttributeValue("displayName"), user.GetAttributeValue("cn"), user.GetAttributeValue("sAMAccountName")),
-		Department: user.GetAttributeValue("department")}
+		Department: user.GetAttributeValue("department"), Enabled: control&disabled == 0}
 	for _, group := range groups {
 		identity.Groups = append(identity.Groups, group.GetAttributeValue("sAMAccountName"))
 	}

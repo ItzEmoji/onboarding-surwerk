@@ -28,6 +28,7 @@
         {{template "theme"}}
         <fieldset class="theme" data-animation="{{.User.Username}}"><legend>Animations</legend>
           <label><input type="radio" name="animation" value="on" checked><span>On</span></label><label><input type="radio" name="animation" value="off"><span>Off</span></label></fieldset>
+        {{if eq .User.Type "local"}}<p><a href="/password">Change password</a></p>{{end}}
         <form method="post" action="/logout"><button class="plain">{{template "icon" "leave"}}Sign out</button></form>
       </div></details>
   </header>
@@ -116,7 +117,7 @@
   {{else if eq $kind "textarea"}}
   <textarea id="f-{{.Name}}" name="{{.Name}}" rows="5" {{if .MaxLength}}maxlength="{{.MaxLength}}"{{end}} {{if .Required}}required{{end}} {{if or .Help $bad}}aria-describedby="{{if $bad}}form-error{{end}} {{if .Help}}h-{{.Name}}{{end}}"{{end}} {{if $bad}}aria-invalid="true"{{end}}>{{.Value}}</textarea>
   {{else}}
-  <input id="f-{{.Name}}" name="{{.Name}}" type="{{$kind}}" value="{{.Value}}" {{if eq $kind "password"}}autocomplete="new-password"{{else}}autocomplete="off"{{end}} {{if .Max}}min="1" max="{{.Max}}"{{end}} {{if .Pattern}}pattern="{{.Pattern}}" title="{{.Rule}}"{{end}} {{if .MinLength}}minlength="{{.MinLength}}"{{end}} {{if .MaxLength}}maxlength="{{.MaxLength}}"{{end}} {{if .Earliest}}min="{{.Earliest}}"{{end}} {{if .Latest}}max="{{.Latest}}"{{end}} {{if .Required}}required{{end}} {{if or .Help $bad}}aria-describedby="{{if $bad}}form-error{{end}} {{if .Help}}h-{{.Name}}{{end}}"{{end}} {{if $bad}}aria-invalid="true"{{end}}>
+  <input id="f-{{.Name}}" name="{{.Name}}" type="{{$kind}}" value="{{.Value}}" {{if eq .Name "current"}}autocomplete="current-password"{{else if eq $kind "password"}}autocomplete="new-password"{{else}}autocomplete="off"{{end}} {{if .Max}}min="1" max="{{.Max}}"{{end}} {{if .Pattern}}pattern="{{.Pattern}}" title="{{.Rule}}"{{end}} {{if .MinLength}}minlength="{{.MinLength}}"{{end}} {{if .MaxLength}}maxlength="{{.MaxLength}}"{{end}} {{if .Earliest}}min="{{.Earliest}}"{{end}} {{if .Latest}}max="{{.Latest}}"{{end}} {{if .Required}}required{{end}} {{if or .Help $bad}}aria-describedby="{{if $bad}}form-error{{end}} {{if .Help}}h-{{.Name}}{{end}}"{{end}} {{if $bad}}aria-invalid="true"{{end}}>
   {{end}}
   {{if .Help}}<p class="help" id="h-{{.Name}}">{{.Help}}</p>{{end}}
 </div>

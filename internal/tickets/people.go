@@ -1,6 +1,8 @@
 package tickets
 
 import (
+	"slices"
+
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
 )
@@ -39,7 +41,8 @@ type person struct {
 }
 
 func people(tx *store.Tx) (list []person, err error) {
-	users, err := tx.Users.Find(store.Eq{"active": true})
+	users, err := tx.Users.Find(nil)
+	users = slices.DeleteFunc(users, func(user model.User) bool { return !user.MayEnter() })
 	count := map[string]int{}
 	for _, user := range users {
 		count[user.Username]++

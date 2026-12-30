@@ -40,6 +40,9 @@ Decisions with short reasons, the newest at the end. Later decisions can replace
 | 34 | Roles given by hand and roles from a group mapping are stored apart. An account that a login created works only while a mapping or an administrator gives it a role. | Leaving the AD group must take away the access, but must not delete what an administrator decided. |
 | 35 | The last active local administrator cannot be deactivated or demoted. | It is the way in when Active Directory or the SSO provider fails. |
 | 36 | An account that had a password and also signed in through AD becomes a local account. | The password here shows that it belongs to this application. An administrator can add the domain account. |
+| 37 | Sessions stay in memory. Each one remembers a number of its user; raising the number ends all sessions at once. | No session table to protect and clean up. After a restart people sign in again. |
+| 38 | Failed sign-ins count in memory, per account and per address, before the password is checked. | Many requests at the same moment cannot get past the limit. The limit is below the AD lockout, so nobody can lock AD accounts here. |
+| 39 | The offboarding only reports a local account with the same user name. | A name does not prove that the account belongs to the person. |
 
 ## Possibilities
 

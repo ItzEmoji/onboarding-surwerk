@@ -19,7 +19,7 @@ func (s *Service) EnsureAdmin(ctx context.Context, username string) (string, err
 		return "", errors.New(texts.UserNameMissing)
 	}
 	password := directory.NewPassword()
-	hash, err := HashPassword(password)
+	hash, err := HashPassword(username, password)
 	if err != nil {
 		return "", err
 	}
@@ -28,7 +28,8 @@ func (s *Service) EnsureAdmin(ctx context.Context, username string) (string, err
 		if err != nil && !errors.Is(err, store.ErrNotFound) {
 			return err
 		}
-		user.PasswordHash, user.Active = hash, true
+		user.Active, user.DirectoryDisabled = true, false
+		SetPassword(&user, hash, true)
 		if !user.Has(model.RoleAdmin) {
 			user.Roles = append(user.Roles, model.RoleAdmin)
 		}
