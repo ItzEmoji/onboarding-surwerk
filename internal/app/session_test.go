@@ -112,3 +112,30 @@ func TestLogin_TooManyAttempts(t *testing.T) {
 	}
 	b.post("/login", url.Values{"username": {"reto.frei"}, "password": {demo.Password}}, http.StatusTooManyRequests, "Too many attempts")
 }
+
+func TestSessionCookie_IsProtected(t *testing.T) {
+	program, err := NewDemo(context.Background(), func() time.Time { return now }, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, https := range []bool{false, true} {
+		server := httptest.NewUnstartedServer(program.Handler)
+		if https {
+			server.StartTLS()
+		} else {
+			server.Start()
+		}
+		defer server.Close()
+		client := server.Client()
+		client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+		response, err := client.PostForm(server.URL+"/login", url.Values{"username": {"admin"}, "password": {demo.Password}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = response.Body.Close()
+		cookies := response.Cookies()
+		if len(cookies) != 1 || !cookies[0].HttpOnly || cookies[0].SameSite != http.SameSiteLaxMode || cookies[0].Secure != https {
+			t.Errorf("HTTPS %v: cookies %v", https, cookies)
+		}
+	}
+}

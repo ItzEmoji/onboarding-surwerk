@@ -72,12 +72,24 @@ neu. Offene Vorgänge und Wartezeiten stehen in der Datenbank und laufen nach ei
 Ereignisanzeige unter «Anwendung». Die Protokolldatei wächst; bei gestopptem Dienst darf sie gelöscht werden. IBANs und
 Passwörter stehen nie darin.
 
+> **Von 0.2 oder älter:** Mit `listen = ":8080"` und ohne Zertifikat startet das Programm nicht mehr. Zuerst
+> `New-WebCertificate.ps1` ausführen. Die neue Adresse ist `https://<server>:8443`.
+
 **Aktualisieren:** Datenbank sichern, dann `Install-TicketService.ps1 -Source <neue surrwerk-tickets.exe>`. Tabellen passt das
 Programm beim Start an. Die vorherige Version bleibt als `surrwerk-tickets.alt.exe` liegen.
 
 **Entfernen:** `Uninstall-TicketService.ps1`. Datenbank und Konfiguration bleiben erhalten.
 
-**HTTPS:** In `config.toml` `tls_cert` und `tls_key` auf PEM-Dateien setzen, die das Dienstkonto lesen darf, und den Dienst neu starten.
+## HTTPS
+
+Das Programm bietet HTTPS selbst an. Ohne Zertifikat nimmt es nur Verbindungen vom Server selbst an; bei jeder anderen
+Adresse startet es nicht und nennt die Lösung.
+
+- **Labor:** `New-WebCertificate.ps1` erstellt ein selbst signiertes Zertifikat und passt `config.toml` an. Browser warnen, bis
+  `web.pem` auf den Computern ein vertrauenswürdiges Stammzertifikat ist, zum Beispiel über eine Gruppenrichtlinie.
+- **Eigene Zertifizierungsstelle:** `tls_cert` und `tls_key` auf PEM-Dateien setzen, die das Dienstkonto lesen darf, und `listen = ":8443"`.
+
+Nach einer Änderung den Dienst neu starten. Ein Zertifikat erneuert sich nicht selbst: `New-WebCertificate.ps1 -Force` erstellt ein neues.
 
 ## Sicherung
 

@@ -59,7 +59,7 @@ type Security struct {
 // Load reads and checks the file.
 func Load(path string) (Config, error) {
 	cfg := Config{
-		Server:   Server{Listen: ":8080"},
+		Server:   Server{Listen: "127.0.0.1:8080"},
 		Database: Database{Host: "127.0.0.1", Port: 3306, Name: "surrwerk"},
 		Log:      Log{Level: "info"},
 	}
@@ -92,6 +92,21 @@ func (c Config) Validate() error {
 		return fmt.Errorf("security.%w", err)
 	}
 	return c.Database.Validate()
+}
+
+// CheckEncryption refuses plain HTTP that others could reach, because passwords
+// and session cookies would cross the network readable for everybody.
+func (s Server) CheckEncryption() error {
+	host, port, err := net.SplitHostPort(s.Listen)
+	if err != nil {
+		return err
+	}
+	if ip := net.ParseIP(host); s.TLSCert != "" || host == "localhost" || ip != nil && ip.IsLoopback() {
+		return nil
+	}
+	return fmt.Errorf("server.listen = %q would make the application reachable from the network without HTTPS. "+
+		"Either run powershell/setup/New-WebCertificate.ps1, or set server.tls_cert and server.tls_key in config.toml to a certificate of your own. "+
+		"To use the application only on this computer, set server.listen = \"127.0.0.1:%s\"", s.Listen, port)
 }
 
 // Validate checks the connection settings.

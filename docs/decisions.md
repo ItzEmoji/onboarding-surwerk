@@ -43,6 +43,7 @@ Decisions with short reasons, the newest at the end. Later decisions can replace
 | 37 | Sessions stay in memory. Each one remembers a number of its user; raising the number ends all sessions at once. | No session table to protect and clean up. After a restart people sign in again. |
 | 38 | Failed sign-ins count in memory, per account and per address, before the password is checked. | Many requests at the same moment cannot get past the limit. The limit is below the AD lockout, so nobody can lock AD accounts here. |
 | 39 | The offboarding only reports a local account with the same user name. | A name does not prove that the account belongs to the person. |
+| 40 | Without HTTPS the program only listens on the server itself, and refuses every other address. | A warning in a log would be overlooked. Passwords must not cross the network readable. |
 
 ## Possibilities
 

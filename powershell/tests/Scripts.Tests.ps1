@@ -122,6 +122,38 @@ Describe 'Start-Offboarding.ps1' {
     }
 }
 
+Describe 'New-WebCertificate' {
+    BeforeEach {
+        $config = Join-Path $TestDrive 'config.toml'
+        Copy-Item "$folder/../config.example.toml" $config -Force
+        Remove-Item "$TestDrive/web.*" -ErrorAction Ignore
+    }
+    It 'creates a matching certificate and key and switches HTTPS on' {
+        $null = & "$folder/setup/New-WebCertificate.ps1" -ConfigPath $config -DnsName srv01.surrwerk.local, SRV01
+        $certificate = [Security.Cryptography.X509Certificates.X509Certificate2]::new("$TestDrive/web.pem")
+        $names = ($certificate.Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.17' }).Format($false)
+        $names | Should -Match 'srv01\.surrwerk\.local'
+        $names | Should -MatchExactly 'srv01$'
+        $key = [Security.Cryptography.RSA]::Create()
+        $base64 = (Get-Content "$TestDrive/web.key" | Where-Object { $_ -notlike '-----*' }) -join ''
+        $key.ImportPkcs8PrivateKey([Convert]::FromBase64String($base64), [ref]0)
+        $key.ExportRSAPublicKey() | Should -Be $certificate.GetPublicKey()
+        $text = Get-Content $config -Raw
+        $text | Should -Match '(?m)^listen = ":8443"'
+        $text | Should -Match '(?m)^tls_cert = .+web\.pem'
+        $text | Should -Match '(?m)^name = "surrwerk"'
+    }
+    It 'keeps an existing certificate and changes nothing with -WhatIf' {
+        $before = Get-Content $config -Raw
+        $null = & "$folder/setup/New-WebCertificate.ps1" -ConfigPath $config -WhatIf
+        "$TestDrive/web.pem" | Should -Not -Exist
+        Get-Content $config -Raw | Should -Be $before
+        'mine' | Set-Content "$TestDrive/web.pem"
+        $null = & "$folder/setup/New-WebCertificate.ps1" -ConfigPath $config
+        Get-Content "$TestDrive/web.pem" | Should -Be 'mine'
+    }
+}
+
 Describe 'All scripts' {
     It '<Name> has no syntax error and needs PowerShell 7.0, not a later version' -TestCases $scripts {
         $problems = $null
