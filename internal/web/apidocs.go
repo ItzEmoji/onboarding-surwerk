@@ -9,7 +9,7 @@ import (
 )
 
 // endpointDoc is one endpoint on the page /api/docs.
-type endpointDoc struct{ Method, Path, Summary, Description, Example string }
+type endpointDoc struct{ Method, Path, Summary, Description, Permission, Example string }
 
 // describeEndpoints reads the texts and examples from the OpenAPI file.
 func describeEndpoints() ([]endpointDoc, error) {
@@ -17,6 +17,7 @@ func describeEndpoints() ([]endpointDoc, error) {
 		Paths map[string]map[string]struct {
 			Summary, Description string
 			Example              string `json:"x-powershell"`
+			Permission           string `json:"x-permission"`
 		}
 	}
 	if err := json.Unmarshal(openAPI, &file); err != nil {
@@ -25,7 +26,7 @@ func describeEndpoints() ([]endpointDoc, error) {
 	var docs []endpointDoc
 	for _, route := range apiRoutes() {
 		operation := file.Paths[route.path][strings.ToLower(route.method)]
-		docs = append(docs, endpointDoc{route.method, route.path, operation.Summary, operation.Description, operation.Example})
+		docs = append(docs, endpointDoc{route.method, route.path, operation.Summary, operation.Description, operation.Permission, operation.Example})
 	}
 	return docs, nil
 }
@@ -38,6 +39,9 @@ func (s *Server) apiDocs(w http.ResponseWriter, httpRequest *http.Request) {
 	docs := make([]endpointDoc, len(s.endpoints))
 	for i, doc := range s.endpoints {
 		doc.Example = strings.ReplaceAll(doc.Example, "http://localhost:8080", base)
+		if httpRequest.TLS != nil {
+			doc.Example = strings.ReplaceAll(doc.Example, " -AllowUnencryptedAuthentication", "")
+		}
 		docs[i] = doc
 	}
 	r.render(http.StatusOK, "apidocs", texts.RESTAPI, docs)

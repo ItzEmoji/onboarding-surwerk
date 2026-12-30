@@ -81,6 +81,7 @@ func runDemo(ctx context.Context, port int, assets string) error {
 		}
 		fmt.Printf("  %-12s  %s (%s)\n", user.Username, user.Name, roles)
 	}
+	fmt.Printf("\nAPI token for this start: %s\nIn PowerShell: $env:SURRWERK_API_TOKEN = '<token>'\n", program.DemoToken)
 	return program.Serve(ctx, listener, "", "")
 }
 

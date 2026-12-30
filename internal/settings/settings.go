@@ -5,7 +5,6 @@ package settings
 import (
 	"errors"
 	"fmt"
-	"net"
 	"net/mail"
 	"net/netip"
 	"strconv"
@@ -71,9 +70,9 @@ const (
 	ReminderText = "mail.reminder"
 	StatusText   = "mail.status"
 
-	APIEnabled = "api.enabled"
-	APIAllowed = "api.allowed"
-	APIHosts   = "api.hosts"
+	APIEnabled    = "api.enabled"
+	APIAllowed    = "api.allowed"
+	APIRestricted = "api.restricted"
 
 	ADLogin    = "auth.ad_login"
 	GroupRoles = "auth.group_roles"
@@ -125,8 +124,8 @@ var Definitions = append([]Definition{
 		texts.StatusDefault},
 
 	{APIEnabled, API, Bool, texts.APIOn, "", "true"},
+	{APIRestricted, API, Bool, texts.APIRestricted, texts.APIRestrictedHelp, "false"},
 	{APIAllowed, API, Long, texts.APIAllowed, texts.APIAllowedHelp, ""},
-	{APIHosts, API, Long, texts.APIHosts, texts.APIHostsHelp, ""},
 
 	{ADLogin, Access, Bool, texts.ADLoginOn, texts.ADLoginOnHelp, "false"},
 	{GroupRoles, Access, Long, texts.GroupRoles, texts.GroupRolesHelp, ""},
@@ -219,14 +218,15 @@ func (v Values) Lines(key string) (lines []string) {
 // AllowedNetworks returns the networks that may use the API.
 func (v Values) AllowedNetworks() (networks []netip.Prefix) {
 	for _, line := range v.Lines(APIAllowed) {
-		if network, err := parseNetwork(line); err == nil {
+		if network, err := ParseNetwork(line); err == nil {
 			networks = append(networks, network)
 		}
 	}
 	return networks
 }
 
-func parseNetwork(text string) (netip.Prefix, error) {
+// ParseNetwork reads a single address or a network such as 192.168.1.0/24.
+func ParseNetwork(text string) (netip.Prefix, error) {
 	if address, err := netip.ParseAddr(text); err == nil {
 		return netip.PrefixFrom(address, address.BitLen()), nil
 	}
@@ -320,14 +320,8 @@ func (d Definition) check(value string) error {
 		}
 	case APIAllowed:
 		for _, line := range lines {
-			if _, err := parseNetwork(line); err != nil {
+			if _, err := ParseNetwork(line); err != nil {
 				return fmt.Errorf(texts.NetworkInvalid, line)
-			}
-		}
-	case APIHosts:
-		for _, line := range lines {
-			if _, _, err := net.SplitHostPort(line); err == nil || strings.ContainsAny(line, "/ ") {
-				return fmt.Errorf(texts.HostInvalid, line)
 			}
 		}
 	case GroupRoles:

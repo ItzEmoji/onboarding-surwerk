@@ -1,0 +1,208 @@
+package accounts
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"net/netip"
+	"slices"
+	"strings"
+	"time"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/settings"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
+)
+
+const (
+	// tokenPrefix lets people and secret scanners recognise a token.
+	tokenPrefix = "swt_"
+	// DefaultTokenDays is the suggested validity of a new token.
+	DefaultTokenDays = 90
+	maxTokenDays     = 365
+	maxTokenName     = 60
+)
+
+// TokenError is a problem with the data of a new token.
+type TokenError struct{ Field, Message string }
+
+func (e *TokenError) Error() string { return e.Message }
+
+// Errors of Authenticate.
+var (
+	ErrToken        = errors.New(texts.TokenInvalid)
+	ErrTokenAddress = errors.New(texts.TokenAddressRefused)
+)
+
+// NewSecret returns a new token with 256 bits of randomness.
+func NewSecret() string {
+	random := make([]byte, 32)
+	_, _ = rand.Read(random) // never fails, see its documentation
+	return tokenPrefix + base64.RawURLEncoding.EncodeToString(random)
+}
+
+// hashSecret needs no salt and no slow function, unlike a password: nobody can
+// guess 256 random bits.
+func hashSecret(secret string) string {
+	sum := sha256.Sum256([]byte(secret))
+	return hex.EncodeToString(sum[:])
+}
+
+// CreateToken checks and stores a new token. The secret is returned only here.
+func (s *Service) CreateToken(ctx context.Context, owner model.User, token model.APIToken, days int) (secret string, err error) {
+	token.Name = strings.TrimSpace(token.Name)
+	switch {
+	case token.Name == "" || utf8.RuneCountInString(token.Name) > maxTokenName || strings.ContainsFunc(token.Name, unicode.IsControl):
+		return "", &TokenError{"name", texts.TokenNameRule}
+	case len(token.Permissions) == 0:
+		return "", &TokenError{"", texts.TokenNeedsPermission}
+	case days < 1 || days > maxTokenDays:
+		return "", &TokenError{"days", fmt.Sprintf(texts.TokenDaysRule, maxTokenDays)}
+	case token.Kind == model.ServiceToken && !owner.Has(model.RoleAdmin):
+		return "", &TokenError{"", texts.AdminOnly}
+	case token.HRConfirmation && token.Allows(model.CompleteTickets):
+		// Such a token could confirm its own cases.
+		return "", &TokenError{"hrConfirmation", texts.TokenConfirmsItself}
+	}
+	for _, permission := range token.Permissions {
+		if !slices.Contains(model.Permissions, permission) {
+			return "", &TokenError{"", texts.TokenNeedsPermission}
+		}
+	}
+	for _, network := range token.AllowedFrom {
+		if _, err := settings.ParseNetwork(network); err != nil {
+			return "", &TokenError{"allowedFrom", fmt.Sprintf(texts.NetworkInvalid, network)}
+		}
+	}
+	secret = NewSecret()
+	token.OwnerID, token.CreatedAt, token.ExpiresAt = owner.ID, s.Now(), s.Now().AddDate(0, 0, days)
+	err = s.Store.Update(ctx, func(tx *store.Tx) error {
+		row := token
+		return errors.Join(StoreToken(tx, &row, secret), tx.Log.Insert(&model.LogEntry{At: s.Now(), Actor: owner.Name,
+			Text: fmt.Sprintf(texts.LogTokenCreated, token.Name, token.Kind.Label(), joinPermissions(token.Permissions), days)}))
+	})
+	return secret, err
+}
+
+func joinPermissions(permissions []model.Permission) string {
+	names := make([]string, len(permissions))
+	for i, permission := range permissions {
+		names[i] = string(permission)
+	}
+	return strings.Join(names, ", ")
+}
+
+// StoreToken saves a token under the hash of its secret.
+func StoreToken(tx *store.Tx, token *model.APIToken, secret string) error {
+	token.Hash = hashSecret(secret)
+	return tx.APITokens.Insert(token)
+}
+
+// Authenticate returns the token that belongs to a secret, and its owner. An
+// unknown, expired or revoked token gives the same error, and so does a personal
+// token whose owner has lost the access.
+func (s *Service) Authenticate(ctx context.Context, secret string, from netip.Addr) (token model.APIToken, owner model.User, err error) {
+	if !strings.HasPrefix(secret, tokenPrefix) {
+		return token, owner, ErrToken
+	}
+	err = s.Store.View(ctx, func(tx *store.Tx) (err error) {
+		// Finding the hash in an index reveals nothing useful about the secret.
+		if token, err = store.One(tx.APITokens, store.Eq{"hash": hashSecret(secret)}); errors.Is(err, store.ErrNotFound) {
+			return ErrToken
+		} else if err != nil {
+			return err
+		}
+		owner, err = tx.Users.Get(token.OwnerID)
+		return err
+	})
+	if err != nil {
+		return token, owner, err
+	}
+	if token.Revoked || !s.Now().Before(token.ExpiresAt) || token.Kind != model.ServiceToken && !owner.MayEnter() {
+		return token, owner, ErrToken
+	}
+	if len(token.AllowedFrom) > 0 && !slices.ContainsFunc(token.AllowedFrom, func(text string) bool {
+		network, err := settings.ParseNetwork(text)
+		return err == nil && network.Contains(from)
+	}) {
+		return token, owner, ErrTokenAddress
+	}
+	// Once a minute is exact enough and saves a write per call.
+	if s.Now().Sub(token.LastUsedAt) >= time.Minute {
+		err = s.Store.Update(ctx, func(tx *store.Tx) error {
+			row, err := tx.APITokens.Lock(token.ID)
+			if err != nil {
+				return err
+			}
+			row.LastUsedAt = s.Now()
+			return tx.APITokens.Update(row)
+		})
+	}
+	return token, owner, err
+}
+
+// OwnedToken is a token with the name of its owner.
+type OwnedToken struct {
+	model.APIToken
+	Owner string
+}
+
+// Tokens lists the personal tokens of a user, or all tokens for ID 0, the
+// newest first.
+func (s *Service) Tokens(ctx context.Context, ownerID int64) (list []OwnedToken, err error) {
+	err = s.Store.View(ctx, func(tx *store.Tx) error {
+		list = nil
+		where := store.Eq{}
+		if ownerID != 0 {
+			where = store.Eq{"owner_id": ownerID, "kind": model.PersonalToken}
+		}
+		tokens, err := tx.APITokens.Find(where)
+		for _, token := range tokens {
+			owner, err := tx.Users.Get(token.OwnerID)
+			if err != nil {
+				return err
+			}
+			list = append(list, OwnedToken{token, owner.Name})
+		}
+		slices.Reverse(list)
+		return err
+	})
+	return list, err
+}
+
+// RevokeToken ends a token. People may end their own ones, administrators all.
+func (s *Service) RevokeToken(ctx context.Context, actor model.User, id int64) error {
+	return s.Store.Update(ctx, func(tx *store.Tx) error {
+		token, err := tx.APITokens.Lock(id)
+		if err != nil {
+			return err
+		}
+		if !actor.Has(model.RoleAdmin) && (token.Kind != model.PersonalToken || token.OwnerID != actor.ID) {
+			return store.ErrNotFound
+		}
+		if token.Revoked {
+			return nil
+		}
+		token.Revoked = true
+		return errors.Join(tx.APITokens.Update(token),
+			tx.Log.Insert(&model.LogEntry{At: s.Now(), Actor: actor.Name, Text: texts.LogTokenRevoked + token.Name}))
+	})
+}
+
+func revokePersonalTokens(tx *store.Tx, ownerID int64) error {
+	tokens, err := tx.APITokens.Find(store.Eq{"owner_id": ownerID, "kind": model.PersonalToken, "revoked": false})
+	for _, token := range tokens {
+		token.Revoked = true
+		if err := tx.APITokens.Update(token); err != nil {
+			return err
+		}
+	}
+	return err
+}

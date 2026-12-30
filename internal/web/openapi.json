@@ -2,45 +2,19 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Surrwerk Tickets API",
-    "version": "1",
-    "description": "REST API for onboarding and offboarding at Surrwerk AG.",
+    "version": "2",
+    "description": "REST API for onboarding and offboarding at Surrwerk AG. Every request needs an API token. People create personal tokens in the menu at the top right, administrators create service tokens in the administration. GET /healthz, outside the API, answers without a token whether the program is running.",
     "license": {
       "name": "GPL-3.0"
     }
   },
   "paths": {
-    "/api/v1/health": {
-      "get": {
-        "operationId": "health",
-        "summary": "State of the program, its storage and Active Directory",
-        "description": "The connection to Active Directory is checked at most once a minute.",
-        "x-powershell": "Invoke-RestMethod -Uri 'http://localhost:8080/api/v1/health'",
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Health"
-                }
-              }
-            }
-          },
-          "403": {
-            "$ref": "#/components/responses/Error"
-          },
-          "503": {
-            "$ref": "#/components/responses/Error"
-          }
-        }
-      }
-    },
     "/api/v1/onboardings": {
       "post": {
         "operationId": "startOnboarding",
         "summary": "Start an onboarding",
         "description": "Complete master data also completes the first step. If something is missing, HR receives a ticket. If an onboarding is already running for this person and start date, the answer is 409 with its number.",
-        "x-powershell": "$body = @{\n    firstName  = 'Lea'\n    lastName   = 'Müller'\n    entryDate  = '2027-02-01'\n    function   = 'Administrative assistant'\n    department = 'Finance'\n    supervisor = 'hans.meier'\n    workload   = 80\n    location   = 'Headquarters'\n    iban       = 'CH9300762011623852957'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Method Post -Uri 'http://localhost:8080/api/v1/onboardings' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
+        "x-powershell": "$body = @{\n    firstName  = 'Lea'\n    lastName   = 'Müller'\n    entryDate  = '2027-02-01'\n    function   = 'Administrative assistant'\n    department = 'Finance'\n    supervisor = 'hans.meier'\n    workload   = 80\n    location   = 'Headquarters'\n    iban       = 'CH9300762011623852957'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/onboardings' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "requestBody": {
           "required": true,
           "content": {
@@ -65,6 +39,9 @@
           "400": {
             "$ref": "#/components/responses/Error"
           },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
           "403": {
             "$ref": "#/components/responses/Error"
           },
@@ -80,7 +57,8 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "x-permission": "cases:create"
       }
     },
     "/api/v1/offboardings": {
@@ -88,7 +66,7 @@
         "operationId": "startOffboarding",
         "summary": "Start an offboarding",
         "description": "The person is given with personnelNumber or login. If a case is already running for them, the answer is 409 with its number.",
-        "x-powershell": "$body = @{\n    login       = 'lea.mueller'\n    exitDate    = '2027-06-30'\n    lastWorkDay = '2027-06-25'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Method Post -Uri 'http://localhost:8080/api/v1/offboardings' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
+        "x-powershell": "$body = @{\n    login       = 'lea.mueller'\n    exitDate    = '2027-06-30'\n    lastWorkDay = '2027-06-25'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/offboardings' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "requestBody": {
           "required": true,
           "content": {
@@ -113,6 +91,9 @@
           "400": {
             "$ref": "#/components/responses/Error"
           },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
           "403": {
             "$ref": "#/components/responses/Error"
           },
@@ -131,14 +112,15 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "x-permission": "cases:create"
       }
     },
     "/api/v1/cases": {
       "get": {
         "operationId": "listCases",
         "summary": "List cases",
-        "x-powershell": "(Invoke-RestMethod -Uri 'http://localhost:8080/api/v1/cases?type=onboarding&status=running').cases",
+        "x-powershell": "(Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/cases?type=onboarding&status=running').cases",
         "parameters": [
           {
             "name": "type",
@@ -191,6 +173,9 @@
               }
             }
           },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
           "403": {
             "$ref": "#/components/responses/Error"
           },
@@ -200,14 +185,15 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "x-permission": "cases:read"
       }
     },
     "/api/v1/cases/{caseNumber}": {
       "get": {
         "operationId": "showCase",
         "summary": "Show a case with its tickets, planned steps and history",
-        "x-powershell": "Invoke-RestMethod -Uri 'http://localhost:8080/api/v1/cases/EIN-2026-0001'",
+        "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/cases/EIN-2026-0001'",
         "parameters": [
           {
             "name": "caseNumber",
@@ -229,6 +215,9 @@
               }
             }
           },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
           "403": {
             "$ref": "#/components/responses/Error"
           },
@@ -238,7 +227,8 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "x-permission": "cases:read"
       }
     },
     "/api/v1/tickets": {
@@ -246,7 +236,7 @@
         "operationId": "listTickets",
         "summary": "List tickets",
         "description": "Without status, the list contains everything that is still to do. status=all also shows closed tickets.",
-        "x-powershell": "(Invoke-RestMethod -Uri 'http://localhost:8080/api/v1/tickets?case=EIN-2026-0001&lane=it').tickets",
+        "x-powershell": "(Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/tickets?case=EIN-2026-0001&lane=it').tickets",
         "parameters": [
           {
             "name": "case",
@@ -316,6 +306,9 @@
               }
             }
           },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
           "403": {
             "$ref": "#/components/responses/Error"
           },
@@ -325,14 +318,15 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "x-permission": "tickets:read"
       }
     },
     "/api/v1/tickets/{ticketNumber}": {
       "get": {
         "operationId": "showTicket",
         "summary": "Show a ticket with the fields that are needed to complete it",
-        "x-powershell": "Invoke-RestMethod -Uri 'http://localhost:8080/api/v1/tickets/TICKETNUMBER'",
+        "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/tickets/TICKETNUMBER'",
         "parameters": [
           {
             "name": "ticketNumber",
@@ -354,6 +348,9 @@
               }
             }
           },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
           "403": {
             "$ref": "#/components/responses/Error"
           },
@@ -363,7 +360,8 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "x-permission": "tickets:read"
       }
     },
     "/api/v1/tickets/{ticketNumber}/complete": {
@@ -371,7 +369,7 @@
         "operationId": "completeTicket",
         "summary": "Complete a ticket",
         "description": "fields contains the fields of the ticket. For a failed automatic step, a call without fields starts a new attempt.",
-        "x-powershell": "$body = @{\n    actor  = 'Hans Meier'\n    fields = @{ roleProfile = 'Office Standard' }\n} | ConvertTo-Json\n\nInvoke-RestMethod -Method Post -Uri 'http://localhost:8080/api/v1/tickets/TICKETNUMBER/complete' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
+        "x-powershell": "$body = @{\n    fields = @{ roleProfile = 'Office Standard' }\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/tickets/TICKETNUMBER/complete' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "parameters": [
           {
             "name": "ticketNumber",
@@ -403,7 +401,13 @@
               }
             }
           },
+          "204": {
+            "description": "Success. The token does not have the permission tickets:read, so the answer is empty."
+          },
           "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
             "$ref": "#/components/responses/Error"
           },
           "403": {
@@ -424,14 +428,15 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "x-permission": "tickets:complete"
       }
     },
     "/api/v1/tickets/{ticketNumber}/comments": {
       "post": {
         "operationId": "commentTicket",
         "summary": "Add a comment",
-        "x-powershell": "$body = @{ actor = 'Hans Meier'; text = 'The laptop arrives on Monday.' } | ConvertTo-Json\n\nInvoke-RestMethod -Method Post -Uri 'http://localhost:8080/api/v1/tickets/TICKETNUMBER/comments' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
+        "x-powershell": "$body = @{ text = 'The laptop arrives on Monday.' } | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/tickets/TICKETNUMBER/comments' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "parameters": [
           {
             "name": "ticketNumber",
@@ -463,7 +468,13 @@
               }
             }
           },
+          "204": {
+            "description": "Success. The token does not have the permission tickets:read, so the answer is empty."
+          },
           "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
             "$ref": "#/components/responses/Error"
           },
           "403": {
@@ -481,14 +492,15 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "x-permission": "tickets:complete"
       }
     },
     "/api/v1/role-profiles": {
       "get": {
         "operationId": "listRoleProfiles",
         "summary": "List the available role profiles",
-        "x-powershell": "(Invoke-RestMethod -Uri 'http://localhost:8080/api/v1/role-profiles').roleProfiles",
+        "x-powershell": "(Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/role-profiles').roleProfiles",
         "responses": {
           "200": {
             "description": "Success",
@@ -512,13 +524,17 @@
               }
             }
           },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
           "403": {
             "$ref": "#/components/responses/Error"
           },
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "x-permission": "role-profiles:read"
       }
     }
   },
@@ -542,6 +558,7 @@
               "code": {
                 "type": "string",
                 "enum": [
+                  "unauthorized",
                   "bad_request",
                   "invalid",
                   "forbidden",
@@ -565,41 +582,6 @@
                 "description": "In a conflict: the existing case"
               }
             }
-          }
-        }
-      },
-      "Health": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "status",
-          "version",
-          "storage",
-          "directory"
-        ],
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "ok"
-            ]
-          },
-          "version": {
-            "type": "string"
-          },
-          "storage": {
-            "type": "string",
-            "enum": [
-              "ok"
-            ]
-          },
-          "directory": {
-            "type": "string",
-            "enum": [
-              "ok",
-              "simulated",
-              "error"
-            ]
           }
         }
       },
@@ -644,11 +626,6 @@
           },
           "iban": {
             "type": "string"
-          },
-          "actor": {
-            "type": "string",
-            "maxLength": 80,
-            "description": "Name for the history, not verified"
           }
         }
       },
@@ -669,11 +646,6 @@
           "lastWorkDay": {
             "type": "string",
             "format": "date"
-          },
-          "actor": {
-            "type": "string",
-            "maxLength": 80,
-            "description": "Name for the history, not verified"
           }
         }
       },
@@ -1297,11 +1269,6 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "actor": {
-            "type": "string",
-            "maxLength": 80,
-            "description": "Name for the history, not verified"
-          },
           "fields": {
             "type": "object",
             "description": "The fields from GET /api/v1/tickets/{ticketNumber}",
@@ -1331,11 +1298,6 @@
           "text": {
             "type": "string",
             "maxLength": 2000
-          },
-          "actor": {
-            "type": "string",
-            "maxLength": 80,
-            "description": "Name for the history, not verified"
           }
         }
       },
@@ -1400,6 +1362,18 @@
           }
         }
       }
+    },
+    "securitySchemes": {
+      "token": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "API token with the prefix swt_. It is never accepted in the address."
+      }
     }
-  }
+  },
+  "security": [
+    {
+      "token": []
+    }
+  ]
 }

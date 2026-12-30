@@ -24,6 +24,9 @@ type object = map[string]any
 
 const jsonType = "application/json; charset=utf-8"
 
+// demoCaller is how the history names the token of the demo mode.
+const demoCaller = "Alex Admin via API token “Demo”"
+
 // apiClient runs the demo program with a clock that the test controls and uses
 // it only through the REST API.
 type apiClient struct {
@@ -59,6 +62,7 @@ func (c *apiClient) raw(method, path, contentType, body string) (int, string) {
 	c.Helper()
 	request := httptest.NewRequest(method, "http://localhost:8080"+path, strings.NewReader(body))
 	request.RemoteAddr = "127.0.0.1:50000"
+	request.Header.Set("Authorization", "Bearer "+c.program.DemoToken)
 	if contentType != "" {
 		request.Header.Set("Content-Type", contentType)
 	}
@@ -169,8 +173,8 @@ func (c *apiClient) finish(caseNumber string, choices map[string]string) (view o
 		for _, entry := range open {
 			path := "/api/v1/tickets/" + entry.(object)["ticketNumber"].(string)
 			ticket := c.call("GET", path, nil, http.StatusOK)
-			done := c.call("POST", path+"/complete", object{"actor": "Test run", "fields": c.answers(ticket, choices)}, http.StatusOK)
-			if done["status"] != "done" || done["completedBy"] != "Test run (via API, not verified)" {
+			done := c.call("POST", path+"/complete", object{"fields": c.answers(ticket, choices)}, http.StatusOK)
+			if done["status"] != "done" || done["completedBy"] != demoCaller {
 				c.Fatalf("completed ticket is %v by %v", done["status"], done["completedBy"])
 			}
 			elements = append(elements, ticket["element"].(string))
@@ -334,14 +338,14 @@ func TestAPI_OnboardingAndOffboardingFromStartToEnd(t *testing.T) {
 func TestAPI_StartOnboarding(t *testing.T) {
 	c := startAPI(t)
 	const path = "/api/v1/onboardings"
-	first := c.call("POST", path, newEmployee(object{"iban": "CH00", "actor": "Script"}), http.StatusCreated)
+	first := c.call("POST", path, newEmployee(object{"iban": "CH00"}), http.StatusCreated)
 	if warnings := first["warnings"].([]any); len(warnings) != 1 || !strings.Contains(warnings[0].(string), "IBAN") {
 		t.Errorf("warnings = %v, want one about the IBAN", warnings)
 	}
 	if again := c.problem("POST", path, newEmployee(nil), http.StatusConflict, "conflict", "already"); again["caseNumber"] != first["caseNumber"] {
 		t.Errorf("the conflict names %v, want %v", again["caseNumber"], first["caseNumber"])
 	}
-	if history := c.call("GET", "/api/v1/cases/"+first["caseNumber"].(string), nil, http.StatusOK)["history"].([]any); history[0].(object)["actor"] != "Script (via API, not verified)" {
+	if history := c.call("GET", "/api/v1/cases/"+first["caseNumber"].(string), nil, http.StatusOK)["history"].([]any); history[0].(object)["actor"] != demoCaller {
 		t.Errorf("actor = %v", history[0].(object)["actor"])
 	}
 	partial := c.call("POST", path, object{"firstName": "Jan", "lastName": "Teil"}, http.StatusCreated)
@@ -354,16 +358,13 @@ func TestAPI_StartOnboarding(t *testing.T) {
 	}
 	c.problem("POST", path, newEmployee(object{"salary": 1}), http.StatusUnprocessableEntity, "invalid", "salary")
 	c.problem("POST", path, newEmployee(object{"function": []string{"a"}}), http.StatusUnprocessableEntity, "invalid", "function")
-	c.problem("POST", path, newEmployee(object{"actor": strings.Repeat("x", 81)}), http.StatusUnprocessableEntity, "invalid", "actor")
+	c.problem("POST", path, newEmployee(object{"actor": "Anna Keller"}), http.StatusUnprocessableEntity, "invalid", "actor")
 	c.problem("POST", "/api/v1/offboardings", object{"login": "nobody"}, http.StatusNotFound, "not_found", "nobody")
 	c.problem("POST", "/api/v1/offboardings", object{}, http.StatusUnprocessableEntity, "invalid", "personnel number")
 }
 
 func TestAPI_ListsAndErrors(t *testing.T) {
 	c := startAPI(t)
-	if health := c.call("GET", "/api/v1/health", nil, http.StatusOK); health["directory"] != "simulated" || health["storage"] != "ok" {
-		t.Errorf("health = %v", health)
-	}
 	if profiles := c.call("GET", "/api/v1/role-profiles", nil, http.StatusOK)["roleProfiles"].([]any); len(profiles) == 0 {
 		t.Error("no role profiles")
 	}
@@ -392,8 +393,8 @@ func TestAPI_ListsAndErrors(t *testing.T) {
 	c.problem("POST", path+"/complete", object{"confirmed": true}, http.StatusUnprocessableEntity, "invalid", "fields")
 	c.problem("POST", path+"/complete", object{"fields": "alle"}, http.StatusUnprocessableEntity, "invalid", "fields")
 	c.problem("POST", path+"/comments", object{"text": " "}, http.StatusUnprocessableEntity, "invalid", "comment")
-	comments := c.call("POST", path+"/comments", object{"text": "Greetings", "actor": "Kim"}, http.StatusOK)["comments"].([]any)
-	if last := comments[len(comments)-1].(object); last["text"] != "Greetings" || last["author"] != "Kim (via API, not verified)" {
+	comments := c.call("POST", path+"/comments", object{"text": "Greetings"}, http.StatusOK)["comments"].([]any)
+	if last := comments[len(comments)-1].(object); last["text"] != "Greetings" || last["author"] != demoCaller {
 		t.Errorf("comment = %v", last)
 	}
 }
@@ -424,41 +425,32 @@ func (c *apiClient) set(key, value string) {
 
 func TestAPI_OnlyAllowedCallers(t *testing.T) {
 	c := startAPI(t)
-	from := func(address, host string) {
+	from := func(address string) {
 		c.request = func(r *http.Request) {
-			r.RemoteAddr, r.Host = address, host
+			r.RemoteAddr = address
 			r.Header.Set("X-Forwarded-For", "127.0.0.1")
 		}
 	}
-	refused := func(name string) {
+	want := func(name string, status int) {
 		t.Helper()
-		if status, answer := c.raw("GET", "/api/v1/cases", "", ""); status != http.StatusForbidden || !strings.Contains(answer, `"error"`) {
-			t.Errorf("%s: got status %d", name, status)
+		if got, answer := c.raw("GET", "/api/v1/cases", "", ""); got != status || status != http.StatusOK && !strings.Contains(answer, `"error"`) {
+			t.Errorf("%s: got status %d, want %d", name, got, status)
 		}
 	}
-	accepted := func(name string) {
-		t.Helper()
-		if status, _ := c.raw("GET", "/api/v1/cases", "", ""); status != http.StatusOK {
-			t.Errorf("%s: got status %d", name, status)
-		}
-	}
-	from("[::1]:5000", "localhost:8080")
-	accepted("the server itself over IPv6")
-	from("203.0.113.7:5000", "localhost:8080")
-	refused("a foreign address with an invented header")
-	from("127.0.0.1:5000", "evil.example:8080")
-	refused("a foreign host name")
+	from("203.0.113.7:5000")
+	want("another computer with a token", http.StatusOK)
+	c.set(settings.APIRestricted, "true")
+	want("another computer with an invented header", http.StatusForbidden)
+	from("[::1]:5000")
+	want("the server itself over IPv6", http.StatusOK)
 	c.set(settings.APIAllowed, "203.0.113.0/24")
-	c.set(settings.APIHosts, "tickets.surrwerk.local")
-	from("203.0.113.7:5000", "tickets.surrwerk.local:8080")
-	accepted("an allowed network and name")
-	from("[::ffff:203.0.113.7]:5000", "TICKETS.surrwerk.local")
-	accepted("an allowed address in IPv6 form")
-	from("198.51.100.1:5000", "tickets.surrwerk.local")
-	refused("an address outside the network")
+	from("[::ffff:203.0.113.7]:5000")
+	want("an allowed address in IPv6 form", http.StatusOK)
+	from("198.51.100.1:5000")
+	want("an address outside the network", http.StatusForbidden)
 	c.set(settings.APIEnabled, "false")
-	from("127.0.0.1:5000", "localhost")
-	refused("the API is switched off")
+	from("127.0.0.1:5000")
+	want("the API is switched off", http.StatusForbidden)
 }
 
 func TestAPI_AcceptsOnlyJSON(t *testing.T) {

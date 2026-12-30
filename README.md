@@ -121,6 +121,12 @@ key. The template is [config.example.toml](config.example.toml). Everything else
 
 ## Scripts and REST API
 
+Every request to the API needs a token. Create one in the user menu under **API tokens**, then enter it once per window:
+
+```powershell
+$env:SURRWERK_API_TOKEN = Read-Host 'API token' -MaskInput
+```
+
 ```powershell
 ./powershell/New-Onboarding.ps1 -FirstName Lea -LastName Müller -EntryDate 2027-02-01 -Function 'Administrative assistant' `
     -Department Finance -Supervisor hans.meier -Workload 80 -Location Headquarters -Iban 'CH93 0076 2011 6238 5295 7'
@@ -135,11 +141,12 @@ An offboarding is only possible for people whose onboarding is done in the syste
 The whole process also works without the web interface:
 
 ```powershell
-(Invoke-RestMethod http://localhost:8080/api/v1/cases).cases | Format-Table caseNumber, employee, status
+. ./powershell/Invoke-TicketApi.ps1
+(Invoke-TicketApi /api/v1/cases).cases | Format-Table caseNumber, employee, status
 ```
 
-The program shows all endpoints with examples to copy at `/api/docs`. The API needs no sign-in and therefore only answers
-the server itself and the addresses that the administration allows.
+The program shows all endpoints with examples to copy at `/api/docs`. Tokens, permissions and
+limits: [docs/api.md](docs/api.md).
 
 ## Development
 
@@ -193,6 +200,7 @@ version and the changelog. Merging it creates the release with the archive and i
 |---|---|
 | [process.md](docs/process.md) | Every BPMN element with its German label, English title, implementation and test |
 | [user-guide.md](docs/user-guide.md) | Guide for every role |
+| [api.md](docs/api.md) | API tokens, permissions, use from scripts |
 | [authentication.md](docs/authentication.md) | Account types, password rules, sessions, emergency access |
 | [admin.md](docs/admin.md) | Settings, Active Directory, backup, service |
 | [demo.md](docs/demo.md) | Presentation in 10 minutes |

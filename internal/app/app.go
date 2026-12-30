@@ -15,6 +15,7 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/admin"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/demo"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/directory"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/notify"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/secret"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/settings"
@@ -26,12 +27,14 @@ import (
 
 // App is the running program.
 type App struct {
-	Tickets  *tickets.Service
-	Handler  http.Handler
-	mail     *notify.Service
-	accounts *accounts.Service
-	wake     chan struct{}
-	working  sync.Mutex // timers and jobs allow one worker at a time
+	Tickets *tickets.Service
+	Handler http.Handler
+	// DemoToken gives access to the API in demo mode. Every start creates another one.
+	DemoToken string
+	mail      *notify.Service
+	accounts  *accounts.Service
+	wake      chan struct{}
+	working   sync.Mutex // timers and jobs allow one worker at a time
 }
 
 // Options select the parts that differ between normal operation and demo mode.
@@ -85,11 +88,15 @@ func NewDemo(ctx context.Context, now func() time.Time, assets fs.FS) (*App, err
 		return nil, err
 	}
 	data := store.NewMemory()
+	token := accounts.NewSecret()
 	reset := func(ctx context.Context) error {
 		// Build the samples aside and swap them in, so that no page ever shows
 		// a half-loaded state.
 		fresh := store.NewMemory()
 		if err := demo.Load(ctx, &tickets.Service{Store: fresh, Secrets: box, Now: now, Directory: simulated(fresh)}); err != nil {
+			return err
+		}
+		if err := storeDemoToken(ctx, fresh, now(), token); err != nil {
 			return err
 		}
 		data.CopyFrom(fresh)
@@ -98,7 +105,23 @@ func NewDemo(ctx context.Context, now func() time.Time, assets fs.FS) (*App, err
 	if err := reset(ctx); err != nil {
 		return nil, err
 	}
-	return New(Options{Store: data, Secrets: box, Now: now, Directory: simulated(data), ResetDemo: reset, Assets: assets})
+	program, err := New(Options{Store: data, Secrets: box, Now: now, Directory: simulated(data), ResetDemo: reset, Assets: assets})
+	if err != nil {
+		return nil, err
+	}
+	program.DemoToken = token
+	return program, nil
+}
+
+func storeDemoToken(ctx context.Context, data store.Store, now time.Time, secret string) error {
+	return data.Update(ctx, func(tx *store.Tx) error {
+		owner, err := store.One(tx.Users, store.Eq{"username": demo.Admin})
+		if err != nil {
+			return err
+		}
+		return accounts.StoreToken(tx, &model.APIToken{Kind: model.ServiceToken, Name: "Demo", OwnerID: owner.ID, Permissions: model.Permissions,
+			CreatedAt: now, ExpiresAt: now.AddDate(1, 0, 0)}, secret)
+	})
 }
 
 func simulated(data store.Store) func(context.Context) (directory.Directory, error) {

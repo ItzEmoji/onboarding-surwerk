@@ -4,27 +4,25 @@ import (
 	_ "embed"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"mime"
 	"net"
 	"net/http"
 	"net/netip"
-	"os"
 	"slices"
 	"strings"
-	"sync"
 	"time"
-	"unicode"
 	"unicode/utf8"
 
+	"github.com/ItzEmoji/onboarding-surwerk/internal/accounts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/process"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/settings"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/tickets"
-	"github.com/ItzEmoji/onboarding-surwerk/internal/version"
 )
 
 // openAPI is the machine-readable description of the REST API. The page
@@ -38,37 +36,40 @@ type apiRequest struct {
 	*http.Request
 	w      http.ResponseWriter
 	server *Server
+	token  model.APIToken
+	actor  tickets.Actor
 }
 
 // apiRoute is one endpoint of the REST API. Keeping the routes in a table lets
 // a test compare them with the OpenAPI file.
 type apiRoute struct {
 	method, path string
+	permission   model.Permission
 	handler      func(*apiRequest) error
 }
 
 func apiRoutes() []apiRoute {
 	return []apiRoute{
-		{"GET", "/api/v1/health", (*apiRequest).health},
-		{"POST", "/api/v1/onboardings", (*apiRequest).startOnboarding},
-		{"POST", "/api/v1/offboardings", (*apiRequest).startOffboarding},
-		{"GET", "/api/v1/cases", (*apiRequest).listCases},
-		{"GET", "/api/v1/cases/{caseNumber}", (*apiRequest).showCase},
-		{"GET", "/api/v1/tickets", (*apiRequest).listTickets},
-		{"GET", "/api/v1/tickets/{ticketNumber}", (*apiRequest).showTicket},
-		{"POST", "/api/v1/tickets/{ticketNumber}/complete", (*apiRequest).completeTicket},
-		{"POST", "/api/v1/tickets/{ticketNumber}/comments", (*apiRequest).commentTicket},
-		{"GET", "/api/v1/role-profiles", (*apiRequest).listRoleProfiles},
+		{"POST", "/api/v1/onboardings", model.CreateCases, (*apiRequest).startOnboarding},
+		{"POST", "/api/v1/offboardings", model.CreateCases, (*apiRequest).startOffboarding},
+		{"GET", "/api/v1/cases", model.ReadCases, (*apiRequest).listCases},
+		{"GET", "/api/v1/cases/{caseNumber}", model.ReadCases, (*apiRequest).showCase},
+		{"GET", "/api/v1/tickets", model.ReadTickets, (*apiRequest).listTickets},
+		{"GET", "/api/v1/tickets/{ticketNumber}", model.ReadTickets, (*apiRequest).showTicket},
+		{"POST", "/api/v1/tickets/{ticketNumber}/complete", model.CompleteTickets, (*apiRequest).completeTicket},
+		{"POST", "/api/v1/tickets/{ticketNumber}/comments", model.CompleteTickets, (*apiRequest).commentTicket},
+		{"GET", "/api/v1/role-profiles", model.ReadRoleProfiles, (*apiRequest).listRoleProfiles},
 	}
 }
 
 // Codes of errors that concern the call and not the process.
 const (
-	codeDisabled    tickets.Code = "disabled"
-	codeMediaType   tickets.Code = "unsupported_media_type"
-	codeBadRequest  tickets.Code = "bad_request"
-	codeInternal    tickets.Code = "internal"
-	codeUnavailable tickets.Code = "unavailable"
+	codeUnauthorized tickets.Code = "unauthorized"
+	codeDisabled     tickets.Code = "disabled"
+	codeMediaType    tickets.Code = "unsupported_media_type"
+	codeBadRequest   tickets.Code = "bad_request"
+	codeInternal     tickets.Code = "internal"
+	codeUnavailable  tickets.Code = "unavailable"
 )
 
 type apiError struct {
@@ -83,10 +84,10 @@ func apiProblem(code tickets.Code, message string) error {
 }
 
 // api protects an endpoint and turns errors into JSON.
-func (s *Server) api(handler func(*apiRequest) error) http.HandlerFunc {
+func (s *Server) api(permission model.Permission, handler func(*apiRequest) error) http.HandlerFunc {
 	return func(w http.ResponseWriter, httpRequest *http.Request) {
-		r := &apiRequest{httpRequest, w, s}
-		err := r.guard()
+		r := &apiRequest{Request: httpRequest, w: w, server: s}
+		err := r.guard(permission)
 		if err == nil {
 			err = handler(r)
 		}
@@ -101,6 +102,9 @@ func (r *apiRequest) fail(err error) {
 	if !errors.As(err, &known) {
 		slog.Error("API request failed", "path", r.URL.Path, "error", err)
 	}
+	if known.Code == codeUnauthorized {
+		r.w.Header().Set("WWW-Authenticate", "Bearer")
+	}
 	writeJSON(r.w, statusOf(known.Code), map[string]apiError{"error": {known.Code, known.Message, known.Field, known.CaseNumber}})
 }
 
@@ -111,42 +115,58 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 	_ = json.NewEncoder(w).Encode(value)
 }
 
-// guard decides whether the caller may use the API at all. There is no login,
-// so the address of the connection is what counts. Headers such as
-// X-Forwarded-For are ignored, because every caller can invent them.
-func (r *apiRequest) guard() error {
+// guard decides whether the caller may use the endpoint. Without a valid token
+// the answer is always 401, also for requests from the server itself. Headers
+// such as X-Forwarded-For are ignored, because every caller can invent them.
+func (r *apiRequest) guard(permission model.Permission) error {
+	address := remoteAddress(r.RemoteAddr)
+	scheme, secret, _ := strings.Cut(r.Header.Get("Authorization"), " ")
+	if !strings.EqualFold(scheme, "Bearer") {
+		secret = ""
+	}
+	token, owner, err := r.server.Accounts.Authenticate(r.Context(), strings.TrimSpace(secret), address)
+	switch {
+	case errors.Is(err, accounts.ErrToken):
+		return apiProblem(codeUnauthorized, err.Error())
+	case errors.Is(err, accounts.ErrTokenAddress):
+		return apiProblem(tickets.Forbidden, err.Error())
+	case err != nil:
+		slog.Error("API token cannot be checked", "error", err)
+		return apiProblem(codeUnavailable, texts.DatabaseOffline)
+	}
+	r.token, r.actor = token, tickets.ViaToken(token, owner)
 	var values settings.Values
-	loadErr := r.server.Tickets.Store.View(r.Context(), func(tx *store.Tx) (err error) {
+	err = r.server.Tickets.Store.View(r.Context(), func(tx *store.Tx) (err error) {
 		values, err = settings.Load(tx)
 		return err
 	})
-	if loadErr != nil {
-		slog.Error("Settings of the API not readable", "error", loadErr)
-		values = settings.Values{settings.APIEnabled: "true"} // only the server itself
-	}
-	own := ownAddresses()
-	if !callerAllowed(r.RemoteAddr, own, values.AllowedNetworks()) {
-		return apiProblem(tickets.Forbidden, texts.APIAddressRefused)
-	}
-	if !hostAllowed(r.Host, own, values.Lines(settings.APIHosts)) {
-		return apiProblem(tickets.Forbidden, texts.APIHostRefused)
-	}
-	if loadErr != nil {
-		return apiProblem(codeUnavailable, texts.DatabaseOffline)
+	if err != nil {
+		return err
 	}
 	if !values.Bool(settings.APIEnabled) {
 		return apiProblem(codeDisabled, texts.APIOff)
 	}
+	if values.Bool(settings.APIRestricted) && !callerAllowed(address, ownAddresses(), values.AllowedNetworks()) {
+		return apiProblem(tickets.Forbidden, texts.APIAddressRefused)
+	}
+	if permission != "" && !token.Allows(permission) {
+		return apiProblem(tickets.Forbidden, fmt.Sprintf(texts.TokenPermission, permission))
+	}
 	if r.Method != http.MethodPost {
 		return nil
 	}
-	// A web page can send a form or plain text to another server, but not JSON.
 	kind, parameters, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	charset := parameters["charset"]
 	if err != nil || kind != "application/json" || charset != "" && !strings.EqualFold(charset, "utf-8") {
 		return apiProblem(codeMediaType, texts.APIContentType)
 	}
 	return nil
+}
+
+// remoteAddress is the other end of the connection, or an invalid address.
+func remoteAddress(remote string) netip.Addr {
+	parsed, _ := netip.ParseAddrPort(remote)
+	return parsed.Addr().Unmap().WithZone("")
 }
 
 // ownAddresses returns the addresses of this computer. A script on the server
@@ -164,30 +184,9 @@ func ownAddresses() (addresses []netip.Addr) {
 	return addresses
 }
 
-func callerAllowed(remote string, own []netip.Addr, networks []netip.Prefix) bool {
-	parsed, err := netip.ParseAddrPort(remote)
-	if err != nil {
-		return false
-	}
-	address := parsed.Addr().Unmap().WithZone("")
+func callerAllowed(address netip.Addr, own []netip.Addr, networks []netip.Prefix) bool {
 	return address.IsLoopback() || slices.Contains(own, address) ||
 		slices.ContainsFunc(networks, func(network netip.Prefix) bool { return network.Contains(address) })
-}
-
-// hostAllowed stops web pages that point their own name at this server (DNS
-// rebinding): such a request still carries the foreign name.
-func hostAllowed(host string, own []netip.Addr, names []string) bool {
-	if name, _, err := net.SplitHostPort(host); err == nil {
-		host = name
-	}
-	host = strings.TrimSuffix(strings.Trim(host, "[]"), ".")
-	if address, err := netip.ParseAddr(host); err == nil {
-		return address.IsLoopback() || slices.Contains(own, address.Unmap())
-	}
-	if computer, err := os.Hostname(); err == nil {
-		names = append(names, computer)
-	}
-	return slices.ContainsFunc(append(names, "localhost"), func(name string) bool { return strings.EqualFold(name, host) })
 }
 
 // body reads the JSON object of a POST request.
@@ -232,18 +231,6 @@ func plainValues(object map[string]any) (map[string]string, error) {
 		}
 	}
 	return values, nil
-}
-
-// takeActor removes the optional name of the caller from the input.
-func takeActor(object map[string]any) (tickets.Actor, error) {
-	value, given := object["actor"]
-	delete(object, "actor")
-	name, isText := value.(string)
-	name = strings.TrimSpace(name)
-	if given && value != nil && !isText || utf8.RuneCountInString(name) > 80 || strings.ContainsFunc(name, unicode.IsControl) {
-		return tickets.Actor{}, &tickets.Error{Code: tickets.Invalid, Field: "actor", Message: texts.APIActorLength}
-	}
-	return tickets.ViaAPI(name), nil
 }
 
 func (r *apiRequest) base() string {
@@ -306,12 +293,8 @@ type startedJSON struct {
 	Warnings        []string         `json:"warnings"`
 }
 
-func (r *apiRequest) start(service func(tickets.Actor, map[string]string) (tickets.Started, error)) error {
+func (r *apiRequest) start(service func(map[string]string) (tickets.Started, error)) error {
 	object, err := r.body()
-	if err != nil {
-		return err
-	}
-	actor, err := takeActor(object)
 	if err != nil {
 		return err
 	}
@@ -319,7 +302,7 @@ func (r *apiRequest) start(service func(tickets.Actor, map[string]string) (ticke
 	if err != nil {
 		return err
 	}
-	started, err := service(actor, values)
+	started, err := service(values)
 	if err != nil {
 		return err
 	}
@@ -329,14 +312,14 @@ func (r *apiRequest) start(service func(tickets.Actor, map[string]string) (ticke
 }
 
 func (r *apiRequest) startOnboarding() error {
-	return r.start(func(actor tickets.Actor, values map[string]string) (tickets.Started, error) {
-		return r.server.Tickets.StartOnboarding(r.Context(), actor, values)
+	return r.start(func(values map[string]string) (tickets.Started, error) {
+		return r.server.Tickets.StartOnboarding(r.Context(), r.actor, values)
 	})
 }
 
 func (r *apiRequest) startOffboarding() error {
-	return r.start(func(actor tickets.Actor, values map[string]string) (tickets.Started, error) {
-		return r.server.Tickets.StartOffboarding(r.Context(), actor, values)
+	return r.start(func(values map[string]string) (tickets.Started, error) {
+		return r.server.Tickets.StartOffboarding(r.Context(), r.actor, values)
 	})
 }
 
@@ -407,7 +390,7 @@ func (r *apiRequest) listCases() error {
 	if !slices.Contains([]model.CaseStatus{"", model.CaseRunning, model.CaseDone, model.CaseCancelled}, status) {
 		return &tickets.Error{Code: tickets.Invalid, Field: "status", Message: texts.APICaseStatuses}
 	}
-	rows, err := r.server.Tickets.Cases(r.Context(), tickets.ViaAPI(""), "", string(caseType), string(status))
+	rows, err := r.server.Tickets.Cases(r.Context(), r.actor, "", string(caseType), string(status))
 	if err != nil {
 		return err
 	}
@@ -416,7 +399,7 @@ func (r *apiRequest) listCases() error {
 }
 
 func (r *apiRequest) showCase() error {
-	view, err := r.server.Tickets.Case(r.Context(), tickets.ViaAPI(""), r.PathValue("caseNumber"))
+	view, err := r.server.Tickets.Case(r.Context(), r.actor, r.PathValue("caseNumber"))
 	if err != nil {
 		return err
 	}
@@ -487,7 +470,7 @@ func (r *apiRequest) listTickets() error {
 		return &tickets.Error{Code: tickets.Invalid, Field: "status",
 			Message: texts.APITicketStatuses}
 	}
-	rows, err := r.server.Tickets.Tickets(r.Context(), tickets.ViaAPI(""), filter)
+	rows, err := r.server.Tickets.Tickets(r.Context(), r.actor, filter)
 	if err != nil {
 		return err
 	}
@@ -496,7 +479,7 @@ func (r *apiRequest) listTickets() error {
 }
 
 func (r *apiRequest) showTicket() error {
-	view, err := r.server.Tickets.Ticket(r.Context(), tickets.ViaAPI(""), r.PathValue("ticketNumber"))
+	view, err := r.server.Tickets.Ticket(r.Context(), r.actor, r.PathValue("ticketNumber"))
 	if err != nil {
 		return err
 	}
@@ -510,13 +493,9 @@ func (r *apiRequest) showTicket() error {
 	return nil
 }
 
-// completeTicket expects {"actor": "…", "fields": {…}}.
+// completeTicket expects {"fields": {…}}.
 func (r *apiRequest) completeTicket() error {
 	object, err := r.body()
-	if err != nil {
-		return err
-	}
-	actor, err := takeActor(object)
 	if err != nil {
 		return err
 	}
@@ -533,10 +512,10 @@ func (r *apiRequest) completeTicket() error {
 		return err
 	}
 	number := r.PathValue("ticketNumber")
-	if err := r.server.Tickets.Complete(r.Context(), actor, number, values); err != nil {
+	if err := r.server.Tickets.Complete(r.Context(), r.actor, number, values); err != nil {
 		return err
 	}
-	return r.showTicket()
+	return r.showChanged()
 }
 
 func (r *apiRequest) commentTicket() error {
@@ -544,13 +523,18 @@ func (r *apiRequest) commentTicket() error {
 	if err != nil {
 		return err
 	}
-	actor, err := takeActor(object)
-	if err != nil {
+	text, _ := object["text"].(string)
+	if err := r.server.Tickets.Comment(r.Context(), r.actor, r.PathValue("ticketNumber"), text); err != nil {
 		return err
 	}
-	text, _ := object["text"].(string)
-	if err := r.server.Tickets.Comment(r.Context(), actor, r.PathValue("ticketNumber"), text); err != nil {
-		return err
+	return r.showChanged()
+}
+
+// showChanged answers with the changed ticket, but only if the token may read it.
+func (r *apiRequest) showChanged() error {
+	if !r.token.Allows(model.ReadTickets) {
+		r.w.WriteHeader(http.StatusNoContent)
+		return nil
 	}
 	return r.showTicket()
 }
@@ -578,42 +562,4 @@ func (r *apiRequest) listRoleProfiles() error {
 			p.Workshop, p.ChargingStation, p.HighVoltage, p.NeedsTraining()}
 	})})
 	return nil
-}
-
-// directoryState remembers the last check, so that a monitoring tool cannot
-// lock the service account by calling health every second.
-type directoryState struct {
-	mu      sync.Mutex
-	checked time.Time
-	state   string
-}
-
-const directoryCheckInterval = time.Minute
-
-func (r *apiRequest) health() error {
-	writeJSON(r.w, http.StatusOK, map[string]string{"status": "ok", "version": version.Version, "storage": "ok",
-		"directory": r.server.directory.check(r)})
-	return nil
-}
-
-func (d *directoryState) check(r *apiRequest) string {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	now := r.server.Tickets.Now()
-	directory, err := r.server.Tickets.Directory(r.Context())
-	if err == nil && directory.Simulated() {
-		return "simulated"
-	}
-	if err == nil && d.state != "" && now.Sub(d.checked) < directoryCheckInterval {
-		return d.state
-	}
-	if err == nil {
-		err = directory.Check(r.Context())
-	}
-	d.checked, d.state = now, "ok"
-	if err != nil {
-		slog.Warn("Active Directory not available", "error", err)
-		d.state = "error"
-	}
-	return d.state
 }

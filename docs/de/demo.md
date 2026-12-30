@@ -43,7 +43,10 @@ Zurücksetzen: Administration → Demo → «Reset sample data».
 
 ## Teil 3: PowerShell (1 Minute)
 
+Beim Start zeigt das Programm ein API-Token. Es wird zuerst eingegeben:
+
 ```powershell
+$env:SURRWERK_API_TOKEN = '<token>'
 ./powershell/New-Onboarding.ps1 -FirstName Tim -LastName Weber -EntryDate 2027-03-01 -Function Technician `
     -Department Administration -Supervisor hans.meier -Workload 100 -Location Headquarters -Iban CH9300762011623852957
 ```

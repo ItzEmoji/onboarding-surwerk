@@ -38,7 +38,6 @@ type Server struct {
 	sessions  *sessions
 	handler   http.Handler
 	endpoints []endpointDoc
-	directory directoryState
 }
 
 // maxBody limits what a client can send.
@@ -65,6 +64,10 @@ func New(options Options) (*Server, error) {
 	mux := http.NewServeMux()
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
 	mux.Handle("GET /static/fonts/", http.StripPrefix("/static/", cached(http.FileServerFS(static))))
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		_, _ = w.Write([]byte("ok\n"))
+	})
 	mux.HandleFunc("GET /login", s.loginPage)
 	mux.HandleFunc("POST /login", s.login)
 	mux.HandleFunc("POST /logout", s.logout)
@@ -75,7 +78,7 @@ func New(options Options) (*Server, error) {
 		mux.HandleFunc(route.pattern, s.page(route.handler))
 	}
 	for _, route := range apiRoutes() {
-		mux.HandleFunc(route.method+" "+route.path, s.api(route.handler))
+		mux.HandleFunc(route.method+" "+route.path, s.api(route.permission, route.handler))
 	}
 	for _, old := range []string{"/vorgaenge", "/neu", "/verwaltung"} {
 		mux.HandleFunc("GET "+old, redirectOldAddress)
@@ -83,7 +86,7 @@ func New(options Options) (*Server, error) {
 	}
 	mux.HandleFunc("GET /api/docs", s.apiDocs)
 	mux.HandleFunc("GET /api/openapi.json", openAPIFile)
-	mux.HandleFunc("/api/", s.api(func(*apiRequest) error {
+	mux.HandleFunc("/api/", s.api("", func(*apiRequest) error {
 		return apiProblem(tickets.NotFound, texts.EndpointUnknown)
 	}))
 	mux.HandleFunc("/", s.page(func(*request) error {
@@ -136,6 +139,9 @@ type pageRoute struct {
 func (s *Server) pageRoutes() []pageRoute {
 	return []pageRoute{
 		{"GET /{$}", func(r *request) error { return r.redirect("/tickets", "") }},
+		{"GET " + ownTokensPath, forTokens((*request).tokenPage, false)},
+		{"POST " + ownTokensPath, forTokens((*request).createToken, false)},
+		{"POST " + ownTokensPath + "/{id}/revoke", forTokens((*request).revokeToken, false)},
 		{"GET " + passwordPath, (*request).passwordPage},
 		{"POST " + passwordPath, (*request).changePassword},
 		{"GET /tickets", (*request).inbox},
@@ -194,6 +200,8 @@ func statusOf(code tickets.Code) int {
 		return http.StatusUnprocessableEntity
 	case tickets.Forbidden, codeDisabled:
 		return http.StatusForbidden
+	case codeUnauthorized:
+		return http.StatusUnauthorized
 	case tickets.NotFound:
 		return http.StatusNotFound
 	case tickets.Conflict:

@@ -19,7 +19,8 @@ Die Installation steht im [README](README.md#installation-auf-windows-server-202
 | Active Directory | Verbindung, Ziel-OU, Muster für Anmeldenamen, Simulationsmodus |
 | Search in AD (Suche im AD) | Benutzer und Gruppen nachschlagen, ändert nichts |
 | Notifications, Outbox (Benachrichtigungen, Postausgang) | SMTP, Vorlagen, Zustand jeder Nachricht |
-| API | ein- und ausschalten, erlaubte Adressen |
+| API | ein- und ausschalten, auf bestimmte Adressen beschränken |
+| API tokens | alle Tokens, Dienst-Tokens erstellen, widerrufen. Siehe [REST-API und Tokens](api.md). |
 | Database (Datenbank) | Verbindung prüfen und ändern, Schema-Version |
 | Demo | Beispieldaten laden |
 

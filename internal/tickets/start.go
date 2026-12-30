@@ -52,7 +52,7 @@ func (s *Service) StartOnboarding(ctx context.Context, actor Actor, input map[st
 			return 0, nil, err
 		}
 		return employee.ID, func(w *work) error {
-			if len(missing) == 0 {
+			if len(missing) == 0 && !actor.waitsForHR() {
 				if err := w.completeFirst("T_Stamm", values, actor); err != nil {
 					return err
 				}
@@ -63,7 +63,11 @@ func (s *Service) StartOnboarding(ctx context.Context, actor Actor, input map[st
 				if err := w.keepInput("T_Stamm", values); err != nil {
 					return err
 				}
-				started.Warnings = append(started.Warnings, texts.MasterDataIncomplete+strings.Join(missing, "; "))
+				if len(missing) > 0 {
+					started.Warnings = append(started.Warnings, texts.MasterDataIncomplete+strings.Join(missing, "; "))
+				} else {
+					started.Warnings = append(started.Warnings, texts.WaitsForHR)
+				}
 			}
 			if w.employee.IBANInvalid {
 				started.Warnings = append(started.Warnings, IBANWarning+" ("+iban.Check(w.employee.IBAN).Error()+")")
@@ -99,11 +103,15 @@ func (s *Service) StartOffboarding(ctx context.Context, actor Actor, input map[s
 		return employee.ID, func(w *work) error {
 			dates := map[string]string{"exitDate": values["exitDate"], "lastWorkDay": values["lastWorkDay"]}
 			var err error
-			if len(problems) == 0 {
-				err = w.completeFirst("T2_Datum", dates, actor)
-			} else {
+			switch {
+			case len(problems) > 0:
 				started.Warnings = append(started.Warnings, texts.DatesIncomplete)
 				err = w.keepInput("T2_Datum", dates)
+			case actor.waitsForHR():
+				started.Warnings = append(started.Warnings, texts.WaitsForHR)
+				err = w.keepInput("T2_Datum", dates)
+			default:
+				err = w.completeFirst("T2_Datum", dates, actor)
 			}
 			started.CaseNumber, started.PersonnelNo, started.Status = w.Case.Number, w.employee.PersonnelNo, w.Case.Status
 			return err
@@ -156,6 +164,10 @@ func (s *Service) start(ctx context.Context, actor Actor, caseType model.CaseTyp
 	}
 	return err
 }
+
+// waitsForHR reports whether HR must check the data of a new case first. Until
+// then, T_Stamm or T2_Datum stays open, and nothing happens to any account.
+func (a Actor) waitsForHR() bool { return a.token != nil && a.token.HRConfirmation }
 
 func (w *work) firstTicket(element string) (model.Ticket, error) {
 	return store.One(w.Tx.Tickets, store.Eq{"case_id": w.Case.ID, "element": element})

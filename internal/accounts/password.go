@@ -141,10 +141,12 @@ func SetPassword(user *model.User, hash string, once bool) {
 // EndSessions ends all sessions of a person as soon as the user is saved.
 func EndSessions(user *model.User) { user.SessionEpoch++ }
 
-// Deactivate takes away the access of a person at once.
-func Deactivate(user *model.User) {
+// Deactivate takes away the access of a person at once: sessions end as soon as
+// the user is saved, and personal API tokens are revoked for good.
+func Deactivate(tx *store.Tx, user *model.User) error {
 	user.Active = false
 	EndSessions(user)
+	return revokePersonalTokens(tx, user.ID)
 }
 
 // Offboard deactivates the accounts of a person who leaves. A local account
@@ -160,8 +162,8 @@ func Offboard(tx *store.Tx, guid, login string) (results []string, err error) {
 			if user, err = tx.Users.Lock(user.ID); err != nil {
 				return nil, err
 			}
-			Deactivate(&user)
-			if err := tx.Users.Update(user); err != nil {
+			err := Deactivate(tx, &user)
+			if err := errors.Join(err, tx.Users.Update(user)); err != nil {
 				return nil, err
 			}
 			results = append(results, user.Type.Label()+" "+user.Username+texts.AppAccountClosed)

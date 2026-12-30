@@ -207,7 +207,7 @@ func (w *work) describe(view *TicketView, ticket model.Ticket, actor Actor) erro
 	}
 	for i := range fields {
 		fields[i].Value = ticket.Data[fields[i].Name]
-		if fields[i].Name == "iban" && w.employee.IBAN != "" && !actor.api && actor.seesIBAN() {
+		if fields[i].Name == "iban" && w.employee.IBAN != "" && actor.token == nil && actor.seesIBAN() {
 			fields[i].Value = w.employee.IBAN
 			if ticket.Status.Closed() {
 				fields[i].Value = iban.Mask(w.employee.IBAN)

@@ -109,6 +109,7 @@ func mysqlTx(ctx context.Context, tx *sql.Tx) *Tx {
 		Settings:     newMySQLTable[model.Setting](ctx, tx, "settings"),
 		Log:          newMySQLTable[model.LogEntry](ctx, tx, "audit_log"),
 		Audits:       newMySQLTable[model.AuditRecord](ctx, tx, "audit_records"),
+		APITokens:    newMySQLTable[model.APIToken](ctx, tx, "api_tokens"),
 		Simulated:    newMySQLTable[model.SimulatedAccount](ctx, tx, "simulated_accounts"),
 		Next: func(name string) (int64, error) {
 			_, err := tx.ExecContext(ctx,

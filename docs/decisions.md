@@ -24,9 +24,9 @@ Decisions with short reasons, the newest at the end. Later decisions can replace
 | 18 | Groups must be in the target OU too before the program adds or removes members. | A membership is stored on the group object, and nothing outside the OU is changed. If a foreign group is left at an offboarding, the account is locked anyway; the step names the group and can be repeated after it was removed by hand. |
 | 19 | When `T_AD` is repeated, it finds the account by the personnel number. An account with another name or an account that is already in use is not taken over. | The step sets a new password. That must never hit the account of another person, for example when a new database starts again with the same number. |
 | 20 | The location is in the AD attribute `physicalDeliveryOfficeName` ("Office"). | The location names a building and not an address. |
-| 21 | The API only answers the server itself and allowed addresses. "The server itself" means loopback and all own addresses of the computer. | A script on the server that uses the computer name arrives with the network address of the server. |
+| 21 | (Optional since 41) The API only answers the server itself and allowed addresses. "The server itself" means loopback and all own addresses of the computer. | A script on the server that uses the computer name arrives with the network address of the server. |
 | 22 | The description at `/api/docs` can be read without restriction. | It contains no data and is also in the public source code. |
-| 23 | `GET /api/v1/health` checks Active Directory at most once a minute. | Otherwise monitoring with a wrong password could lock the service account. |
+| 23 | (Replaced by 41) `GET /api/v1/health` checks Active Directory at most once a minute. | Otherwise monitoring with a wrong password could lock the service account. |
 | 24 | States have English names in the API (`open`, `done` …). | Texts of the interface can change without breaking scripts. |
 | 25 | The service runs under the virtual account `NT SERVICE\SurrwerkTickets`. | It has no password that somebody must manage, and no administrator rights. The alternative LocalSystem could do anything on a domain controller. |
 | 26 | The service account for LDAPS is outside the target OU and only receives single rights on it. | It cannot change its own rights and cannot delete anything. |
@@ -44,6 +44,10 @@ Decisions with short reasons, the newest at the end. Later decisions can replace
 | 38 | Failed sign-ins count in memory, per account and per address, before the password is checked. | Many requests at the same moment cannot get past the limit. The limit is below the AD lockout, so nobody can lock AD accounts here. |
 | 39 | The offboarding only reports a local account with the same user name. | A name does not prove that the account belongs to the person. |
 | 40 | Without HTTPS the program only listens on the server itself, and refuses every other address. | A warning in a log would be overlooked. Passwords must not cross the network readable. |
+| 41 | Every request to the API needs a token, also from the server. The checks of the host name and the `/health` endpoint are gone; `/healthz` only says that the program is running. | The caller address says which computer calls, not who. A foreign page in a browser does not know the token, so a changed DNS name gains nothing. |
+| 42 | Tokens are stored as SHA-256 without salt. | A token has 256 random bits and cannot be guessed. A slow password hash would only slow down every request. |
+| 43 | A service token works for all teams and stays valid when its creator leaves. | Its permissions limit it, and an import must not stop because an administrator changes jobs. The list shows the owner. |
+| 44 | A token that needs the confirmation of HR cannot complete tickets. | Otherwise it could confirm its own cases. |
 
 ## Possibilities
 
