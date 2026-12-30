@@ -3,13 +3,13 @@
 {{template "adminhead" .Data}}
 <section>
 <header class="pagehead"><div><h1>{{.Data.Title}}</h1>{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}</div></header>
-<h2>Zeitereignisse</h2>
-<p>Wartende Zeitereignisse lösen Sie auf der Seite des Vorgangs mit «Jetzt auslösen» aus. Jede Auslösung steht im Verlauf.</p>
-<p><a href="/vorgaenge?status=running">Laufende Vorgänge öffnen</a></p>
-<h2>Beispieldaten</h2>
-{{if .Data.Content}}<p>Setzt alles auf den Anfangszustand zurück. Ihre Änderungen in dieser Demo gehen verloren.</p>
-{{else}}<p>Legt Beispielvorgänge und Benutzer mit dem öffentlich bekannten Passwort «demo» an. Nur für Testsysteme, und nur solange es noch keine Vorgänge gibt.</p>{{end}}
-<form method="post" action="/verwaltung/demo/laden"><button class="{{if .Data.Content}}destructive{{else}}primary{{end}}">{{if .Data.Content}}Beispieldaten zurücksetzen{{else}}Beispieldaten laden{{end}}</button></form>
+<h2>Timers</h2>
+<p>Trigger waiting timers with “Trigger now” on the page of the case. The history records it every time.</p>
+<p><a href="/cases?status=running">Open running cases</a></p>
+<h2>Sample data</h2>
+{{if .Data.Content}}<p>Resets everything to the initial state. Your changes in this demo are lost.</p>
+{{else}}<p>Creates sample cases and users with the publicly known password “demo”. For test systems only, and only while there are no cases.</p>{{end}}
+<form method="post" action="/admin/demo/load"><button class="{{if .Data.Content}}destructive{{else}}primary{{end}}">{{if .Data.Content}}Reset sample data{{else}}Load sample data{{end}}</button></form>
 </section>
 </div>
 {{end}}

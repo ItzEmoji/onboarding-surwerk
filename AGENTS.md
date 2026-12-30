@@ -165,12 +165,13 @@ badge interfaces, a general workflow engine or process editor. Write other ideas
 
 | What | Language |
 |---|---|
-| Interface texts, error messages, log messages, history | German, Swiss spelling: **ss, never ß**. Address people as "Sie", quote with «» |
+| Interface texts, error messages, log messages, history, scripts | English. Texts from Go code are constants in `internal/texts`; a text of one page stands in its template. Quote with “ ” |
 | Documentation in `docs/` and `README.md` | German, Swiss spelling |
 | Code, comments, tests, commits, pull requests | English |
 | `AGENTS.md`, `PRODUCT.md`, `DESIGN.md` | English |
 
-URLs of pages are German (`/vorgaenge`, `/verwaltung`), the REST API is English (`/api/v1/cases`, status `open`).
+Dates look like `1 Feb 2027`. The German labels of the BPMN model stay in the process definition. Old German addresses redirect
+(`internal/web/redirects.go`).
 
 ### Go
 
@@ -179,7 +180,7 @@ URLs of pages are German (`/vorgaenge`, `/verwaltung`), the REST API is English 
 - Use `model.Date` for calendar days and `time.Time` for points in time.
 - Return `*tickets.Error` (through `fail` or `invalidField`) for problems the user can solve. Its message is shown as it
   is. Every other error becomes a general message, and the details go to the server log.
-- German error messages may start with a capital letter. The linter is configured for that.
+- Error messages for people may start with a capital letter. The linter is configured for that.
 - Validate on the server with `Field` and `Check`. The browser checks are only a convenience.
 - Avoid new dependencies. If one is necessary, its license must fit GPLv3; explain it in `docs/decisions.md` and list it
   in `docs/abhaengigkeiten.md`.

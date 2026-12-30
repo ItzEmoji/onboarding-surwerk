@@ -19,6 +19,7 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/secret"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/settings"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
 
 const (
@@ -78,11 +79,11 @@ func (s *Service) SendDue(ctx context.Context) error {
 func (s *Service) Send(ctx context.Context, values settings.Values, message model.Message) (err error) {
 	recipients := append(append([]string{}, message.To...), message.Cc...)
 	if len(recipients) == 0 {
-		return errors.New("Keiner der Empfänger hat eine E-Mail-Adresse")
+		return errors.New(texts.NoRecipientAddress)
 	}
 	sender, err := mail.ParseAddress(values[settings.SMTPSender])
 	if err != nil {
-		return fmt.Errorf("Absender: %w", err)
+		return fmt.Errorf(texts.SenderProblem, err)
 	}
 	password := ""
 	if stored := values[settings.SMTPPassword]; stored != "" {
@@ -95,7 +96,7 @@ func (s *Service) Send(ctx context.Context, values settings.Values, message mode
 	defer cancel()
 	connection, err := (&net.Dialer{}).DialContext(ctx, "tcp", net.JoinHostPort(host, values[settings.SMTPPort]))
 	if err != nil {
-		return fmt.Errorf("SMTP-Server nicht erreichbar: %w", err)
+		return fmt.Errorf(texts.SMTPOffline, err)
 	}
 	deadline, _ := ctx.Deadline()
 	if err := connection.SetDeadline(deadline); err != nil {
@@ -114,7 +115,7 @@ func (s *Service) Send(ctx context.Context, values settings.Values, message mode
 	if user := values[settings.SMTPUser]; user != "" {
 		// PlainAuth refuses to send the password over an unencrypted connection.
 		if err := client.Auth(smtp.PlainAuth("", user, password, host)); err != nil {
-			return fmt.Errorf("SMTP-Anmeldung: %w", err)
+			return fmt.Errorf(texts.SMTPLoginProblem, err)
 		}
 	}
 	if err := client.Mail(sender.Address); err != nil {
@@ -122,7 +123,7 @@ func (s *Service) Send(ctx context.Context, values settings.Values, message mode
 	}
 	for _, recipient := range recipients {
 		if err := client.Rcpt(recipient); err != nil {
-			return fmt.Errorf("Empfänger %s: %w", recipient, err)
+			return fmt.Errorf(texts.RecipientProblem, recipient, err)
 		}
 	}
 	writer, err := client.Data()

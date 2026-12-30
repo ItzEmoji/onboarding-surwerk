@@ -1,0 +1,19 @@
+{{define "content"}}
+<div class="admin">
+{{template "adminhead" .Data}}
+<section>
+<header class="pagehead"><div><h1>{{.Data.Title}}</h1>{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}</div></header>
+{{with .Data.Content}}
+<h2>{{if .ID}}Edit{{else}}Add{{end}}: {{.Singular}}</h2>
+{{if eq .Key "role-profiles"}}<p class="help">Find the exact group names in <a href="/admin/directory?kind=groups" target="_blank">Search in AD</a> (new tab).</p>
+{{else if and (eq .Key "users") (not .ID)}}<p class="help">Find existing AD accounts in <a href="/admin/directory">Search in AD</a>.</p>{{end}}
+<form method="post" action="/admin/{{.Key}}/{{if .ID}}{{.ID}}{{else}}new{{end}}" class="stack card">
+  {{template "fields" .Form}}
+  <button class="primary">Save</button>
+</form>
+<div class="actions"><a href="/admin/{{.Key}}">Cancel</a>
+{{if and .ID .CanDelete}}<form method="post" action="/admin/{{.Key}}/{{.ID}}/delete"><button class="destructive">Delete</button></form>{{end}}</div>
+{{end}}
+</section>
+</div>
+{{end}}

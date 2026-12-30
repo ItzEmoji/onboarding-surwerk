@@ -94,7 +94,7 @@ func TestSendDue_DeliversMessage(t *testing.T) {
 	port, received := mailServer(t)
 	body := "Grüezi\n" + strings.Repeat("Zürich ", 30)
 	s, _, stored := setup(t, port, model.Message{To: []string{"hans.meier@surrwerk.local"}, Cc: []string{"hr@surrwerk.local"},
-		Subject: "Erinnerung für Jürg\r\nBcc: fremd@example.com", Body: body})
+		Subject: "Reminder for Jürg\r\nBcc: fremd@example.com", Body: body})
 	if err := s.SendDue(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -152,7 +152,7 @@ func TestSendDue_NeedsRecipient(t *testing.T) {
 	if err := s.SendDue(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if message := stored(); !strings.Contains(message.Error, "Empfänger") {
+	if message := stored(); !strings.Contains(message.Error, "recipients") {
 		t.Errorf("error %q", message.Error)
 	}
 }

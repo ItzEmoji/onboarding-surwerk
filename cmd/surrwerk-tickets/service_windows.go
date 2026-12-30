@@ -61,9 +61,9 @@ func (s *service) Execute(_ []string, requests <-chan svc.ChangeRequest, status 
 func reportEvent(problem error) {
 	log, err := eventlog.Open(serviceName)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "Ereignisprotokoll:", err)
+		fmt.Fprintln(os.Stderr, "Event log:", err)
 		return
 	}
 	defer func() { _ = log.Close() }()
-	_ = log.Error(1, "Surrwerk Tickets wurde beendet: "+problem.Error())
+	_ = log.Error(1, "Surrwerk Tickets has stopped: "+problem.Error())
 }

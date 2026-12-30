@@ -3,21 +3,21 @@
 
 <#
 .SYNOPSIS
-    Legt die Datenbank, ihren Benutzer und die Konfigurationsdatei an.
+    Creates the database, its user and the configuration file.
 .DESCRIPTION
-    Das Skript ändert:
-    - MySQL: eine Datenbank und einen Benutzer, der nur auf diese Datenbank zugreifen darf
-    - die Datei config.toml mit zufälligem Datenbankpasswort und Schlüssel. Nur Administratoren und SYSTEM dürfen sie
-      lesen; Install-TicketService.ps1 gibt sie zusätzlich dem Dienstkonto frei.
+    The script changes:
+    - MySQL: one database and one user that may only access this database
+    - the file config.toml with a random database password and key. Only administrators and SYSTEM may
+      read it; Install-TicketService.ps1 also gives access to the service account.
 
-    Eine bestehende Datenbank und eine bestehende Konfiguration bleiben erhalten. Die Tabellen legt das Programm beim
-    ersten Start selbst an.
+    An existing database and an existing configuration are kept. The program creates the tables itself at the
+    first start.
 .PARAMETER RootPassword
-    Passwort des MySQL-Administrators. Ohne Angabe fragt das Skript danach.
+    Password of the MySQL administrator. The script asks for it if it is not given.
 .PARAMETER MySqlPath
-    Pfad zu mysql.exe.
+    Path to mysql.exe.
 .PARAMETER ConfigPath
-    Pfad der Konfigurationsdatei.
+    Path of the configuration file.
 .EXAMPLE
     ./Initialize-Database.ps1 -WhatIf
 .EXAMPLE
@@ -35,7 +35,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-if (-not (Test-Path -LiteralPath $MySqlPath)) { throw "mysql.exe nicht gefunden: $MySqlPath. Den Pfad mit -MySqlPath angeben." }
+if (-not (Test-Path -LiteralPath $MySqlPath)) { throw "mysql.exe not found: $MySqlPath. Give the path with -MySqlPath." }
 
 function New-Secret([int] $Bytes) {
     $random = [byte[]]::new($Bytes)
@@ -46,9 +46,9 @@ function New-Secret([int] $Bytes) {
 $hasConfig = Test-Path -LiteralPath $ConfigPath
 if ($hasConfig) {
     $line = Select-String -LiteralPath $ConfigPath -Pattern '^\s*password\s*=\s*["''](.+)["'']' | Select-Object -First 1
-    if (-not $line) { throw "$ConfigPath enthält kein Datenbankpasswort. Bitte ergänzen oder die Datei umbenennen." }
+    if (-not $line) { throw "$ConfigPath contains no database password. Please add it or rename the file." }
     $password = $line.Matches[0].Groups[1].Value
-    if ($password -match '[\\'']') { throw 'Das Passwort in der Konfiguration enthält Zeichen, die dieses Skript nicht verarbeitet.' }
+    if ($password -match '[\\'']') { throw 'The password in the configuration contains characters that this script cannot process.' }
 } else {
     $password = New-Secret 24
 }
@@ -62,27 +62,27 @@ ALTER USER '$User'@'127.0.0.1' IDENTIFIED BY '$password';
 GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES ON ``$Database``.* TO '$User'@'127.0.0.1';
 "@
 
-if ($PSCmdlet.ShouldProcess("MySQL auf 127.0.0.1:$Port", "Datenbank $Database und Benutzer $User einrichten")) {
-    if (-not $RootPassword) { $RootPassword = Read-Host "Passwort von $RootUser in MySQL" -AsSecureString }
+if ($PSCmdlet.ShouldProcess("MySQL on 127.0.0.1:$Port", "Set up database $Database and user $User")) {
+    if (-not $RootPassword) { $RootPassword = Read-Host "Password of $RootUser in MySQL" -AsSecureString }
     # The variable hides the password from the process list.
     $env:MYSQL_PWD = [Net.NetworkCredential]::new('', $RootPassword).Password
     try {
         $sql | & $MySqlPath --host=127.0.0.1 --port=$Port --user=$RootUser --batch
-        if ($LASTEXITCODE) { throw 'MySQL hat die Einrichtung abgelehnt. Die Meldung steht oben.' }
+        if ($LASTEXITCODE) { throw 'MySQL has refused the setup. See the message above.' }
     } finally {
         Remove-Item Env:MYSQL_PWD
     }
-    "Datenbank $Database und Benutzer $User sind bereit."
+    "Database $Database and user $User are ready."
 }
 
 if ($hasConfig) {
-    "Die Konfiguration $ConfigPath besteht bereits und bleibt unverändert."
-} elseif ($PSCmdlet.ShouldProcess($ConfigPath, 'Konfiguration mit zufälligen Geheimnissen schreiben')) {
+    "The configuration $ConfigPath already exists and is not changed."
+} elseif ($PSCmdlet.ShouldProcess($ConfigPath, 'Write configuration with random secrets')) {
     $folder = Split-Path $ConfigPath
     $null = New-Item -ItemType Directory -Force -Path $folder
     # Protect the folder before a secret gets into it. S-1-5-32-544 are the administrators, S-1-5-18 is SYSTEM.
     & icacls.exe $folder /inheritance:r /grant '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' | Out-Null
-    if ($LASTEXITCODE) { throw "Die Rechte von $folder konnten nicht gesetzt werden." }
+    if ($LASTEXITCODE) { throw "The permissions of $folder could not be set." }
     @"
 [server]
 listen = ":8080"
@@ -103,6 +103,6 @@ path = '$(Join-Path $folder 'surrwerk.log')'
 [security]
 secret_key = "$(New-Secret 32)"
 "@ | Set-Content -LiteralPath $ConfigPath -Encoding utf8NoBOM
-    "Konfiguration geschrieben: $ConfigPath"
-    'Die Datei sichern: Ohne secret_key lassen sich gespeicherte Passwörter nicht mehr entschlüsseln.'
+    "Configuration written: $ConfigPath"
+    'Back up this file: without secret_key, stored passwords can no longer be decrypted.'
 }

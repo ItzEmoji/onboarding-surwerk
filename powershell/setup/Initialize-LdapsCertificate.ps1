@@ -3,20 +3,20 @@
 
 <#
 .SYNOPSIS
-    Erstellt ein LDAPS-Zertifikat für den Domänencontroller im Labor, falls keines vorhanden ist.
+    Creates an LDAPS certificate for the domain controller in the lab if there is none.
 .DESCRIPTION
-    Vorher einen Snapshot der VM erstellen und das Skript auf dem Domänencontroller ausführen. Es ändert:
-    - Zertifikatsspeicher des Computers: ein selbst signiertes Zertifikat mit nicht exportierbarem Schlüssel
-    - vertrauenswürdige Stammzertifikate des Computers: dasselbe Zertifikat ohne Schlüssel
-    - Active Directory lädt das Zertifikat neu, ohne Neustart
-    - eine PEM-Datei mit dem öffentlichen Zertifikat für die Einstellung «CA-Datei»
+    Create a snapshot of the VM first and run the script on the domain controller. It changes:
+    - certificate store of the computer: a self-signed certificate with a key that cannot be exported
+    - trusted root certificates of the computer: the same certificate without the key
+    - Active Directory reloads the certificate, without a restart
+    - a PEM file with the public certificate for the setting "CA file"
 
-    Besteht schon ein gültiges Zertifikat für den Servernamen, ändert das Skript nichts daran.
-    Für einen Betrieb ausserhalb des Labors gehört hier ein Zertifikat einer eigenen Zertifizierungsstelle hin.
+    If there is already a valid certificate for the server name, the script does not change it.
+    Outside the lab, use a certificate of your own certification authority instead.
 .PARAMETER CaFile
-    Zielpfad der PEM-Datei.
+    Target path of the PEM file.
 .PARAMETER Years
-    Gültigkeit in Jahren.
+    Validity in years.
 .EXAMPLE
     ./Initialize-LdapsCertificate.ps1 -WhatIf
 #>
@@ -27,7 +27,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-if ((Get-CimInstance Win32_OperatingSystem).ProductType -ne 2) { throw 'Dieser Computer ist kein Domänencontroller.' }
+if ((Get-CimInstance Win32_OperatingSystem).ProductType -ne 2) { throw 'This computer is not a domain controller.' }
 $name = [Net.Dns]::GetHostEntry('localhost').HostName
 $serverAuthentication = '1.3.6.1.5.5.7.3.1'
 
@@ -37,15 +37,15 @@ $existing = Get-ChildItem Cert:\LocalMachine\My | Where-Object {
 } | Sort-Object NotAfter -Descending | Select-Object -First 1
 
 if ($existing) {
-    "Ein gültiges Zertifikat für $name besteht bis $($existing.NotAfter.ToString('dd.MM.yyyy'))."
+    "There is a valid certificate for $name until $($existing.NotAfter.ToString('yyyy-MM-dd'))."
     if ($existing.Subject -ne $existing.Issuer) {
-        "Es stammt von $($existing.Issuer). Als CA-Datei das Zertifikat dieser Stelle verwenden oder das Feld leer lassen."
+        "It was issued by $($existing.Issuer). Use the certificate of this authority as the CA file, or leave the field empty."
         return
     }
     $certificate = $existing
-} elseif ($PSCmdlet.ShouldProcess($name, "Selbst signiertes Zertifikat für $Years Jahre erstellen und Active Directory neu laden")) {
+} elseif ($PSCmdlet.ShouldProcess($name, "Create a self-signed certificate for $Years years and reload Active Directory")) {
     $certificate = New-SelfSignedCertificate -DnsName $name -CertStoreLocation Cert:\LocalMachine\My -NotAfter (Get-Date).AddYears($Years) `
-        -KeyAlgorithm RSA -KeyLength 3072 -HashAlgorithm SHA256 -KeyExportPolicy NonExportable -FriendlyName 'Surrwerk LDAPS (Labor)'
+        -KeyAlgorithm RSA -KeyLength 3072 -HashAlgorithm SHA256 -KeyExportPolicy NonExportable -FriendlyName 'Surrwerk LDAPS (lab)'
     # The domain controller only uses a certificate that it trusts itself.
     $public = [Security.Cryptography.X509Certificates.X509Certificate2]::new($certificate.RawData)
     $store = [Security.Cryptography.X509Certificates.X509Store]::new('Root', 'LocalMachine')
@@ -54,12 +54,12 @@ if ($existing) {
     $root = [DirectoryServices.DirectoryEntry]::new('LDAP://localhost/RootDSE')
     $root.Properties['renewServerCertificate'].Value = 1
     $root.CommitChanges()
-    "Zertifikat für $name erstellt."
+    "Certificate for $name created."
 }
 
-if ($certificate -and $PSCmdlet.ShouldProcess($CaFile, 'Öffentliches Zertifikat als PEM schreiben')) {
+if ($certificate -and $PSCmdlet.ShouldProcess($CaFile, 'Write the public certificate as PEM')) {
     $null = New-Item -ItemType Directory -Force -Path (Split-Path $CaFile)
     $base64 = [Convert]::ToBase64String($certificate.RawData, 'InsertLineBreaks')
     "-----BEGIN CERTIFICATE-----`n$base64`n-----END CERTIFICATE-----" | Set-Content -LiteralPath $CaFile -Encoding ascii
-    "CA-Datei für Administration → Active Directory: $CaFile"
+    "CA file for Administration → Active Directory: $CaFile"
 }

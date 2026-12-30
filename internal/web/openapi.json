@@ -3,7 +3,7 @@
   "info": {
     "title": "Surrwerk Tickets API",
     "version": "1",
-    "description": "REST-API für Ein- und Austritte der Surrwerk AG.",
+    "description": "REST API for onboarding and offboarding at Surrwerk AG.",
     "license": {
       "name": "GPL-3.0"
     }
@@ -12,12 +12,12 @@
     "/api/v1/health": {
       "get": {
         "operationId": "health",
-        "summary": "Zustand von Programm, Speicher und Active Directory",
-        "description": "Die Verbindung zum Active Directory wird höchstens einmal pro Minute geprüft.",
+        "summary": "State of the program, its storage and Active Directory",
+        "description": "The connection to Active Directory is checked at most once a minute.",
         "x-powershell": "Invoke-RestMethod -Uri 'http://localhost:8080/api/v1/health'",
         "responses": {
           "200": {
-            "description": "Erfolg",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -38,9 +38,9 @@
     "/api/v1/onboardings": {
       "post": {
         "operationId": "startOnboarding",
-        "summary": "Einen Eintritt starten",
-        "description": "Vollständige Stammdaten erledigen den ersten Schritt gleich mit. Fehlt etwas, erhält HR ein Ticket. Läuft für die Person mit diesem Eintrittsdatum schon ein Eintritt, kommt 409 mit dessen Nummer zurück.",
-        "x-powershell": "$body = @{\n    firstName  = 'Lea'\n    lastName   = 'Müller'\n    entryDate  = '2027-02-01'\n    function   = 'Sachbearbeiterin'\n    department = 'Finanzen'\n    supervisor = 'hans.meier'\n    workload   = 80\n    location   = 'Hauptsitz'\n    iban       = 'CH9300762011623852957'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Method Post -Uri 'http://localhost:8080/api/v1/onboardings' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
+        "summary": "Start an onboarding",
+        "description": "Complete master data also completes the first step. If something is missing, HR receives a ticket. If an onboarding is already running for this person and start date, the answer is 409 with its number.",
+        "x-powershell": "$body = @{\n    firstName  = 'Lea'\n    lastName   = 'Müller'\n    entryDate  = '2027-02-01'\n    function   = 'Administrative assistant'\n    department = 'Finance'\n    supervisor = 'hans.meier'\n    workload   = 80\n    location   = 'Headquarters'\n    iban       = 'CH9300762011623852957'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Method Post -Uri 'http://localhost:8080/api/v1/onboardings' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "requestBody": {
           "required": true,
           "content": {
@@ -53,7 +53,7 @@
         },
         "responses": {
           "201": {
-            "description": "Erfolg",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -86,8 +86,8 @@
     "/api/v1/offboardings": {
       "post": {
         "operationId": "startOffboarding",
-        "summary": "Einen Austritt starten",
-        "description": "Die Person wird mit personnelNumber oder login angegeben. Läuft für sie schon ein Vorgang, kommt 409 mit dessen Nummer zurück.",
+        "summary": "Start an offboarding",
+        "description": "The person is given with personnelNumber or login. If a case is already running for them, the answer is 409 with its number.",
         "x-powershell": "$body = @{\n    login       = 'lea.mueller'\n    exitDate    = '2027-06-30'\n    lastWorkDay = '2027-06-25'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Method Post -Uri 'http://localhost:8080/api/v1/offboardings' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "requestBody": {
           "required": true,
@@ -101,7 +101,7 @@
         },
         "responses": {
           "201": {
-            "description": "Erfolg",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -137,7 +137,7 @@
     "/api/v1/cases": {
       "get": {
         "operationId": "listCases",
-        "summary": "Vorgänge auflisten",
+        "summary": "List cases",
         "x-powershell": "(Invoke-RestMethod -Uri 'http://localhost:8080/api/v1/cases?type=onboarding&status=running').cases",
         "parameters": [
           {
@@ -151,7 +151,7 @@
                 "offboarding"
               ]
             },
-            "description": "Nur diese Art"
+            "description": "Only this type"
           },
           {
             "name": "status",
@@ -165,12 +165,12 @@
                 "cancelled"
               ]
             },
-            "description": "Nur dieser Zustand"
+            "description": "Only this status"
           }
         ],
         "responses": {
           "200": {
-            "description": "Erfolg",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -206,7 +206,7 @@
     "/api/v1/cases/{caseNumber}": {
       "get": {
         "operationId": "showCase",
-        "summary": "Einen Vorgang mit Tickets, geplanten Schritten und Verlauf anzeigen",
+        "summary": "Show a case with its tickets, planned steps and history",
         "x-powershell": "Invoke-RestMethod -Uri 'http://localhost:8080/api/v1/cases/EIN-2026-0001'",
         "parameters": [
           {
@@ -220,7 +220,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Erfolg",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -244,8 +244,8 @@
     "/api/v1/tickets": {
       "get": {
         "operationId": "listTickets",
-        "summary": "Tickets auflisten",
-        "description": "Ohne status erscheint alles, was noch zu tun ist. status=all zeigt auch abgeschlossene Tickets.",
+        "summary": "List tickets",
+        "description": "Without status, the list contains everything that is still to do. status=all also shows closed tickets.",
         "x-powershell": "(Invoke-RestMethod -Uri 'http://localhost:8080/api/v1/tickets?case=EIN-2026-0001&lane=it').tickets",
         "parameters": [
           {
@@ -255,7 +255,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Vorgangsnummer oder ein Teil davon"
+            "description": "Case number or a part of it"
           },
           {
             "name": "lane",
@@ -273,7 +273,7 @@
                 "onboarding_buddy"
               ]
             },
-            "description": "Nur dieses Team"
+            "description": "Only this team"
           },
           {
             "name": "status",
@@ -290,12 +290,12 @@
                 "cancelled"
               ]
             },
-            "description": "Nur dieser Zustand"
+            "description": "Only this status"
           }
         ],
         "responses": {
           "200": {
-            "description": "Erfolg",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -331,8 +331,8 @@
     "/api/v1/tickets/{ticketNumber}": {
       "get": {
         "operationId": "showTicket",
-        "summary": "Ein Ticket mit den Feldern anzeigen, die es zum Erledigen braucht",
-        "x-powershell": "Invoke-RestMethod -Uri 'http://localhost:8080/api/v1/tickets/TICKETNUMMER'",
+        "summary": "Show a ticket with the fields that are needed to complete it",
+        "x-powershell": "Invoke-RestMethod -Uri 'http://localhost:8080/api/v1/tickets/TICKETNUMBER'",
         "parameters": [
           {
             "name": "ticketNumber",
@@ -345,7 +345,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Erfolg",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -369,9 +369,9 @@
     "/api/v1/tickets/{ticketNumber}/complete": {
       "post": {
         "operationId": "completeTicket",
-        "summary": "Ein Ticket erledigen",
-        "description": "In fields stehen die Felder des Tickets. Bei einem fehlgeschlagenen automatischen Schritt startet der Aufruf ohne Felder einen neuen Versuch.",
-        "x-powershell": "$body = @{\n    actor  = 'Hans Meier'\n    fields = @{ roleProfile = 'Büro Standard' }\n} | ConvertTo-Json\n\nInvoke-RestMethod -Method Post -Uri 'http://localhost:8080/api/v1/tickets/TICKETNUMMER/complete' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
+        "summary": "Complete a ticket",
+        "description": "fields contains the fields of the ticket. For a failed automatic step, a call without fields starts a new attempt.",
+        "x-powershell": "$body = @{\n    actor  = 'Hans Meier'\n    fields = @{ roleProfile = 'Office Standard' }\n} | ConvertTo-Json\n\nInvoke-RestMethod -Method Post -Uri 'http://localhost:8080/api/v1/tickets/TICKETNUMBER/complete' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "parameters": [
           {
             "name": "ticketNumber",
@@ -394,7 +394,7 @@
         },
         "responses": {
           "200": {
-            "description": "Erfolg",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -430,8 +430,8 @@
     "/api/v1/tickets/{ticketNumber}/comments": {
       "post": {
         "operationId": "commentTicket",
-        "summary": "Einen Kommentar hinzufügen",
-        "x-powershell": "$body = @{ actor = 'Hans Meier'; text = 'Laptop kommt am Montag.' } | ConvertTo-Json\n\nInvoke-RestMethod -Method Post -Uri 'http://localhost:8080/api/v1/tickets/TICKETNUMMER/comments' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
+        "summary": "Add a comment",
+        "x-powershell": "$body = @{ actor = 'Hans Meier'; text = 'The laptop arrives on Monday.' } | ConvertTo-Json\n\nInvoke-RestMethod -Method Post -Uri 'http://localhost:8080/api/v1/tickets/TICKETNUMBER/comments' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "parameters": [
           {
             "name": "ticketNumber",
@@ -454,7 +454,7 @@
         },
         "responses": {
           "200": {
-            "description": "Erfolg",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -487,11 +487,11 @@
     "/api/v1/role-profiles": {
       "get": {
         "operationId": "listRoleProfiles",
-        "summary": "Verfügbare Rollenprofile auflisten",
+        "summary": "List the available role profiles",
         "x-powershell": "(Invoke-RestMethod -Uri 'http://localhost:8080/api/v1/role-profiles').roleProfiles",
         "responses": {
           "200": {
-            "description": "Erfolg",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -555,14 +555,14 @@
               },
               "message": {
                 "type": "string",
-                "description": "Text auf Deutsch"
+                "description": "Text for people, in English"
               },
               "field": {
                 "type": "string"
               },
               "caseNumber": {
                 "type": "string",
-                "description": "Bei einem Konflikt: der bestehende Vorgang"
+                "description": "In a conflict: the existing case"
               }
             }
           }
@@ -626,21 +626,21 @@
           },
           "department": {
             "type": "string",
-            "description": "Name der Abteilung"
+            "description": "Name of the department"
           },
           "supervisor": {
             "type": "string",
-            "description": "Benutzername der vorgesetzten Person"
+            "description": "User name of the supervisor"
           },
           "workload": {
             "type": "integer",
             "minimum": 1,
             "maximum": 100,
-            "description": "Pensum in Prozent"
+            "description": "Workload in per cent"
           },
           "location": {
             "type": "string",
-            "description": "Name des Standorts"
+            "description": "Name of the location"
           },
           "iban": {
             "type": "string"
@@ -648,7 +648,7 @@
           "actor": {
             "type": "string",
             "maxLength": 80,
-            "description": "Name für den Verlauf, wird nicht geprüft"
+            "description": "Name for the history, not verified"
           }
         }
       },
@@ -673,7 +673,7 @@
           "actor": {
             "type": "string",
             "maxLength": 80,
-            "description": "Name für den Verlauf, wird nicht geprüft"
+            "description": "Name for the history, not verified"
           }
         }
       },
@@ -771,7 +771,7 @@
           },
           "ibanInvalid": {
             "type": "boolean",
-            "description": "Die IBAN hat die Prüfung nicht bestanden"
+            "description": "The IBAN has failed the check"
           },
           "url": {
             "type": "string"
@@ -807,7 +807,7 @@
           },
           "element": {
             "type": "string",
-            "description": "BPMN-ID des Schritts",
+            "description": "BPMN ID of the step",
             "example": "T_Rolle"
           },
           "title": {
@@ -861,7 +861,7 @@
           },
           "error": {
             "type": "string",
-            "description": "Ursache, wenn ein automatischer Schritt fehlgeschlagen ist"
+            "description": "Cause, if an automatic step has failed"
           },
           "url": {
             "type": "string"
@@ -916,7 +916,7 @@
           },
           "ibanInvalid": {
             "type": "boolean",
-            "description": "Die IBAN hat die Prüfung nicht bestanden"
+            "description": "The IBAN has failed the check"
           },
           "url": {
             "type": "string"
@@ -1067,7 +1067,7 @@
               }
             },
             "nullable": true,
-            "description": "Nachweis nach einem abgeschlossenen Austritt"
+            "description": "Record after a completed offboarding"
           }
         }
       },
@@ -1185,7 +1185,7 @@
           },
           "element": {
             "type": "string",
-            "description": "BPMN-ID des Schritts",
+            "description": "BPMN ID of the step",
             "example": "T_Rolle"
           },
           "title": {
@@ -1239,7 +1239,7 @@
           },
           "error": {
             "type": "string",
-            "description": "Ursache, wenn ein automatischer Schritt fehlgeschlagen ist"
+            "description": "Cause, if an automatic step has failed"
           },
           "url": {
             "type": "string"
@@ -1289,7 +1289,7 @@
           },
           "initialPasswordWaiting": {
             "type": "boolean",
-            "description": "Das Initialpasswort wartet in der Weboberfläche"
+            "description": "The initial password is waiting in the web interface"
           }
         }
       },
@@ -1300,11 +1300,11 @@
           "actor": {
             "type": "string",
             "maxLength": 80,
-            "description": "Name für den Verlauf, wird nicht geprüft"
+            "description": "Name for the history, not verified"
           },
           "fields": {
             "type": "object",
-            "description": "Die Felder aus GET /api/v1/tickets/{ticketNumber}",
+            "description": "The fields from GET /api/v1/tickets/{ticketNumber}",
             "additionalProperties": {
               "oneOf": [
                 {
@@ -1335,7 +1335,7 @@
           "actor": {
             "type": "string",
             "maxLength": 80,
-            "description": "Name für den Verlauf, wird nicht geprüft"
+            "description": "Name for the history, not verified"
           }
         }
       },
@@ -1391,7 +1391,7 @@
     },
     "responses": {
       "Error": {
-        "description": "Fehler",
+        "description": "Error",
         "content": {
           "application/json": {
             "schema": {

@@ -10,6 +10,7 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/calendar"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/process"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/tickets"
 )
 
@@ -57,17 +58,17 @@ func relativeDay(due, now time.Time) string {
 	days := daysUntil(due, now)
 	switch {
 	case due.IsZero():
-		return "Kein Termin"
+		return texts.NoDueDate
 	case days < -1:
-		return fmt.Sprintf("seit %d Tagen", -days)
+		return fmt.Sprintf(texts.DaysAgo, -days)
 	case days == -1:
-		return "seit gestern"
+		return texts.Yesterday
 	case days == 0:
-		return "heute"
+		return texts.Today
 	case days == 1:
-		return "morgen"
+		return texts.Tomorrow
 	default:
-		return fmt.Sprintf("in %d Tagen", days)
+		return fmt.Sprintf(texts.InDays, days)
 	}
 }
 
@@ -93,18 +94,18 @@ type inboxGroup struct {
 func groupByUrgency(rows []inboxRow, now time.Time) []inboxGroup {
 	var groups []inboxGroup
 	for _, row := range rows {
-		title, days := "Später", daysUntil(row.DueAt, now)
+		title, days := texts.Later, daysUntil(row.DueAt, now)
 		switch {
 		case row.Status.Closed():
-			title = "Beendet"
+			title = texts.Closed
 		case row.Overdue:
-			title = "Überfällig"
+			title = texts.Overdue
 		case row.DueAt.IsZero():
-			title = "Ohne Termin"
+			title = texts.WithoutDueDate
 		case days <= 7:
-			title = "In den nächsten 7 Tagen"
+			title = texts.NextDays
 		case days <= 21:
-			title = "In den nächsten 3 Wochen"
+			title = texts.NextWeeks
 		}
 		if len(groups) == 0 || groups[len(groups)-1].Title != title {
 			groups = append(groups, inboxGroup{Title: title, Late: row.Overdue})
@@ -130,7 +131,7 @@ func groupByStatus(rows []inboxRow) []inboxGroup {
 		}
 		if status == model.TicketDone {
 			slices.SortStableFunc(column.Rows, func(a, b inboxRow) int { return b.CompletedAt.Compare(a.CompletedAt) })
-			column.Title = "Zuletzt erledigt"
+			column.Title = texts.RecentlyDone
 			column.Rows = column.Rows[:min(len(column.Rows), boardLimit)]
 		}
 		if status == model.TicketFailed && len(column.Rows) == 0 {
@@ -156,8 +157,8 @@ type inboxData struct {
 }
 
 func (r *request) inbox() error {
-	data := inboxData{Board: r.FormValue("ansicht") == "board",
-		Filter: tickets.TicketFilter{Case: r.FormValue("vorgang"), Status: r.FormValue("status")},
+	data := inboxData{Board: r.FormValue("view") == "board",
+		Filter: tickets.TicketFilter{Case: r.FormValue("case"), Status: r.FormValue("status")},
 		Statuses: []model.TicketStatus{model.TicketOpen, model.TicketInProgress, model.TicketFailed, model.TicketDone,
 			model.TicketCancelled}}
 	filter := data.Filter
@@ -188,6 +189,6 @@ func (r *request) inbox() error {
 	} else {
 		data.Groups = groupByUrgency(rows, now)
 	}
-	r.render(http.StatusOK, "tickets", "Meine Tickets", data)
+	r.render(http.StatusOK, "tickets", texts.MyTickets, data)
 	return nil
 }

@@ -21,7 +21,7 @@ type Box struct{ aead cipher.AEAD }
 func NewBox(key string) (*Box, error) {
 	raw, err := base64.StdEncoding.DecodeString(key)
 	if err != nil || len(raw) != KeySize {
-		return nil, fmt.Errorf("secret_key muss aus %d Bytes in Base64 bestehen", KeySize)
+		return nil, fmt.Errorf("secret_key must consist of %d bytes in Base64", KeySize)
 	}
 	block, err := aes.NewCipher(raw)
 	if err != nil {
@@ -55,11 +55,11 @@ func (b *Box) Decrypt(text string) (string, error) {
 	}
 	raw, err := base64.StdEncoding.DecodeString(text)
 	if err != nil || len(raw) < b.aead.NonceSize() {
-		return "", errors.New("gespeichertes Geheimnis ist beschädigt")
+		return "", errors.New("a stored secret is damaged")
 	}
 	plain, err := b.aead.Open(nil, raw[:b.aead.NonceSize()], raw[b.aead.NonceSize():], nil)
 	if err != nil {
-		return "", errors.New("gespeichertes Geheimnis passt nicht zum secret_key der Konfiguration")
+		return "", errors.New("a stored secret does not match the secret_key of the configuration")
 	}
 	return string(plain), nil
 }

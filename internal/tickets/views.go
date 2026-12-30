@@ -15,6 +15,7 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/process"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
 
 // TicketRow is a ticket in a list.
@@ -183,7 +184,7 @@ func (s *Service) Ticket(ctx context.Context, actor Actor, number string) (view 
 		}
 		if ticket.Element == "I_IBAN" && !actor.seesIBAN() {
 			// The instruction and the comments say what is wrong with the account.
-			view.Instruction, view.Comments = "Finanzen klärt und erfasst hier die IBAN des Lohnkontos.", nil
+			view.Instruction, view.Comments = texts.FinanceClarifies, nil
 		}
 		return nil
 	})
@@ -193,7 +194,7 @@ func (s *Service) Ticket(ctx context.Context, actor Actor, number string) (view 
 func (w *work) describe(view *TicketView, ticket model.Ticket, actor Actor) error {
 	task, manual := tasks[ticket.Element]
 	if !manual {
-		view.Instruction = "Dieser automatische Schritt ist fehlgeschlagen. Beheben Sie die Ursache und starten Sie ihn erneut."
+		view.Instruction = texts.DoRetry
 		view.CanRetry = view.Own && ticket.Status == model.TicketFailed
 		return nil
 	}
@@ -236,34 +237,34 @@ func (w *work) masterDetails() ([]Detail, error) {
 			details = append(details, Detail{label, value})
 		}
 	}
-	add("Personalnummer", e.PersonnelNo)
-	add("Eintritt", e.EntryDate.Swiss())
-	add("Austritt", w.Case.ExitDate.Swiss())
-	add("Letzter Arbeitstag", w.Case.LastWorkDay.Swiss())
-	add("Funktion", e.Function)
+	add(texts.PersonnelNumber, e.PersonnelNo)
+	add(texts.EntryLabel, e.EntryDate.Long())
+	add(texts.ExitLabel, w.Case.ExitDate.Long())
+	add(texts.LastWorkDay, w.Case.LastWorkDay.Long())
+	add(texts.JobFunction, e.Function)
 	if e.DepartmentID != 0 {
 		department, err := w.Tx.Departments.Get(e.DepartmentID)
 		if err != nil {
 			return nil, err
 		}
-		add("Abteilung", department.Name)
+		add(texts.Department, department.Name)
 	}
 	if e.SupervisorID != 0 {
 		supervisor, err := w.Tx.Users.Get(e.SupervisorID)
 		if err != nil {
 			return nil, err
 		}
-		add("Vorgesetzte/r", supervisor.Name)
+		add(texts.Supervisor, supervisor.Name)
 	}
 	if e.Workload != 0 {
-		add("Pensum", fmt.Sprintf("%d %%", e.Workload))
+		add(texts.Workload, fmt.Sprintf("%d %%", e.Workload))
 	}
 	if e.LocationID != 0 {
 		location, err := w.Tx.Locations.Get(e.LocationID)
 		if err != nil {
 			return nil, err
 		}
-		add("Standort", location.Name)
+		add(texts.Location, location.Name)
 	}
 	return details, nil
 }
@@ -295,7 +296,7 @@ func (s *Service) Case(ctx context.Context, actor Actor, number string) (view Ca
 	err = s.Store.View(ctx, func(tx *store.Tx) error {
 		c, err := store.One(tx.Cases, store.Eq{"number": number})
 		if errors.Is(err, store.ErrNotFound) {
-			return fail(NotFound, "Den Vorgang %s gibt es nicht", number)
+			return fail(NotFound, texts.CaseUnknown, number)
 		}
 		if err != nil {
 			return err
@@ -333,10 +334,10 @@ func (w *work) describeCase(view *CaseView, actor Actor) (err error) {
 	if profile, chosen, err := w.profile(); err != nil {
 		return err
 	} else if chosen {
-		view.Details = append(view.Details, Detail{"Rollenprofil", profile.Name})
+		view.Details = append(view.Details, Detail{texts.RoleProfile, profile.Name})
 	}
 	if w.employee.Login != "" {
-		view.Details = append(view.Details, Detail{"Anmeldename", w.employee.Login})
+		view.Details = append(view.Details, Detail{texts.LoginName, w.employee.Login})
 	}
 	if actor.seesIBAN() && w.employee.IBAN != "" {
 		view.Details = append(view.Details, Detail{"IBAN", iban.Mask(w.employee.IBAN)})
@@ -397,7 +398,7 @@ func (s *Service) OffboardingFields(ctx context.Context) (fields []Field, err er
 		for _, c := range running {
 			busy[c.EmployeeID] = true
 		}
-		person := Field{Name: "personnelNumber", Label: "Mitarbeitende/r", Kind: SelectField, Required: true,
+		person := Field{Name: "personnelNumber", Label: texts.Employee, Kind: SelectField, Required: true,
 			Options: options(employees, func(e model.Employee) (string, string, bool) {
 				return e.PersonnelNo, e.Name() + " (" + e.PersonnelNo + ")", !busy[e.ID]
 			})}

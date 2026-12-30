@@ -38,18 +38,18 @@ var Users = []model.User{
 
 // The names of the sample profiles.
 const (
-	OfficeProfile  = "Büro Standard"
-	FinanceProfile = "Finanzen"
-	VehicleProfile = "Entwicklung Fahrzeugtechnik"
+	OfficeProfile  = "Office Standard"
+	FinanceProfile = "Finance"
+	VehicleProfile = "Vehicle Engineering"
 )
 
 var holidays = []model.Holiday{
-	{Day: "2026-12-25", Name: "Weihnachten"}, {Day: "2026-12-26", Name: "Stephanstag"},
-	{Day: "2027-01-01", Name: "Neujahr"}, {Day: "2027-01-02", Name: "Berchtoldstag"},
-	{Day: "2027-03-26", Name: "Karfreitag"}, {Day: "2027-03-29", Name: "Ostermontag"},
-	{Day: "2027-05-06", Name: "Auffahrt"}, {Day: "2027-05-17", Name: "Pfingstmontag"},
-	{Day: "2027-08-01", Name: "Bundesfeier"}, {Day: "2027-12-25", Name: "Weihnachten"},
-	{Day: "2027-12-26", Name: "Stephanstag"}, {Day: "2028-01-01", Name: "Neujahr"},
+	{Day: "2026-12-25", Name: "Christmas Day"}, {Day: "2026-12-26", Name: "St Stephen's Day"},
+	{Day: "2027-01-01", Name: "New Year's Day"}, {Day: "2027-01-02", Name: "Berchtold Day"},
+	{Day: "2027-03-26", Name: "Good Friday"}, {Day: "2027-03-29", Name: "Easter Monday"},
+	{Day: "2027-05-06", Name: "Ascension Day"}, {Day: "2027-05-17", Name: "Whit Monday"},
+	{Day: "2027-08-01", Name: "Swiss National Day"}, {Day: "2027-12-25", Name: "Christmas Day"},
+	{Day: "2027-12-26", Name: "St Stephen's Day"}, {Day: "2028-01-01", Name: "New Year's Day"},
 }
 
 func insertAll[T any](table store.Table[T], rows []T) error {
@@ -77,24 +77,24 @@ func Master(tx *store.Tx) error {
 	for _, insert := range []func() error{
 		func() error { return insertAll(tx.Users, users) },
 		func() error {
-			return insertAll(tx.Departments, []model.Department{{Name: "Verwaltung", Active: true},
-				{Name: "Finanzen", Active: true}, {Name: "Entwicklung", IsDevelopment: true, Active: true}})
+			return insertAll(tx.Departments, []model.Department{{Name: "Administration", Active: true},
+				{Name: "Finance", Active: true}, {Name: "Development", IsDevelopment: true, Active: true}})
 		},
 		func() error {
-			return insertAll(tx.Locations, []model.Location{{Name: "Hauptsitz", Active: true}, {Name: "Werk Nord", Active: true}})
+			return insertAll(tx.Locations, []model.Location{{Name: "Headquarters", Active: true}, {Name: "North Plant", Active: true}})
 		},
 		func() error {
-			return insertAll(tx.CostCenters, []model.CostCenter{{Number: "1000", Name: "Verwaltung", Active: true},
-				{Number: "2000", Name: "Finanzen", Active: true}, {Number: "3000", Name: "Entwicklung", Active: true}})
+			return insertAll(tx.CostCenters, []model.CostCenter{{Number: "1000", Name: "Administration", Active: true},
+				{Number: "2000", Name: "Finance", Active: true}, {Number: "3000", Name: "Development", Active: true}})
 		},
 		func() error {
 			return insertAll(tx.RoleProfiles, []model.RoleProfile{
-				{Name: OfficeProfile, Groups: []string{"GG_Buero", "GG_Drucker"}, Software: []string{"Office", "Teams"},
-					Floors: []string{"EG", "1. OG"}, Active: true},
-				{Name: FinanceProfile, Groups: []string{"GG_Buero", "GG_Finanzen"}, Software: []string{"Office", "ERP-Client"},
-					Floors: []string{"EG", "2. OG"}, Active: true},
-				{Name: VehicleProfile, Groups: []string{"GG_Entwicklung", "GG_Werkstatt", "GG_Hochvolt"},
-					Software: []string{"Office", "CAD", "Diagnose-Suite"}, Floors: []string{"EG", "UG Werkstatt"},
+				{Name: OfficeProfile, Groups: []string{"GG_Office", "GG_Printers"}, Software: []string{"Office", "Teams"},
+					Floors: []string{"Ground floor", "1st floor"}, Active: true},
+				{Name: FinanceProfile, Groups: []string{"GG_Office", "GG_Finance"}, Software: []string{"Office", "ERP client"},
+					Floors: []string{"Ground floor", "2nd floor"}, Active: true},
+				{Name: VehicleProfile, Groups: []string{"GG_Development", "GG_Workshop", "GG_HighVoltage"},
+					Software: []string{"Office", "CAD", "Diagnostic Suite"}, Floors: []string{"Ground floor", "Basement workshop"},
 					Workshop: true, ChargingStation: true, HighVoltage: true, Active: true}})
 		},
 		func() error { return insertAll(tx.Holidays, holidays) },
@@ -126,11 +126,11 @@ const ValidIBAN = "CH9300762011623852957"
 // Person returns complete master data for a new employee.
 func Person(first, last, department string, entry model.Date) map[string]string {
 	supervisor := "hans.meier"
-	if department == "Entwicklung" {
+	if department == "Development" {
 		supervisor = "petra.wolf"
 	}
-	return map[string]string{"firstName": first, "lastName": last, "entryDate": string(entry), "function": "Sachbearbeitung",
-		"department": department, "supervisor": supervisor, "workload": "80", "location": "Hauptsitz", "iban": ValidIBAN}
+	return map[string]string{"firstName": first, "lastName": last, "entryDate": string(entry), "function": "Administrative assistant",
+		"department": department, "supervisor": supervisor, "workload": "80", "location": "Headquarters", "iban": ValidIBAN}
 }
 
 // Answers returns a valid input for every ticket. The serial number of ordered
@@ -146,7 +146,7 @@ func Answers(element, caseNumber string, today model.Date) map[string]string {
 	case "T_HV":
 		return map[string]string{"trainingDate": string(today), "trainingBy": "Sven Arnold"}
 	case "T_Kaffee":
-		return map[string]string{"workplace": "2. OG, Platz 14", "confirmed": "true"}
+		return map[string]string{"workplace": "2nd floor, desk 14", "confirmed": "true"}
 	case "T_Budget":
 		return map[string]string{"amount": "2400"}
 	case "I_Lieferung":
@@ -192,7 +192,7 @@ func (l loader) cases() error {
 	past := calendar.Calendar{}.AddWorkdays(today, -40)
 
 	// There are no devices yet, so this case has to order some.
-	waiting, err := l.onboard(Person("Noah", "Steiner", "Entwicklung", soon))
+	waiting, err := l.onboard(Person("Noah", "Steiner", "Development", soon))
 	if err != nil {
 		return err
 	}
@@ -204,7 +204,7 @@ func (l loader) cases() error {
 	}
 	// Two people who already work here: one has left, one can still leave.
 	for _, name := range []string{"Marco", "Sara"} {
-		number, err := l.onboard(Person(name, "Brunner", "Verwaltung", past))
+		number, err := l.onboard(Person(name, "Brunner", "Administration", past))
 		if err != nil {
 			return err
 		}
@@ -220,7 +220,7 @@ func (l loader) cases() error {
 	if err := l.finish(left.CaseNumber); err != nil {
 		return err
 	}
-	invalid := Person("Elif", "Yilmaz", "Finanzen", soon)
+	invalid := Person("Elif", "Yilmaz", "Finance", soon)
 	invalid["iban"] = "CH9300762011623852958"
 	flagged, err := l.onboard(invalid)
 	if err != nil {
@@ -229,7 +229,7 @@ func (l loader) cases() error {
 	if err := l.complete(flagged, "T_KST"); err != nil {
 		return err
 	}
-	if _, err := l.onboard(Person("Jürg", "Müller", "Verwaltung", soon)); err != nil {
+	if _, err := l.onboard(Person("Jürg", "Müller", "Administration", soon)); err != nil {
 		return err
 	}
 	_, err = l.onboard(map[string]string{"firstName": "Chiara", "lastName": "Rossi", "entryDate": string(soon)})
@@ -292,5 +292,5 @@ func (l loader) finish(caseNumber string) error {
 			}
 		}
 	}
-	return fmt.Errorf("Vorgang %s wurde nicht fertig", caseNumber)
+	return fmt.Errorf("case %s was not finished", caseNumber)
 }

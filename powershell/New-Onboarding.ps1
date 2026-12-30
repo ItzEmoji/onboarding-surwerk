@@ -2,36 +2,36 @@
 
 <#
 .SYNOPSIS
-    Startet einen Eintritt im Ticketsystem.
+    Starts an onboarding in the ticket system.
 .DESCRIPTION
-    Das Skript prüft die IBAN, sendet die Stammdaten an die REST-API und gibt Vorgangsnummer und Link aus.
-    Es ändert nichts am Active Directory. Das erledigt später das Ticketsystem.
+    The script checks the IBAN, sends the master data to the REST API and returns the case number and a link.
+    It changes nothing in Active Directory. The ticket system does that later.
 
-    Eine ungültige IBAN führt nur zu einer Warnung: Der Vorgang startet, und Finanzen erhält ein Ticket.
-    Fehlen andere Angaben, erhält HR ein Ticket, um sie zu ergänzen.
+    An invalid IBAN only causes a warning: the case starts, and Finance receives a ticket.
+    If other information is missing, HR receives a ticket to complete it.
 
-    Mit -CsvPath startet das Skript einen Vorgang pro Zeile. Die Spalten heissen wie die Parameter
+    With -CsvPath, the script starts one case per row. The columns have the names of the parameters
     (FirstName, LastName, EntryDate, Function, Department, Supervisor, Workload, Location, Iban).
-    Trennzeichen ist Komma oder Strichpunkt, die Datei muss als UTF-8 gespeichert sein.
+    The separator is a comma or a semicolon, and the file must be saved as UTF-8.
 .PARAMETER EntryDate
-    Eintrittsdatum im Format JJJJ-MM-TT.
+    Start date in the format YYYY-MM-DD.
 .PARAMETER Supervisor
-    Benutzername der vorgesetzten Person im Ticketsystem, z. B. hans.meier.
+    User name of the supervisor in the ticket system, e.g. hans.meier.
 .PARAMETER Workload
-    Pensum in Prozent, 1 bis 100.
+    Workload in per cent, 1 to 100.
 .PARAMETER CsvPath
-    Pfad zu einer CSV-Datei mit einer Zeile pro Person.
+    Path to a CSV file with one row per person.
 .PARAMETER Actor
-    Name für den Verlauf. Er erscheint dort mit dem Hinweis «über API, nicht geprüft».
+    Name for the history. It appears there with the note "via API, not verified".
 .PARAMETER BaseUrl
-    Adresse des Ticketsystems.
+    Address of the ticket system.
 .EXAMPLE
-    ./New-Onboarding.ps1 -FirstName Lea -LastName Müller -EntryDate 2027-02-01 -Function Sachbearbeiterin `
-        -Department Finanzen -Supervisor hans.meier -Workload 80 -Location Hauptsitz -Iban 'CH93 0076 2011 6238 5295 7'
+    ./New-Onboarding.ps1 -FirstName Lea -LastName Müller -EntryDate 2027-02-01 -Function 'Administrative assistant' `
+        -Department Finance -Supervisor hans.meier -Workload 80 -Location Headquarters -Iban 'CH93 0076 2011 6238 5295 7'
 .EXAMPLE
-    ./New-Onboarding.ps1 -CsvPath ./eintritte.csv -WhatIf
+    ./New-Onboarding.ps1 -CsvPath ./onboardings.csv -WhatIf
 
-    Zeigt, welche Vorgänge gestartet würden, und prüft dabei schon alle IBANs.
+    Shows which cases would be started and already checks all IBANs.
 #>
 [CmdletBinding(SupportsShouldProcess, DefaultParameterSetName = 'Person')]
 param(
@@ -55,7 +55,7 @@ $ErrorActionPreference = 'Stop'
 if ($CsvPath) {
     $text = Get-Content -LiteralPath $CsvPath -Raw
     if ($text -match "`u{FFFD}") {
-        throw "Die Datei $CsvPath ist nicht als UTF-8 gespeichert, Umlaute gingen verloren. In Excel «CSV UTF-8» wählen."
+        throw "The file $CsvPath is not saved as UTF-8, so accented letters were lost. In Excel, choose 'CSV UTF-8'."
     }
     $header = ($text -split "`r?`n", 2)[0]
     $people = @($text | ConvertFrom-Csv -Delimiter ($header.Contains(';') ? ';' : ','))
@@ -69,23 +69,23 @@ $line = 1 # the header
 foreach ($person in $people) {
     $line++
     $name = "$($person.FirstName) $($person.LastName)"
-    $where = $CsvPath ? "Zeile $line ($name)" : $name
+    $where = $CsvPath ? "Row $line ($name)" : $name
 
     $check = Test-Iban "$($person.Iban)"
     if (-not $check.Valid) {
-        Write-Warning "${where}: $($check.Reason). Der Vorgang startet trotzdem, Finanzen klärt die Nummer."
+        Write-Warning "${where}: $($check.Reason). The case starts anyway, and Finance clarifies the number."
     }
 
     $body = @{ actor = $Actor }
     foreach ($field in $fields) {
         if ($person.$field) { $body[$field] = "$($person.$field)" }
     }
-    if (-not $PSCmdlet.ShouldProcess("$where, Eintritt $($person.EntryDate)", 'Eintritt starten')) { continue }
+    if (-not $PSCmdlet.ShouldProcess("$where, start date $($person.EntryDate)", 'Start onboarding')) { continue }
     try {
         $case = Invoke-RestMethod -Method Post -Uri "$BaseUrl/api/v1/onboardings" `
             -ContentType 'application/json; charset=utf-8' -Body ($body | ConvertTo-Json)
         # The IBAN was already reported above.
-        $case.warnings | Where-Object { $_ -notlike 'IBAN*' } | ForEach-Object { Write-Warning "${where}: $_" }
+        $case.warnings | Where-Object { $_ -notlike '*IBAN*' } | ForEach-Object { Write-Warning "${where}: $_" }
         [pscustomobject]@{ Name = $name; CaseNumber = $case.caseNumber; Url = $case.url }
     } catch {
         # The server explains the problem in JSON. Without an answer, the message of PowerShell must do.

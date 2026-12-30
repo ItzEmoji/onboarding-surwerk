@@ -10,6 +10,7 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/process"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
 
 // shownDetails is the key under which a closed ticket keeps its details.
@@ -21,7 +22,7 @@ func (s *Service) onTicket(ctx context.Context, actor Actor, number string, fn f
 	err := s.Store.View(ctx, func(tx *store.Tx) error {
 		ticket, err := ownTicket(tx, actor, number)
 		if err == nil && ticket.Status.Closed() {
-			return fail(Conflict, "Das Ticket %s ist bereits abgeschlossen", number)
+			return fail(Conflict, texts.TicketClosed, number)
 		}
 		caseID = ticket.CaseID
 		return err
@@ -36,7 +37,7 @@ func (s *Service) onTicket(ctx context.Context, actor Actor, number string, fn f
 			return err
 		}
 		if ticket.Status.Closed() {
-			return fail(Conflict, "Das Ticket %s ist bereits abgeschlossen", number)
+			return fail(Conflict, texts.TicketClosed, number)
 		}
 		return fn(w, ticket)
 	})
@@ -45,7 +46,7 @@ func (s *Service) onTicket(ctx context.Context, actor Actor, number string, fn f
 func findTicket(tx *store.Tx, number string) (model.Ticket, error) {
 	ticket, err := store.One(tx.Tickets, store.Eq{"number": number})
 	if errors.Is(err, store.ErrNotFound) {
-		return ticket, fail(NotFound, "Das Ticket %s gibt es nicht", number)
+		return ticket, fail(NotFound, texts.TicketUnknown, number)
 	}
 	return ticket, err
 }
@@ -54,7 +55,7 @@ func findTicket(tx *store.Tx, number string) (model.Ticket, error) {
 func ownTicket(tx *store.Tx, actor Actor, number string) (model.Ticket, error) {
 	ticket, err := findTicket(tx, number)
 	if err == nil && !actor.owns(ticket) {
-		return ticket, fail(Forbidden, "Das Ticket %s gehört zu einem anderen Team", number)
+		return ticket, fail(Forbidden, texts.TicketOtherTeam, number)
 	}
 	return ticket, err
 }
@@ -67,7 +68,7 @@ func (s *Service) Complete(ctx context.Context, actor Actor, number string, inpu
 			return w.retry(ticket)
 		}
 		if _, manual := tasks[ticket.Element]; !manual {
-			return fail(Conflict, "Der Schritt wird gerade automatisch ausgeführt")
+			return fail(Conflict, texts.StepRunning)
 		}
 		return w.complete(ticket, input, actor)
 	})
@@ -112,7 +113,7 @@ func (w *work) complete(ticket model.Ticket, input map[string]string, actor Acto
 	if err := w.Tx.Tickets.Update(ticket); err != nil {
 		return err
 	}
-	if err := w.Log(ticket.Element, "Ticket %s erledigt: %s", ticket.Number, ticket.Title); err != nil {
+	if err := w.Log(ticket.Element, texts.LogTicketDone, ticket.Number, ticket.Title); err != nil {
 		return err
 	}
 	return w.engine().Continue(&w.Run, ticket.TokenID)
@@ -122,10 +123,10 @@ func (w *work) complete(ticket model.Ticket, input map[string]string, actor Acto
 func (s *Service) Take(ctx context.Context, user model.User, number string) error {
 	return s.onTicket(ctx, As(user), number, func(w *work, ticket model.Ticket) error {
 		if ticket.Status != model.TicketOpen || ticket.Personal {
-			return fail(Conflict, "Das Ticket %s kann nicht übernommen werden", number)
+			return fail(Conflict, texts.TicketNotTakeable, number)
 		}
 		ticket.Status, ticket.AssigneeID = model.TicketInProgress, user.ID
-		return errors.Join(w.Tx.Tickets.Update(ticket), w.Log(ticket.Element, "Ticket %s übernommen", number))
+		return errors.Join(w.Tx.Tickets.Update(ticket), w.Log(ticket.Element, texts.LogTicketTaken, number))
 	})
 }
 
@@ -133,13 +134,13 @@ func (s *Service) Take(ctx context.Context, user model.User, number string) erro
 func (s *Service) Release(ctx context.Context, user model.User, number string) error {
 	return s.onTicket(ctx, As(user), number, func(w *work, ticket model.Ticket) error {
 		if ticket.Status != model.TicketInProgress || ticket.Personal || ticket.AssigneeID == 0 {
-			return fail(Conflict, "Das Ticket %s ist niemandem zugeteilt", number)
+			return fail(Conflict, texts.TicketUnassigned, number)
 		}
 		if ticket.AssigneeID != user.ID && !user.Has(model.RoleAdmin) {
-			return fail(Forbidden, "Nur die zugeteilte Person kann das Ticket freigeben")
+			return fail(Forbidden, texts.OnlyAssignee)
 		}
 		ticket.Status, ticket.AssigneeID = model.TicketOpen, 0
-		return errors.Join(w.Tx.Tickets.Update(ticket), w.Log(ticket.Element, "Ticket %s wieder freigegeben", number))
+		return errors.Join(w.Tx.Tickets.Update(ticket), w.Log(ticket.Element, texts.LogTicketReleased, number))
 	})
 }
 
@@ -147,7 +148,7 @@ func (s *Service) Release(ctx context.Context, user model.User, number string) e
 func (s *Service) Comment(ctx context.Context, actor Actor, number, text string) error {
 	text = strings.TrimSpace(text)
 	if text == "" || utf8.RuneCountInString(text) > 2000 {
-		return invalidField("text", "Bitte einen Kommentar mit höchstens 2000 Zeichen eingeben")
+		return invalidField("text", texts.CommentLength)
 	}
 	return s.Store.Update(ctx, func(tx *store.Tx) error {
 		ticket, err := ownTicket(tx, actor, number)
@@ -162,14 +163,14 @@ func (s *Service) Comment(ctx context.Context, actor Actor, number, text string)
 func (s *Service) RevealPassword(ctx context.Context, user model.User, number string) (password string, err error) {
 	err = s.onTicket(ctx, As(user), number, func(w *work, ticket model.Ticket) error {
 		if ticket.Element != "T_Personal" || w.employee.InitialPassword == "" {
-			return fail(Conflict, "Das Initialpasswort wurde bereits angezeigt. Setzen Sie bei Bedarf im Active Directory ein neues.")
+			return fail(Conflict, texts.PasswordAlreadyShown)
 		}
 		var err error
 		if password, err = s.Secrets.Decrypt(w.employee.InitialPassword); err != nil {
 			return err
 		}
 		w.employee.InitialPassword = ""
-		return w.Log(ticket.Element, "Initialpasswort einmalig angezeigt")
+		return w.Log(ticket.Element, texts.LogPasswordShown)
 	})
 	return password, err
 }
@@ -179,10 +180,10 @@ func (s *Service) FireTimer(ctx context.Context, user model.User, caseNumber str
 	return s.asAdmin(ctx, user, caseNumber, func(w *work) error {
 		timer, err := w.Tx.Timers.Get(timerID)
 		if err != nil || timer.CaseID != w.Case.ID || timer.Status != model.TimerWaiting {
-			return fail(Conflict, "Dieses Zeitereignis wartet nicht mehr")
+			return fail(Conflict, texts.TimerNotWaiting)
 		}
 		element, _ := process.For(w.Case.Type).Element(timer.Element)
-		if err := w.Log(timer.Element, "Zeitereignis «%s» vorzeitig ausgelöst (Demo-Funktion)", element.Title()); err != nil {
+		if err := w.Log(timer.Element, texts.LogTimerEarly, element.Title()); err != nil {
 			return err
 		}
 		return w.engine().Fire(&w.Run, timerID)
@@ -191,13 +192,13 @@ func (s *Service) FireTimer(ctx context.Context, user model.User, caseNumber str
 
 func (s *Service) asAdmin(ctx context.Context, user model.User, caseNumber string, fn func(*work) error) error {
 	if !user.Has(model.RoleAdmin) {
-		return fail(Forbidden, "Diese Funktion ist Administratoren vorbehalten")
+		return fail(Forbidden, texts.OnlyAdministrators)
 	}
 	var caseID int64
 	err := s.Store.View(ctx, func(tx *store.Tx) error {
 		c, err := store.One(tx.Cases, store.Eq{"number": caseNumber})
 		if errors.Is(err, store.ErrNotFound) {
-			return fail(NotFound, "Den Vorgang %s gibt es nicht", caseNumber)
+			return fail(NotFound, texts.CaseUnknown, caseNumber)
 		}
 		caseID = c.ID
 		return err
@@ -213,7 +214,7 @@ func (s *Service) asAdmin(ctx context.Context, user model.User, caseNumber strin
 func (s *Service) Cancel(ctx context.Context, user model.User, caseNumber, reason string) error {
 	reason = strings.TrimSpace(reason)
 	if reason == "" {
-		return invalidField("reason", "Bitte einen Grund für den Abbruch angeben")
+		return invalidField("reason", texts.CancelReasonMissing)
 	}
 	return s.asAdmin(ctx, user, caseNumber, func(w *work) error {
 		jobs, err := w.Tx.Jobs.Find(store.Eq{"case_id": w.Case.ID})
@@ -223,7 +224,7 @@ func (s *Service) Cancel(ctx context.Context, user model.User, caseNumber, reaso
 		for _, job := range jobs {
 			switch job.Status {
 			case model.JobRunning:
-				return fail(Conflict, "Ein automatischer Schritt läuft gerade. Bitte in einigen Sekunden erneut versuchen.")
+				return fail(Conflict, texts.CancelStepRunning)
 			case model.JobPending, model.JobFailed:
 				job.Status = model.JobCancelled
 				if err := w.Tx.Jobs.Update(job); err != nil {
@@ -240,11 +241,11 @@ func (s *Service) Cancel(ctx context.Context, user model.User, caseNumber, reaso
 		}
 		w.Case.Status, w.Case.ClosedAt, w.Case.CancelReason = model.CaseCancelled, w.Now, reason
 		w.employee.InitialPassword = ""
-		if err := w.Log("", "Vorgang abgebrochen. Grund: %s", reason); err != nil {
+		if err := w.Log("", texts.LogCaseCancelled, reason); err != nil {
 			return err
 		}
 		for _, item := range cleanup {
-			if err := w.Log("", "Manuell aufräumen: %s", item); err != nil {
+			if err := w.Log("", texts.LogCleanUp, item); err != nil {
 				return err
 			}
 		}
@@ -294,14 +295,14 @@ func (w *work) cleanup() (items []string, err error) {
 	if w.Case.Type == model.Offboarding {
 		record, err := w.audit()
 		if err == nil && !record.DisabledAt.IsZero() {
-			items = append(items, "Das AD-Konto "+record.Login+" ist deaktiviert. Frühere Gruppen: "+orNone(record.RemovedGroups))
+			items = append(items, texts.CleanAccountDisabled+record.Login+texts.CleanAccountGroups+orNone(record.RemovedGroups))
 		} else if err != nil && !errors.Is(err, store.ErrNotFound) {
 			return nil, err
 		}
 		return items, nil
 	}
 	if w.employee.ObjectGUID != "" {
-		items = append(items, "AD-Konto "+w.employee.Login+" mit allen Gruppen deaktivieren")
+		items = append(items, texts.CleanAccount+w.employee.Login+texts.CleanAccountEnd)
 	}
 	done, err := w.Tx.Tickets.Find(store.Eq{"case_id": w.Case.ID, "status": model.TicketDone})
 	if err != nil {
@@ -310,13 +311,13 @@ func (w *work) cleanup() (items []string, err error) {
 	for _, ticket := range done {
 		switch ticket.Element {
 		case "T_Badge":
-			items = append(items, "Badge löschen und einziehen")
+			items = append(items, texts.CleanBadge)
 		case "T_Kaffee":
-			items = append(items, "Kaffeeguthaben und Arbeitsplatz "+w.employee.Workplace+" freigeben")
+			items = append(items, texts.CleanWorkplace+w.employee.Workplace+"")
 		case "T_Konten":
-			items = append(items, "Lohn- und Spesenkonto im ERP schliessen")
+			items = append(items, texts.CleanERP)
 		case "T_Personal":
-			items = append(items, "Ausgegebene Geräte zurücknehmen und im Inventar anpassen")
+			items = append(items, texts.CleanDevices)
 		}
 	}
 	return items, nil

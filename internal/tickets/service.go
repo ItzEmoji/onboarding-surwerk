@@ -16,6 +16,7 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/secret"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/settings"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
 
 // Service runs the processes.
@@ -62,7 +63,7 @@ func invalidField(field, format string, args ...any) error {
 // errTraining is the rule "no high-voltage access without training". Nobody
 // can bypass it, not even an administrator.
 var errTraining = &Error{Code: Invalid,
-	Message: "Ohne bestätigte Hochvolt-Unterweisung (T_HV) wird kein Werkstatt- oder Hochvoltzutritt vergeben"}
+	Message: texts.TrainingMissing}
 
 // Actor is whoever causes a change.
 type Actor struct {
@@ -78,9 +79,9 @@ func As(user model.User) Actor { return Actor{user: &user, name: user.Name} }
 // login, so the name is only what the caller claims.
 func ViaAPI(name string) Actor {
 	if name == "" {
-		name = "Unbekannt"
+		name = texts.Unknown
 	}
-	return Actor{api: true, name: name + " (über API, nicht geprüft)"}
+	return Actor{api: true, name: name + texts.ViaAPI}
 }
 
 var system = Actor{name: "System"}
@@ -148,7 +149,7 @@ func (s *Service) change(ctx context.Context, caseID int64, actor Actor, fn func
 			return err
 		}
 		if c.Status != model.CaseRunning {
-			return fail(Conflict, "Der Vorgang %s ist bereits abgeschlossen", c.Number)
+			return fail(Conflict, texts.CaseClosed, c.Number)
 		}
 		w, err := s.newWork(tx, &c, actor)
 		if err != nil {

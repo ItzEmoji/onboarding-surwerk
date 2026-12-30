@@ -16,7 +16,7 @@ func (m *MySQL) Migrate(ctx context.Context) error {
 		applied_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
 	) ENGINE=InnoDB`)
 	if err != nil {
-		return fmt.Errorf("Migration: %w", err)
+		return fmt.Errorf("migration: %w", err)
 	}
 	names, err := fs.Glob(migrations.Files, "*.sql")
 	if err != nil {
@@ -27,13 +27,13 @@ func (m *MySQL) Migrate(ctx context.Context) error {
 		err := m.db.QueryRowContext(ctx,
 			"SELECT EXISTS (SELECT 1 FROM schema_migrations WHERE version = ?)", name).Scan(&done)
 		if err != nil {
-			return fmt.Errorf("Migration %s: %w", name, err)
+			return fmt.Errorf("migration %s: %w", name, err)
 		}
 		if done {
 			continue
 		}
 		if err := m.apply(ctx, name); err != nil {
-			return fmt.Errorf("Migration %s: %w", name, err)
+			return fmt.Errorf("migration %s: %w", name, err)
 		}
 	}
 	return nil

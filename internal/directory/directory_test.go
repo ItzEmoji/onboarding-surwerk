@@ -11,7 +11,7 @@ import (
 )
 
 func TestLoginName(t *testing.T) {
-	const standard = "{vorname}.{nachname}"
+	const standard = "{firstname}.{lastname}"
 	cases := map[string]struct {
 		pattern, first, last string
 		number               int
@@ -27,7 +27,7 @@ func TestLoginName(t *testing.T) {
 		"too long":                 {standard, "Maximiliane", "Hohenstein-Gruber", 1, "maximiliane.hohenste"},
 		"too long with collision":  {standard, "Maximiliane", "Hohenstein-Gruber", 12, "maximiliane.hohens12"},
 		"cut at a separator":       {standard, "Abcdefghijklmnopqrs", "Meier", 1, "abcdefghijklmnopqrs"},
-		"initial":                  {"{v}{nachname}", "Hans", "Meier", 1, "hmeier"},
+		"initial":                  {"{initial}{lastname}", "Hans", "Meier", 1, "hmeier"},
 	}
 	for name, test := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -57,7 +57,7 @@ func TestNewPassword_ContainsEveryClassAndDiffers(t *testing.T) {
 func TestSimulation_AccountLifecycle(t *testing.T) {
 	ctx := context.Background()
 	simulation := Simulation{store.NewMemory()}
-	person := Person{FirstName: "Lea", LastName: "Müller", EmployeeNo: "10001", LoginPattern: "{vorname}.{nachname}", Domain: "surrwerk.local"}
+	person := Person{FirstName: "Lea", LastName: "Müller", EmployeeNo: "10001", LoginPattern: "{firstname}.{lastname}", Domain: "surrwerk.local"}
 	account, err := simulation.CreateAccount(ctx, person)
 	if err != nil {
 		t.Fatal(err)
@@ -70,12 +70,12 @@ func TestSimulation_AccountLifecycle(t *testing.T) {
 		t.Errorf("person with the same name got login %q (error %v), want lea.mueller2", other.Login, err)
 	}
 	for range 2 {
-		if err := simulation.AddToGroups(ctx, account.GUID, []string{"GG_Buero"}); err != nil {
+		if err := simulation.AddToGroups(ctx, account.GUID, []string{"GG_Office"}); err != nil {
 			t.Fatal(err)
 		}
 	}
 	state, err := simulation.State(ctx, account.GUID)
-	if err != nil || !state.Enabled || !slices.Equal(state.Groups, []string{"GG_Buero"}) {
+	if err != nil || !state.Enabled || !slices.Equal(state.Groups, []string{"GG_Office"}) {
 		t.Errorf("state = %+v (error %v), want enabled with one group", state, err)
 	}
 	if err := simulation.Revoke(ctx, account.GUID); err != nil {

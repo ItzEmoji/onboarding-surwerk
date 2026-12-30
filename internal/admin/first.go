@@ -9,6 +9,7 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/directory"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
 
 func itoa(number int) string { return strconv.Itoa(number) }
@@ -24,7 +25,7 @@ func atoi(text string) int {
 func (s *Service) EnsureAdmin(ctx context.Context, username string) (string, error) {
 	username = strings.ToLower(strings.TrimSpace(username))
 	if username == "" {
-		return "", errors.New("Der Benutzername fehlt")
+		return "", errors.New(texts.UserNameMissing)
 	}
 	password := directory.NewPassword()
 	hash, err := HashPassword(password)
@@ -49,6 +50,6 @@ func (s *Service) EnsureAdmin(ctx context.Context, username string) (string, err
 		if err != nil {
 			return err
 		}
-		return tx.Log.Insert(&model.LogEntry{At: s.Now(), Actor: "Kommandozeile", Text: "Administratorzugang eingerichtet: " + username})
+		return tx.Log.Insert(&model.LogEntry{At: s.Now(), Actor: texts.CommandLine, Text: texts.AdminAccessCreated + username})
 	})
 }

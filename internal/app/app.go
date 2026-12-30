@@ -18,6 +18,7 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/secret"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/settings"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/tickets"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/web"
 )
@@ -118,7 +119,7 @@ func FromSettings(data store.Store, box *secret.Box) func(context.Context) (dire
 		}
 		password, err := box.Decrypt(values[settings.LDAPPassword])
 		if err != nil {
-			return nil, fmt.Errorf("Passwort des Dienstkontos: %w", err)
+			return nil, fmt.Errorf(texts.ServicePasswordProblem, err)
 		}
 		return directory.NewLDAP(directory.Config{Host: values[settings.LDAPHost], Port: values.Int(settings.LDAPPort),
 			CAFile: values[settings.LDAPCAFile], BaseDN: values[settings.LDAPBaseDN], TargetOU: values[settings.LDAPTargetOU],
@@ -136,12 +137,12 @@ func (a *App) loadDemo(ctx context.Context) error {
 		return err
 	}
 	if !d.Simulated() {
-		return &tickets.Error{Code: tickets.Conflict, Message: "Beispieldaten können nur im Simulationsmodus geladen werden"}
+		return &tickets.Error{Code: tickets.Conflict, Message: texts.SampleOnlySimulated}
 	}
 	err = a.Tickets.Store.View(ctx, func(tx *store.Tx) error {
 		cases, err := tx.Cases.Latest(nil, 1)
 		if len(cases) > 0 {
-			return &tickets.Error{Code: tickets.Conflict, Message: "Beispieldaten können nur geladen werden, solange es noch keine Vorgänge gibt"}
+			return &tickets.Error{Code: tickets.Conflict, Message: texts.SampleOnlyEmpty}
 		}
 		return err
 	})
@@ -182,7 +183,7 @@ func repeat(ctx context.Context, wake <-chan struct{}, interval time.Duration, w
 	defer ticker.Stop()
 	for {
 		if err := work(ctx); err != nil && ctx.Err() == nil {
-			slog.Error("Hintergrundarbeit fehlgeschlagen", "fehler", err)
+			slog.Error("Background work failed", "error", err)
 		}
 		select {
 		case <-ctx.Done():

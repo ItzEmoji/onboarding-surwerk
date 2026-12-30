@@ -63,11 +63,14 @@ func TestMySQL_GermanValuesBecomeCodes(t *testing.T) {
 	run(`INSERT INTO outbox_messages (recipients, cc, subject, body, status, attempts, error, created_at) VALUES ('[]', '[]', '', '', 'Gespeichert', 0, '', NOW()),
 		('[]', '[]', '', '', 'Wartet', 0, '', NOW()), ('[]', '[]', '', '', 'Gesendet', 0, '', NOW()), ('[]', '[]', '', '', 'Fehlgeschlagen', 0, '', NOW())`)
 	run(`INSERT INTO settings (name, value) VALUES ('auth.group_roles', ?)`, "GG_HR = HR\r\nGG_IT=IT\r\nGG_Finanzen=Finanzen\nGG_HD=Hausdienst")
+	run(`INSERT INTO settings (name, value) VALUES ('ldap.login_pattern', '{v}{nachname}.{vorname}'), ('mail.reminder', 'Guten Tag {vorgesetzte}, {name} {eintritt} {vorgang}')`)
 
-	if err := db.Apply(ctx, "0002_language_codes.sql"); err != nil {
-		t.Fatal(err)
+	for _, file := range []string{"0002_language_codes.sql", "0003_english_placeholders.sql"} {
+		if err := db.Apply(ctx, file); err != nil {
+			t.Fatal(err)
+		}
 	}
-	run(`DELETE FROM schema_migrations WHERE version = '0002_language_codes.sql'`)
+	run(`DELETE FROM schema_migrations WHERE version > '0001_initial.sql'`)
 	if err := db.Migrate(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -120,11 +123,16 @@ func TestMySQL_GermanValuesBecomeCodes(t *testing.T) {
 				t.Errorf("message %d became %s, want %s", i, messages[i].Status, want)
 			}
 		}
-		setting, err := store.One(tx.Settings, store.Eq{"name": "auth.group_roles"})
-		if want := "GG_HR =hr\r\nGG_IT=it\r\nGG_Finanzen=finance\nGG_HD=facility"; setting.Value != want {
-			t.Errorf("the group mapping became %q, want %q", setting.Value, want)
+		for name, want := range map[string]string{
+			"auth.group_roles":   "GG_HR =hr\r\nGG_IT=it\r\nGG_Finanzen=finance\nGG_HD=facility",
+			"ldap.login_pattern": "{initial}{lastname}.{firstname}",
+			"mail.reminder":      "Guten Tag {supervisor}, {name} {start} {case}",
+		} {
+			if setting, err := store.One(tx.Settings, store.Eq{"name": name}); err != nil || setting.Value != want {
+				t.Errorf("the setting %s became %q (error %v), want %q", name, setting.Value, err, want)
+			}
 		}
-		return err
+		return nil
 	})
 	if err != nil {
 		t.Fatal(err)

@@ -1,0 +1,13 @@
+{{define "content"}}
+<div class="admin">
+{{template "adminhead" .Data}}
+<section>
+<header class="pagehead"><div><h1>{{.Data.Title}}</h1>{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}</div></header>
+{{with .Data.Content}}
+<form method="get" class="filter"><div class="field"><label for="search">Text, person or case</label><input id="search" name="search" type="search" value="{{.Text}}"></div><button>Filter</button></form>
+{{if .Rows}}<div class="table"><table><thead><tr><th>Time</th><th>Person</th><th>Case</th><th>Event</th></tr></thead>
+<tbody>{{range .Rows}}<tr><td>{{datetime .At}}</td><td>{{.Actor}}</td><td class="nowrap">{{if .CaseNumber}}<a href="/cases/{{.CaseNumber}}">{{.CaseNumber}}</a>{{end}}</td><td>{{.Text}}</td></tr>{{end}}</tbody></table></div>
+{{else}}<div class="empty"><h2>No results</h2><p>Change the search text.</p></div>{{end}}{{end}}
+</section>
+</div>
+{{end}}

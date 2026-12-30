@@ -16,84 +16,84 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
 )
 
-var adminPages = []string{"benutzer", "zugang", "rollenprofile", "abteilungen", "standorte", "kostenstellen", "geraete",
-	"prozess", "feiertage", "ldap", "verzeichnis", "mail", "postausgang", "api", "datenbank", "demo", "protokoll"}
+var adminPages = []string{"users", "access", "role-profiles", "departments", "locations", "cost-centres", "devices",
+	"process", "holidays", "ldap", "directory", "mail", "outbox", "api", "database", "demo", "log"}
 
 func TestAdministrationIsForAdministratorsOnly(t *testing.T) {
 	server := startDemo(t)
 	boss, hr := open(t, server, "admin"), open(t, server, "anna.keller")
 	for _, page := range adminPages {
-		boss.get("/verwaltung/"+page, http.StatusOK, "</html>")
-		hr.get("/verwaltung/"+page, http.StatusForbidden, "nur für Administratoren")
+		boss.get("/admin/"+page, http.StatusOK, "</html>")
+		hr.get("/admin/"+page, http.StatusForbidden, "only open to administrators")
 	}
-	for _, path := range []string{"prozess", "abteilungen/neu", "feiertage/1/loeschen", "ldap/test", "mail/test",
-		"datenbank", "demo/laden", "postausgang/1/senden"} {
-		hr.post("/verwaltung/"+path, url.Values{}, http.StatusForbidden, "")
+	for _, path := range []string{"process", "departments/new", "holidays/1/delete", "ldap/test", "mail/test",
+		"database", "demo/laden", "outbox/1/send"} {
+		hr.post("/admin/"+path, url.Values{}, http.StatusForbidden, "")
 	}
-	boss.get("/verwaltung/gibtsnicht", http.StatusNotFound, "")
-	boss.get("/verwaltung/benutzer/999", http.StatusNotFound, "")
+	boss.get("/admin/missing", http.StatusNotFound, "")
+	boss.get("/admin/users/999", http.StatusNotFound, "")
 }
 
 func TestAdministration_ListsAndLog(t *testing.T) {
 	b := open(t, startDemo(t), "admin")
-	b.post("/verwaltung/abteilungen/neu", url.Values{"name": {"Einkauf"}, "active": {"true"}}, http.StatusOK, "Einkauf")
-	b.get("/neu/eintritt", http.StatusOK, "Einkauf")
-	b.post("/verwaltung/abteilungen/neu", url.Values{"name": {"Einkauf"}}, http.StatusUnprocessableEntity, "gibt es bereits")
-	b.post("/verwaltung/geraete/neu", url.Values{"kind": {"laptop"}, "model": {"ThinkPad"}, "serial": {"nur Text"}, "status": {"in_stock"}},
-		http.StatusUnprocessableEntity, "mindestens einer Ziffer")
-	b.post("/verwaltung/feiertage/1/loeschen", nil, http.StatusOK, "gelöscht")
-	b.post("/verwaltung/standorte/1/loeschen", nil, http.StatusForbidden, "nur deaktiviert")
-	b.get("/verwaltung/protokoll?suche=Einkauf", http.StatusOK, "Abteilung «Einkauf» angelegt")
+	b.post("/admin/departments/new", url.Values{"name": {"Purchasing"}, "active": {"true"}}, http.StatusOK, "Purchasing")
+	b.get("/new/onboarding", http.StatusOK, "Purchasing")
+	b.post("/admin/departments/new", url.Values{"name": {"Purchasing"}}, http.StatusUnprocessableEntity, "already exists")
+	b.post("/admin/devices/new", url.Values{"kind": {"laptop"}, "model": {"ThinkPad"}, "serial": {"only text"}, "status": {"in_stock"}},
+		http.StatusUnprocessableEntity, "at least one digit")
+	b.post("/admin/holidays/1/delete", nil, http.StatusOK, "deleted")
+	b.post("/admin/locations/1/delete", nil, http.StatusForbidden, "only be deactivated")
+	b.get("/admin/log?search=Purchasing", http.StatusOK, "Department “Purchasing” created")
 }
 
 func TestAdministration_EveryListEntryCanBeOpened(t *testing.T) {
 	b := open(t, startDemo(t), "admin")
 	for _, section := range admin.Sections {
-		b.get("/verwaltung/"+section.Key+"/1", http.StatusOK, "</form>")
-		b.get("/verwaltung/"+section.Key+"/neu", http.StatusOK, "</form>")
+		b.get("/admin/"+section.Key+"/1", http.StatusOK, "</form>")
+		b.get("/admin/"+section.Key+"/new", http.StatusOK, "</form>")
 	}
 }
 
 func TestAdministration_SettingsAreCheckedAndSecretsHidden(t *testing.T) {
 	b := open(t, startDemo(t), "admin")
-	b.get("/verwaltung/mail", http.StatusOK, "Noch nicht gesetzt")
-	form := url.Values{settings.SMTPPort: {"25"}, settings.SMTPSender: {"tickets@surrwerk.local"}, settings.SMTPPassword: {"streng-geheim"}}
-	if page := b.post("/verwaltung/mail", form, http.StatusOK, "Ein Passwort ist gesetzt"); strings.Contains(page, "streng-geheim") {
+	b.get("/admin/mail", http.StatusOK, "Not set yet")
+	form := url.Values{settings.SMTPPort: {"25"}, settings.SMTPSender: {"tickets@surrwerk.local"}, settings.SMTPPassword: {"top-secret-1"}}
+	if page := b.post("/admin/mail", form, http.StatusOK, "A password is set"); strings.Contains(page, "top-secret-1") {
 		t.Error("the page contains the password")
 	}
-	if page := b.get("/verwaltung/protokoll", http.StatusOK, "Wert verborgen"); strings.Contains(page, "streng-geheim") {
+	if page := b.get("/admin/log", http.StatusOK, "value hidden"); strings.Contains(page, "top-secret-1") {
 		t.Error("the audit log contains the password")
 	}
 	form.Set(settings.SMTPPort, "99999")
-	if page := b.post("/verwaltung/mail", form, http.StatusUnprocessableEntity, "zwischen 1 und 65535"); strings.Contains(page, "streng-geheim") {
+	if page := b.post("/admin/mail", form, http.StatusUnprocessableEntity, "between 1 and 65535"); strings.Contains(page, "top-secret-1") {
 		t.Error("the rejected form contains the password")
 	}
-	b.post("/verwaltung/ldap/test", nil, http.StatusOK, "keine Verbindung")
+	b.post("/admin/ldap/test", nil, http.StatusOK, "No connection")
 }
 
 func TestAdministration_LastAdministratorStays(t *testing.T) {
 	b := open(t, startDemo(t), "admin")
-	b.post("/verwaltung/benutzer/1", url.Values{"name": {"Alex Admin"}, "username": {"admin"}, "active": {"true"}},
-		http.StatusUnprocessableEntity, "mindestens eine aktive Person")
-	b.post("/verwaltung/benutzer/neu", url.Values{"name": {"Mia Neu"}, "username": {"mia.neu"}, "password": {"kurz"}, "active": {"true"}},
-		http.StatusUnprocessableEntity, "mindestens 8")
-	b.post("/verwaltung/benutzer/neu", url.Values{"name": {"Mia Neu"}, "username": {"mia.neu"}, "password": {"lang-genug-1"},
-		"role_hr": {"true"}, "active": {"true"}}, http.StatusOK, "Mia Neu")
+	b.post("/admin/users/1", url.Values{"name": {"Alex Admin"}, "username": {"admin"}, "active": {"true"}},
+		http.StatusUnprocessableEntity, "At least one active person")
+	b.post("/admin/users/new", url.Values{"name": {"Mia New"}, "username": {"mia.new"}, "password": {"short"}, "active": {"true"}},
+		http.StatusUnprocessableEntity, "between 8")
+	b.post("/admin/users/new", url.Values{"name": {"Mia New"}, "username": {"mia.new"}, "password": {"long-enough-1"},
+		"role_hr": {"true"}, "active": {"true"}}, http.StatusOK, "Mia New")
 }
 
 func TestAdministration_DirectorySearch(t *testing.T) {
 	b := open(t, startDemo(t), "admin")
-	b.get("/verwaltung/verzeichnis?suche=meier", http.StatusOK, "username=hans.meier")
-	b.get("/verwaltung/verzeichnis?art=gruppen&suche=gg_", http.StatusOK, "GG_Buero")
-	b.get("/verwaltung/verzeichnis?suche=niemand", http.StatusOK, "Keine Treffer")
-	b.get("/verwaltung/benutzer/neu?name=Mia+Neu&username=mia.neu", http.StatusOK, `value="mia.neu"`)
+	b.get("/admin/directory?search=meier", http.StatusOK, "username=hans.meier")
+	b.get("/admin/directory?kind=groups&search=gg_", http.StatusOK, "GG_Office")
+	b.get("/admin/directory?search=nobody", http.StatusOK, "No results")
+	b.get("/admin/users/new?name=Mia+New&username=mia.new", http.StatusOK, `value="mia.new"`)
 }
 
 func TestDemoReset(t *testing.T) {
 	b := open(t, startDemo(t), "admin")
-	b.post("/verwaltung/standorte/neu", url.Values{"name": {"Werk Süd"}, "active": {"true"}}, http.StatusOK, "Werk Süd")
-	b.post("/verwaltung/demo/laden", nil, http.StatusOK, "Beispieldaten sind geladen")
-	if strings.Contains(b.get("/verwaltung/standorte", http.StatusOK, "Hauptsitz"), "Werk Süd") {
+	b.post("/admin/locations/new", url.Values{"name": {"South Plant"}, "active": {"true"}}, http.StatusOK, "South Plant")
+	b.post("/admin/demo/load", nil, http.StatusOK, "sample data is loaded")
+	if strings.Contains(b.get("/admin/locations", http.StatusOK, "Headquarters"), "South Plant") {
 		t.Error("the reset kept a change")
 	}
 }

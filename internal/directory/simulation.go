@@ -46,8 +46,8 @@ func (s Simulation) CreateAccount(ctx context.Context, person Person) (Account, 
 	if err != nil {
 		return Account{}, err
 	}
-	slog.Info("Simulation: AD-Konto anlegen und aktivieren", "login", account.Login, "personalnummer", person.EmployeeNo,
-		"abteilung", person.Department, "vorgesetzte", person.ManagerLogin)
+	slog.Info("Simulation: create and enable AD account", "login", account.Login, "personnelNumber", person.EmployeeNo,
+		"department", person.Department, "manager", person.ManagerLogin)
 	return Account{GUID: account.GUID, Login: account.Login, Mail: account.Login + "@" + person.Domain,
 		InitialPassword: NewPassword()}, nil
 }
@@ -77,7 +77,7 @@ func (s Simulation) AddToGroups(ctx context.Context, guid string, groups []strin
 		for _, group := range groups {
 			if !slices.Contains(account.Groups, group) {
 				account.Groups = append(account.Groups, group)
-				slog.Info("Simulation: Gruppe hinzufügen", "login", account.Login, "gruppe", group)
+				slog.Info("Simulation: add group", "login", account.Login, "group", group)
 			}
 		}
 	})
@@ -96,7 +96,7 @@ func (s Simulation) State(ctx context.Context, guid string) (state State, err er
 // Revoke implements Directory.
 func (s Simulation) Revoke(ctx context.Context, guid string) error {
 	return s.change(ctx, guid, func(account *model.SimulatedAccount) {
-		slog.Info("Simulation: Konto deaktivieren und Gruppen entfernen", "login", account.Login, "gruppen", account.Groups)
+		slog.Info("Simulation: disable account and remove groups", "login", account.Login, "groups", account.Groups)
 		account.Enabled, account.Groups = false, nil
 	})
 }

@@ -10,6 +10,7 @@ import (
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
 
 // FieldKind is the type of an input field.
@@ -71,20 +72,20 @@ const (
 // PersonField accepts the name of a person.
 func PersonField(name, label string) Field {
 	return Field{Name: name, Label: label, Kind: TextField, Required: true, Pattern: namePattern, MaxLength: 100,
-		Rule: "Bitte nur Buchstaben, Leerzeichen, Bindestrich, Apostroph und Punkt eingeben"}
+		Rule: texts.PersonRule}
 }
 
 // ShortField accepts a short text with at least two letters or digits.
 func ShortField(name, label, help string) Field {
 	return Field{Name: name, Label: label, Kind: TextField, Required: true, Pattern: textPattern, MinLength: 2, MaxLength: 100, Help: help,
-		Rule: "Bitte einen aussagekräftigen Text eingeben"}
+		Rule: texts.TextRule}
 }
 
 // SerialField accepts the serial number of a device.
 func SerialField(name, label string) Field {
 	return Field{Name: name, Label: label, Kind: TextField, Required: true, Pattern: serialPattern, MinLength: 5, MaxLength: 30,
-		Rule: "Bitte nur Buchstaben, Ziffern und Bindestrich eingeben, mit mindestens einer Ziffer",
-		Help: "Steht auf dem Gerät, z. B. PF-4K7X21", upper: true}
+		Rule: texts.SerialRule,
+		Help: texts.SerialHelp, upper: true}
 }
 
 // around limits a contract date to one year back and two years ahead, which
@@ -108,9 +109,9 @@ func (f Field) checkText(value string) string {
 	length := utf8.RuneCountInString(value)
 	switch {
 	case length < f.MinLength:
-		return fmt.Sprintf("%s: Bitte mindestens %d Zeichen eingeben", f.Label, f.MinLength)
+		return fmt.Sprintf(texts.TooShort, f.Label, f.MinLength)
 	case f.MaxLength > 0 && length > f.MaxLength:
-		return fmt.Sprintf("%s: Bitte höchstens %d Zeichen eingeben", f.Label, f.MaxLength)
+		return fmt.Sprintf(texts.TooLong, f.Label, f.MaxLength)
 	case f.Pattern != "" && !regexp.MustCompile("^(?:"+f.Pattern+")$").MatchString(value):
 		return f.Label + ": " + f.Rule
 	}
@@ -121,11 +122,11 @@ func (f Field) checkDate(value string) string {
 	day, err := model.ParseDate(value)
 	switch {
 	case err != nil:
-		return f.Label + ": Bitte ein Datum im Format JJJJ-MM-TT eingeben"
+		return f.Label + texts.DateFormat
 	case f.Earliest != "" && day < f.Earliest:
-		return f.Label + ": Das Datum darf nicht vor dem " + f.Earliest.Swiss() + " liegen"
+		return f.Label + texts.DateTooEarly + f.Earliest.Long()
 	case f.Latest != "" && day > f.Latest:
-		return f.Label + ": Das Datum darf nicht nach dem " + f.Latest.Swiss() + " liegen"
+		return f.Label + texts.DateTooLate + f.Latest.Long()
 	}
 	return ""
 }
@@ -161,13 +162,13 @@ func check(fields []Field, input map[string]string) (values map[string]string, p
 			value = strconv.FormatBool(value == "true")
 		case value == "" || field.Kind == ConfirmField && value != "true":
 			if field.Required {
-				message, incomplete = field.Label+": Bitte ausfüllen", true
+				message, incomplete = field.Label+texts.PleaseFillIn, true
 			}
 			if field.Kind == ConfirmField {
-				message = field.Label + ": Bitte bestätigen"
+				message = field.Label + texts.PleaseConfirm
 			}
 		case utf8.RuneCountInString(value) > max(maxText, field.MaxLength):
-			message = field.Label + ": Der Text ist zu lang"
+			message = field.Label + texts.TextTooLong
 		case field.Kind == DateField:
 			message = field.checkDate(value)
 		case field.Kind == TextField:
@@ -177,10 +178,10 @@ func check(fields []Field, input map[string]string) (values map[string]string, p
 			message = field.checkText(value)
 		case field.Kind == NumberField:
 			if number, err := strconv.Atoi(value); err != nil || number < 1 || number > field.Max {
-				message = field.Label + ": Bitte eine ganze Zahl von 1 bis " + strconv.Itoa(field.Max) + " eingeben"
+				message = field.Label + texts.NumberRange + strconv.Itoa(field.Max)
 			}
 		case field.Kind == SelectField:
-			message, incomplete = field.Label+": «"+value+"» ist nicht bekannt", true
+			message, incomplete = field.Label+": “"+value+texts.UnknownEnd, true
 			for _, option := range field.Options {
 				if strings.EqualFold(option.Value, value) {
 					value, message, incomplete = option.Value, "", false
@@ -195,7 +196,7 @@ func check(fields []Field, input map[string]string) (values map[string]string, p
 	}
 	for name := range input {
 		if !known[name] {
-			problems = append(problems, problem{name, "Das Feld «" + name + "» ist nicht bekannt", false})
+			problems = append(problems, problem{name, texts.FieldStart + name + texts.UnknownEnd, false})
 		}
 	}
 	return values, problems
@@ -233,25 +234,25 @@ func masterFields(tx *store.Tx, today model.Date) ([]Field, error) {
 	}
 	supervisors, err := userOptions(tx, model.RoleSupervisor)
 	return []Field{
-		PersonField("firstName", "Vorname"),
-		PersonField("lastName", "Nachname"),
-		around(Field{Name: "entryDate", Label: "Eintrittsdatum", Kind: DateField, Required: true}, today),
-		ShortField("function", "Funktion", ""),
-		{Name: "department", Label: "Abteilung", Kind: SelectField, Required: true,
+		PersonField("firstName", texts.FirstName),
+		PersonField("lastName", texts.LastName),
+		around(Field{Name: "entryDate", Label: texts.StartDate, Kind: DateField, Required: true}, today),
+		ShortField("function", texts.JobFunction, ""),
+		{Name: "department", Label: texts.Department, Kind: SelectField, Required: true,
 			Options: options(departments, func(d model.Department) (string, string, bool) { return d.Name, d.Name, true })},
-		{Name: "supervisor", Label: "Vorgesetzte/r", Kind: SelectField, Required: true, Options: supervisors},
-		{Name: "workload", Label: "Pensum in Prozent", Kind: NumberField, Required: true, Max: 100},
-		{Name: "location", Label: "Standort", Kind: SelectField, Required: true,
+		{Name: "supervisor", Label: texts.Supervisor, Kind: SelectField, Required: true, Options: supervisors},
+		{Name: "workload", Label: texts.WorkloadPercent, Kind: NumberField, Required: true, Max: 100},
+		{Name: "location", Label: texts.Location, Kind: SelectField, Required: true,
 			Options: options(locations, func(l model.Location) (string, string, bool) { return l.Name, l.Name, true })},
-		{Name: "iban", Label: "IBAN des Lohnkontos", Kind: TextField,
-			Help: "Freiwillig. Fehlt sie, erhält Finanzen ein Ticket."},
+		{Name: "iban", Label: texts.SalaryIBAN, Kind: TextField,
+			Help: texts.SalaryIBANHelp},
 	}, err
 }
 
 func dateFields(today model.Date) []Field {
 	return []Field{
-		around(Field{Name: "exitDate", Label: "Austrittsdatum", Kind: DateField, Required: true, Help: "Ende des Arbeitsvertrags"}, today),
-		around(Field{Name: "lastWorkDay", Label: "Letzter Arbeitstag", Kind: DateField, Required: true,
-			Help: "Kann wegen Ferien oder Freistellung vor dem Austrittsdatum liegen"}, today),
+		around(Field{Name: "exitDate", Label: texts.ExitDate, Kind: DateField, Required: true, Help: texts.ExitDateHelp}, today),
+		around(Field{Name: "lastWorkDay", Label: texts.LastWorkDay, Kind: DateField, Required: true,
+			Help: texts.LastWorkDayHelp}, today),
 	}
 }

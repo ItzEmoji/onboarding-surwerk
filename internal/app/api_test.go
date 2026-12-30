@@ -169,8 +169,8 @@ func (c *apiClient) finish(caseNumber string, choices map[string]string) (view o
 		for _, entry := range open {
 			path := "/api/v1/tickets/" + entry.(object)["ticketNumber"].(string)
 			ticket := c.call("GET", path, nil, http.StatusOK)
-			done := c.call("POST", path+"/complete", object{"actor": "Testlauf", "fields": c.answers(ticket, choices)}, http.StatusOK)
-			if done["status"] != "done" || done["completedBy"] != "Testlauf (über API, nicht geprüft)" {
+			done := c.call("POST", path+"/complete", object{"actor": "Test run", "fields": c.answers(ticket, choices)}, http.StatusOK)
+			if done["status"] != "done" || done["completedBy"] != "Test run (via API, not verified)" {
 				c.Fatalf("completed ticket is %v by %v", done["status"], done["completedBy"])
 			}
 			elements = append(elements, ticket["element"].(string))
@@ -206,7 +206,7 @@ func (c *apiClient) finish(caseNumber string, choices map[string]string) (view o
 
 func newEmployee(changes object) object {
 	employee := object{"firstName": "Lea", "lastName": "Müller", "entryDate": "2027-02-01", "function": "Sachbearbeiterin",
-		"department": "Finanzen", "supervisor": "hans.meier", "workload": 80, "location": "Hauptsitz", "iban": "CH9300762011623852957"}
+		"department": "Finance", "supervisor": "hans.meier", "workload": 80, "location": "Headquarters", "iban": "CH9300762011623852957"}
 	for name, value := range changes {
 		employee[name] = value
 	}
@@ -256,20 +256,20 @@ func TestAPI_OnboardingAndOffboardingFromStartToEnd(t *testing.T) {
 		groups   []string
 	}{
 		"outside Entwicklung": {object{}, map[string]string{"roleProfile": demo.OfficeProfile},
-			[]string{"T_Rolle", "T_Badge", "T_Konten", "T_Personal", "T_Begr"}, []string{"T_NDA", "T_HV", "I_IBAN"}, []string{"GG_Buero", "GG_Drucker"}},
-		"Entwicklung with an invalid IBAN": {object{"department": "Entwicklung", "iban": "CH9300762011623852958"},
+			[]string{"T_Rolle", "T_Badge", "T_Konten", "T_Personal", "T_Begr"}, []string{"T_NDA", "T_HV", "I_IBAN"}, []string{"GG_Office", "GG_Printers"}},
+		"Entwicklung with an invalid IBAN": {object{"department": "Development", "iban": "CH9300762011623852958"},
 			map[string]string{"roleProfile": demo.VehicleProfile},
-			[]string{"T_NDA", "T_HV", "I_IBAN", "T_Badge", "T_Begr"}, nil, []string{"GG_Hochvolt"}},
+			[]string{"T_NDA", "T_HV", "I_IBAN", "T_Badge", "T_Begr"}, nil, []string{"GG_HighVoltage"}},
 	}
 	for name, test := range cases {
 		t.Run(name, func(t *testing.T) {
 			c := startAPI(t)
-			test.choices["workplace"], test.choices["trainingBy"], test.choices["iban"] = "2. OG, Platz 14", "Kim Volt", "CH5604835012345678009"
+			test.choices["workplace"], test.choices["trainingBy"], test.choices["iban"] = "2nd floor, desk 14", "Kim Volt", "CH5604835012345678009"
 			test.choices["laptopModel"], test.choices["phoneModel"] = "ThinkPad T14", "Pixel 10"
 			test.choices["laptopSerial"], test.choices["phoneSerial"] = "API-LAP-0001", "API-TEL-0001"
 			started := c.call("POST", "/api/v1/onboardings", newEmployee(test.employee), http.StatusCreated)
 			number := started["caseNumber"].(string)
-			if started["status"] != "running" || started["url"] != "http://localhost:8080/vorgaenge/"+number {
+			if started["status"] != "running" || started["url"] != "http://localhost:8080/cases/"+number {
 				t.Errorf("started = %v", started)
 			}
 
@@ -334,14 +334,14 @@ func TestAPI_OnboardingAndOffboardingFromStartToEnd(t *testing.T) {
 func TestAPI_StartOnboarding(t *testing.T) {
 	c := startAPI(t)
 	const path = "/api/v1/onboardings"
-	first := c.call("POST", path, newEmployee(object{"iban": "CH00", "actor": "Skript"}), http.StatusCreated)
+	first := c.call("POST", path, newEmployee(object{"iban": "CH00", "actor": "Script"}), http.StatusCreated)
 	if warnings := first["warnings"].([]any); len(warnings) != 1 || !strings.Contains(warnings[0].(string), "IBAN") {
 		t.Errorf("warnings = %v, want one about the IBAN", warnings)
 	}
-	if again := c.problem("POST", path, newEmployee(nil), http.StatusConflict, "conflict", "bereits"); again["caseNumber"] != first["caseNumber"] {
+	if again := c.problem("POST", path, newEmployee(nil), http.StatusConflict, "conflict", "already"); again["caseNumber"] != first["caseNumber"] {
 		t.Errorf("the conflict names %v, want %v", again["caseNumber"], first["caseNumber"])
 	}
-	if history := c.call("GET", "/api/v1/cases/"+first["caseNumber"].(string), nil, http.StatusOK)["history"].([]any); history[0].(object)["actor"] != "Skript (über API, nicht geprüft)" {
+	if history := c.call("GET", "/api/v1/cases/"+first["caseNumber"].(string), nil, http.StatusOK)["history"].([]any); history[0].(object)["actor"] != "Script (via API, not verified)" {
 		t.Errorf("actor = %v", history[0].(object)["actor"])
 	}
 	partial := c.call("POST", path, object{"firstName": "Jan", "lastName": "Teil"}, http.StatusCreated)
@@ -349,14 +349,14 @@ func TestAPI_StartOnboarding(t *testing.T) {
 	if len(open) != 1 || open[0].(object)["element"] != "T_Stamm" {
 		t.Errorf("incomplete data led to %v, want one T_Stamm ticket", open)
 	}
-	if problem := c.problem("POST", path, newEmployee(object{"workload": 180}), http.StatusUnprocessableEntity, "invalid", "Pensum"); problem["field"] != "workload" {
+	if problem := c.problem("POST", path, newEmployee(object{"workload": 180}), http.StatusUnprocessableEntity, "invalid", "Workload"); problem["field"] != "workload" {
 		t.Errorf("field = %v", problem["field"])
 	}
 	c.problem("POST", path, newEmployee(object{"salary": 1}), http.StatusUnprocessableEntity, "invalid", "salary")
 	c.problem("POST", path, newEmployee(object{"function": []string{"a"}}), http.StatusUnprocessableEntity, "invalid", "function")
 	c.problem("POST", path, newEmployee(object{"actor": strings.Repeat("x", 81)}), http.StatusUnprocessableEntity, "invalid", "actor")
-	c.problem("POST", "/api/v1/offboardings", object{"login": "niemand"}, http.StatusNotFound, "not_found", "niemand")
-	c.problem("POST", "/api/v1/offboardings", object{}, http.StatusUnprocessableEntity, "invalid", "Personalnummer")
+	c.problem("POST", "/api/v1/offboardings", object{"login": "nobody"}, http.StatusNotFound, "not_found", "nobody")
+	c.problem("POST", "/api/v1/offboardings", object{}, http.StatusUnprocessableEntity, "invalid", "personnel number")
 }
 
 func TestAPI_ListsAndErrors(t *testing.T) {
@@ -391,9 +391,9 @@ func TestAPI_ListsAndErrors(t *testing.T) {
 	path := "/api/v1/tickets/" + ticket["ticketNumber"].(string)
 	c.problem("POST", path+"/complete", object{"confirmed": true}, http.StatusUnprocessableEntity, "invalid", "fields")
 	c.problem("POST", path+"/complete", object{"fields": "alle"}, http.StatusUnprocessableEntity, "invalid", "fields")
-	c.problem("POST", path+"/comments", object{"text": " "}, http.StatusUnprocessableEntity, "invalid", "Kommentar")
-	comments := c.call("POST", path+"/comments", object{"text": "Grüsse", "actor": "Kim"}, http.StatusOK)["comments"].([]any)
-	if last := comments[len(comments)-1].(object); last["text"] != "Grüsse" || last["author"] != "Kim (über API, nicht geprüft)" {
+	c.problem("POST", path+"/comments", object{"text": " "}, http.StatusUnprocessableEntity, "invalid", "comment")
+	comments := c.call("POST", path+"/comments", object{"text": "Greetings", "actor": "Kim"}, http.StatusOK)["comments"].([]any)
+	if last := comments[len(comments)-1].(object); last["text"] != "Greetings" || last["author"] != "Kim (via API, not verified)" {
 		t.Errorf("comment = %v", last)
 	}
 }
@@ -405,7 +405,7 @@ func TestAPI_HighVoltageRuleApplies(t *testing.T) {
 	for _, entry := range c.call("GET", "/api/v1/tickets?case="+number, nil, http.StatusOK)["tickets"].([]any) {
 		if ticket := entry.(object); ticket["element"] == "T_Rolle" {
 			c.problem("POST", "/api/v1/tickets/"+ticket["ticketNumber"].(string)+"/complete",
-				object{"fields": object{"roleProfile": demo.VehicleProfile}}, http.StatusUnprocessableEntity, "invalid", "Hochvolt")
+				object{"fields": object{"roleProfile": demo.VehicleProfile}}, http.StatusUnprocessableEntity, "invalid", "high voltage")
 			return
 		}
 	}

@@ -9,6 +9,7 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/directory"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/settings"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/tickets"
 )
 
@@ -21,12 +22,12 @@ type adminGroup struct {
 
 // adminLinks is the navigation of the administration.
 var adminLinks = []adminGroup{
-	{"Personen", []adminLink{{"benutzer", "Benutzer und Rollen"}, {"rollenprofile", "Rollenprofile"}, {"zugang", "Anmeldung über AD"}}},
-	{"Stammdaten", []adminLink{{"abteilungen", "Abteilungen"}, {"standorte", "Standorte"}, {"kostenstellen", "Kostenstellen"},
-		{"geraete", "Geräte"}, {"feiertage", "Feiertage"}}},
-	{"Ablauf", []adminLink{{"prozess", "Prozess"}, {"mail", "Benachrichtigungen"}, {"postausgang", "Postausgang"}}},
-	{"System", []adminLink{{"ldap", "Active Directory"}, {"verzeichnis", "Suche im AD"}, {"api", "API"},
-		{"datenbank", "Datenbank"}, {"demo", "Demo"}, {"protokoll", "Protokoll"}}},
+	{texts.People, []adminLink{{"users", texts.UsersTitle}, {"role-profiles", texts.RoleProfiles}, {"access", texts.ADLogin}}},
+	{texts.MasterData, []adminLink{{"departments", texts.Departments}, {"locations", texts.Locations}, {"cost-centres", texts.CostCentres},
+		{"devices", texts.Devices}, {"holidays", texts.Holidays}}},
+	{texts.Workflow, []adminLink{{"process", texts.Process}, {"mail", texts.Notifications}, {"outbox", texts.Outbox}}},
+	{"System", []adminLink{{"ldap", "Active Directory"}, {"directory", texts.DirectorySearch}, {"api", "API"},
+		{"database", texts.Database}, {"demo", "Demo"}, {"log", texts.AuditLog}}},
 }
 
 // adminData is the frame of every page in the administration.
@@ -41,7 +42,7 @@ type adminData struct {
 func adminOnly(handler func(*request) error) func(*request) error {
 	return func(r *request) error {
 		if !isAdmin(r.user) {
-			return &tickets.Error{Code: tickets.Forbidden, Message: "Die Administration ist nur für Administratoren zugänglich"}
+			return &tickets.Error{Code: tickets.Forbidden, Message: texts.AdminOnly}
 		}
 		return handler(r)
 	}
@@ -49,22 +50,22 @@ func adminOnly(handler func(*request) error) func(*request) error {
 
 func adminRoutes() []pageRoute {
 	return []pageRoute{
-		{"GET /verwaltung", func(r *request) error { return r.redirect("/verwaltung/benutzer", "") }},
-		{"GET /verwaltung/{section}", (*request).adminSection},
-		{"POST /verwaltung/{section}", (*request).saveSettings},
-		{"GET /verwaltung/{section}/{id}", (*request).adminEntry},
-		{"POST /verwaltung/{section}/{id}", (*request).saveEntry},
-		{"POST /verwaltung/{section}/{id}/loeschen", (*request).deleteEntry},
-		{"POST /verwaltung/ldap/test", (*request).testDirectory},
-		{"GET /verwaltung/verzeichnis", (*request).searchDirectory},
-		{"POST /verwaltung/mail/test", (*request).testMail},
-		{"GET /verwaltung/postausgang", (*request).outbox},
-		{"POST /verwaltung/postausgang/{id}/senden", (*request).resend},
-		{"GET /verwaltung/datenbank", (*request).database},
-		{"POST /verwaltung/datenbank", (*request).saveDatabase},
-		{"GET /verwaltung/demo", (*request).demoPage},
-		{"POST /verwaltung/demo/laden", (*request).loadDemo},
-		{"GET /verwaltung/protokoll", (*request).auditLog},
+		{"GET /admin", func(r *request) error { return r.redirect("/admin/users", "") }},
+		{"GET /admin/{section}", (*request).adminSection},
+		{"POST /admin/{section}", (*request).saveSettings},
+		{"GET /admin/{section}/{id}", (*request).adminEntry},
+		{"POST /admin/{section}/{id}", (*request).saveEntry},
+		{"POST /admin/{section}/{id}/delete", (*request).deleteEntry},
+		{"POST /admin/ldap/test", (*request).testDirectory},
+		{"GET /admin/directory", (*request).searchDirectory},
+		{"POST /admin/mail/test", (*request).testMail},
+		{"GET /admin/outbox", (*request).outbox},
+		{"POST /admin/outbox/{id}/send", (*request).resend},
+		{"GET /admin/database", (*request).database},
+		{"POST /admin/database", (*request).saveDatabase},
+		{"GET /admin/demo", (*request).demoPage},
+		{"POST /admin/demo/load", (*request).loadDemo},
+		{"GET /admin/log", (*request).auditLog},
 	}
 }
 
@@ -81,7 +82,7 @@ func (r *request) renderAdmin(status int, page, key, help string, content any) e
 	return nil
 }
 
-var errNoSection = &tickets.Error{Code: tickets.NotFound, Message: "Diesen Bereich gibt es nicht"}
+var errNoSection = &tickets.Error{Code: tickets.NotFound, Message: texts.SectionUnknown}
 
 func (r *request) section() (admin.Section, error) {
 	section, ok := admin.FindSection(r.PathValue("section"))
@@ -94,11 +95,11 @@ func (r *request) section() (admin.Section, error) {
 // settingsGroup returns the group if the section consists of settings.
 func settingsGroup(key string) (settings.Group, string, bool) {
 	help, ok := map[settings.Group]string{
-		settings.LDAP:   "Im Simulationsmodus bleibt das Active Directory unverändert.",
-		settings.Rules:  "Änderungen gelten für neue Tickets und Zeitereignisse. Ein Fälligkeitsdatum beeinflusst nur Anzeige und Reihenfolge.",
-		settings.Mail:   "Benachrichtigungen gehen nur an interne Benutzer.",
-		settings.API:    "Die API kennt keine Anmeldung. Wer von einer erlaubten Adresse zugreift, kann alle Tickets bearbeiten.",
-		settings.Access: "Lokale Passwörter funktionieren immer, auch wenn das Active Directory nicht erreichbar ist.",
+		settings.LDAP:   texts.SimulationHelp,
+		settings.Rules:  texts.ProcessHelp,
+		settings.Mail:   texts.MailHelp,
+		settings.API:    texts.APIHelp,
+		settings.Access: texts.AccessHelp,
 	}[settings.Group(key)]
 	return settings.Group(key), help, ok
 }
@@ -114,7 +115,7 @@ func (r *request) adminSection() error {
 		if err != nil {
 			return err
 		}
-		return r.renderAdmin(http.StatusOK, "einstellungen", string(group), help, form{Fields: fields})
+		return r.renderAdmin(http.StatusOK, "settings", string(group), help, form{Fields: fields})
 	}
 	section, err := r.section()
 	if err != nil {
@@ -124,7 +125,7 @@ func (r *request) adminSection() error {
 	if err != nil {
 		return err
 	}
-	return r.renderAdmin(http.StatusOK, "liste", section.Key, section.Help, listData{section, rows})
+	return r.renderAdmin(http.StatusOK, "list", section.Key, section.Help, listData{section, rows})
 }
 
 // refill keeps the input after an error, except for passwords.
@@ -153,12 +154,12 @@ func (r *request) saveSettings() error {
 		if err != nil {
 			return err
 		}
-		return r.renderAdmin(http.StatusUnprocessableEntity, "einstellungen", string(group), help, r.refill(fields, problem))
+		return r.renderAdmin(http.StatusUnprocessableEntity, "settings", string(group), help, r.refill(fields, problem))
 	}
 	if err != nil {
 		return err
 	}
-	return r.redirect("/verwaltung/"+string(group), "Die Einstellungen sind gespeichert.")
+	return r.redirect("/admin/"+string(group), texts.SettingsSaved)
 }
 
 type entryData struct {
@@ -167,14 +168,14 @@ type entryData struct {
 	Form form
 }
 
-// entry reads the section and the ID. The ID "neu" stands for a new entry.
+// entry reads the section and the ID. The ID "new" stands for a new entry.
 func (r *request) entry() (data entryData, err error) {
 	if data.Section, err = r.section(); err != nil {
 		return data, err
 	}
-	if r.PathValue("id") != "neu" {
+	if r.PathValue("id") != "new" {
 		if data.ID, err = strconv.ParseInt(r.PathValue("id"), 10, 64); err != nil || data.ID < 1 {
-			return data, &tickets.Error{Code: tickets.NotFound, Message: "Diesen Eintrag gibt es nicht"}
+			return data, &tickets.Error{Code: tickets.NotFound, Message: texts.EntryUnknown}
 		}
 	}
 	data.Form.Fields, err = r.server.Admin.Form(r.Context(), data.Section, data.ID)
@@ -193,7 +194,7 @@ func (r *request) adminEntry() error {
 			}
 		}
 	}
-	return r.renderAdmin(http.StatusOK, "eintrag", data.Key, "", data)
+	return r.renderAdmin(http.StatusOK, "entry", data.Key, "", data)
 }
 
 func (r *request) saveEntry() error {
@@ -208,12 +209,12 @@ func (r *request) saveEntry() error {
 	err = r.server.Admin.Save(r.Context(), r.user, data.Section, data.ID, values)
 	if problem, ok := correctable(err); ok {
 		data.Form = r.refill(data.Form.Fields, problem)
-		return r.renderAdmin(http.StatusUnprocessableEntity, "eintrag", data.Key, "", data)
+		return r.renderAdmin(http.StatusUnprocessableEntity, "entry", data.Key, "", data)
 	}
 	if err != nil {
 		return err
 	}
-	return r.redirect("/verwaltung/"+data.Key, data.Singular+" gespeichert.")
+	return r.redirect("/admin/"+data.Key, data.Singular+texts.SavedEnd)
 }
 
 func (r *request) deleteEntry() error {
@@ -224,15 +225,15 @@ func (r *request) deleteEntry() error {
 	if err := r.server.Admin.Delete(r.Context(), r.user, data.Section, data.ID); err != nil {
 		return err
 	}
-	return r.redirect("/verwaltung/"+data.Key, data.Singular+" gelöscht.")
+	return r.redirect("/admin/"+data.Key, data.Singular+texts.DeletedEnd)
 }
 
 func (r *request) testDirectory() error {
 	message, err := r.server.Admin.TestDirectory(r.Context())
 	if err != nil {
-		message = "Der Verbindungstest ist fehlgeschlagen: " + err.Error()
+		message = texts.ConnectionTestFailed + err.Error()
 	}
-	return r.redirect("/verwaltung/ldap", message)
+	return r.redirect("/admin/ldap", message)
 }
 
 type directoryData struct {
@@ -245,26 +246,26 @@ type directoryData struct {
 
 // searchDirectory looks up supervisors and groups. It only reads.
 func (r *request) searchDirectory() error {
-	data := directoryData{Text: strings.TrimSpace(r.FormValue("suche")), Groups: r.FormValue("art") == "gruppen"}
+	data := directoryData{Text: strings.TrimSpace(r.FormValue("search")), Groups: r.FormValue("kind") == "groups"}
 	var err error
 	data.Entries, data.Simulated, err = r.server.Admin.SearchDirectory(r.Context(), data.Text, data.Groups)
 	if err != nil {
 		data.Problem = err.Error()
 	}
-	return r.renderAdmin(http.StatusOK, "verzeichnis", "verzeichnis",
-		"Vorgesetzte und Gruppen nachschlagen. Die Suche liest nur und zeigt höchstens 50 Treffer.", data)
+	return r.renderAdmin(http.StatusOK, "directory", "directory",
+		texts.DirectorySearchHelp, data)
 }
 
 func (r *request) testMail() error {
 	to := r.PostFormValue("to")
-	message := "Die Testnachricht ist an " + to + " gesendet."
+	message := texts.TestSentTo + to + "."
 	err := r.server.Admin.TestMail(r.Context(), r.user, to)
 	if problem, ok := correctable(err); ok {
 		message = problem.Message
 	} else if err != nil {
 		return err
 	}
-	return r.redirect("/verwaltung/mail", message)
+	return r.redirect("/admin/mail", message)
 }
 
 type outboxRow struct {
@@ -281,19 +282,19 @@ func (r *request) outbox() error {
 	for _, message := range messages {
 		rows = append(rows, outboxRow{message, message.Status == model.MessageStored || message.Status == model.MessageFailed})
 	}
-	return r.renderAdmin(http.StatusOK, "postausgang", "postausgang",
-		"Alle internen Nachrichten. Ist der Versand ausgeschaltet, bleiben sie hier gespeichert.", rows)
+	return r.renderAdmin(http.StatusOK, "outbox", "outbox",
+		texts.OutboxHelp, rows)
 }
 
 func (r *request) resend() error {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		return &tickets.Error{Code: tickets.NotFound, Message: "Diese Nachricht gibt es nicht"}
+		return &tickets.Error{Code: tickets.NotFound, Message: texts.MessageUnknown}
 	}
 	if err := r.server.Admin.Resend(r.Context(), r.user, id); err != nil {
 		return err
 	}
-	return r.redirect("/verwaltung/postausgang", "Die Nachricht wird in Kürze gesendet.")
+	return r.redirect("/admin/outbox", texts.MessageSoon)
 }
 
 type databaseData struct {
@@ -302,7 +303,7 @@ type databaseData struct {
 	Version string
 }
 
-const databaseHelp = "Die Verbindung steht in der Konfigurationsdatei, nicht in der Datenbank. Nach dem Speichern muss der Dienst neu gestartet werden."
+const databaseHelp = texts.DatabaseHelp
 
 func (r *request) databaseData() (data databaseData, err error) {
 	db := r.server.Database
@@ -322,12 +323,12 @@ func (r *request) database() error {
 	if err != nil {
 		return err
 	}
-	return r.renderAdmin(http.StatusOK, "datenbank", "datenbank", databaseHelp, data)
+	return r.renderAdmin(http.StatusOK, "database", "database", databaseHelp, data)
 }
 
 func (r *request) saveDatabase() error {
 	if r.server.Database == nil {
-		return &tickets.Error{Code: tickets.Conflict, Message: "Im Demo-Modus gibt es keine Datenbank"}
+		return &tickets.Error{Code: tickets.Conflict, Message: texts.DemoNoDatabase}
 	}
 	values, err := r.values()
 	if err != nil {
@@ -342,26 +343,26 @@ func (r *request) saveDatabase() error {
 			return err
 		}
 		data.Form = r.refill(data.Form.Fields, problem)
-		return r.renderAdmin(http.StatusUnprocessableEntity, "datenbank", "datenbank", databaseHelp, data)
+		return r.renderAdmin(http.StatusUnprocessableEntity, "database", "database", databaseHelp, data)
 	}
 	if err != nil {
 		return err
 	}
 	if save {
-		return r.redirect("/verwaltung/datenbank", "Verbindung geprüft und gespeichert. Bitte den Dienst neu starten.")
+		return r.redirect("/admin/database", texts.DatabaseSaved)
 	}
-	return r.redirect("/verwaltung/datenbank", "Die Verbindung funktioniert. Es wurde nichts gespeichert.")
+	return r.redirect("/admin/database", texts.DatabaseWorks)
 }
 
 func (r *request) demoPage() error {
-	return r.renderAdmin(http.StatusOK, "demo", "demo", "Hilfen für die Vorführung.", r.server.Demo)
+	return r.renderAdmin(http.StatusOK, "demo", "demo", texts.DemoHelp, r.server.Demo)
 }
 
 func (r *request) loadDemo() error {
 	if err := r.server.LoadDemo(r.Context()); err != nil {
 		return err
 	}
-	return r.redirect("/verwaltung/demo", "Die Beispieldaten sind geladen.")
+	return r.redirect("/admin/demo", texts.SampleLoaded)
 }
 
 type logData struct {
@@ -370,10 +371,10 @@ type logData struct {
 }
 
 func (r *request) auditLog() error {
-	text := r.FormValue("suche")
+	text := r.FormValue("search")
 	rows, err := r.server.Admin.Log(r.Context(), text)
 	if err != nil {
 		return err
 	}
-	return r.renderAdmin(http.StatusOK, "protokoll", "protokoll", "Die neuesten 300 Treffer.", logData{text, rows})
+	return r.renderAdmin(http.StatusOK, "log", "log", texts.LogHelp, logData{text, rows})
 }

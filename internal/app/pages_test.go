@@ -21,7 +21,7 @@ func TestEveryPageRendersForEveryRole(t *testing.T) {
 		t.Run(user.Username, func(t *testing.T) {
 			t.Parallel()
 			b := open(t, server, user.Username)
-			seen, queue := map[string]bool{}, []string{"/tickets", "/tickets?status=alle", "/tickets?ansicht=board", "/vorgaenge"}
+			seen, queue := map[string]bool{}, []string{"/tickets", "/tickets?status=all", "/tickets?view=board", "/cases"}
 			for len(queue) > 0 {
 				path := html.UnescapeString(queue[0])
 				queue = queue[1:]
@@ -34,7 +34,7 @@ func TestEveryPageRendersForEveryRole(t *testing.T) {
 					continue
 				}
 				page := b.get(path, http.StatusOK, "</html>")
-				for _, part := range []string{"<h1", `src="/static/theme.js"`, `aria-label="Hauptnavigation"`, `name="theme"`} {
+				for _, part := range []string{"<h1", `src="/static/theme.js"`, `aria-label="Main navigation"`, `name="theme"`} {
 					if !strings.Contains(page, part) {
 						t.Errorf("%s does not contain %s", path, part)
 					}

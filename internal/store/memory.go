@@ -29,7 +29,7 @@ type memoryData struct {
 
 // errReadOnly matches MySQL, which refuses changes and row locks in a
 // read-only transaction. Without it, tests would miss such mistakes.
-var errReadOnly = errors.New("Änderung oder Sperre in einer Transaktion, die nur liest")
+var errReadOnly = errors.New("change or lock in a transaction that only reads")
 
 // clone copies the maps. The rows need no copy, because they are never changed
 // after they were stored.

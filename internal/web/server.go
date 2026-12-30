@@ -1,4 +1,4 @@
-// Package web serves the German user interface and the REST API.
+// Package web serves the user interface and the REST API.
 package web
 
 import (
@@ -12,6 +12,7 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/admin"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/tickets"
 )
 
@@ -74,13 +75,17 @@ func New(options Options) (*Server, error) {
 	for _, route := range apiRoutes() {
 		mux.HandleFunc(route.method+" "+route.path, s.api(route.handler))
 	}
+	for _, old := range []string{"/vorgaenge", "/neu", "/verwaltung"} {
+		mux.HandleFunc("GET "+old, redirectOldAddress)
+		mux.HandleFunc("GET "+old+"/", redirectOldAddress)
+	}
 	mux.HandleFunc("GET /api/docs", s.apiDocs)
 	mux.HandleFunc("GET /api/openapi.json", openAPIFile)
 	mux.HandleFunc("/api/", s.api(func(*apiRequest) error {
-		return apiProblem(tickets.NotFound, "Diesen Endpunkt gibt es nicht, oder er unterstützt diese Methode nicht")
+		return apiProblem(tickets.NotFound, texts.EndpointUnknown)
 	}))
 	mux.HandleFunc("/", s.page(func(*request) error {
-		return &tickets.Error{Code: tickets.NotFound, Message: "Diese Seite gibt es nicht"}
+		return &tickets.Error{Code: tickets.NotFound, Message: texts.PageUnknown}
 	}))
 	// Browsers say where a request comes from. A form on another website can
 	// therefore not send anything in the name of a logged-in user.
@@ -131,20 +136,20 @@ func (s *Server) pageRoutes() []pageRoute {
 		{"GET /{$}", func(r *request) error { return r.redirect("/tickets", "") }},
 		{"GET /tickets", (*request).inbox},
 		{"GET /tickets/{number}", (*request).ticket},
-		{"POST /tickets/{number}/erledigen", (*request).completeTicket},
-		{"POST /tickets/{number}/uebernehmen", (*request).takeTicket},
-		{"POST /tickets/{number}/freigeben", (*request).releaseTicket},
-		{"POST /tickets/{number}/kommentar", (*request).commentTicket},
-		{"POST /tickets/{number}/passwort", (*request).revealPassword},
-		{"GET /vorgaenge", (*request).caseList},
-		{"GET /vorgaenge/{number}", (*request).casePage},
-		{"GET /vorgaenge/{number}/nachweis", (*request).auditPage},
-		{"POST /vorgaenge/{number}/abbrechen", (*request).cancelCase},
-		{"POST /vorgaenge/{number}/timer/{id}", (*request).fireTimer},
-		{"GET /neu/eintritt", (*request).newOnboarding},
-		{"POST /neu/eintritt", (*request).startOnboarding},
-		{"GET /neu/austritt", (*request).newOffboarding},
-		{"POST /neu/austritt", (*request).startOffboarding},
+		{"POST /tickets/{number}/complete", (*request).completeTicket},
+		{"POST /tickets/{number}/take", (*request).takeTicket},
+		{"POST /tickets/{number}/release", (*request).releaseTicket},
+		{"POST /tickets/{number}/comment", (*request).commentTicket},
+		{"POST /tickets/{number}/password", (*request).revealPassword},
+		{"GET /cases", (*request).caseList},
+		{"GET /cases/{number}", (*request).casePage},
+		{"GET /cases/{number}/audit", (*request).auditPage},
+		{"POST /cases/{number}/cancel", (*request).cancelCase},
+		{"POST /cases/{number}/timers/{id}", (*request).fireTimer},
+		{"GET /new/onboarding", (*request).newOnboarding},
+		{"POST /new/onboarding", (*request).startOnboarding},
+		{"GET /new/offboarding", (*request).newOffboarding},
+		{"POST /new/offboarding", (*request).startOffboarding},
 	}
 }
 
@@ -164,15 +169,15 @@ func (s *Server) page(handler func(*request) error) http.HandlerFunc {
 
 func (r *request) showError(err error) {
 	var known *tickets.Error
-	status, message := http.StatusInternalServerError, "Es ist ein interner Fehler aufgetreten. Details stehen im Protokoll des Servers."
+	status, message := http.StatusInternalServerError, texts.InternalError
 	if errors.As(err, &known) {
 		status, message = statusOf(known.Code), known.Message
 	} else if errors.Is(err, store.ErrNotFound) {
-		status, message = http.StatusNotFound, "Diesen Eintrag gibt es nicht"
+		status, message = http.StatusNotFound, texts.EntryUnknown
 	} else {
-		slog.Error("Anfrage fehlgeschlagen", "pfad", r.URL.Path, "fehler", err)
+		slog.Error("Request failed", "path", r.URL.Path, "error", err)
 	}
-	r.render(status, "fehler", "Fehler", message)
+	r.render(status, "error", texts.Error, message)
 }
 
 func statusOf(code tickets.Code) int {

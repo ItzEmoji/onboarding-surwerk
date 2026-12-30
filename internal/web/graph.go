@@ -250,7 +250,7 @@ func describeNode(step process.Step, view tickets.CaseView) node {
 	}
 	for _, timer := range view.Timers {
 		if timer.Element == step.ID {
-			n.Icon, n.Note = "clock", "Waiting until "+timer.DueAt.In(calendar.Zone).Format("02.01.2006")
+			n.Icon, n.Note = "clock", "Waiting until "+timer.DueAt.In(calendar.Zone).Format("2 Jan 2006")
 		}
 	}
 	for _, ticket := range view.Tickets { // the last ticket counts, a loop can create several

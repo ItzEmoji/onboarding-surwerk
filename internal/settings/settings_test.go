@@ -37,20 +37,20 @@ func TestDefaults_AreValidAndSafe(t *testing.T) {
 
 func TestValidate_RejectsBadValues(t *testing.T) {
 	cases := map[string]struct{ key, value, want string }{
-		"text as number":            {ReminderDays, "zehn", "ganze Zahl"},
-		"negative reminder":         {ReminderDays, "-1", "ausserhalb"},
+		"text as number":            {ReminderDays, "ten", "whole number"},
+		"negative reminder":         {ReminderDays, "-1", "outside"},
 		"port":                      {LDAPPort, "70000", "65535"},
-		"time":                      {BadgeFrom, "25:00", "Uhrzeit"},
-		"window ends before start":  {BadgeTo, "06:00", "nach dem Beginn"},
-		"network":                   {APIAllowed, "10.0.0.0/99", "kein Netz"},
-		"host with port":            {APIHosts, "server:8080", "ohne Port"},
-		"unknown role":              {GroupRoles, "GG_IT=Chef", "bestehenden Rolle"},
-		"SMTP without server":       {SMTPEnabled, "true", "SMTP-Server"},
-		"real AD without server":    {LDAPSimulation, "false", "Pflicht"},
-		"login pattern, no name":    {LoginPattern, "benutzer", "{vorname}"},
-		"mail domain with a space":  {MailDomain, "a b", "Domäne"},
-		"sender is not an address":  {SMTPSender, "niemand", "E-Mail"},
-		"due date is far too large": {DueKey("T_Rolle"), "9999", "ausserhalb"},
+		"time":                      {BadgeFrom, "25:00", "time such as"},
+		"window ends before start":  {BadgeTo, "06:00", "after the start"},
+		"network":                   {APIAllowed, "10.0.0.0/99", "nor a network"},
+		"host with port":            {APIHosts, "server:8080", "without a port"},
+		"unknown role":              {GroupRoles, "GG_IT=Boss", "existing role"},
+		"SMTP without server":       {SMTPEnabled, "true", "SMTP server"},
+		"real AD without server":    {LDAPSimulation, "false", "required"},
+		"login pattern, no name":    {LoginPattern, "user", "{firstname}"},
+		"mail domain with a space":  {MailDomain, "a b", "domain"},
+		"sender is not an address":  {SMTPSender, "nobody", "email"},
+		"due date is far too large": {DueKey("T_Rolle"), "9999", "outside"},
 	}
 	for name, test := range cases {
 		t.Run(name, func(t *testing.T) {

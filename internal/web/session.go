@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
 
 const (
@@ -102,7 +103,7 @@ func (s *Server) loginPage(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) showLogin(w http.ResponseWriter, httpRequest *http.Request, status int, data loginData) {
 	r := &request{Request: httpRequest, w: w, server: s}
-	r.render(status, "login", "Anmelden", data)
+	r.render(status, "login", texts.SignIn, data)
 }
 
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {

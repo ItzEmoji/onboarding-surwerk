@@ -1,0 +1,17 @@
+{{define "content"}}
+<div class="admin">
+{{template "adminhead" .Data}}
+<section>
+<header class="pagehead"><div><h1>{{.Data.Title}}</h1>{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}</div></header>
+<form method="post" action="/admin/{{.Data.Current}}" class="stack card">
+  {{template "fields" .Data.Content}}
+  <button class="primary">Save</button>
+</form>
+{{if eq .Data.Current "ldap"}}<h2>Test the connection</h2><p>The test uses the saved settings.</p>
+<form method="post" action="/admin/ldap/test"><button>Test connection</button></form>{{end}}
+{{if eq .Data.Current "api"}}<h2>Description</h2><p>All endpoints with examples for PowerShell: <a href="/api/docs">API description</a></p>{{end}}
+{{if eq .Data.Current "mail"}}<h2>Test message</h2><p>The test uses the saved settings.</p>
+<form method="post" action="/admin/mail/test" class="actions"><div class="field"><label for="to">Recipient</label><input id="to" name="to" type="email" required></div><button>Send test message</button></form>{{end}}
+</section>
+</div>
+{{end}}

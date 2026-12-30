@@ -25,19 +25,19 @@ import (
 )
 
 func main() {
-	configPath := flag.String("config", config.DefaultPath, "Pfad zur Konfigurationsdatei")
-	showVersion := flag.Bool("version", false, "Version anzeigen und beenden")
-	demoMode := flag.Bool("demo", false, "Demo mit Beispieldaten starten, ohne Datenbank und Active Directory")
-	port := flag.Int("port", 8080, "Port für den Demo-Modus")
-	assets := flag.String("assets", "", "Nur mit --demo: Vorlagen und Stile bei jedem Aufruf aus diesem Ordner lesen, z. B. internal/web")
-	newAdmin := flag.String("create-admin", "", "Administrator mit diesem Benutzernamen einrichten und beenden")
+	configPath := flag.String("config", config.DefaultPath, "path to the configuration file")
+	showVersion := flag.Bool("version", false, "show the version and exit")
+	demoMode := flag.Bool("demo", false, "start the demo with sample data, without a database or Active Directory")
+	port := flag.Int("port", 8080, "port for demo mode")
+	assets := flag.String("assets", "", "only with --demo: read templates and styles from this folder on every request, e.g. internal/web")
+	newAdmin := flag.String("create-admin", "", "set up an administrator with this user name and exit")
 	flag.Parse()
 	if *showVersion {
 		fmt.Println(version.Version)
 		return
 	}
 	if *assets != "" && !*demoMode {
-		fmt.Fprintln(os.Stderr, "Fehler: --assets ist nur zusammen mit --demo erlaubt")
+		fmt.Fprintln(os.Stderr, "Error: --assets is only allowed together with --demo")
 		os.Exit(2)
 	}
 	start := func(ctx context.Context) error { return run(ctx, *configPath, *newAdmin) }
@@ -51,7 +51,7 @@ func main() {
 		err = start(ctx)
 	}
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "Fehler:", err)
+		fmt.Fprintln(os.Stderr, "Error:", err)
 		stop()
 		os.Exit(1)
 	}
@@ -70,13 +70,13 @@ func runDemo(ctx context.Context, port int, assets string) error {
 	}
 	listener, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)))
 	if err != nil {
-		return fmt.Errorf("Port %d ist belegt, mit --port einen anderen wählen: %w", port, err)
+		return fmt.Errorf("port %d is in use, choose another one with --port: %w", port, err)
 	}
-	fmt.Printf("Demo-Modus: http://%s\nBeenden mit Ctrl+C. Passwort für alle Benutzer: %s\n\n", listener.Addr(), demo.Password)
+	fmt.Printf("Demo mode: http://%s\nStop with Ctrl+C. Password of all users: %s\n\n", listener.Addr(), demo.Password)
 	for _, user := range demo.Users {
-		roles := "ohne Team, kann Einführungsperson sein"
+		roles := "no team, can be an onboarding buddy"
 		if len(user.Roles) > 0 {
-			roles = string(user.Roles[0])
+			roles = user.Roles[0].Label()
 		}
 		fmt.Printf("  %-12s  %s (%s)\n", user.Username, user.Name, roles)
 	}
@@ -108,7 +108,7 @@ func run(ctx context.Context, configPath, newAdmin string) (err error) {
 	if newAdmin != "" {
 		password, err := (&admin.Service{Store: db, Secrets: box, Now: app.Clock}).EnsureAdmin(ctx, newAdmin)
 		if err == nil {
-			fmt.Printf("Administrator: %s\nPasswort: %s\nBitte nach der ersten Anmeldung ändern.\n", newAdmin, password)
+			fmt.Printf("Administrator: %s\nPassword: %s\nPlease change it after the first sign-in.\n", newAdmin, password)
 		}
 		return err
 	}
@@ -121,7 +121,7 @@ func run(ctx context.Context, configPath, newAdmin string) (err error) {
 	if err != nil {
 		return err
 	}
-	slog.Info("Gestartet", "adresse", listener.Addr().String(), "version", version.Version)
+	slog.Info("Started", "address", listener.Addr().String(), "version", version.Version)
 	return program.Serve(ctx, listener, cfg.Server.TLSCert, cfg.Server.TLSKey)
 }
 
@@ -136,7 +136,7 @@ func setupLog(cfg config.Log) (closeLog func() error, err error) {
 	if cfg.Path != "" {
 		file, err := os.OpenFile(cfg.Path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 		if err != nil {
-			return nil, fmt.Errorf("Protokolldatei: %w", err)
+			return nil, fmt.Errorf("log file: %w", err)
 		}
 		// The file comes first: a Windows service has no console, and a failed
 		// write to it would otherwise stop the write to the file.

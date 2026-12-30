@@ -1,9 +1,9 @@
-# Kopieren nach C:\ProgramData\SurrwerkTickets\config.toml und anpassen.
-# Die Datei enthält Zugangsdaten: nur für Administratoren und das Dienstkonto lesbar machen.
+# Copy to C:\ProgramData\SurrwerkTickets\config.toml and adjust.
+# This file contains credentials: only administrators and the service account may read it.
 
 [server]
 listen = ":8080"
-# TLS ist optional. Beide Pfade setzen, um HTTPS einzuschalten.
+# TLS is optional. Set both paths to switch on HTTPS.
 tls_cert = ""
 tls_key = ""
 
@@ -19,5 +19,5 @@ level = "info" # debug, info, warn, error
 path = 'C:\ProgramData\SurrwerkTickets\surrwerk.log'
 
 [security]
-# 32 zufällige Bytes als Base64. Verschlüsselt gespeicherte Passwörter in der Datenbank.
+# 32 random bytes in Base64. Encrypts the passwords stored in the database.
 secret_key = ""

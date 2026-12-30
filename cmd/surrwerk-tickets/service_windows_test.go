@@ -53,7 +53,7 @@ func TestService_StopsTheProgramOnRequest(t *testing.T) {
 
 func TestService_ReportsAFailedStart(t *testing.T) {
 	var reported error
-	failure := errors.New("MySQL ist nicht bereit")
+	failure := errors.New("MySQL is not ready")
 	s := &service{report: func(err error) { reported = err }, start: func(context.Context) error { return failure }}
 	if _, code := control(t, s); code == 0 || !errors.Is(reported, failure) {
 		t.Errorf("code = %d, reported = %v", code, reported)
