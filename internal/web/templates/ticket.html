@@ -33,7 +33,7 @@
   </section>
   <section id="comments" class="card">
     <h2>Comments</h2>
-    {{range .Comments}}<article class="comment"><span class="avatar" aria-hidden="true">{{initials .Author}}</span><div><small><strong>{{.Author}}</strong> {{datetime .CreatedAt}}</small><p>{{.Text}}</p></div></article>{{end}}
+    {{range .Comments}}<article class="comment">{{template "avatar" (avatar .Author (index $.Data.Pictures .AuthorID))}}<div><small><strong>{{.Author}}</strong> {{datetime .CreatedAt}}</small><p>{{.Text}}</p></div></article>{{end}}
     {{if .Own}}<form method="post" action="/tickets/{{.Number}}/comment" class="stack">
       <div class="field"><label for="text">New comment</label><textarea id="text" name="text" rows="3" maxlength="2000" required></textarea></div>
       <button>Save comment</button>
@@ -42,7 +42,7 @@
   </div>
   <aside>
     <section class="card" aria-labelledby="ticketfacts"><h2 id="ticketfacts">Ticket</h2>
-      <dl class="details"><div><dt>Responsible</dt><dd>{{if .Assignee}}{{.Assignee}}{{else}}{{.Role.Label}}{{end}}</dd></div>
+      <dl class="details"><div><dt>Responsible</dt><dd>{{if .Assignee}}{{template "who" .}}{{else}}{{.Role.Label}}{{end}}</dd></div>
       <div><dt>Due</dt><dd>{{day .DueAt}}{{if not (or .CompletedBy .DueAt.IsZero)}}<small>{{.Due}}</small>{{end}}</dd></div></dl></section>
     <section class="card" aria-labelledby="details"><h2 id="details">Details <small class="readonly">{{template "icon" "lock"}}read only</small></h2>
     {{template "details" .Details}}</section>

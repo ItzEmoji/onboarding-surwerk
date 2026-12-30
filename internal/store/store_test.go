@@ -344,3 +344,23 @@ func TestStore_APITokens(t *testing.T) {
 		})
 	})
 }
+
+func TestStore_Pictures(t *testing.T) {
+	forEachStore(t, func(t *testing.T, s Store) {
+		picture := model.Picture{Data: strings.Repeat("A", 200_000), CheckAt: time.Date(2027, 1, 11, 7, 0, 0, 0, time.UTC)}
+		update(t, s, func(tx *Tx) error {
+			user := model.User{Type: model.AccountLocal, Key: "local:1", Username: "anna", Name: "Anna", Active: true, PictureSource: model.OwnPicture, Picture: "0123456789abcdef"}
+			err := tx.Users.Insert(&user)
+			picture.UserID = user.ID
+			return errors.Join(err, tx.Pictures.Insert(&picture))
+		})
+		update(t, s, func(tx *Tx) error {
+			user, err := One(tx.Users, Eq{"picture_source": model.OwnPicture})
+			got, pictureErr := One(tx.Pictures, Eq{"user_id": user.ID})
+			if err != nil || pictureErr != nil || user.PictureURL() == "" || got != picture {
+				t.Errorf("got user %+v, %v, %v", user, err, pictureErr)
+			}
+			return tx.Pictures.Delete(got.ID)
+		})
+	})
+}

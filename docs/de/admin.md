@@ -14,6 +14,7 @@ Die Installation steht im [README](README.md#installation-auf-windows-server-202
 | Sign-in (Anmeldung) | «Domain account» auf der Anmeldeseite, AD-Gruppen und Rollen, Versuche, Dauer der Sitzungen |
 | Role profiles (Rollenprofile) | AD-Gruppen, Software, Stockwerke, Werkstatt, Ladestation, Hochvolt |
 | Departments, Locations, Cost centres, Devices (Abteilungen, Standorte, Kostenstellen, Geräte) | Stammdaten und Inventar |
+| Profile pictures (Profilbilder) | Gravatar erlauben, Adresse des Dienstes |
 | Process (Prozess) | Erinnerungsfrist, Badge-Zeitfenster, Uhrzeiten beim Austritt, Fälligkeiten |
 | Public holidays (Feiertage) | gelten nicht als Arbeitstage. Jedes Jahr ergänzen. |
 | Active Directory | Verbindung, Ziel-OU, Muster für Anmeldenamen, Simulationsmodus |
@@ -39,6 +40,17 @@ vor der ersten Anmeldung vorgesetzte Person oder Einführungsperson sein soll. B
 
 Beim Aktualisieren werden Konten mit Passwort zu lokalen Konten und alle anderen zu Domänenkonten. Waren nur Domänenkonten
 Administratoren, ein lokales mit `--create-admin` anlegen.
+
+## Profilbilder
+
+Alle haben Initialen und können ein Bild hochladen. Das Programm prüft den Inhalt, schneidet ein Quadrat aus und speichert
+es neu mit 256 × 256 Pixeln. Standort und andere Daten des Fotos gehen dabei absichtlich verloren. Ein Bild entfernen:
+die Person unter **Users and roles** öffnen.
+
+**Gravatar** ist zuerst ausgeschaltet (**Profile pictures**). Ist es erlaubt, können Personen es wählen. Dieser Server sendet
+dann den SHA-256-Hash ihrer E-Mail-Adresse an den Dienst und speichert das Bild einen Tag lang. Browser rufen den Dienst nie
+auf. Der Hash ist nicht anonym: Wer eine Adresse kennt, kann ihn wiedererkennen. Auch ein kompatibler Dienst ist möglich,
+zum Beispiel `https://seccdn.libravatar.org/avatar/`. Nach dem Ausschalten verschwinden die Bilder innert zehn Minuten.
 
 ## Active Directory
 

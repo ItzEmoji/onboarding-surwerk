@@ -1,0 +1,9 @@
+-- Profile pictures as JPEG in Base64.
+
+CREATE TABLE IF NOT EXISTS pictures (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL UNIQUE,
+  data MEDIUMTEXT NOT NULL,
+  check_at DATETIME(6) NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs;

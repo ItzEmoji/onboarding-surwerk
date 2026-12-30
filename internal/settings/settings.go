@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/mail"
 	"net/netip"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -35,11 +36,12 @@ type Group string
 
 // The groups that consist of settings.
 const (
-	LDAP   Group = "ldap"
-	Rules  Group = "process"
-	Mail   Group = "mail"
-	API    Group = "api"
-	Access Group = "access"
+	LDAP     Group = "ldap"
+	Rules    Group = "process"
+	Mail     Group = "mail"
+	API      Group = "api"
+	Access   Group = "access"
+	Pictures Group = "pictures"
 )
 
 // The keys of the settings.
@@ -81,6 +83,9 @@ const (
 	LoginPause    = "auth.pause_minutes"
 	SessionIdle   = "auth.idle_minutes"
 	SessionHours  = "auth.session_hours"
+
+	Gravatar    = "pictures.gravatar"
+	GravatarURL = "pictures.gravatar_url"
 )
 
 // Definition describes one setting.
@@ -133,6 +138,9 @@ var Definitions = append([]Definition{
 	{LoginPause, Access, Number, texts.LoginPause, texts.LoginPauseHelp, "30"},
 	{SessionIdle, Access, Number, texts.SessionIdle, "", "60"},
 	{SessionHours, Access, Number, texts.SessionHours, texts.SessionHoursHelp, "12"},
+
+	{Gravatar, Pictures, Bool, texts.GravatarOn, texts.GravatarOnHelp, "false"},
+	{GravatarURL, Pictures, Text, texts.GravatarURL, texts.GravatarURLHelp, "https://gravatar.com/avatar/"},
 }, dueDefinitions()...)
 
 // MaxSessionHours is the highest value of SessionHours.
@@ -317,6 +325,10 @@ func (d Definition) check(value string) error {
 	case SMTPSender:
 		if _, err := mail.ParseAddress(value); err != nil {
 			return errors.New(texts.AddressInvalid)
+		}
+	case GravatarURL:
+		if address, err := url.Parse(value); err != nil || address.Scheme != "https" || address.Host == "" || address.User != nil || address.RawQuery != "" || address.Fragment != "" {
+			return errors.New(texts.HTTPSAddress)
 		}
 	case APIAllowed:
 		for _, line := range lines {

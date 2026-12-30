@@ -10,6 +10,7 @@ Changes apply at once, except for the database connection. Every change is in th
 |---|---|
 | Users and roles | Local and domain accounts, teams, passwords of local accounts. The last active local administrator cannot be removed. |
 | Sign-in | “Domain account” on the sign-in page, AD groups and roles, attempts, length of sessions |
+| Profile pictures | Allow Gravatar, address of the service |
 | Role profiles | AD groups, software, floors, workshop, charging station, high voltage |
 | Departments, Locations, Cost centres, Devices | Master data and inventory |
 | Process | Reminder, badge time window, times on the last working day, due dates |
@@ -36,6 +37,17 @@ supervisor or an onboarding buddy before their first sign-in. It is connected wi
 
 When the program updates a database from an earlier version, accounts with a password become local accounts and all others
 domain accounts. If only domain accounts were administrators, create a local one with `--create-admin`.
+
+## Profile pictures
+
+Everybody has initials and can upload a picture. The program checks the content, cuts out a square, and stores it again with
+256 × 256 pixels. The location and other data of the photo are lost on purpose. To remove a picture, open the person under
+**Users and roles**.
+
+**Gravatar** is off at first. If you allow it, people can choose it. This server then sends the SHA-256 hash of their email
+address to the service and stores the picture for a day. Browsers never contact the service. The hash is not anonymous: somebody who
+knows an address can recognise it. You can enter a compatible service, for example `https://seccdn.libravatar.org/avatar/`.
+If you switch it off, the pictures disappear within ten minutes.
 
 ## Active Directory
 

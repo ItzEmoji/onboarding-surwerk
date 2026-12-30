@@ -38,14 +38,15 @@ document.querySelector("[aria-invalid=true]")?.focus();
 
 // Light, dark or like the system. Other open tabs follow.
 function showTheme() {
-  document.querySelectorAll("[name=theme]").forEach((option) => { option.checked = option.value === savedTheme(); });
+  document.querySelectorAll("[data-theme-choice]").forEach((option) => { option.checked = option.value === savedTheme(); });
 }
-document.querySelectorAll("[name=theme]").forEach((option) => {
+document.querySelectorAll("[data-theme-choice]").forEach((option) => {
   option.addEventListener("change", () => {
     try {
       localStorage.setItem(themeKey, option.value);
     } catch { /* storage is blocked: the choice counts for this page only */ }
     applyTheme(option.value);
+    showTheme();
   });
 });
 window.addEventListener("storage", (event) => {
@@ -56,26 +57,47 @@ window.addEventListener("storage", (event) => {
 });
 showTheme();
 
-// Animations are on until this person switches them off in the account menu.
-const motion = document.querySelector("[data-animation]");
-const motionKey = "surrwerk-animation-" + motion?.dataset.animation;
-const animated = () => motion?.querySelector("[value=on]").checked;
+// Animations are on until this person switches them off in the profile.
+const motionKey = "surrwerk-animation-" + document.body.dataset.account;
+let motion = "on";
+const animated = () => motion !== "off";
 function showMotion() {
-  let saved = null;
-  try { saved = localStorage.getItem(motionKey); } catch { /* storage is blocked: on */ }
-  motion.querySelector(saved === "off" ? "[value=off]" : "[value=on]").checked = true;
+  try { motion = localStorage.getItem(motionKey) || "on"; } catch { /* storage is blocked: on */ }
+  document.querySelectorAll("[name=animation]").forEach((option) => { option.checked = option.value === motion; });
 }
-if (motion) {
-  showMotion();
-  motion.addEventListener("change", () => {
-    try { localStorage.setItem(motionKey, animated() ? "on" : "off"); } catch { /* the choice counts for this page only */ }
+showMotion();
+document.querySelectorAll("[name=animation]").forEach((option) => {
+  option.addEventListener("change", () => {
+    motion = option.value;
+    try { localStorage.setItem(motionKey, motion); } catch { /* the choice counts for this page only */ }
   });
-  window.addEventListener("storage", (event) => {
-    if (event.key === motionKey) {
-      showMotion();
-      motion.dispatchEvent(new Event("change"));
-    }
+});
+window.addEventListener("storage", (event) => {
+  if (event.key === motionKey) {
+    showMotion();
+    window.dispatchEvent(new Event("animationchoice"));
+  }
+});
+
+// The preview shows the square that the server will cut out.
+const crop = document.querySelector("[data-crop]");
+if (crop) {
+  const paper = crop.querySelector("canvas").getContext("2d");
+  let photo = null;
+  const show = () => {
+    if (!photo) { return; }
+    const [zoom, x, y] = ["zoom", "x", "y"].map((name) => Number(crop.elements[name].value));
+    const side = Math.min(photo.width, photo.height) * 100 / zoom;
+    paper.fillStyle = "#fff";
+    paper.fillRect(0, 0, 256, 256);
+    paper.drawImage(photo, (photo.width - side) * x / 100, (photo.height - side) * y / 100, side, side, 0, 0, 256, 256);
+  };
+  crop.elements.picture.addEventListener("change", async (event) => {
+    try { photo = await createImageBitmap(event.target.files[0]); } catch { photo = null; } // the server explains the problem
+    crop.querySelector(".crop").hidden = !photo;
+    show();
   });
+  crop.addEventListener("input", show);
 }
 
 // Menus close with Escape and with a click next to them.
@@ -220,7 +242,7 @@ if (canvas) {
   };
   const interrupt = () => { clearTimeout(returning); stop(); };
 
-  motion.addEventListener("change", () => {
+  window.addEventListener("animationchoice", () => {
     canvas.classList.toggle("moving", animated());
     if (animated()) { play(); return; }
     interrupt();

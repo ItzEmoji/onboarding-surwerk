@@ -37,7 +37,7 @@
     <thead><tr><th>Task</th><th>Team</th><th class="medium">Responsible</th><th>Due</th><th>Status</th></tr></thead>
     <tbody>{{range .Tickets}}<tr>
       <td><a class="rowlink" href="/tickets/{{.Number}}">{{.Title}}</a><small>{{.Number}}</small></td>
-      <td>{{.Role.Label}}</td><td class="medium">{{if .Assignee}}{{.Assignee}}{{else if .CompletedBy}}{{.CompletedBy}}{{else}}Nobody yet{{end}}</td>
+      <td>{{.Role.Label}}</td><td class="medium">{{if .Assignee}}{{template "who" .}}{{else if .CompletedBy}}{{.CompletedBy}}{{else}}Nobody yet{{end}}</td>
       <td class="nowrap">{{day .DueAt}}{{if .Overdue}}<strong class="late">Overdue</strong>{{end}}</td><td>{{template "status" .Status}}</td></tr>{{end}}</tbody>
   </table></div>{{else}}<p>No tickets yet.</p>{{end}}
   </section>

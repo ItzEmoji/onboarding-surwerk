@@ -36,6 +36,7 @@ var functions = template.FuncMap{
 	"join":    strings.Join,
 	"under":   strings.HasPrefix,
 	"lower":   strings.ToLower,
+	"avatar":  func(name, url string) avatar { return avatar{name, url} },
 	"initials": func(name string) string {
 		letters := ""
 		for _, part := range strings.Fields(name) {
@@ -45,6 +46,9 @@ var functions = template.FuncMap{
 	},
 	"ibanwarning": func() string { return tickets.IBANWarning },
 }
+
+// avatar is the data of the template with the same name.
+type avatar struct{ Name, URL string }
 
 // parsePages combines every page with the layout and the shared parts.
 func parsePages(files fs.FS) (pages, error) {

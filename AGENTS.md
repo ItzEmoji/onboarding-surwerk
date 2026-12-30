@@ -88,6 +88,7 @@ internal/app connects the parts and runs the background worker
 | `internal/store` | `Store` interface with a MySQL and an in-memory version, migrations runner |
 | `internal/directory` | `Directory` interface with an LDAPS and a simulated version, login names, passwords |
 | `internal/accounts` | Account types, login and its limits, passwords, AD synchronisation, the last administrator |
+| `internal/pictures` | Profile pictures: checking, cropping, Gravatar |
 | `internal/admin` | Users, master data, saving settings |
 | `internal/settings` | Definition, default and validation of every setting |
 | `internal/web` | Pages, REST API, templates, CSS, JavaScript, `openapi.json`, the workflow graph |

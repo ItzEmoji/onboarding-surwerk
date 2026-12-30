@@ -4,6 +4,7 @@
 package model
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -74,22 +75,24 @@ const (
 
 // User is an account of a person who can log in.
 type User struct {
-	ID                 int64       `db:"id"`
-	Type               AccountType `db:"type"`
-	Key                string      `db:"account_key,null,unique"` // type and permanent identifier, see package accounts
-	Username           string      `db:"username"`                // can repeat in another type
-	Name               string      `db:"name"`
-	Email              string      `db:"email"`
-	Department         string      `db:"department"`
-	PasswordHash       string      `db:"password_hash"`        // local accounts only
-	MustChangePassword bool        `db:"must_change_password"` // somebody else knows the password
-	SessionEpoch       int64       `db:"session_epoch"`        // a higher number ends all older sessions
-	Roles              []Role      `db:"roles,json"`           // given by an administrator
-	MappedRoles        []Role      `db:"mapped_roles,json"`
-	AutoCreated        bool        `db:"auto_created"` // by the first login, not by an administrator
-	LastLoginAt        time.Time   `db:"last_login_at,null"`
-	Active             bool        `db:"active"`
-	DirectoryDisabled  bool        `db:"directory_disabled"` // the synchronisation found the AD account disabled or gone
+	ID                 int64         `db:"id"`
+	Type               AccountType   `db:"type"`
+	Key                string        `db:"account_key,null,unique"` // type and permanent identifier, see package accounts
+	Username           string        `db:"username"`                // can repeat in another type
+	Name               string        `db:"name"`
+	Email              string        `db:"email"`
+	Department         string        `db:"department"`
+	PasswordHash       string        `db:"password_hash"`        // local accounts only
+	MustChangePassword bool          `db:"must_change_password"` // somebody else knows the password
+	SessionEpoch       int64         `db:"session_epoch"`        // a higher number ends all older sessions
+	Roles              []Role        `db:"roles,json"`           // given by an administrator
+	MappedRoles        []Role        `db:"mapped_roles,json"`
+	AutoCreated        bool          `db:"auto_created"` // by the first login, not by an administrator
+	LastLoginAt        time.Time     `db:"last_login_at,null"`
+	Active             bool          `db:"active"`
+	DirectoryDisabled  bool          `db:"directory_disabled"` // the synchronisation found the AD account disabled or gone
+	PictureSource      PictureSource `db:"picture_source"`
+	Picture            string        `db:"picture"` // version of the picture; empty shows the initials
 }
 
 // Has reports whether the user has the role, whatever its source.
@@ -280,6 +283,7 @@ type Comment struct {
 	ID        int64     `db:"id"`
 	TicketID  int64     `db:"ticket_id"`
 	Author    string    `db:"author"`
+	AuthorID  int64     `db:"author_id"` // 0 for service tokens and old comments
 	Text      string    `db:"text"`
 	CreatedAt time.Time `db:"created_at"`
 }
@@ -486,4 +490,32 @@ type APIToken struct {
 // Allows reports whether the token has the permission.
 func (t APIToken) Allows(permission Permission) bool {
 	return slices.Contains(t.Permissions, permission)
+}
+
+// PictureSource says where the profile picture of a user comes from.
+type PictureSource string
+
+// The sources of profile pictures.
+const (
+	Initials   PictureSource = ""
+	OwnPicture PictureSource = "upload"
+	Gravatar   PictureSource = "gravatar"
+)
+
+// Picture is the profile picture of a user. It is stored apart from the user,
+// because users are read all the time.
+type Picture struct {
+	ID      int64     `db:"id"`
+	UserID  int64     `db:"user_id,unique"`
+	Data    string    `db:"data"`     // JPEG in Base64; empty if the service has no picture
+	CheckAt time.Time `db:"check_at"` // when to ask the service again
+}
+
+// PictureURL is the address of the profile picture, or empty for the initials.
+// It changes with the picture, so that browsers can keep the file.
+func (u User) PictureURL() string {
+	if u.Picture == "" {
+		return ""
+	}
+	return fmt.Sprintf("/pictures/%d?v=%s", u.ID, u.Picture)
 }

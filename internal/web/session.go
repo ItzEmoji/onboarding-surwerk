@@ -3,8 +3,10 @@ package web
 import (
 	"crypto/rand"
 	"errors"
+	"maps"
 	"net"
 	"net/http"
+	"slices"
 	"sync"
 	"time"
 
@@ -24,17 +26,18 @@ type sessions struct {
 }
 
 type session struct {
-	userID        int64
-	epoch         int64 // of the user at login; a higher one ends the session
-	created, seen time.Time
-	flash         string // message for the next page
+	userID          int64
+	epoch           int64 // of the user at login; a higher one ends the session
+	created, seen   time.Time
+	device, address string
+	flash           string // message for the next page
 }
 
 func newSessions(now func() time.Time) *sessions {
 	return &sessions{now: now, byID: map[string]session{}}
 }
 
-func (s *sessions) create(user model.User) string {
+func (s *sessions) create(user model.User, r *http.Request) string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	now := s.now()
@@ -44,7 +47,7 @@ func (s *sessions) create(user model.User) string {
 		}
 	}
 	id := rand.Text()
-	s.byID[id] = session{userID: user.ID, epoch: user.SessionEpoch, created: now, seen: now}
+	s.byID[id] = session{userID: user.ID, epoch: user.SessionEpoch, created: now, seen: now, device: device(r.UserAgent()), address: clientAddress(r)}
 	return id
 }
 
@@ -62,13 +65,37 @@ func (s *sessions) use(id string, user model.User, limits accounts.SessionLimits
 	defer s.mu.Unlock()
 	found, ok := s.byID[id]
 	now := s.now()
-	if !ok || found.epoch != user.SessionEpoch || now.Sub(found.seen) >= limits.Idle || now.Sub(found.created) >= limits.Lifetime {
+	if !ok || !found.valid(user, now, limits) {
 		delete(s.byID, id)
 		return false
 	}
 	found.seen = now
 	s.byID[id] = found
 	return true
+}
+
+// list returns the sessions of a user that are still valid, the last used first.
+func (s *sessions) list(user model.User, current string, limits accounts.SessionLimits) (rows []sessionRow) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := s.now()
+	for id, found := range s.byID {
+		if found.userID == user.ID && found.valid(user, now, limits) {
+			rows = append(rows, sessionRow{found.device, found.address, found.created, found.seen, id == current})
+		}
+	}
+	slices.SortFunc(rows, func(a, b sessionRow) int { return b.Seen.Compare(a.Seen) })
+	return rows
+}
+
+func (s *sessions) removeOthers(userID int64, current string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	maps.DeleteFunc(s.byID, func(id string, found session) bool { return found.userID == userID && id != current })
+}
+
+func (s session) valid(user model.User, now time.Time, limits accounts.SessionLimits) bool {
+	return s.epoch == user.SessionEpoch && now.Sub(s.seen) < limits.Idle && now.Sub(s.created) < limits.Lifetime
 }
 
 func (s *sessions) remove(id string) {
@@ -170,7 +197,7 @@ func (s *Server) startSession(w http.ResponseWriter, r *http.Request, user model
 	if cookie, err := r.Cookie(cookieName); err == nil {
 		s.sessions.remove(cookie.Value)
 	}
-	s.setCookie(w, r, s.sessions.create(user), 0)
+	s.setCookie(w, r, s.sessions.create(user, r), 0)
 }
 
 // clientAddress is the other end of the connection. Headers such as

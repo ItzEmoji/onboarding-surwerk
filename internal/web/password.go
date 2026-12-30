@@ -15,11 +15,12 @@ const passwordPath = "/password"
 
 type passwordData struct {
 	form
+	Type        model.AccountType
 	Local, Once bool
 }
 
 func (r *request) passwordData() passwordData {
-	return passwordData{Local: r.user.Type == model.AccountLocal, Once: r.user.MustChangePassword, form: form{Fields: []tickets.Field{
+	return passwordData{Type: r.user.Type, Local: r.user.Type == model.AccountLocal, Once: r.user.MustChangePassword, form: form{Fields: []tickets.Field{
 		{Name: "current", Label: texts.CurrentPassword, Kind: tickets.PasswordField, Required: true},
 		{Name: "new", Label: texts.NewPassword, Kind: tickets.PasswordField, Required: true, MinLength: 12, Help: texts.PasswordLength},
 		{Name: "repeat", Label: texts.RepeatPassword, Kind: tickets.PasswordField, Required: true},
@@ -53,7 +54,10 @@ func (r *request) changePassword() error {
 		return err
 	}
 	r.server.sessions.remove(r.session)
-	r.session = r.server.sessions.create(user)
+	r.session = r.server.sessions.create(user, r.Request)
 	r.server.setCookie(r.w, r.Request, r.session, 0)
-	return r.redirect("/tickets", texts.PasswordChanged)
+	if r.user.MustChangePassword {
+		return r.redirect("/tickets", texts.PasswordChanged)
+	}
+	return r.redirect("/profile/security", texts.PasswordChanged)
 }
