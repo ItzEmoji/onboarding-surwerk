@@ -14,7 +14,6 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/tickets"
-	"github.com/ItzEmoji/onboarding-surwerk/internal/version"
 )
 
 type pages map[string]*template.Template
@@ -77,14 +76,13 @@ type frame struct {
 	Path        string
 	Flash       string
 	Demo        bool
-	Version     string
 	IsAdmin     bool
 	StartsCases bool
 	Data        any
 }
 
 func (r *request) render(status int, page, title string, data any) {
-	f := frame{Title: title, User: r.user, Path: r.URL.Path, Demo: r.server.Demo, Version: version.Version,
+	f := frame{Title: title, User: r.user, Path: r.URL.Path, Demo: r.server.Demo,
 		IsAdmin: isAdmin(r.user), StartsCases: startsCases(r.user), Data: data}
 	if ticket, ok := data.(ticketData); ok && !ticket.Own {
 		f.Path = "/cases" // the menu entry through which other teams get here

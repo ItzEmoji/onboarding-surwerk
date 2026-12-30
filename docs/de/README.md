@@ -1,13 +1,14 @@
 # Surrwerk Tickets
 
+[Source code](https://github.com/itzemoji/onboarding-surwerk) · Built by [itzemoji](https://github.com/itzemoji) · [GNU General Public License v3.0](../../LICENSE.md)
+
 > Deutsche Fassung. Verbindlich ist die [englische Fassung](../../README.md). Die Oberfläche ist englisch, darum stehen Beschriftungen hier englisch.
 
 Ticketsystem für den Ein- und Austrittsprozess der fiktiven Surrwerk AG. Es setzt das BPMN-Modell der Firma um: Jede
 Aufgabe wird zum richtigen Zeitpunkt ein Ticket für das zuständige Team, Konten und Rechte entstehen automatisch im
 Active Directory, und jeder Austritt endet mit einem Nachweis.
 
-> Schulprojekt für das Modul M431, **nicht für den produktiven Einsatz bestimmt**. Anmeldung und REST-API sind bewusst
-> einfach gehalten.
+> Schulprojekt für das Modul M431, **nicht für den produktiven Einsatz bestimmt**.
 
 ![Ein laufender Eintritt, helle Darstellung](../images/case.png)
 

@@ -660,4 +660,5 @@ const (
 	SourceSSO          = "From your organisation’s sign-in"
 	SourceRoles        = "From an administrator or a group"
 	UnknownDevice      = "Unknown device"
+	About              = "About"
 )

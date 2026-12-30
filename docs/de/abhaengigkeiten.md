@@ -32,4 +32,13 @@ Dazu kommt die Schrift [Barlow](https://github.com/jpt/barlow) in `internal/web/
 | github.com/santhosh-tekuri/jsonschema/v6 | 6.0.3 | Apache-2.0 | von kin-openapi benötigt |
 | go.yaml.in/yaml/v4 | 4.0.0 | Apache-2.0 | von kin-openapi benötigt |
 
-Liste erneuern: `go list -m all` zeigt alle Module, `go version -m surrwerk-tickets.exe` die im Programm enthaltenen.
+## Nur für den Release
+
+`tools/dist` verwendet [goversioninfo](https://github.com/josephspurrier/goversioninfo) 1.7.0 (MIT) für die Dateieigenschaften der
+`.exe`. Es ist kein Teil des Programms und steht nicht in `go.mod`.
+
+## Nach einer geänderten Abhängigkeit
+
+`go generate ./internal/about` ausführen. Das Werkzeug sammelt die Module des Programms mit ihren Lizenztexten für die
+About-Seite und das Release-Archiv. Ein Test schlägt fehl, wenn die Liste veraltet ist, und das Werkzeug hält bei einer
+unbekannten Lizenz an. Danach diese Seite nachführen.
