@@ -40,6 +40,7 @@ Select your name at the top right. There you can switch between **Light**, **Dar
 - **Start an onboarding:** select "New onboarding" and enter all master data. It is entered only here. The IBAN may be missing.
 - **Start an offboarding:** select "New offboarding", then the person, the exit date and the last working day. The last working day can be before the exit date because of holidays.
 - If a script starts a case with missing information, you receive the ticket "Enter master data once".
+- **Start with a form**, if IT has [set it up](power-automate.md): fill in the Microsoft form. A few minutes later, you receive a ticket with your answers. Nothing happens to any account before you complete it. If the form was not accepted, you get an email.
 - "Invalid IBAN – please check" means that Finance has a ticket to correct it. Everything else continues.
 
 ## Department (supervisor)

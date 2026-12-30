@@ -57,6 +57,7 @@ Wählen Sie oben rechts Ihren Namen. Dort wechseln Sie zwischen **Light**, **Dar
 - **Eintritt starten:** «New onboarding» wählen und alle Stammdaten erfassen. Sie werden nur hier eingegeben. Die IBAN darf fehlen.
 - **Austritt starten:** «New offboarding» wählen, dann Person, Austrittsdatum und letzten Arbeitstag. Der letzte Arbeitstag kann wegen Ferien vor dem Austrittsdatum liegen.
 - Startet ein Skript einen Vorgang mit fehlenden Angaben, erhalten Sie das Ticket «Enter master data once».
+- **Mit einem Formular starten**, falls die IT es [eingerichtet hat](power-automate.md): das Microsoft-Formular ausfüllen. Einige Minuten später erhalten Sie ein Ticket mit den Antworten. Bevor Sie es abschliessen, geschieht mit keinem Konto etwas. Wurde das Formular nicht angenommen, erhalten Sie eine E-Mail.
 - «Invalid IBAN – please check» bedeutet: Finanzen hat ein Ticket zur Korrektur. Alles andere läuft weiter.
 
 ## Fachabteilung (Vorgesetzte)

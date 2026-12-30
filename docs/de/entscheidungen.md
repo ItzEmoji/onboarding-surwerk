@@ -61,6 +61,10 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 53 | Die `externalId` von SCIM ist die Identität eines Kontos und ändert sich nie. | Eine andere ID bedeutet eine andere Person. Ein neu vergebener Benutzername darf das alte Konto nicht öffnen. |
 | 54 | SCIM kann ein Konto schliessen, aber keines öffnen, das hier geschlossen wurde. | Entra ID würde sonst `T2_Sperren` beim nächsten Lauf rückgängig machen. |
 | 55 | SCIM ist ohne Bibliothek geschrieben. | Es braucht nur wenige Operationen, und jede muss den Regeln für Konten folgen. |
+| 56 | Formularantworten warten in einer SharePoint-Liste, und ein Skript holt sie ab. | Der Server ist ein Domänencontroller: keine eingehende Verbindung, und das Datengateway von Microsoft läuft darauf nicht. |
+| 57 | In der SharePoint-Liste sind Datumsangaben Text. | Eine Datumsspalte speichert Mitternacht in der Zeitzone der Site und kann zum Vortag werden. |
+| 58 | Das Skript verwendet das Modul `Microsoft.Graph.Authentication`. | Es meldet sich mit einem Zertifikat an. Die Anfrage selbst zu signieren wäre eigene Kryptografie. |
+| 59 | Die Datei für den Custom Connector enthält die IBAN nicht. | Sie soll nicht durch mehrere Cloud-Dienste laufen. |
 
 ## Möglichkeiten
 

@@ -52,6 +52,10 @@ completed it. Such a token cannot have `tickets:complete`, because it could conf
 - The program uses the address of the connection and ignores headers such as `X-Forwarded-For`.
 - Without HTTPS, the program can only be reached from the server itself. See [Administration guide](admin.md).
 
+## Use it from Microsoft Forms
+
+See [Microsoft Forms and Power Automate](power-automate.md).
+
 ## Use it from PowerShell
 
 ```powershell

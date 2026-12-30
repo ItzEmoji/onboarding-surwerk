@@ -75,6 +75,10 @@ Eigene Skripte können dieselbe Funktion verwenden:
 
 Im Demo-Modus erstellt das Programm bei jedem Start ein neues Token und zeigt es an.
 
+## Aus Microsoft Forms verwenden
+
+Siehe [Microsoft Forms und Power Automate](power-automate.md).
+
 ## Änderungen gegenüber Version 0.2
 
 - Jedes Skript braucht ein Token.
