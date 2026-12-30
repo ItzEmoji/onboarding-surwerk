@@ -255,9 +255,9 @@ func TestAPI_OnboardingAndOffboardingFromStartToEnd(t *testing.T) {
 		avoided  []string
 		groups   []string
 	}{
-		"outside Entwicklung": {object{}, map[string]string{"roleProfile": demo.OfficeProfile},
+		"outside Development": {object{}, map[string]string{"roleProfile": demo.OfficeProfile},
 			[]string{"T_Rolle", "T_Badge", "T_Konten", "T_Personal", "T_Begr"}, []string{"T_NDA", "T_HV", "I_IBAN"}, []string{"GG_Office", "GG_Printers"}},
-		"Entwicklung with an invalid IBAN": {object{"department": "Development", "iban": "CH9300762011623852958"},
+		"Development with an invalid IBAN": {object{"department": "Development", "iban": "CH9300762011623852958"},
 			map[string]string{"roleProfile": demo.VehicleProfile},
 			[]string{"T_NDA", "T_HV", "I_IBAN", "T_Badge", "T_Begr"}, nil, []string{"GG_HighVoltage"}},
 	}

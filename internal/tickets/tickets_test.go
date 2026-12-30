@@ -276,7 +276,7 @@ func TestOnboarding_DevelopmentWithoutDevices_OrdersAndTrains(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Contains(badge.Details, tickets.Detail{Label: "High-voltage area", Value: "Ja"}) {
+	if !slices.Contains(badge.Details, tickets.Detail{Label: "High-voltage area", Value: "Yes"}) {
 		t.Errorf("badge details = %v, want high-voltage access", badge.Details)
 	}
 }

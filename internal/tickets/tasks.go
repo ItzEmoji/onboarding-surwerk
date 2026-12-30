@@ -216,7 +216,7 @@ func (w *work) checkIBAN(element string) error {
 }
 
 // applyProfile rejects a profile whose access needs the training that only
-// people in Entwicklung receive.
+// people in Development receive.
 func (w *work) applyProfile(values map[string]string) error {
 	profile, err := store.One(w.Tx.RoleProfiles, store.Eq{"name": values["roleProfile"]})
 	if err != nil {
@@ -272,11 +272,11 @@ func (w *work) badgeDetails() ([]Detail, error) {
 		case !w.employee.Trained():
 			return texts.AccessLocked
 		}
-		return "Ja"
+		return texts.Yes
 	}
 	charging := texts.No
 	if profile.ChargingStation {
-		charging = "Ja"
+		charging = texts.Yes
 	}
 	return []Detail{
 		{texts.LocationAccess, location.Name},
