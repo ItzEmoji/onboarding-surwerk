@@ -111,7 +111,7 @@ func userForm(_ *store.Tx, u model.User) ([]tickets.Field, error) {
 	return append(fields, active(u.ID, u.Active)), nil
 }
 
-func applyUser(_ *store.Tx, u *model.User, values map[string]string) error {
+func applyUser(tx *store.Tx, u *model.User, values map[string]string) error {
 	if u.ID == 0 {
 		u.Type = model.AccountType(values["type"])
 	}
@@ -127,7 +127,9 @@ func applyUser(_ *store.Tx, u *model.User, values map[string]string) error {
 		}
 	}
 	if u.Active && values["active"] != "true" {
-		accounts.Deactivate(u)
+		if err := accounts.Deactivate(tx, u); err != nil {
+			return err
+		}
 	}
 	u.Active, u.Roles = values["active"] == "true", nil
 	for _, role := range model.AssignableRoles {

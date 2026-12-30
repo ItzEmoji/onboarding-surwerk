@@ -86,6 +86,11 @@ func (f *fixture) update(fn func(*store.Tx) error) {
 
 func (f *fixture) as(username string) tickets.Actor { return tickets.As(f.users[username]) }
 
+// script is a request with a service token that may do everything.
+func (f *fixture) script() tickets.Actor {
+	return tickets.ViaToken(model.APIToken{Kind: model.ServiceToken, Name: "Script", Permissions: model.Permissions}, f.users[demo.Admin])
+}
+
 func (f *fixture) onboard(input map[string]string) string {
 	f.t.Helper()
 	started, err := f.service.StartOnboarding(f.ctx, f.as("anna.keller"), input)
@@ -407,7 +412,7 @@ func TestOnboarding_OutsideDevelopment_RefusesHighVoltageProfile(t *testing.T) {
 	f := setup(t, 1)
 	number := f.onboard(demo.Person("Lea", "Müller", "Finance", entry))
 	for name, actor := range map[string]tickets.Actor{
-		"supervisor": f.as("hans.meier"), "administrator": f.as(demo.Admin), "API": tickets.ViaAPI("Script"),
+		"supervisor": f.as("hans.meier"), "administrator": f.as(demo.Admin), "API": f.script(),
 	} {
 		t.Run(name, func(t *testing.T) {
 			err := f.service.Complete(f.ctx, actor, f.ticket(number, "T_Rolle").Number, map[string]string{"roleProfile": demo.VehicleProfile})
@@ -782,7 +787,7 @@ func TestOffboarding_EndsWithAuditRecord(t *testing.T) {
 func TestOffboarding_ReadBackFailureBlocksCompletion(t *testing.T) {
 	f := setup(t, 1)
 	f.hired("Marco")
-	started, err := f.service.StartOffboarding(f.ctx, tickets.ViaAPI(""),
+	started, err := f.service.StartOffboarding(f.ctx, f.script(),
 		map[string]string{"personnelNumber": "10001", "exitDate": "2027-01-12", "lastWorkDay": "2027-01-11"})
 	if err != nil {
 		t.Fatal(err)
@@ -832,7 +837,7 @@ func TestOffboarding_ChecksDatesAndPerson(t *testing.T) {
 
 func TestStart_IncompleteData_GivesHRATicketWithTheInput(t *testing.T) {
 	f := setup(t, 1)
-	started, err := f.service.StartOnboarding(f.ctx, tickets.ViaAPI("Script"),
+	started, err := f.service.StartOnboarding(f.ctx, f.script(),
 		map[string]string{"firstName": "Lea", "lastName": "Müller", "entryDate": entry, "supervisor": "unknown", "iban": demo.ValidIBAN})
 	if err != nil {
 		t.Fatal(err)
@@ -855,12 +860,12 @@ func TestStart_IncompleteData_GivesHRATicketWithTheInput(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.wantOpen(started.CaseNumber, "T_Rolle", "T_KST", "T_Aufsetzen")
-	f.wantHistory(started.CaseNumber, "Script (via API, not verified)")
+	f.wantHistory(started.CaseNumber, "Alex Admin via API token “Script”")
 }
 
 func TestStart_RejectsMistakesAndDuplicates(t *testing.T) {
 	f := setup(t, 1)
-	api := tickets.ViaAPI("")
+	api := f.script()
 	bad := demo.Person("Lea", "Müller", "Finance", "1.2.2027")
 	_, err := f.service.StartOnboarding(f.ctx, api, bad)
 	wantCode(t, err, tickets.Invalid)
@@ -949,7 +954,7 @@ func TestEveryElementIsImplemented(t *testing.T) {
 	number := f.onboard(input)
 	f.do(number, "T_KST", "I_IBAN", "T_Konten", "T_Budget", "I_Lieferung", "T_Aufsetzen", "T_Rolle", "T_Einf", "T_NDA", "T_HV",
 		"T_Badge", "T_Kaffee", "T_Personal", "T_Begr")
-	started, err := f.service.StartOffboarding(f.ctx, tickets.ViaAPI(""), map[string]string{"personnelNumber": "10001"})
+	started, err := f.service.StartOffboarding(f.ctx, f.script(), map[string]string{"personnelNumber": "10001"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -983,7 +988,7 @@ func TestDemoData_LoadsCasesAtDifferentStages(t *testing.T) {
 	if err := demo.Load(f.ctx, &fresh); err != nil {
 		t.Fatal(err)
 	}
-	rows, err := fresh.Tickets(f.ctx, tickets.ViaAPI(""), tickets.TicketFilter{})
+	rows, err := fresh.Tickets(f.ctx, f.script(), tickets.TicketFilter{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -996,7 +1001,7 @@ func TestDemoData_LoadsCasesAtDifferentStages(t *testing.T) {
 			t.Errorf("no open ticket for %s in %v", want, open)
 		}
 	}
-	finished, err := fresh.Cases(f.ctx, tickets.ViaAPI(""), "", string(model.Offboarding), string(model.CaseDone))
+	finished, err := fresh.Cases(f.ctx, f.script(), "", string(model.Offboarding), string(model.CaseDone))
 	if err != nil || len(finished) != 1 {
 		t.Errorf("%d finished offboardings (error %v), want one", len(finished), err)
 	}

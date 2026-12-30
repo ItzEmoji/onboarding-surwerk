@@ -26,9 +26,9 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 18 | Auch Gruppen müssen in der Ziel-OU liegen, damit das Programm Mitglieder hinzufügt oder entfernt. | Eine Mitgliedschaft wird am Gruppenobjekt gespeichert, und ausserhalb der OU wird nichts verändert. Bleibt beim Austritt eine fremde Gruppe übrig, wird das Konto trotzdem gesperrt; der Schritt meldet die Gruppe und lässt sich nach der Bereinigung von Hand wiederholen. |
 | 19 | Bei einer Wiederholung findet `T_AD` das Konto über die Personalnummer. Ein Konto mit anderem Namen oder ein bereits benutztes Konto wird nicht übernommen. | Der Schritt setzt ein neues Passwort. Das darf nie das Konto einer anderen Person treffen, etwa wenn eine neue Datenbank wieder bei derselben Nummer beginnt. |
 | 20 | Der Standort steht im AD im Attribut `physicalDeliveryOfficeName` («Büro»). | Der Standort bezeichnet ein Gebäude und keine Adresse. |
-| 21 | Die API antwortet nur dem Server selbst und freigegebenen Adressen. Als «Server selbst» gelten Loopback und alle eigenen Adressen des Rechners. | Ein Skript auf dem Server, das den Rechnernamen verwendet, kommt mit der Netzwerkadresse des Servers an. |
+| 21 | (Seit 41 freiwillig) Die API antwortet nur dem Server selbst und freigegebenen Adressen. Als «Server selbst» gelten Loopback und alle eigenen Adressen des Rechners. | Ein Skript auf dem Server, das den Rechnernamen verwendet, kommt mit der Netzwerkadresse des Servers an. |
 | 22 | Die Beschreibung unter `/api/docs` ist ohne Einschränkung lesbar. | Sie enthält keine Daten und steht auch im öffentlichen Quellcode. |
-| 23 | `GET /api/v1/health` prüft das Active Directory höchstens einmal pro Minute. | Eine Überwachung mit falschem Passwort könnte sonst das Dienstkonto sperren. |
+| 23 | (Ersetzt durch 41) `GET /api/v1/health` prüft das Active Directory höchstens einmal pro Minute. | Eine Überwachung mit falschem Passwort könnte sonst das Dienstkonto sperren. |
 | 24 | Zustände heissen in der API englisch (`open`, `done` …). | Texte der Oberfläche können sich ändern, ohne dass Skripte brechen. |
 | 25 | Der Dienst läuft unter dem virtuellen Konto `NT SERVICE\SurrwerkTickets`. | Es hat kein Passwort, das jemand verwalten muss, und keine Administratorrechte. Die Alternative LocalSystem dürfte auf einem Domänencontroller alles. |
 | 26 | Das Dienstkonto für LDAPS liegt ausserhalb der Ziel-OU und erhält nur einzelne Rechte darauf. | Es kann seine eigenen Rechte nicht ändern und nichts löschen. |
@@ -46,6 +46,10 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 38 | Fehlversuche zählen im Speicher, pro Konto und pro Adresse, bevor das Passwort geprüft wird. | Viele gleichzeitige Anfragen kommen nicht an der Grenze vorbei. Sie liegt unter der AD-Sperre, also kann hier niemand AD-Konten sperren. |
 | 39 | Der Austritt meldet ein lokales Konto mit demselben Benutzernamen nur. | Ein Name beweist nicht, dass das Konto der Person gehört. |
 | 40 | Ohne HTTPS ist das Programm nur auf dem Server selbst erreichbar und lehnt jede andere Adresse ab. | Eine Warnung im Protokoll würde übersehen. Passwörter dürfen nicht lesbar durchs Netz. |
+| 41 | Jede Anfrage an die API braucht ein Token, auch vom Server selbst. Die Prüfung des Hostnamens und der Endpunkt `/health` entfallen; `/healthz` sagt nur, dass das Programm läuft. | Die Adresse sagt, welcher Rechner anfragt, nicht wer. Eine fremde Seite im Browser kennt das Token nicht, ein geänderter DNS-Name bringt ihr also nichts. |
+| 42 | Tokens werden als SHA-256 ohne Salt gespeichert. | Ein Token hat 256 zufällige Bits und lässt sich nicht erraten. Ein langsamer Passwort-Hash würde nur jede Anfrage bremsen. |
+| 43 | Ein Dienst-Token arbeitet für alle Teams und bleibt gültig, wenn die erstellende Person geht. | Seine Berechtigungen begrenzen es, und ein Import soll nicht wegen eines Stellenwechsels stehen bleiben. Die Liste zeigt den Besitzer. |
+| 44 | Ein Token mit Bestätigung durch HR kann keine Tickets abschliessen. | Sonst könnte es seine eigenen Vorgänge bestätigen. |
 
 ## Möglichkeiten
 

@@ -35,7 +35,7 @@ const (
 	LogDirectoryDisabled = "Disabled or missing in Active Directory, access ended: "
 	DisabledInDirectory  = "No, disabled in AD"
 	System               = "System"
-	AppAccountClosed     = ": deactivated, sessions ended"
+	AppAccountClosed     = ": deactivated, sessions ended, personal API tokens revoked"
 	AppAccountToCheck    = " has the same user name. Please check whether it belongs to the person."
 	NoAppAccount         = "The person had no account"
 	LogAppAccounts       = "Access to this application: %s"
@@ -241,10 +241,8 @@ const (
 	StatusTemplate            = "Template: status to everyone involved"
 	StatusDefault             = "Hello\n\n{name} starts on {start}. Account, badge and devices are ready.\nCase: {case}\n\nOnboarding platform"
 	APIOn                     = "REST API switched on"
-	APIAllowed                = "Additional allowed addresses"
+	APIAllowed                = "Allowed addresses"
 	APIAllowedHelp            = "One IP address or network per line, e.g. 192.168.1.0/24. The server itself is always allowed."
-	APIHosts                  = "Additional host names of the server"
-	APIHostsHelp              = "One name per line under which callers address the server. localhost and the computer name are always allowed."
 	ADLoginOn                 = "Sign-in with the AD password"
 	ADLoginOnHelp             = "Adds “Domain account” to the sign-in page. Needs an LDAPS connection."
 	LoginAttempts             = "Wrong passwords before a pause"
@@ -270,7 +268,6 @@ const (
 	PatternNeedsName          = "The pattern needs {firstname} or {lastname}"
 	DomainInvalid             = "This is not a valid domain"
 	NetworkInvalid            = "%q is neither an IP address nor a network"
-	HostInvalid               = "%q: Please enter only the name, without a port and without http://"
 	GroupRoleInvalid          = "%q: Please enter group name=role with an existing role"
 )
 
@@ -368,7 +365,6 @@ const (
 const (
 	TrainingMissing = "Without the confirmed high-voltage training (T_HV), no access to the workshop or to high voltage is granted"
 	Unknown         = "Unknown"
-	ViaAPI          = " (via API, not verified)"
 	CaseClosed      = "The case %s is already closed"
 )
 
@@ -497,7 +493,7 @@ const (
 	SimulationHelp       = "In simulation mode, Active Directory stays unchanged."
 	ProcessHelp          = "Changes apply to new tickets and timers. A due date only affects display and order."
 	MailHelp             = "Notifications only go to internal users."
-	APIHelp              = "The API has no sign-in. Anybody who calls it from an allowed address can work on all tickets."
+	APIHelp              = "Every request needs an API token."
 	AccessHelp           = "Local accounts always work, even if Active Directory is not reachable. Domain passwords are checked by Active Directory and never stored here."
 	SettingsSaved        = "The settings are saved."
 	EntryUnknown         = "This entry does not exist"
@@ -522,7 +518,6 @@ const (
 const (
 	InternalError     = "An internal error has occurred. The server log contains the details."
 	APIAddressRefused = "API calls are not allowed from this address. The administrators can allow further addresses."
-	APIHostRefused    = "The host name of the request is not allowed. The administrators can allow further host names."
 	DatabaseOffline   = "The database is not reachable"
 	APIOff            = "The API is switched off"
 	APIContentType    = "Please use the content type “application/json; charset=utf-8”"
@@ -531,7 +526,6 @@ const (
 	APINotJSON        = "The content is not a valid JSON object"
 	APIMoreContent    = "There is more content after the JSON object"
 	APIValueKind      = "” must be a text, a number or true/false"
-	APIActorLength    = "actor: Please give a name of at most 80 characters"
 	APITypes          = "type: Possible values are "
 	APICaseStatuses   = "status: Possible values are running, done and cancelled"
 	APITicketStatuses = "status: Possible values are all, open, in_progress, done, failed and cancelled"
@@ -604,4 +598,34 @@ const (
 // Texts of internal/web/session.go.
 const (
 	SignIn = "Sign in"
+)
+
+// Texts about API tokens.
+const (
+	ViaToken             = "%s via API token “%s”"
+	WaitsForHR           = "HR must confirm the data before the case continues"
+	TokenInvalid         = "This request needs a valid API token: “Authorization: Bearer <token>”. The token is missing, unknown, expired or revoked."
+	TokenAddressRefused  = "This token cannot be used from this address"
+	TokenPermission      = "The token does not have the permission “%s”"
+	TokenNameRule        = "Please give the token a name of at most 60 characters"
+	TokenNeedsPermission = "Please choose at least one permission"
+	TokenDaysRule        = "Please enter a number of days from 1 to %d"
+	TokenConfirmsItself  = "A token that needs the confirmation of HR must not complete tickets. Otherwise it could confirm its own cases."
+	LogTokenCreated      = "API token created: %s (%s; %s; valid for %d days)"
+	LogTokenRevoked      = "API token revoked: "
+	TokenRevoked         = "The token is revoked."
+	APITokens            = "API tokens"
+	ServiceTokensHelp    = "Service tokens are for scripts and Power Automate. They work for all teams, but only with the permissions you choose. People create their own tokens in the menu at the top right."
+	PersonalTokensHelp   = "With a token, a script can work in your name. It never has more rights than you have right now."
+	TokenNameLabel       = "Name of the token"
+	TokenNameHelp        = "Say what uses it, for example “Forms import”. The name appears in the history."
+	TokenDaysLabel       = "Valid for days"
+	TokenDaysHelp        = "At most 365. Shorter is safer."
+	TokenFromLabel       = "Allowed source addresses"
+	TokenFromHelp        = "One IP address or network per line. Empty: every address."
+	TokenConfirmLabel    = "Require HR confirmation for new cases"
+	TokenConfirmHelp     = "The first ticket stays open with the submitted data. No account is created or locked before HR has completed it."
+	PermissionPrefix     = "Permission: "
+	APIRestricted        = "Only accept requests from certain addresses"
+	APIRestrictedHelp    = "On: only the server itself and the addresses below. Off: every address with a valid token."
 )

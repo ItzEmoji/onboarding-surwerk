@@ -17,7 +17,8 @@ Changes apply at once, except for the database connection. Every change is in th
 | Active Directory | Connection, target OU, pattern for login names, simulation mode |
 | Search in AD | Look up users and groups, changes nothing |
 | Notifications, Outbox | SMTP, templates, state of every message |
-| API | Switch on and off, allowed addresses |
+| API | Switch on and off, limit to certain addresses |
+| API tokens | All tokens, create service tokens, revoke. See [REST API and tokens](api.md). |
 | Database | Check and change the connection, schema version |
 | Demo | Load sample data |
 

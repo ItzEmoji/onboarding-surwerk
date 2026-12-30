@@ -67,26 +67,30 @@ var errTraining = &Error{Code: Invalid,
 
 // Actor is whoever causes a change.
 type Actor struct {
-	user *model.User
-	api  bool
-	name string
+	user  *model.User
+	token *model.APIToken // if the request came through the API
+	name  string
 }
 
 // As returns the actor for a logged-in user.
 func As(user model.User) Actor { return Actor{user: &user, name: user.Name} }
 
-// ViaAPI returns the actor for a request to the REST API. The API has no
-// login, so the name is only what the caller claims.
-func ViaAPI(name string) Actor {
-	if name == "" {
-		name = texts.Unknown
+// ViaToken returns the actor for a request to the REST API. A personal token has
+// the rights of its owner. A service token works for all teams, limited by its
+// permissions, which the API checks. The history names the token and its owner.
+func ViaToken(token model.APIToken, owner model.User) Actor {
+	actor := Actor{token: &token, name: fmt.Sprintf(texts.ViaToken, owner.Name, token.Name)}
+	if token.Kind != model.ServiceToken {
+		actor.user = &owner
 	}
-	return Actor{api: true, name: name + texts.ViaAPI}
+	return actor
 }
+
+func (a Actor) isService() bool { return a.token != nil && a.user == nil }
 
 var system = Actor{name: "System"}
 
-func (a Actor) has(role model.Role) bool { return a.api || a.user != nil && a.user.Has(role) }
+func (a Actor) has(role model.Role) bool { return a.isService() || a.user != nil && a.user.Has(role) }
 
 // owns is the rule that every team changes only its own tickets. Everyone who
 // is logged in may read all of them.
@@ -101,7 +105,11 @@ func (a Actor) owns(ticket model.Ticket) bool {
 }
 
 // seesIBAN reports whether the actor may know about the bank account at all.
+// Of the service tokens, only those that may complete the tickets of Finance do.
 func (a Actor) seesIBAN() bool {
+	if a.isService() {
+		return a.token.Allows(model.CompleteTickets)
+	}
 	return a.has(model.RoleHR) || a.has(model.RoleFinance) || a.has(model.RoleAdmin)
 }
 

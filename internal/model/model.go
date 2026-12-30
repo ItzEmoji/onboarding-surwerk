@@ -442,3 +442,48 @@ type SimulatedAccount struct {
 	Enabled    bool     `db:"enabled"`
 	Groups     []string `db:"ad_groups,json"`
 }
+
+// TokenKind says who created a token and what limits it.
+type TokenKind string
+
+// The kinds of tokens.
+const (
+	PersonalToken TokenKind = "personal" // never more rights than its owner has right now
+	ServiceToken  TokenKind = "service"  // for scripts; an administrator chose the permissions
+)
+
+// Permission allows a token to use a part of the API.
+type Permission string
+
+// The permissions of tokens.
+const (
+	CreateCases      Permission = "cases:create"
+	ReadCases        Permission = "cases:read"
+	ReadTickets      Permission = "tickets:read"
+	CompleteTickets  Permission = "tickets:complete"
+	ReadRoleProfiles Permission = "role-profiles:read"
+)
+
+// Permissions lists all permissions in display order.
+var Permissions = []Permission{CreateCases, ReadCases, ReadTickets, CompleteTickets, ReadRoleProfiles}
+
+// APIToken gives access to the REST API.
+type APIToken struct {
+	ID             int64        `db:"id"`
+	Kind           TokenKind    `db:"kind"`
+	Name           string       `db:"name"`
+	OwnerID        int64        `db:"owner_id"`
+	Hash           string       `db:"hash,unique"` // SHA-256; the token itself is not stored
+	Permissions    []Permission `db:"permissions,json"`
+	AllowedFrom    []string     `db:"allowed_from,json"` // networks; empty means everywhere
+	HRConfirmation bool         `db:"hr_confirmation"`   // a new case waits until HR has checked the data
+	CreatedAt      time.Time    `db:"created_at"`
+	ExpiresAt      time.Time    `db:"expires_at"`
+	LastUsedAt     time.Time    `db:"last_used_at,null"`
+	Revoked        bool         `db:"revoked"`
+}
+
+// Allows reports whether the token has the permission.
+func (t APIToken) Allows(permission Permission) bool {
+	return slices.Contains(t.Permissions, permission)
+}

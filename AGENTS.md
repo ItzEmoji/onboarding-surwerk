@@ -148,7 +148,8 @@ All other automatic steps run directly inside the transaction, in `work.Automati
 11. The initial password is encrypted, shown exactly once, and never returned by the API or written to a log.
 12. Everybody who is logged in may read all cases and tickets. Only the responsible team and administrators may change
     them. The server checks this; hiding a button is not enough.
-13. The API has no login by design. Keep its protections in `guard`: caller address, host name, JSON only, no CORS.
+13. Every API request needs a token, also from the server itself. Keep the checks in `guard`: token, permission, caller
+    address, JSON only, no CORS. A token is shown once, stored as a hash, and never put into an address or a log.
     Never trust headers such as `X-Forwarded-For`.
 14. LDAP uses LDAPS with certificate verification, always. The program changes nothing outside the target OU and never
     deletes AD objects. A failed connection never falls back to the simulation.
@@ -253,7 +254,7 @@ automatically in its group. Check whether it needs its own validation, and descr
 that defines `content`. Page handlers require a login, admin routes also the administrator role. Link the page.
 
 **Add an API endpoint.** Only if a process step is impossible without it. Add it to `apiRoutes` in `internal/web/api.go`
-and to `openapi.json`, with a summary and an `x-powershell` example. A test compares the two.
+and to `openapi.json`, with its permission, a summary and an `x-powershell` example. A test compares the two.
 
 ## 7. Git and pull requests
 
@@ -289,6 +290,7 @@ and to `openapi.json`, with a summary and an `x-powershell` example. A test comp
 | How should it look? | [`DESIGN.md`](DESIGN.md) |
 | How is it installed and operated? | [`README.md`](README.md), [`docs/admin.md`](docs/admin.md) |
 | How do accounts, sign-in and sessions work? | [`docs/authentication.md`](docs/authentication.md) |
+| How do API tokens work? | [`docs/api.md`](docs/api.md) |
 | How do the teams use it? | [`docs/user-guide.md`](docs/user-guide.md) |
 | How is it presented? | [`docs/demo.md`](docs/demo.md) |
 | What was really tested, and what is still open? | [`docs/test-report.md`](docs/test-report.md): enter only results you have observed |

@@ -65,3 +65,14 @@ func (s MessageStatus) Label() string {
 func (t AccountType) Label() string {
 	return cmp.Or(map[AccountType]string{AccountLocal: "Local account", AccountDomain: "Domain account", AccountSSO: "SSO account"}[t], string(t))
 }
+
+// Label returns the kind of token for people.
+func (k TokenKind) Label() string {
+	return cmp.Or(map[TokenKind]string{PersonalToken: "Personal", ServiceToken: "Service"}[k], string(k))
+}
+
+// Label explains the permission to people.
+func (p Permission) Label() string {
+	return cmp.Or(map[Permission]string{CreateCases: "Start cases", ReadCases: "Read cases", ReadTickets: "Read tickets",
+		CompleteTickets: "Complete and comment on tickets", ReadRoleProfiles: "Read role profiles"}[p], string(p))
+}

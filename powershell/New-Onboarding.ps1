@@ -21,8 +21,9 @@
     Workload in per cent, 1 to 100.
 .PARAMETER CsvPath
     Path to a CSV file with one row per person.
-.PARAMETER Actor
-    Name for the history. It appears there with the note "via API, not verified".
+.PARAMETER Token
+    API token with the permission cases:create. Without it, the script uses the environment variable
+    SURRWERK_API_TOKEN. The token is never printed or stored.
 .PARAMETER BaseUrl
     Address of the ticket system.
 .EXAMPLE
@@ -45,11 +46,12 @@ param(
     [Parameter(ParameterSetName = 'Person')] [string] $Location,
     [Parameter(ParameterSetName = 'Person')] [string] $Iban,
     [Parameter(Mandatory, ParameterSetName = 'Csv')] [string] $CsvPath,
-    [string] $Actor = [Environment]::UserName,
+    [securestring] $Token,
     [string] $BaseUrl = 'http://localhost:8080'
 )
 
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/Invoke-TicketApi.ps1"
 . "$PSScriptRoot/Test-Iban.ps1"
 
 if ($CsvPath) {
@@ -76,21 +78,18 @@ foreach ($person in $people) {
         Write-Warning "${where}: $($check.Reason). The case starts anyway, and Finance clarifies the number."
     }
 
-    $body = @{ actor = $Actor }
+    $body = @{}
     foreach ($field in $fields) {
         if ($person.$field) { $body[$field] = "$($person.$field)" }
     }
     if (-not $PSCmdlet.ShouldProcess("$where, start date $($person.EntryDate)", 'Start onboarding')) { continue }
     try {
-        $case = Invoke-RestMethod -Method Post -Uri "$BaseUrl/api/v1/onboardings" `
-            -ContentType 'application/json; charset=utf-8' -Body ($body | ConvertTo-Json)
+        $case = Invoke-TicketApi /api/v1/onboardings -Body $body -Token $Token -BaseUrl $BaseUrl
         # The IBAN was already reported above.
         $case.warnings | Where-Object { $_ -notlike '*IBAN*' } | ForEach-Object { Write-Warning "${where}: $_" }
         [pscustomobject]@{ Name = $name; CaseNumber = $case.caseNumber; Url = $case.url }
     } catch {
-        # The server explains the problem in JSON. Without an answer, the message of PowerShell must do.
-        $message = try { ($_.ErrorDetails.Message | ConvertFrom-Json).error.message } catch { $null }
-        Write-Error "${where}: $($message ?? $_.Exception.Message)" -ErrorAction Continue
+        Write-Error "${where}: $($_.Exception.Message)" -ErrorAction Continue
         $failed++ # the other rows still get their chance
     }
 }

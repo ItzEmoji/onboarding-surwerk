@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/getkin/kin-openapi/openapi3"
@@ -28,11 +29,14 @@ func TestOpenAPI_IsValidAndMatchesRoutes(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, d := range docs {
-		if d.Summary == "" || d.Example == "" {
+		if d.Summary == "" || d.Example == "" || !strings.Contains(d.Example, "-Token $token") {
 			t.Errorf("%s %s has no summary or no example", d.Method, d.Path)
 		}
 	}
-	for _, r := range apiRoutes() {
+	for i, r := range apiRoutes() {
+		if docs[i].Permission != string(r.permission) {
+			t.Errorf("%s %s needs %s, described is %q", r.method, r.path, r.permission, docs[i].Permission)
+		}
 		registered = append(registered, r.method+" "+r.path)
 	}
 	slices.Sort(described)

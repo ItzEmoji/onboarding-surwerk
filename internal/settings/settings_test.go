@@ -43,7 +43,6 @@ func TestValidate_RejectsBadValues(t *testing.T) {
 		"time":                      {BadgeFrom, "25:00", "time such as"},
 		"window ends before start":  {BadgeTo, "06:00", "after the start"},
 		"network":                   {APIAllowed, "10.0.0.0/99", "nor a network"},
-		"host with port":            {APIHosts, "server:8080", "without a port"},
 		"unknown role":              {GroupRoles, "GG_IT=Boss", "existing role"},
 		"SMTP without server":       {SMTPEnabled, "true", "SMTP server"},
 		"real AD without server":    {LDAPSimulation, "false", "required"},

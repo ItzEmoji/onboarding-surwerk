@@ -109,6 +109,7 @@ func memoryTx(data *memoryData) *Tx {
 		Settings:     newMemoryTable[model.Setting](data, "settings"),
 		Log:          newMemoryTable[model.LogEntry](data, "audit_log"),
 		Audits:       newMemoryTable[model.AuditRecord](data, "audit_records"),
+		APITokens:    newMemoryTable[model.APIToken](data, "api_tokens"),
 		Simulated:    newMemoryTable[model.SimulatedAccount](data, "simulated_accounts"),
 		Next: func(name string) (int64, error) {
 			if data.readOnly {

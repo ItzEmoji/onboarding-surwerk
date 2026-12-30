@@ -1,0 +1,9 @@
+{{define "content"}}
+<div class="admin">
+{{template "adminhead" .Data}}
+<section>
+<header class="pagehead"><div><h1>{{.Data.Title}}</h1><p class="lead">{{.Data.Help}}</p></div></header>
+{{template "tokens" .Data.Content}}
+</section>
+</div>
+{{end}}

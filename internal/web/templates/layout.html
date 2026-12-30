@@ -28,6 +28,7 @@
         {{template "theme"}}
         <fieldset class="theme" data-animation="{{.User.Username}}"><legend>Animations</legend>
           <label><input type="radio" name="animation" value="on" checked><span>On</span></label><label><input type="radio" name="animation" value="off"><span>Off</span></label></fieldset>
+        <p><a href="/profile/tokens">API tokens</a></p>
         {{if eq .User.Type "local"}}<p><a href="/password">Change password</a></p>{{end}}
         <form method="post" action="/logout"><button class="plain">{{template "icon" "leave"}}Sign out</button></form>
       </div></details>
@@ -123,6 +124,26 @@
 </div>
 {{end}}
 {{end}}
+{{end}}
+
+{{define "tokens"}}
+{{$list := .}}
+{{if .Secret}}<div class="card stack" role="status"><h2>New token “{{.Name}}”</h2>
+  <p>Copy it now. It is shown only once and cannot be displayed again.</p>
+  <div class="example"><pre id="new-token" tabindex="0"><code>{{.Secret}}</code></pre><button type="button" data-copy="new-token" aria-label="Copy the token">Copy</button></div></div>{{end}}
+{{if .Tokens}}<div class="table"><table><thead><tr><th>Name</th>{{if .Admin}}<th>Kind and owner</th>{{end}}<th>Permissions</th><th>Valid until</th><th>Last use</th><th></th></tr></thead>
+<tbody>{{range .Tokens}}<tr><td>{{.Name}}<small>Created on {{datetime .CreatedAt}}</small></td>{{if $list.Admin}}<td>{{.Kind.Label}}<small>{{.Owner}}</small></td>{{end}}
+  <td>{{range $i, $p := .Permissions}}{{if $i}}, {{end}}{{$p.Label}}{{end}}{{if .HRConfirmation}}<small>New cases need the confirmation of HR</small>{{end}}{{if .AllowedFrom}}<small>Only from {{join .AllowedFrom ", "}}</small>{{end}}</td>
+  <td>{{if .Revoked}}Revoked{{else if .Expired}}Expired{{else}}{{datetime .ExpiresAt}}{{end}}</td>
+  <td>{{if .LastUsedAt.IsZero}}Never{{else}}{{datetime .LastUsedAt}}{{end}}</td>
+  <td>{{if not (or .Revoked .Expired)}}<form method="post" action="{{$list.Path}}/{{.ID}}/revoke"><button class="destructive" aria-label="Revoke {{.Name}}">Revoke</button></form>{{end}}</td></tr>{{end}}</tbody></table></div>
+{{else}}<p>There are no tokens yet.</p>{{end}}
+<h2>Create a token</h2>
+<form method="post" action="{{.Path}}" class="stack card">
+  {{template "fields" .Form}}
+  <button class="primary">Create token</button>
+</form>
+<p class="help">How to use it: <a href="/api/docs">API description</a></p>
 {{end}}
 
 {{define "adminhead"}}

@@ -13,6 +13,8 @@ BeforeDiscovery {
 BeforeAll {
     $folder = Resolve-Path "$PSScriptRoot/.."
     . "$folder/Test-Iban.ps1"
+    $token = ConvertTo-SecureString 'swt_test' -AsPlainText -Force
+    $env:SURRWERK_API_TOKEN = 'swt_environment'
 
     # Builds the error that Invoke-RestMethod throws when the server refuses.
     function New-ApiError([string] $Message) {
@@ -35,6 +37,37 @@ Describe 'Test-Iban' {
         $result = Test-Iban 'CH9300762011623852958'
         $result.Reason | Should -BeLike '*checksum*'
         $result.Reason | Should -Not -BeLike '*0076*'
+    }
+}
+
+AfterAll { Remove-Item Env:SURRWERK_API_TOKEN -ErrorAction Ignore }
+
+Describe 'API token' {
+    BeforeEach {
+        $env:SURRWERK_API_TOKEN = 'swt_environment'
+        Mock Invoke-RestMethod { [pscustomobject]@{ caseNumber = 'EIN-2027-0001'; url = 'x'; warnings = @() } }
+    }
+    It 'comes from the parameter first, then from the environment' {
+        $null = & "$folder/New-Onboarding.ps1" @person -Token $token
+        Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter {
+            $Authentication -eq 'Bearer' -and [Net.NetworkCredential]::new('', $Token).Password -ceq 'swt_test' -and "$Uri" -notmatch 'swt_'
+        }
+        $null = & "$folder/New-Onboarding.ps1" @person
+        Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter { [Net.NetworkCredential]::new('', $Token).Password -ceq 'swt_environment' }
+    }
+    It 'is required, but not with -WhatIf' {
+        Remove-Item Env:SURRWERK_API_TOKEN
+        $null = & "$folder/New-Onboarding.ps1" @person -ErrorVariable problems 2>$null
+        "$problems" | Should -BeLike '*SURRWERK_API_TOKEN*'
+        $null = & "$folder/New-Onboarding.ps1" @person -WhatIf -ErrorVariable problems
+        $problems | Should -BeNullOrEmpty
+        Should -Invoke Invoke-RestMethod -Times 0 -Exactly
+    }
+    It 'does not leave this computer without HTTPS' {
+        $null = & "$folder/New-Onboarding.ps1" @person -BaseUrl 'http://server:8080' -ErrorVariable problems 2>$null
+        "$problems" | Should -BeLike '*without encryption*'
+        "$problems" | Should -Not -BeLike '*swt_*'
+        Should -Invoke Invoke-RestMethod -Times 0 -Exactly
     }
 }
 
@@ -108,11 +141,11 @@ Describe 'Start-Offboarding.ps1' {
         @{ Person = '10042'; Field = 'personnelNumber' }
         @{ Person = 'lea.mueller'; Field = 'login' }
     ) {
-        $case = & "$folder/Start-Offboarding.ps1" $Person 2027-06-30 2027-06-25 -BaseUrl 'http://server:9000'
+        $case = & "$folder/Start-Offboarding.ps1" $Person 2027-06-30 2027-06-25 -BaseUrl 'https://server:9000'
         $case.CaseNumber | Should -Be 'AUS-2027-0001'
         Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter {
             $sent = $Body | ConvertFrom-Json
-            $Uri -eq 'http://server:9000/api/v1/offboardings' -and $sent.$Field -eq $Person -and
+            $Uri -eq 'https://server:9000/api/v1/offboardings' -and $sent.$Field -eq $Person -and
             $sent.exitDate -eq '2027-06-30' -and $sent.lastWorkDay -eq '2027-06-25'
         }
     }
@@ -162,7 +195,7 @@ Describe 'All scripts' {
         $syntax.ScriptRequirements.RequiredPSVersion | Should -Be ([version]'7.0')
     }
     It '<Name> has help with an example' -TestCases $scripts {
-        $help = if ($Name -eq 'Test-Iban.ps1') { Get-Help Test-Iban } else { Get-Help $Path }
+        $help = if ($Name -in 'Test-Iban.ps1', 'Invoke-TicketApi.ps1') { . $Path; Get-Help $Name.Replace('.ps1', '') } else { Get-Help $Path }
         $help.Synopsis | Should -Not -BeNullOrEmpty
         $help.examples.example | Should -Not -BeNullOrEmpty
     }

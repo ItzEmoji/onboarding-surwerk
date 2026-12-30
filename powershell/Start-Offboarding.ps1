@@ -12,8 +12,9 @@
     Exit date (end of the employment contract) in the format YYYY-MM-DD.
 .PARAMETER LastWorkDay
     Last working day in the format YYYY-MM-DD. It can be before the exit date because of holidays.
-.PARAMETER Actor
-    Name for the history. It appears there with the note "via API, not verified".
+.PARAMETER Token
+    API token with the permission cases:create. Without it, the script uses the environment variable
+    SURRWERK_API_TOKEN. The token is never printed or stored.
 .PARAMETER BaseUrl
     Address of the ticket system.
 .EXAMPLE
@@ -26,23 +27,21 @@ param(
     [Parameter(Mandatory, Position = 0)] [string] $Person,
     [Parameter(Mandatory, Position = 1)] [string] $ExitDate,
     [Parameter(Mandatory, Position = 2)] [string] $LastWorkDay,
-    [string] $Actor = [Environment]::UserName,
+    [securestring] $Token,
     [string] $BaseUrl = 'http://localhost:8080'
 )
 
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/Invoke-TicketApi.ps1"
 
-$body = @{ exitDate = $ExitDate; lastWorkDay = $LastWorkDay; actor = $Actor }
+$body = @{ exitDate = $ExitDate; lastWorkDay = $LastWorkDay }
 $body[$Person -match '^\d+$' ? 'personnelNumber' : 'login'] = $Person
 
 if (-not $PSCmdlet.ShouldProcess("$Person, last working day $LastWorkDay", 'Start offboarding')) { return }
 try {
-    $case = Invoke-RestMethod -Method Post -Uri "$BaseUrl/api/v1/offboardings" `
-        -ContentType 'application/json; charset=utf-8' -Body ($body | ConvertTo-Json)
+    $case = Invoke-TicketApi /api/v1/offboardings -Body $body -Token $Token -BaseUrl $BaseUrl
 } catch {
-    # The server explains the problem in JSON. Without an answer, the message of PowerShell must do.
-    $message = try { ($_.ErrorDetails.Message | ConvertFrom-Json).error.message } catch { $null }
-    Write-Error "${Person}: $($message ?? $_.Exception.Message)" -ErrorAction Continue
+    Write-Error "${Person}: $($_.Exception.Message)" -ErrorAction Continue
     exit 1
 }
 $case.warnings | ForEach-Object { Write-Warning "${Person}: $_" }

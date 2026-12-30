@@ -123,6 +123,13 @@ Protokoll und Schlüssel. Vorlage ist [config.example.toml](../../config.example
 
 ## Skripte und REST-API
 
+Jede Anfrage an die API braucht ein Token. Es wird im Benutzermenü unter **API tokens** erstellt und einmal pro Fenster
+eingegeben:
+
+```powershell
+$env:SURRWERK_API_TOKEN = Read-Host 'API token' -MaskInput
+```
+
 ```powershell
 ./powershell/New-Onboarding.ps1 -FirstName Lea -LastName Müller -EntryDate 2027-02-01 -Function 'Administrative assistant' `
     -Department Finance -Supervisor hans.meier -Workload 80 -Location Headquarters -Iban 'CH93 0076 2011 6238 5295 7'
@@ -137,11 +144,12 @@ Ein Austritt ist nur für Personen möglich, deren Eintritt im System abgeschlos
 Der ganze Prozess lässt sich auch ohne Weboberfläche steuern:
 
 ```powershell
-(Invoke-RestMethod http://localhost:8080/api/v1/cases).cases | Format-Table caseNumber, employee, status
+. ./powershell/Invoke-TicketApi.ps1
+(Invoke-TicketApi /api/v1/cases).cases | Format-Table caseNumber, employee, status
 ```
 
-Alle Endpunkte mit kopierbaren Beispielen zeigt das Programm unter `/api/docs`. Die API braucht keine Anmeldung und
-antwortet deshalb nur dem Server selbst und Adressen, welche die Administration freigibt.
+Alle Endpunkte mit kopierbaren Beispielen zeigt das Programm unter `/api/docs`. Tokens,
+Berechtigungen und Einschränkungen: [api.md](api.md).
 
 ## Entwicklung
 
@@ -195,6 +203,7 @@ Pull Request, Merge-Commit nach grünen Prüfungen. Daraus pflegt release-please
 |---|---|
 | [prozess.md](prozess.md) | jedes BPMN-Element mit Umsetzung und Test, Vereinfachungen |
 | [benutzerhandbuch.md](benutzerhandbuch.md) | Anleitung für jede Rolle |
+| [api.md](api.md) | API-Tokens, Berechtigungen, Verwendung in Skripten |
 | [anmeldung.md](anmeldung.md) | Kontotypen, Passwortregeln, Sitzungen, Notzugang |
 | [admin.md](admin.md) | Einstellungen, Active Directory, Sicherung, Dienst |
 | [demo.md](demo.md) | Vorführung in 10 Minuten |

@@ -27,7 +27,7 @@ var adminLinks = []adminGroup{
 	{texts.MasterData, []adminLink{{"departments", texts.Departments}, {"locations", texts.Locations}, {"cost-centres", texts.CostCentres},
 		{"devices", texts.Devices}, {"holidays", texts.Holidays}}},
 	{texts.Workflow, []adminLink{{"process", texts.Process}, {"mail", texts.Notifications}, {"outbox", texts.Outbox}}},
-	{"System", []adminLink{{"ldap", "Active Directory"}, {"directory", texts.DirectorySearch}, {"api", "API"},
+	{"System", []adminLink{{"ldap", "Active Directory"}, {"directory", texts.DirectorySearch}, {"api", "API"}, {"tokens", texts.APITokens},
 		{"database", texts.Database}, {"demo", "Demo"}, {"log", texts.AuditLog}}},
 }
 
@@ -59,6 +59,9 @@ func adminRoutes() []pageRoute {
 		{"POST /admin/{section}/{id}/delete", (*request).deleteEntry},
 		{"POST /admin/users/{id}/sessions", (*request).endSessions},
 		{"POST /admin/ldap/test", (*request).testDirectory},
+		{"GET " + serviceTokensPath, forTokens((*request).tokenPage, true)},
+		{"POST " + serviceTokensPath, forTokens((*request).createToken, true)},
+		{"POST " + serviceTokensPath + "/{id}/revoke", forTokens((*request).revokeToken, true)},
 		{"GET /admin/directory", (*request).searchDirectory},
 		{"POST /admin/mail/test", (*request).testMail},
 		{"GET /admin/outbox", (*request).outbox},

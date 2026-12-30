@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"os"
+	"reflect"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -317,4 +319,28 @@ func TestMySQL_MigrationsCanRunAgain(t *testing.T) {
 	if err != nil || version == "" {
 		t.Errorf("schema version = %q (error %v), want the newest file name", version, err)
 	}
+}
+
+func TestStore_APITokens(t *testing.T) {
+	forEachStore(t, func(t *testing.T, s Store) {
+		at := time.Date(2027, 1, 11, 7, 0, 0, 0, time.UTC)
+		token := model.APIToken{Kind: model.ServiceToken, Name: "Forms", Hash: strings.Repeat("a", 64), Permissions: []model.Permission{model.CreateCases},
+			AllowedFrom: []string{"192.0.2.0/24"}, HRConfirmation: true, CreatedAt: at, ExpiresAt: at.AddDate(0, 0, 90)}
+		update(t, s, func(tx *Tx) error {
+			owner := model.User{Type: model.AccountLocal, Key: "local:1", Username: "admin", Name: "Admin", Active: true}
+			if err := tx.Users.Insert(&owner); err != nil {
+				return err
+			}
+			token.OwnerID = owner.ID
+			return tx.APITokens.Insert(&token)
+		})
+		update(t, s, func(tx *Tx) error {
+			got, err := One(tx.APITokens, Eq{"hash": token.Hash, "revoked": false})
+			if err != nil || !reflect.DeepEqual(got, token) {
+				t.Errorf("got %+v, %v\nwant %+v", got, err, token)
+			}
+			got.LastUsedAt, got.Revoked = at, true
+			return tx.APITokens.Update(got)
+		})
+	})
 }

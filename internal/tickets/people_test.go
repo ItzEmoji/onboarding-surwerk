@@ -1,8 +1,11 @@
 package tickets_test
 
 import (
+	"errors"
+	"net/netip"
 	"testing"
 
+	"github.com/ItzEmoji/onboarding-surwerk/internal/accounts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/demo"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
@@ -40,6 +43,11 @@ func TestOffboarding_ClosesTheAccountHere_EvenIfADFails(t *testing.T) {
 	user := model.User{Type: model.AccountDomain, Key: "domain:name=marco.brunner", Username: "marco.brunner", Name: "Marco Brunner",
 		Roles: []model.Role{model.RoleIT}, Active: true}
 	f.update(func(tx *store.Tx) error { return tx.Users.Insert(&user) })
+	access := accounts.Service{Store: f.service.Store, Now: f.service.Now}
+	secret, err := access.CreateToken(f.ctx, user, model.APIToken{Kind: model.PersonalToken, Name: "Script", Permissions: model.Permissions}, 90)
+	if err != nil {
+		t.Fatal(err)
+	}
 	started, err := f.service.StartOffboarding(f.ctx, f.as("anna.keller"),
 		map[string]string{"login": "marco.brunner", "exitDate": "2027-01-12", "lastWorkDay": "2027-01-11"})
 	if err != nil {
@@ -57,9 +65,12 @@ func TestOffboarding_ClosesTheAccountHere_EvenIfADFails(t *testing.T) {
 		}
 		return err
 	})
+	if _, _, err := access.Authenticate(f.ctx, secret, netip.Addr{}); !errors.Is(err, accounts.ErrToken) {
+		t.Errorf("the personal token still works: %v", err)
+	}
 	f.directory.staysEnabled = false
 	f.do(number, "T2_Sperren", "T2_Geraete")
-	if audit := f.view(number).Audit; audit == nil || len(audit.AppAccounts) != 1 || audit.AppAccounts[0] != "Domain account marco.brunner: deactivated, sessions ended" {
+	if audit := f.view(number).Audit; audit == nil || len(audit.AppAccounts) != 1 || audit.AppAccounts[0] != "Domain account marco.brunner: deactivated, sessions ended, personal API tokens revoked" {
 		t.Errorf("audit record = %+v", audit)
 	}
 	f.wantHistory(number, "Access to this application: Domain account marco.brunner")
