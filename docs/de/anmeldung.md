@@ -6,13 +6,15 @@
 
 Jedes Konto hat genau einen Typ. Ein lokales und ein Domänenkonto dürfen gleich heissen; es bleiben zwei Konten.
 
-| | Lokales Konto (Local account) | Domänenkonto (Domain account) |
-|---|---|---|
-| Passwort geprüft durch | diese Anwendung (bcrypt) | Active Directory über LDAPS, nie hier gespeichert |
-| Dauerhafte Kennung | interne ID | `objectGUID` |
-| Name, E-Mail, Abteilung | durch die Administration | aus dem AD, bei jeder Anmeldung und alle 10 Minuten |
-| Rollen | durch die Administration | aus zugeordneten AD-Gruppen, zusätzlich durch die Administration |
-| Entstehung | durch die Administration | bei der ersten Anmeldung mit zugeordneter Gruppe oder im Voraus durch die Administration |
+| | Lokales Konto (Local account) | Domänenkonto (Domain account) | SSO-Konto (SSO account) |
+|---|---|---|---|
+| Passwort geprüft durch | diese Anwendung (bcrypt) | Active Directory über LDAPS, nie hier gespeichert | den Anbieter, hier nie sichtbar |
+| Dauerhafte Kennung | interne ID | `objectGUID` | Entra ID: Tenant-ID und Objekt-ID. Andere: Issuer und Subject |
+| Name, E-Mail, Abteilung | durch die Administration | aus dem AD, bei jeder Anmeldung und alle 10 Minuten | vom Anbieter, bei jeder Anmeldung |
+| Rollen | durch die Administration | aus zugeordneten AD-Gruppen, zusätzlich durch die Administration | aus zugeordneten App-Rollen oder Gruppen, zusätzlich durch die Administration |
+| Entstehung | durch die Administration | bei der ersten Anmeldung mit zugeordneter Gruppe oder im Voraus durch die Administration | bei der ersten Anmeldung mit zugeordneter Rolle |
+
+Einrichtung und Einzelheiten der SSO-Konten: [Single Sign-on mit Microsoft Entra ID](entra-id.md).
 
 E-Mail-Adressen werden nie verglichen, weil sonst jemand ein Konto übernehmen könnte.
 
@@ -43,8 +45,9 @@ versuchen, würde lokale Passwörter an das Active Directory senden.
 ## Austritt
 
 `T2_Sperren` deaktiviert zuerst das Domänenkonto in dieser Anwendung und danach das AD-Konto. Der Zugang bleibt also auch zu,
-wenn das AD gerade nicht erreichbar ist. Das Ergebnis steht im Prüfnachweis. Ein **lokales** Konto mit demselben Namen wird nur gemeldet,
-weil es jemand anderem gehören kann.
+wenn das AD gerade nicht erreichbar ist. Das Ergebnis steht im Prüfnachweis. Ein verknüpftes SSO-Konto wird
+ebenfalls geschlossen. Ein **lokales** Konto oder ein SSO-Konto ohne Verknüpfung wird nur gemeldet, wenn der Name gleich ist, weil es
+jemand anderem gehören kann.
 
 Wird ein Konto direkt im AD deaktiviert oder gelöscht, endet der Zugang innert 10 Minuten. Ist das AD nicht erreichbar,
 ändert sich nichts.

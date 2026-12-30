@@ -150,15 +150,20 @@ func Deactivate(tx *store.Tx, user *model.User) error {
 }
 
 // Offboard deactivates the accounts of a person who leaves. A local account
-// with the same login is only reported: it may belong to somebody else.
+// or an SSO account that nobody has linked is only reported if the login is the
+// same: it may belong to somebody else.
 func Offboard(tx *store.Tx, guid, login string) (results []string, err error) {
+	login = Name(login)
 	users, err := tx.Users.Find(nil)
 	if err != nil {
 		return nil, err
 	}
+	domain := func(user model.User) bool { return user.Key == domainKey(guid) || user.Key == expectedKey(login) }
 	for _, user := range users {
+		linked := user.LinkedTo != 0 && slices.ContainsFunc(users, func(other model.User) bool { return other.ID == user.LinkedTo && domain(other) })
+		name, _, _ := strings.Cut(user.Username, "@")
 		switch {
-		case user.Key == domainKey(guid), user.Key == expectedKey(Name(login)):
+		case domain(user), linked:
 			if user, err = tx.Users.Lock(user.ID); err != nil {
 				return nil, err
 			}
@@ -167,7 +172,7 @@ func Offboard(tx *store.Tx, guid, login string) (results []string, err error) {
 				return nil, err
 			}
 			results = append(results, user.Type.Label()+" "+user.Username+texts.AppAccountClosed)
-		case user.Type == model.AccountLocal && user.Username == Name(login) && user.Active:
+		case user.Active && (user.Type == model.AccountLocal && user.Username == login || user.Type == model.AccountSSO && name == login):
 			results = append(results, user.Type.Label()+" "+user.Username+texts.AppAccountToCheck)
 		}
 	}

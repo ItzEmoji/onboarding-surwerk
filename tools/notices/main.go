@@ -70,6 +70,10 @@ func collect() (list, texts []byte, err error) {
 		if err != nil {
 			return nil, nil, err
 		}
+		// The Apache licence requires the NOTICE file in every copy.
+		if notice, err := os.ReadFile(filepath.Join(filepath.Dir(p.file), "NOTICE")); err == nil {
+			text = append(append(text, "\n\nNOTICE\n\n"...), notice...)
+		}
 		text = bytes.ReplaceAll(text, []byte("\r\n"), []byte("\n"))
 		if p.Licence = identify(string(text)); p.Licence == "" {
 			return nil, nil, fmt.Errorf("the licence of %s is unknown: check whether it fits GPLv3, then add it to identify", p.Name)
@@ -121,6 +125,7 @@ func identify(text string) string {
 		{"Mozilla Public License Version 2.0", "MPL-2.0"},
 		{"Mozilla Public License, version 2.0", "MPL-2.0"},
 		{"SIL OPEN FONT LICENSE Version 1.1", "OFL-1.1"},
+		{"Apache License Version 2.0", "Apache-2.0"},
 		{"Neither the name of", "BSD-3-Clause"},
 		{"Permission is hereby granted, free of charge, to any person obtaining a copy", "MIT"},
 	} {

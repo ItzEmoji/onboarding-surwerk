@@ -4,13 +4,15 @@
 
 Every account has exactly one type. A local and a domain account may have the same user name; they stay two accounts.
 
-| | Local account | Domain account |
-|---|---|---|
-| Password checked by | This application (bcrypt) | Active Directory, over LDAPS. Never stored here |
-| Permanent identifier | Internal ID | `objectGUID` |
-| Name, email, department | Edited by an administrator | From AD, at every sign-in and every 10 minutes |
-| Roles | Given by an administrator | From mapped AD groups, and additionally given by an administrator |
-| Created | By an administrator | At the first sign-in with a mapped group, or by an administrator in advance |
+| | Local account | Domain account | SSO account |
+|---|---|---|---|
+| Password checked by | This application (bcrypt) | Active Directory, over LDAPS. Never stored here | The provider. Never seen here |
+| Permanent identifier | Internal ID | `objectGUID` | Entra ID: tenant ID and object ID. Others: issuer and subject |
+| Name, email, department | Edited by an administrator | From AD, at every sign-in and every 10 minutes | From the provider, at every sign-in |
+| Roles | Given by an administrator | From mapped AD groups, and additionally given by an administrator | From mapped app roles or groups, and additionally given by an administrator |
+| Created | By an administrator | At the first sign-in with a mapped group, or by an administrator in advance | At the first sign-in with a mapped role |
+
+Setup and details of SSO accounts: [Single sign-on with Microsoft Entra ID](entra-id.md).
 
 Email addresses are never compared, because somebody could take over an account that way.
 
@@ -41,8 +43,9 @@ after the other would send local passwords to Active Directory.
 ## When somebody leaves
 
 `T2_Sperren` deactivates the domain account in this application first, and then the AD account. The application therefore stays closed even if AD
-is not reachable at that moment. The result is in the audit record. A **local** account with the same user name is only
-reported, because it may belong to somebody else.
+is not reachable at that moment. The result is in the audit record. An SSO account that an administrator has linked
+with the domain account is closed too. A **local** account or an SSO account without a link is only reported if the user name is the
+same, because it may belong to somebody else.
 
 If somebody disables or deletes an account directly in AD, the access ends within 10 minutes. If AD cannot be reached,
 nothing changes.

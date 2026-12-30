@@ -147,6 +147,9 @@ func (r *request) authenticate() bool {
 type loginData struct {
 	Username, Error string
 	Methods         []loginMethod // only if there is a choice
+	Next            string        // the page to open afterwards
+	Provider        string        // name of the SSO provider, empty if there is none
+	SignedOut       bool          // the session at the provider may still exist
 }
 
 type loginMethod struct {
@@ -155,17 +158,21 @@ type loginMethod struct {
 }
 
 func (s *Server) loginPage(w http.ResponseWriter, r *http.Request) {
-	s.showLogin(w, r, http.StatusOK, loginData{}, "")
+	s.showLogin(w, r, http.StatusOK, loginData{Next: r.URL.Query().Get("next"), SignedOut: r.URL.Query().Has("signed-out")}, "")
 }
 
 func (s *Server) showLogin(w http.ResponseWriter, httpRequest *http.Request, status int, data loginData, chosen model.AccountType) {
 	r := &request{Request: httpRequest, w: w, server: s}
-	domain, err := s.Accounts.DomainLogin(r.Context())
+	values, err := s.Admin.Settings(r.Context())
 	if err != nil {
 		r.showError(err)
 		return
 	}
-	if domain {
+	data.Next = localPath(data.Next)
+	if values.Bool(settings.SSOEnabled) {
+		data.Provider = values[settings.SSOName]
+	}
+	if values.Bool(settings.ADLogin) {
 		for _, method := range []model.AccountType{model.AccountDomain, model.AccountLocal} {
 			data.Methods = append(data.Methods, loginMethod{method, method == chosen})
 		}
@@ -184,11 +191,11 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		if errors.Is(err, accounts.ErrTooManyAttempts) {
 			status = http.StatusTooManyRequests
 		}
-		s.showLogin(w, r, status, loginData{Username: username, Error: err.Error()}, method)
+		s.showLogin(w, r, status, loginData{Username: username, Error: err.Error(), Next: r.PostFormValue("next")}, method)
 		return
 	}
 	s.startSession(w, r, user)
-	http.Redirect(w, r, "/tickets", http.StatusSeeOther)
+	http.Redirect(w, r, localPath(r.PostFormValue("next")), http.StatusSeeOther)
 }
 
 // startSession always creates a new ID, so that an ID from before the login is
@@ -210,12 +217,20 @@ func clientAddress(r *http.Request) string {
 	return host
 }
 
-func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
+func (s *Server) logout(w http.ResponseWriter, httpRequest *http.Request) {
+	r := &request{Request: httpRequest, w: w, server: s}
+	target := "/login"
+	if r.authenticate() && r.user.Type == model.AccountSSO {
+		values, err := s.Admin.Settings(r.Context())
+		if err == nil && values.Bool(settings.SSOLogout) {
+			target += "?signed-out"
+		}
+	}
 	if cookie, err := r.Cookie(cookieName); err == nil {
 		s.sessions.remove(cookie.Value)
 	}
-	s.setCookie(w, r, "", -1)
-	http.Redirect(w, r, "/login", http.StatusSeeOther)
+	s.setCookie(w, httpRequest, "", -1)
+	http.Redirect(w, httpRequest, target, http.StatusSeeOther)
 }
 
 // setCookie without an age lasts until the browser is closed. The server decides

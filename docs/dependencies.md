@@ -13,6 +13,9 @@ All licences are compatible with GPLv3.
 | github.com/go-asn1-ber/asn1-ber | 1.5.8 | MIT | Needed by go-ldap |
 | github.com/Azure/go-ntlmssp | 0.1.1 | MIT | Needed by go-ldap |
 | github.com/google/uuid | 1.6.0 | BSD-3-Clause | Needed by go-ldap |
+| github.com/coreos/go-oidc/v3 | 3.22.0 | Apache-2.0 | Single sign-on: discovery and ID tokens |
+| github.com/go-jose/go-jose/v4 | 4.1.8 | Apache-2.0 | Needed by go-oidc |
+| golang.org/x/oauth2 | 0.38.0 | BSD-3-Clause | Single sign-on: authorization code flow |
 | golang.org/x/crypto | 0.62.0 | BSD-3-Clause | bcrypt for passwords |
 | golang.org/x/sys | 0.51.0 | BSD-3-Clause | Windows service |
 | golang.org/x/text | 0.45.0 | BSD-3-Clause | Umlauts and accents in login names |

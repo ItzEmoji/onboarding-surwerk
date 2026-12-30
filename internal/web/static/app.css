@@ -330,6 +330,8 @@ summary { min-height: 1.5rem; cursor: pointer; font-weight: 600; color: var(--ac
 /* Login, administration, API */
 .login { max-width: 25rem; margin: 8vh auto 0; }
 .login form { display: grid; gap: 1.1rem; margin: 1.25rem 0; }
+.provider { margin: 0 0 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+.provider .button { width: 100%; }
 .login h1 + p { margin: .25rem 0 0; color: var(--text-soft); }
 .admin { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 2rem; align-items: start; }
 .sections summary { display: none; }

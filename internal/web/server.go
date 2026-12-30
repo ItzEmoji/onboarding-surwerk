@@ -8,11 +8,13 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"net/url"
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/accounts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/admin"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/pictures"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/sso"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/tickets"
@@ -27,6 +29,7 @@ type Options struct {
 	Admin    *admin.Service
 	Accounts *accounts.Service
 	Pictures *pictures.Service
+	SSO      *sso.Service
 	LoadDemo func(ctx context.Context) error // adds the sample data, or resets it in demo mode
 	Demo     bool
 	Database *admin.Database // nil in demo mode
@@ -77,6 +80,9 @@ func New(options Options) (*Server, error) {
 	mux.HandleFunc("GET /login", s.loginPage)
 	mux.HandleFunc("POST /login", s.login)
 	mux.HandleFunc("POST /logout", s.logout)
+	mux.HandleFunc("GET "+ssoPath, s.startSSO)
+	mux.HandleFunc("GET "+ssoPath+"/callback", s.finishSSO)
+	mux.HandleFunc("GET "+ssoPath+"/logout", s.logoutSSO)
 	for _, route := range adminRoutes() {
 		mux.HandleFunc(route.pattern, s.page(adminOnly(route.handler)))
 	}
@@ -175,7 +181,11 @@ func (s *Server) page(handler func(*request) error) http.HandlerFunc {
 	return func(w http.ResponseWriter, httpRequest *http.Request) {
 		r := &request{Request: httpRequest, w: w, server: s}
 		if !r.authenticate() {
-			http.Redirect(w, httpRequest, "/login", http.StatusSeeOther)
+			target := "/login"
+			if httpRequest.Method == http.MethodGet && httpRequest.URL.Path != "/" {
+				target += "?next=" + url.QueryEscape(httpRequest.URL.RequestURI())
+			}
+			http.Redirect(w, httpRequest, target, http.StatusSeeOther)
 			return
 		}
 		if r.user.MustChangePassword && r.URL.Path != passwordPath {

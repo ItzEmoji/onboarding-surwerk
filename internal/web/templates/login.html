@@ -2,7 +2,9 @@
 <section class="login card">
   <h1>Sign in</h1>
   <p>Onboarding and offboarding at Surrwerk AG</p>
+  {{if .Data.SignedOut}}<p class="help">You are signed out here. {{if .Data.Provider}}<a href="/login/sso/logout">Also sign out at {{.Data.Provider}}</a>{{end}}</p>{{end}}
   <form method="post" action="/login">
+    <input type="hidden" name="next" value="{{.Data.Next}}">
     {{if .Data.Error}}<p class="problem" role="alert">{{template "icon" "alert"}}<span>{{.Data.Error}}</span></p>{{end}}
     {{if .Data.Methods}}<fieldset class="theme"><legend>Account</legend>{{range .Data.Methods}}
       <label><input type="radio" name="method" value="{{.Type}}" required {{if .Chosen}}checked{{end}}><span>{{.Type.Label}}</span></label>{{end}}</fieldset>{{end}}
@@ -12,6 +14,7 @@
       <input id="password" name="password" type="password" autocomplete="current-password" required></div>
     <button class="primary">Sign in</button>
   </form>
+  {{if .Data.Provider}}<p class="provider"><a class="button secondary" href="/login/sso?next={{.Data.Next}}">Sign in with {{.Data.Provider}}</a></p>{{end}}
   {{if .Demo}}<p class="help">Demo: for example <kbd>anna.keller</kbd> (HR) or <kbd>admin</kbd>, password <kbd>demo</kbd></p>{{end}}
 </section>
 {{end}}

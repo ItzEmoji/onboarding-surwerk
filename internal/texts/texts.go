@@ -13,6 +13,41 @@ const (
 	AdminAccessCreated = "Administrator access set up: "
 )
 
+// Texts of single sign-on.
+const (
+	SSOTitle          = "Single sign-on"
+	SSOHelp           = "People sign in at an OpenID Connect provider such as Microsoft Entra ID. This application never sees their password. Local accounts keep working."
+	SSOOn             = "Sign-in through the provider"
+	SSOOnHelp         = "Adds a button to the sign-in page"
+	SSOName           = "Display name"
+	SSONameHelp       = "Shown on the button: Sign in with …"
+	SSOIssuer         = "Issuer"
+	SSOIssuerHelp     = "For Entra ID: https://login.microsoftonline.com/<tenant ID>/v2.0"
+	SSOClientID       = "Client ID"
+	SSOSecret         = "Client secret"
+	SSOScopes         = "Scopes"
+	SSOScopesHelp     = "Separated by spaces. openid is required."
+	SSORoles          = "App roles and groups to roles"
+	SSORolesHelp      = "One mapping per line: app role or group=role, e.g. Tickets.IT=it. For Entra ID, app roles are more reliable than groups. People without a mapping get no account."
+	SSOLogout         = "Offer to sign out at the provider"
+	SSOLogoutHelp     = "After signing out here, people see a link that also ends the session at the provider"
+	SSOIncomplete     = "Single sign-on needs a display name, an issuer and a client ID"
+	SSOIssuerInvalid  = "Please enter an address that starts with https://, without parameters. Only localhost may use http://."
+	SSOTenant         = "Please enter the ID of your own tenant: https://login.microsoftonline.com/<tenant ID>/v2.0"
+	SSOScopeMissing   = "The scope openid is required"
+	SSONeedsIssuer    = "Please enter and save the issuer first"
+	SSOReachable      = "The provider answers. Client ID and secret are only checked when somebody signs in."
+	SSODisabled       = "Single sign-on is switched off"
+	SSOExpired        = "The sign-in took too long or was started in another window. Please try again."
+	SSORefused        = "The provider did not complete the sign-in. Please try again."
+	SSOFailed         = "Sign-in through the provider failed. Please try again or contact the administrators."
+	TooManyGroups     = "You are in too many groups for the provider to list them all, so your role is unknown. Please ask the administrators to use app roles."
+	LinkedAccount     = "Domain account of the same person"
+	LinkedAccountHelp = "Both accounts are closed when the person leaves, and tickets for the domain account can be completed with this account. Only link accounts if you are sure about the person."
+	NotLinked         = "Not linked"
+	LinkUnknown       = "Please choose a domain account from the list"
+)
+
 // Texts of internal/admin/login.go.
 const (
 	WrongLogin           = "The user name or password is wrong"

@@ -24,10 +24,22 @@
     "url": "https://pkg.go.dev/github.com/BurntSushi/toml"
   },
   {
+    "name": "github.com/coreos/go-oidc/v3",
+    "version": "3.22.0",
+    "licence": "Apache-2.0",
+    "url": "https://pkg.go.dev/github.com/coreos/go-oidc/v3"
+  },
+  {
     "name": "github.com/go-asn1-ber/asn1-ber",
     "version": "1.5.8",
     "licence": "MIT",
     "url": "https://pkg.go.dev/github.com/go-asn1-ber/asn1-ber"
+  },
+  {
+    "name": "github.com/go-jose/go-jose/v4",
+    "version": "4.1.8",
+    "licence": "Apache-2.0",
+    "url": "https://pkg.go.dev/github.com/go-jose/go-jose/v4"
   },
   {
     "name": "github.com/go-ldap/ldap/v3",
@@ -58,6 +70,12 @@
     "version": "0.62.0",
     "licence": "BSD-3-Clause",
     "url": "https://pkg.go.dev/golang.org/x/crypto"
+  },
+  {
+    "name": "golang.org/x/oauth2",
+    "version": "0.38.0",
+    "licence": "BSD-3-Clause",
+    "url": "https://pkg.go.dev/golang.org/x/oauth2"
   },
   {
     "name": "golang.org/x/sys",

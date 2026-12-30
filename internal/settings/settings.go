@@ -8,6 +8,8 @@ import (
 	"net/mail"
 	"net/netip"
 	"net/url"
+	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -42,6 +44,7 @@ const (
 	API      Group = "api"
 	Access   Group = "access"
 	Pictures Group = "pictures"
+	SSO      Group = "sso"
 )
 
 // The keys of the settings.
@@ -78,6 +81,15 @@ const (
 
 	ADLogin    = "auth.ad_login"
 	GroupRoles = "auth.group_roles"
+
+	SSOEnabled  = "sso.enabled"
+	SSOName     = "sso.name"
+	SSOIssuer   = "sso.issuer"
+	SSOClientID = "sso.client_id"
+	SSOSecret   = "sso.client_secret"
+	SSOScopes   = "sso.scopes"
+	SSORoles    = "sso.roles"
+	SSOLogout   = "sso.provider_logout"
 
 	LoginAttempts = "auth.max_attempts"
 	LoginPause    = "auth.pause_minutes"
@@ -138,6 +150,15 @@ var Definitions = append([]Definition{
 	{LoginPause, Access, Number, texts.LoginPause, texts.LoginPauseHelp, "30"},
 	{SessionIdle, Access, Number, texts.SessionIdle, "", "60"},
 	{SessionHours, Access, Number, texts.SessionHours, texts.SessionHoursHelp, "12"},
+
+	{SSOEnabled, SSO, Bool, texts.SSOOn, texts.SSOOnHelp, "false"},
+	{SSOName, SSO, Text, texts.SSOName, texts.SSONameHelp, "Microsoft"},
+	{SSOIssuer, SSO, Text, texts.SSOIssuer, texts.SSOIssuerHelp, ""},
+	{SSOClientID, SSO, Text, texts.SSOClientID, "", ""},
+	{SSOSecret, SSO, Secret, texts.SSOSecret, "", ""},
+	{SSOScopes, SSO, Text, texts.SSOScopes, texts.SSOScopesHelp, "openid profile email"},
+	{SSORoles, SSO, Long, texts.SSORoles, texts.SSORolesHelp, ""},
+	{SSOLogout, SSO, Bool, texts.SSOLogout, texts.SSOLogoutHelp, "false"},
 
 	{Gravatar, Pictures, Bool, texts.GravatarOn, texts.GravatarOnHelp, "false"},
 	{GravatarURL, Pictures, Text, texts.GravatarURL, texts.GravatarURLHelp, "https://gravatar.com/avatar/"},
@@ -242,9 +263,12 @@ func ParseNetwork(text string) (netip.Prefix, error) {
 }
 
 // RolesByGroup returns the mapping from AD groups to roles.
-func (v Values) RolesByGroup() map[string]model.Role {
+func (v Values) RolesByGroup() map[string]model.Role { return v.RoleMapping(GroupRoles) }
+
+// RoleMapping reads a setting with lines such as GG_IT=it.
+func (v Values) RoleMapping(key string) map[string]model.Role {
 	mapping := map[string]model.Role{}
-	for _, line := range v.Lines(GroupRoles) {
+	for _, line := range v.Lines(key) {
 		group, name, _ := strings.Cut(line, "=")
 		if role, known := model.ParseRole(name); known {
 			mapping[strings.ToLower(strings.TrimSpace(group))] = role
@@ -276,6 +300,9 @@ func Validate(values Values) error {
 	}
 	if values.Bool(SMTPEnabled) && values[SMTPHost] == "" {
 		return errors.New(texts.SMTPNeedsServer)
+	}
+	if values.Bool(SSOEnabled) && (values[SSOIssuer] == "" || values[SSOClientID] == "" || values[SSOName] == "") {
+		return errors.New(texts.SSOIncomplete)
 	}
 	if !values.Bool(LDAPSimulation) {
 		for _, key := range []string{LDAPHost, LDAPBaseDN, LDAPTargetOU, LDAPBindUser, LDAPPassword} {
@@ -336,13 +363,55 @@ func (d Definition) check(value string) error {
 				return fmt.Errorf(texts.NetworkInvalid, line)
 			}
 		}
-	case GroupRoles:
+	case SSOIssuer:
+		return checkIssuer(value)
+	case SSOScopes:
+		if !slices.Contains(strings.Fields(value), "openid") {
+			return errors.New(texts.SSOScopeMissing)
+		}
+	case GroupRoles, SSORoles:
 		for _, line := range lines {
 			group, role, _ := strings.Cut(line, "=")
 			if _, known := model.ParseRole(role); !known || strings.TrimSpace(group) == "" {
 				return fmt.Errorf(texts.GroupRoleInvalid, line)
 			}
 		}
+	}
+	return nil
+}
+
+// entraHosts are the sign-in servers of Microsoft Entra ID.
+var entraHosts = []string{"login.microsoftonline.com", "login.microsoftonline.us", "login.partner.microsoftonline.cn"}
+
+// EntraTenant reports whether an issuer belongs to Entra ID, and to which tenant.
+func EntraTenant(issuer string) (tenant string, entra bool) {
+	address, err := url.Parse(issuer)
+	if err != nil || !slices.Contains(entraHosts, strings.ToLower(address.Host)) {
+		return "", false
+	}
+	tenant, _, _ = strings.Cut(strings.TrimPrefix(address.Path, "/"), "/")
+	return strings.ToLower(tenant), true
+}
+
+var tenantID = regexp.MustCompile(`^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`)
+
+// checkIssuer accepts HTTP only on this computer, where nobody can listen. For
+// Entra ID it accepts only one tenant: "common" would let in everybody.
+func checkIssuer(issuer string) error {
+	if issuer == "" {
+		return nil
+	}
+	address, err := url.Parse(issuer)
+	if err != nil || address.Host == "" || address.User != nil || address.RawQuery != "" || address.Fragment != "" {
+		return errors.New(texts.SSOIssuerInvalid)
+	}
+	ip, err := netip.ParseAddr(address.Hostname())
+	local := address.Hostname() == "localhost" || err == nil && ip.IsLoopback()
+	if address.Scheme != "https" && (address.Scheme != "http" || !local) {
+		return errors.New(texts.SSOIssuerInvalid)
+	}
+	if tenant, entra := EntraTenant(issuer); entra && !tenantID.MatchString(tenant) {
+		return errors.New(texts.SSOTenant)
 	}
 	return nil
 }

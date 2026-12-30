@@ -500,6 +500,19 @@ func TestPermissions_EveryoneReadsButOnlyTheTeamChanges(t *testing.T) {
 	}
 }
 
+// Hans Meier signs in with SSO. The ticket is addressed to the domain account.
+func TestPermissions_LinkedSSOAccountCompletesPersonalTickets(t *testing.T) {
+	f := setup(t, 1)
+	number := f.onboard(demo.Person("Lea", "Müller", "Finance", entry))
+	f.users["linked"] = model.User{ID: 901, Type: model.AccountSSO, Name: "Hans Meier", LinkedTo: f.users["hans.meier"].ID, MappedRoles: []model.Role{model.RoleSupervisor}, Active: true}
+	f.users["not linked"] = model.User{ID: 902, Type: model.AccountSSO, Name: "Hans Meier", MappedRoles: []model.Role{model.RoleSupervisor}, Active: true}
+	profile := map[string]string{"roleProfile": demo.OfficeProfile}
+	wantCode(t, f.complete("not linked", number, "T_Rolle", profile), tickets.Forbidden)
+	if err := f.complete("linked", number, "T_Rolle", profile); err != nil {
+		t.Errorf("the linked account cannot complete the ticket: %v", err)
+	}
+}
+
 // Everyone may read every ticket, but the bank account stays with three roles.
 func TestReading_KeepsTheIBANProtected(t *testing.T) {
 	f := setup(t, 1)

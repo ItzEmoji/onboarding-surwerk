@@ -33,6 +33,7 @@ laufende Zeitereignisse nicht.
 ## Konten
 
 Kontotypen, Passwortregeln, Sitzungen und Notzugang: [Konten und Anmeldung](anmeldung.md).
+Single Sign-on: [Microsoft Entra ID](entra-id.md).
 
 «(by mapping)» kennzeichnet in der Benutzerliste Rollen aus einer AD-Gruppe. Ein Domänenkonto im Voraus erfassen, wenn jemand schon
 vor der ersten Anmeldung vorgesetzte Person oder Einführungsperson sein soll. Bei dieser Anmeldung wird es mit der
