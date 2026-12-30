@@ -2,7 +2,7 @@
 
 [Source code](https://github.com/itzemoji/onboarding-surwerk) · Built by [itzemoji](https://github.com/itzemoji) · [GNU General Public License v3.0](../../LICENSE.md)
 
-> Deutsche Fassung. Verbindlich ist die [englische Fassung](../../README.md). Die Oberfläche ist englisch, darum stehen Beschriftungen hier englisch.
+> Deutsche Fassung. Verbindlich ist die [englische Fassung](../../README.md). Beschriftungen stehen so da, wie sie die deutsche Oberfläche zeigt.
 
 Ticketsystem für den Ein- und Austrittsprozess der fiktiven Surrwerk AG. Es setzt das BPMN-Modell der Firma um: Jede
 Aufgabe wird zum richtigen Zeitpunkt ein Ticket für das zuständige Team, Konten und Rechte entstehen automatisch im
@@ -105,13 +105,16 @@ und Kostenstellen erfassen. Zum Üben legt Administration → Demo Beispieldaten
 ./powershell/setup/Initialize-LabDirectory.ps1       # OU, Gruppen und Dienstkonto mit Rechten nur auf dieser OU
 ```
 
-Die ausgegebenen Werte unter Administration → Active Directory eintragen, **Test connection**, dann den Simulationsmodus
+Die ausgegebenen Werte unter Administration → Active Directory eintragen, **Verbindung testen**, dann den Simulationsmodus
 ausschalten. Ausserhalb der Ziel-OU ändert das Programm nichts. Mehr dazu in [admin.md](admin.md).
 
 ## Konfiguration
 
 `C:\ProgramData\SurrwerkTickets\config.toml` enthält nur, was das Programm zum Start braucht: Adresse, Datenbank,
-Protokoll und Schlüssel. Vorlage ist [config.example.toml](../../config.example.toml). Alles andere steht in der Administration.
+Protokoll, Schlüssel und Sprache. Vorlage ist [config.example.toml](../../config.example.toml). Alles andere steht in der Administration.
+
+Die Oberfläche ist englisch oder deutsch: `language` unter `[interface]` in dieser Datei setzen oder in der Administration unter
+«Sprache» wählen. Die Wahl in der Administration hat Vorrang. [Mehr](admin.md#sprache)
 
 | Option | Wirkung |
 |---|---|
@@ -124,7 +127,7 @@ Protokoll und Schlüssel. Vorlage ist [config.example.toml](../../config.example
 
 ## Skripte und REST-API
 
-Jede Anfrage an die API braucht ein Token. Es wird im Benutzermenü unter **API tokens** erstellt und einmal pro Fenster
+Jede Anfrage an die API braucht ein Token. Es wird im Benutzermenü unter **API-Tokens** erstellt und einmal pro Fenster
 eingegeben:
 
 ```powershell
@@ -187,7 +190,7 @@ Pull Request, Merge-Commit nach grünen Prüfungen. Daraus pflegt release-please
 | Skript ist blockiert | `Get-ChildItem -Recurse *.ps1 \| Unblock-File` |
 | Skript meldet 403 | Aufruf von einem anderen Computer: Adresse unter Administration → API freigeben. |
 | LDAPS schlägt fehl | Der Servername muss genau so im Zertifikat stehen, und die CA-Datei muss es ausgestellt haben. |
-| Schritt ist fehlgeschlagen | Das Ticket der IT nennt die Ursache. Beheben, dann «Try again». |
+| Schritt ist fehlgeschlagen | Das Ticket der IT nennt die Ursache. Beheben, dann «Erneut versuchen». |
 | Passwort des Administrators vergessen | `--create-admin admin` setzt ein neues. |
 
 ## Grenzen

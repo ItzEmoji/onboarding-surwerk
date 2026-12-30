@@ -1,6 +1,6 @@
 # Single Sign-on mit Microsoft Entra ID
 
-> Deutsche Fassung von [entra-id.md](../entra-id.md). Verbindlich ist die englische Fassung. Die Oberfläche ist englisch, darum stehen Beschriftungen hier englisch.
+> Deutsche Fassung von [entra-id.md](../entra-id.md). Verbindlich ist die englische Fassung. Beschriftungen stehen so da, wie sie die deutsche Oberfläche zeigt.
 
 Die Anmeldung läuft über einen Anbieter mit OpenID Connect. Die Anwendung sieht das Passwort nie; die Mehr-Faktor-Anmeldung ist
 Sache des Anbieters. Jeder Anbieter mit OpenID Connect funktioniert. Diese Anleitung zeigt Microsoft Entra ID.
@@ -16,7 +16,7 @@ Sache des Anbieters. Jeder Anbieter mit OpenID Connect funktioniert. Diese Anlei
 
 ## Entra ID einrichten
 
-1. Die Anwendung mit der Adresse öffnen, die alle verwenden werden, und zu **Administration** → **Single sign-on** gehen. Die
+1. Die Anwendung mit der Adresse öffnen, die alle verwenden werden, und zu **Administration** → **Single Sign-on** gehen. Die
    Umleitungsadresse kopieren, zum Beispiel `https://tickets.surrwerk.local/login/sso/callback`.
 2. Im [Microsoft Entra Admin Center](https://entra.microsoft.com/) **Entra ID** → **App registrations** → **New registration** öffnen.
    Nur Konten in diesem Organisationsverzeichnis wählen. Als Redirect URI **Web** wählen und die Adresse einfügen.
@@ -26,7 +26,7 @@ Sache des Anbieters. Jeder Anbieter mit OpenID Connect funktioniert. Diese Anlei
    Leerzeichen enthalten, zum Beispiel `Tickets.IT`.
 6. **Entra ID** → **Enterprise apps** → die Anwendung → **Users and groups**: Personen oder Gruppen den Rollen zuweisen.
    Für Gruppen braucht es eine kostenpflichtige Edition von Entra ID. Verschachtelte Gruppen zählen nicht.
-7. Damit alle anderen schon beim Anbieter scheitern: **Properties** → **Assignment required** auf **Yes** stellen.
+7. Damit alle anderen schon beim Anbieter scheitern: **Properties** → **Assignment required** auf **Ja** stellen.
 
 ## Anwendung einrichten
 
@@ -38,7 +38,7 @@ Sache des Anbieters. Jeder Anbieter mit OpenID Connect funktioniert. Diese Anlei
 | App roles and groups to roles | Eine Zeile pro Rolle, zum Beispiel `Tickets.IT=it`. Codes: `hr`, `department`, `it`, `facility`, `finance`, `development`, `administrator` |
 | Offer to sign out at the provider | Zeigt nach dem Abmelden einen Link. `https://…/login` als weitere Redirect URI eintragen, damit Entra ID zurückführt |
 
-Speichern, dann **Test connection** wählen. Geprüft wird der Issuer. Client ID und Secret werden erst bei einer Anmeldung geprüft.
+Speichern, dann **Verbindung testen** wählen. Geprüft wird der Issuer. Client ID und Secret werden erst bei einer Anmeldung geprüft.
 
 **App-Rollen oder Gruppen?** Beides geht, App-Rollen sind besser. Bei Gruppen sendet Entra ID Objekt-IDs statt Namen, und bei
 Personen in mehr als 200 Gruppen gar keine. Die Anwendung zeigt dann eine Meldung, die das erklärt.
@@ -48,7 +48,7 @@ Personen in mehr als 200 Gruppen gar keine. Die Anwendung zeigt dann eine Meldun
 - Ein Konto gehört zu Tenant-ID und Objekt-ID (`tid` und `oid`), bei anderen Anbietern zu Issuer und Subject. Name und
   E-Mail-Adresse werden nur angezeigt. Ein SSO-Konto wird **nie** wegen der gleichen Adresse mit einem anderen Konto verbunden.
 - Ohne zugeordnete Rolle entsteht kein Konto. Die Rollen werden bei jeder Anmeldung neu gelesen.
-- **Verknüpfen:** Hat eine Person ein Domänenkonto und ein SSO-Konto, das SSO-Konto unter **Users and roles** öffnen und das
+- **Verknüpfen:** Hat eine Person ein Domänenkonto und ein SSO-Konto, das SSO-Konto unter **Benutzer und Rollen** öffnen und das
   Domänenkonto wählen. Das SSO-Konto kann danach Tickets erledigen, die an das Domänenkonto gerichtet sind, und `T2_Sperren`
   schliesst beide. Das Protokoll hält die Verknüpfung fest.
 - Ein nicht verknüpftes SSO-Konto bleibt beim Austritt offen. Der Prüfnachweis meldet es nur, wenn der Benutzername vor dem `@`
@@ -66,8 +66,8 @@ Aussteller, Empfänger und Ablauf des ID-Tokens. Der Stand einer Anmeldung liegt
 
 ## Checkliste für einen echten Tenant
 
-- [ ] **Test connection** ist erfolgreich
-- [ ] Eine Person mit App-Rolle meldet sich an und hat unter **My profile** die richtige Rolle
+- [ ] **Verbindung testen** ist erfolgreich
+- [ ] Eine Person mit App-Rolle meldet sich an und hat unter **Mein Profil** die richtige Rolle
 - [ ] Eine Person ohne Rolle wird mit einer klaren Meldung abgelehnt
 - [ ] Eine Person aus einem anderen Tenant wird abgelehnt
 - [ ] Eine in Entra ID entfernte Rolle fehlt bei der nächsten Anmeldung
@@ -80,6 +80,6 @@ Die Anmeldeseite zeigt nur eine allgemeine Meldung. Der Grund steht im Log des P
 | Meldung | Ursache |
 |---|---|
 | `AADSTS50011` bei Microsoft | Die Umleitungsadresse ist nicht genau so eingetragen |
-| «Sign-in through the provider failed», Log: `invalid_client` | Das Client Secret ist falsch oder abgelaufen |
+| «Die Anmeldung über den Anbieter ist fehlgeschlagen», Log: `invalid_client` | Das Client Secret ist falsch oder abgelaufen |
 | Dasselbe, Log: `issuer did not match` | Der Issuer ist nicht genau die Adresse, die der Anbieter verwendet |
-| «The sign-in took too long or was started in another window» | Mehr als 10 Minuten, gesperrte Cookies oder eine andere Adresse als beim Start |
+| «Die Anmeldung hat zu lange gedauert oder wurde in einem anderen Fenster begonnen» | Mehr als 10 Minuten, gesperrte Cookies oder eine andere Adresse als beim Start |

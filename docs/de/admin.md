@@ -1,28 +1,29 @@
 # Handbuch für die Administration
 
-> Deutsche Fassung. Verbindlich ist die [englische Fassung](../admin.md). Die Oberfläche ist englisch, darum stehen Beschriftungen hier englisch.
+> Deutsche Fassung. Verbindlich ist die [englische Fassung](../admin.md). Beschriftungen stehen so da, wie sie die deutsche Oberfläche zeigt. Die Bilder zeigen die englische Oberfläche.
 
 Die Installation steht im [README](README.md#installation-auf-windows-server-2025).
 
 ## Einstellungen
 
-Änderungen gelten sofort, ausser bei der Datenbankverbindung. Jede Änderung steht im **Log**, Passwörter nur als «changed».
+Änderungen gelten sofort, ausser bei der Datenbankverbindung. Jede Änderung steht im **Protokoll**, Passwörter nur als «geändert».
 
 | Bereich | Inhalt |
 |---|---|
-| Users and roles (Benutzer und Rollen) | Lokale und Domänenkonten, Teams, Passwörter lokaler Konten. Der letzte aktive lokale Administrator lässt sich nicht entfernen. |
-| Sign-in (Anmeldung) | «Domain account» auf der Anmeldeseite, AD-Gruppen und Rollen, Versuche, Dauer der Sitzungen |
-| Role profiles (Rollenprofile) | AD-Gruppen, Software, Stockwerke, Werkstatt, Ladestation, Hochvolt |
-| Departments, Locations, Cost centres, Devices (Abteilungen, Standorte, Kostenstellen, Geräte) | Stammdaten und Inventar |
-| Profile pictures (Profilbilder) | Gravatar erlauben, Adresse des Dienstes |
-| Process (Prozess) | Erinnerungsfrist, Badge-Zeitfenster, Uhrzeiten beim Austritt, Fälligkeiten |
-| Public holidays (Feiertage) | gelten nicht als Arbeitstage. Jedes Jahr ergänzen. |
+| Benutzer und Rollen | Lokale und Domänenkonten, Teams, Passwörter lokaler Konten. Der letzte aktive lokale Administrator lässt sich nicht entfernen. |
+| Anmeldung | «Domänenkonto» auf der Anmeldeseite, AD-Gruppen und Rollen, Versuche, Dauer der Sitzungen |
+| Rollenprofile | AD-Gruppen, Software, Stockwerke, Werkstatt, Ladestation, Hochvolt |
+| Abteilungen, Standorte, Kostenstellen, Geräte | Stammdaten und Inventar |
+| Profilbilder | Gravatar erlauben, Adresse des Dienstes |
+| Prozess | Erinnerungsfrist, Badge-Zeitfenster, Uhrzeiten beim Austritt, Fälligkeiten |
+| Feiertage | gelten nicht als Arbeitstage. Jedes Jahr ergänzen. |
+| Sprache | Deutsch oder Englisch für alle, siehe [Sprache](#sprache) |
 | Active Directory | Verbindung, Ziel-OU, Muster für Anmeldenamen, Simulationsmodus |
-| Search in AD (Suche im AD) | Benutzer und Gruppen nachschlagen, ändert nichts |
-| Notifications, Outbox (Benachrichtigungen, Postausgang) | SMTP, Vorlagen, Zustand jeder Nachricht |
+| Suche im AD | Benutzer und Gruppen nachschlagen, ändert nichts |
+| Benachrichtigungen, Postausgang | SMTP, Vorlagen, Zustand jeder Nachricht |
 | API | ein- und ausschalten, auf bestimmte Adressen beschränken |
-| API tokens | alle Tokens, Dienst-Tokens erstellen, widerrufen. Siehe [REST-API und Tokens](api.md). |
-| Database (Datenbank) | Verbindung prüfen und ändern, Schema-Version |
+| API-Tokens | alle Tokens, Dienst-Tokens erstellen, widerrufen. Siehe [REST-API und Tokens](api.md). |
+| Datenbank | Verbindung prüfen und ändern, Schema-Version |
 | Demo | Beispieldaten laden |
 
 Stammdaten, die ein Vorgang verwendet, werden deaktiviert statt gelöscht. Geänderte Fristen und Feiertage verschieben bereits
@@ -30,12 +31,29 @@ laufende Zeitereignisse nicht.
 
 ![Einstellungen für das Active Directory](../images/administration.png)
 
+## Sprache
+
+Die Oberfläche gibt es auf Englisch und Deutsch, immer in einer Sprache für alle. Es gibt zwei Orte dafür:
+
+1. **`config.toml`** legt die Sprache der Installation fest. Nach einer Änderung den Dienst neu starten. Ohne Eintrag gilt Englisch.
+
+   ```toml
+   [interface]
+   language = "de" # en oder de
+   ```
+
+2. **Administration → Sprache** wirkt sofort und hat Vorrang. «Sprache der Installation» übergibt die Wahl wieder an `config.toml`.
+
+Die Sprache gilt für Seiten, Meldungen der API, neue Nachrichten und neue Einträge im Verlauf. Bereits Geschriebenes bleibt, wie es ist.
+Selbst angepasste E-Mail-Vorlagen und Stammdaten übersetzt das Programm nicht. Immer englisch sind die Protokolldatei,
+die PowerShell-Skripte und die Beschreibung der API.
+
 ## Konten
 
 Kontotypen, Passwortregeln, Sitzungen und Notzugang: [Konten und Anmeldung](anmeldung.md).
 Single Sign-on: [Microsoft Entra ID](entra-id.md). Konten aus einem Identitätssystem: [SCIM](scim.md).
 
-«(by mapping)» kennzeichnet in der Benutzerliste Rollen aus einer AD-Gruppe. Ein Domänenkonto im Voraus erfassen, wenn jemand schon
+«(durch Zuordnung)» kennzeichnet in der Benutzerliste Rollen aus einer AD-Gruppe. Ein Domänenkonto im Voraus erfassen, wenn jemand schon
 vor der ersten Anmeldung vorgesetzte Person oder Einführungsperson sein soll. Bei dieser Anmeldung wird es mit der
 `objectGUID` verbunden.
 
@@ -46,9 +64,9 @@ Administratoren, ein lokales mit `--create-admin` anlegen.
 
 Alle haben Initialen und können ein Bild hochladen. Das Programm prüft den Inhalt, schneidet ein Quadrat aus und speichert
 es neu mit 256 × 256 Pixeln. Standort und andere Daten des Fotos gehen dabei absichtlich verloren. Ein Bild entfernen:
-die Person unter **Users and roles** öffnen.
+die Person unter **Benutzer und Rollen** öffnen.
 
-**Gravatar** ist zuerst ausgeschaltet (**Profile pictures**). Ist es erlaubt, können Personen es wählen. Dieser Server sendet
+**Gravatar** ist zuerst ausgeschaltet (**Profilbilder**). Ist es erlaubt, können Personen es wählen. Dieser Server sendet
 dann den SHA-256-Hash ihrer E-Mail-Adresse an den Dienst und speichert das Bild einen Tag lang. Browser rufen den Dienst nie
 auf. Der Hash ist nicht anonym: Wer eine Adresse kennt, kann ihn wiedererkennen. Auch ein kompatibler Dienst ist möglich,
 zum Beispiel `https://seccdn.libravatar.org/avatar/`. Nach dem Ausschalten verschwinden die Bilder innert zehn Minuten.
@@ -56,7 +74,7 @@ zum Beispiel `https://seccdn.libravatar.org/avatar/`. Nach dem Ausschalten versc
 ## Active Directory
 
 1. `Initialize-LabDirectory.ps1` richtet OU, Gruppen und Dienstkonto ein und zeigt die Werte für die Einstellungen.
-2. Werte eintragen, bei einem selbst signierten Zertifikat auch die CA-Datei. **Test connection** prüft Anmeldung und Rechte, ohne etwas zu ändern.
+2. Werte eintragen, bei einem selbst signierten Zertifikat auch die CA-Datei. **Verbindung testen** prüft Anmeldung und Rechte, ohne etwas zu ändern.
 3. Simulationsmodus ausschalten.
 
 Das Dienstkonto braucht nur Rechte auf der Ziel-OU und nie Mitgliedschaft in «Domänen-Admins». Das Programm
@@ -69,9 +87,9 @@ Vorgänge aus dem Simulationsmodus haben kein echtes Konto. Nach dem Umschalten 
 
 ## Vorgänge
 
-- **Trigger now** auf der Seite eines Vorgangs beendet eine Wartezeit sofort, z. B. für eine Vorführung.
-- **Try again** wiederholt einen fehlgeschlagenen Schritt. Es entsteht kein zweites Konto.
-- **Cancel case** braucht eine Begründung. Änderungen im AD bleiben bestehen; der Verlauf listet auf, was von Hand aufzuräumen ist.
+- **Jetzt auslösen** auf der Seite eines Vorgangs beendet eine Wartezeit sofort, z. B. für eine Vorführung.
+- **Erneut versuchen** wiederholt einen fehlgeschlagenen Schritt. Es entsteht kein zweites Konto.
+- **Vorgang abbrechen** braucht eine Begründung. Änderungen im AD bleiben bestehen; der Verlauf listet auf, was von Hand aufzuräumen ist.
 
 ## Dienst
 

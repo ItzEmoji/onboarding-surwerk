@@ -13,6 +13,8 @@ Open two browser windows, one of them private, both at <http://127.0.0.1:8080>:
 - **Window A:** `admin`. May complete every ticket and trigger timers.
 - **Window B:** `beat.huber` (Facility services). Shows the view of one team.
 
+The interface starts in English. Administration → Language changes it to German for both windows at once.
+
 Reset: Administration → Demo → "Reset sample data".
 
 ## Part 1: Onboarding (6 minutes)

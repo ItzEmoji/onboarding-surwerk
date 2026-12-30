@@ -96,6 +96,7 @@ internal/app connects the parts and runs the background worker
 | `internal/pictures` | Profile pictures: checking, cropping, Gravatar |
 | `internal/admin` | Users, master data, saving settings |
 | `internal/settings` | Definition, default and validation of every setting |
+| `internal/texts` | Every text for people in English (`texts.go`) and German (`german.go`), the current language |
 | `internal/web` | Pages, REST API, templates, CSS, JavaScript, `openapi.json`, the workflow graph |
 | `internal/app` | Wiring, demo mode, background work, end-to-end tests over HTTP |
 | `internal/demo` | Sample data for demo mode **and tests** |
@@ -130,8 +131,8 @@ All other automatic steps run directly inside the transaction, in `work.Automati
 
 1. The code follows the BPMN model: elements, names, lanes, flows. Never change `onboarding.go` or `offboarding.go` to
    something the model does not contain, and never change the model without being asked to.
-2. `Name` in the process definition is the exact German label of the model, including odd hyphens. The interface shows the
-   English title from `internal/process/titles.go`; the ticket page also shows the original label and the BPMN ID.
+2. `Name` in the process definition is the exact German label of the model, including odd hyphens. The German interface
+   shows it, the English one the title from `internal/process/titles.go`. The ticket page also shows the BPMN ID.
 3. No workshop or high-voltage access without the confirmed training from `T_HV`. This is checked in several places
    (`applyProfile`, `badgeDetails`, `grantRights`). Nobody can bypass it, not even an administrator or the API.
 4. Offboarding ends only after the account state was read back and shows that the account is disabled and has no groups.
@@ -174,12 +175,16 @@ badge interfaces, a general workflow engine or process editor. Write other ideas
 
 | What | Language |
 |---|---|
-| Interface texts, error messages, log messages, history, scripts | English. Texts from Go code are constants in `internal/texts`; a text of one page stands in its template. Quote with “ ” |
+| Interface texts, error messages, history, notifications | English and German. Write English in the code: a constant in `internal/texts/texts.go`, or `{{t "…"}}` in a template. Its German text goes into `internal/texts/german.go`. Quote with “ ” in English and « » in German |
+| Log file, scripts, `openapi.json` | English |
 | Documentation, code, comments, tests, commits, pull requests | English |
 | `docs/de/` | German version of the documents, Swiss spelling. Update it in the same branch as the English one, which is binding |
 | BPMN file and the labels taken from it | German, unchanged |
 
-Dates look like `1 Feb 2027`. The German labels of the BPMN model stay in the process definition. Old German addresses redirect
+One language applies to everybody (`texts.Current`). Never keep a translated text in a package variable or compare with one,
+because the language can change while the program runs. German uses Swiss spelling and “Sie”.
+
+Dates look like `1 Feb 2027` or `01.02.2027` (`texts.Day`). The German labels of the BPMN model stay in the process definition. Old German addresses redirect
 (`internal/web/redirects.go`).
 
 ### Go
@@ -230,7 +235,7 @@ them without explicit permission.
 
 ## 6. Recipes
 
-**Change what a ticket asks or does.** Edit its entry in the `tasks` map in `internal/tickets/tasks.go`: `role`,
+**Change what a ticket asks or does.** Edit its entry in `tasks()` in `internal/tickets/tasks.go`: `role`,
 `instruction`, `fields`, `details` (read-only information) and `apply` (what completing it changes). The web form and the
 API both use it. Then update the tests, `openapi.json` if an example changes, and the user guide.
 
@@ -246,7 +251,10 @@ API both use it. Then update the tests, `openapi.json` if an example changes, an
 Tests fail if an element, its behaviour, its section or its place in the graph is missing.
 
 **Add a status, role or kind.** Store a code such as `in_progress`, never a text for people. Its English text belongs into
-`internal/model/labels.go`.
+`internal/model/labels.go`, the German one into `internal/texts/german.go`.
+
+**Add or change a text.** Write it in English where it is used and translate it in `internal/texts/german.go`. The English text
+is the key, so a changed text needs its key changed too. `TestGerman_TranslatesEveryText` finds what is missing.
 
 **Add a column.** Add the field with its `db` tag in `internal/model/model.go`, and a new file such as
 `migrations/0002_short_name.sql`. Statements are separated by a semicolon at the end of a line. MySQL cannot roll back

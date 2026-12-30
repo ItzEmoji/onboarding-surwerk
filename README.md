@@ -108,8 +108,11 @@ off. The program changes nothing outside the target OU. [docs/admin.md](docs/adm
 
 ## Configuration
 
-`C:\ProgramData\SurrwerkTickets\config.toml` only contains what the program needs to start: address, database, log and
-key. The template is [config.example.toml](config.example.toml). Everything else is in the administration.
+`C:\ProgramData\SurrwerkTickets\config.toml` only contains what the program needs to start: address, database, log,
+key and language. The template is [config.example.toml](config.example.toml). Everything else is in the administration.
+
+The interface is in English or German: set `language` under `[interface]` in this file, or choose it under Administration →
+Language. The choice in the administration comes first. [More](docs/admin.md#language)
 
 | Option | Effect |
 |---|---|

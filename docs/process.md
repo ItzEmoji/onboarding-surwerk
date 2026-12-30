@@ -4,7 +4,7 @@ The model [`Onboarding_Surrwerk.bpmn`](bpmn/Onboarding_Surrwerk.bpmn) is binding
 `TestConformance_DefinitionsMatchBPMNFile` compares every element and every sequence flow with
 [`onboarding.go`](../internal/process/onboarding.go) and [`offboarding.go`](../internal/process/offboarding.go).
 `TestEveryElementIsImplemented` checks that every task has a behaviour. The English titles come from
-[`titles.go`](../internal/process/titles.go); a test compares them with the tables below.
+[`titles.go`](../internal/process/titles.go); a test compares them with the tables below. The German interface shows the labels of the model.
 
 The column "Test" names the most meaningful test. Both processes also run completely over HTTP in
 `TestAPI_OnboardingAndOffboardingFromStartToEnd`.

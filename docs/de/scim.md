@@ -1,6 +1,6 @@
 # Bereitstellung mit SCIM 2.0
 
-> Deutsche Fassung von [scim.md](../scim.md). Verbindlich ist die englische Fassung. Die Oberfläche ist englisch, darum stehen Beschriftungen hier englisch.
+> Deutsche Fassung von [scim.md](../scim.md). Verbindlich ist die englische Fassung. Beschriftungen stehen so da, wie sie die deutsche Oberfläche zeigt.
 
 Mit SCIM erstellt, ändert und schliesst ein Identitätssystem wie Microsoft Entra ID die **SSO-Konten** dieser Anwendung selbst.
 Single Sign-on geht auch ohne SCIM: Ein Konto entsteht dann bei der ersten Anmeldung.
@@ -17,9 +17,9 @@ Vorgänge, lokale Konten oder Domänenkonten. Einen Eintritt startet HR oder ein
 
 1. Zuerst [Single Sign-on](entra-id.md) einrichten. SCIM verwendet dessen Issuer und Rollenzuordnung.
 2. **Administration** → **SCIM**: einschalten und speichern.
-3. **Create SCIM token** wählen und das Token kopieren. Es wird einmal angezeigt, gilt ein Jahr und nur für SCIM. Tokens der REST-API
+3. **SCIM-Token erstellen** wählen und das Token kopieren. Es wird einmal angezeigt, gilt ein Jahr und nur für SCIM. Tokens der REST-API
    funktionieren nicht für SCIM und umgekehrt. Zum Ersetzen ein neues erstellen, in Entra ID eintragen und danach das alte unter
-   **API tokens** widerrufen.
+   **API-Tokens** widerrufen.
 4. Die Adresse kopieren, zum Beispiel `https://tickets.surrwerk.local/scim/v2`.
 
 ## Entra ID mit einem Server ohne Internetzugang verbinden
@@ -55,8 +55,8 @@ Anwendung lehnt darum jede andere `externalId` mit einer Meldung ab, die die Zuo
 
 ## Rollen
 
-Eine SCIM-Gruppe gibt ihren Mitgliedern eine Rolle, wenn ihr Name unter **Administration** → **Single sign-on** → **App roles and
-groups to roles** steht, zum Beispiel `Tickets-IT=it`. Eine Änderung gilt ab dem nächsten Klick. Rollen aus App-Rollen kommen bei der
+Eine SCIM-Gruppe gibt ihren Mitgliedern eine Rolle, wenn ihr Name unter **Administration** → **Single Sign-on** → **App-Rollen und
+Gruppen zu Rollen** steht, zum Beispiel `Tickets-IT=it`. Eine Änderung gilt ab dem nächsten Klick. Rollen aus App-Rollen kommen bei der
 Anmeldung dazu. Ein Konto ohne Rolle lässt sich nicht benutzen.
 
 ## Was mit einem Konto geschieht

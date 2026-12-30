@@ -65,8 +65,8 @@ The process model is the product. A ticket appears because the running BPMN proc
 - The name is "Surrwerk Tickets".
 - The lightning bolt stays the symbol. It may be redrawn and recoloured. Green is not a commitment.
 - Surrwerk AG is a fictional company that develops electric vehicles.
-- All interface text is English, short and direct. Dates look like `1 Feb 2027`.
-- Ticket titles are English translations of the labels in the BPMN model. The ticket page also shows the original German label, unchanged, and the BPMN ID.
+- The interface is in English or German, one language for everybody, short and direct. Dates look like `1 Feb 2027` or `01.02.2027`. German uses Swiss spelling, «» and “Sie”.
+- Ticket titles are English translations of the labels in the BPMN model. The German interface shows the labels themselves. The ticket page always shows the BPMN ID, and in English also the original label.
 - The feel may be close to Jira. Its logo, name, icons, illustrations and exact styling must not be copied.
 
 ## Evidence on Hand

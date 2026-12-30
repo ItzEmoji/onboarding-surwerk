@@ -1,6 +1,6 @@
 # Prozess
 
-> Deutsche Fassung. Verbindlich ist die [englische Fassung](../process.md). Die Oberfläche ist englisch, darum stehen Beschriftungen hier englisch.
+> Deutsche Fassung. Verbindlich ist die [englische Fassung](../process.md).
 
 Verbindlich ist das Modell [`Onboarding_Surrwerk.bpmn`](../bpmn/Onboarding_Surrwerk.bpmn). Der Test
 `TestConformance_DefinitionsMatchBPMNFile` vergleicht jedes Element und jeden Sequenzfluss mit

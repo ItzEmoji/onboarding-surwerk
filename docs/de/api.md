@@ -14,7 +14,7 @@ Sitzung eines Browsers zählen nicht. Nur `/healthz` ausserhalb der API antworte
 
 | | Persönliches Token | Dienst-Token |
 |---|---|---|
-| Erstellt von | allen, im Benutzermenü unter **API tokens** | Administratoren, unter **Administration → API tokens** |
+| Erstellt von | allen, im Benutzermenü unter **API-Tokens** | Administratoren, unter **Administration → API-Tokens** |
 | Rechte | die gewählten Berechtigungen, nie mehr als die Person im Moment hat | die gewählten Berechtigungen, für alle Teams |
 | Endet, wenn die Person den Zugang verliert | Ja, es wird widerrufen | Nein. Dienst-Tokens prüfen, wenn ein Administrator geht. |
 | Für | eigene Skripte | Importe, Power Automate |
@@ -42,7 +42,7 @@ IBANs sind immer maskiert. Ein Initialpasswort gibt die API nie aus.
 
 ## Bestätigung durch HR für neue Vorgänge
 
-Diese Option eines Dienst-Tokens («Require HR confirmation for new cases») ist für ungeprüfte Daten gedacht, etwa aus
+Diese Option eines Dienst-Tokens («Bestätigung durch HR für neue Vorgänge verlangen») ist für ungeprüfte Daten gedacht, etwa aus
 einem Formular. Das erste Ticket (Stammdaten oder Austrittsdaten) bleibt mit den übermittelten Daten für HR offen. Vorher
 wird kein Konto erstellt oder gesperrt. Ein solches Token kann `tickets:complete` nicht haben, sonst könnte es seine
 eigenen Vorgänge bestätigen.
@@ -50,7 +50,7 @@ eigenen Vorgänge bestätigen.
 ## Weitere Einschränkungen
 
 - **Für ein Token:** erlaubte Herkunftsadressen, pro Zeile eine IP-Adresse oder ein Netz.
-- **Für die ganze API:** Administration → API → «Only accept requests from certain addresses». In früheren Versionen galt
+- **Für die ganze API:** Administration → API → «Nur Anfragen von bestimmten Adressen annehmen». In früheren Versionen galt
   das immer.
 - Das Programm verwendet die Adresse der Verbindung und ignoriert Header wie `X-Forwarded-For`.
 - Ohne HTTPS ist das Programm nur auf dem Server selbst erreichbar. Siehe [Administration](admin.md).
