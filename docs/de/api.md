@@ -73,6 +73,16 @@ Eigene Skripte können dieselbe Funktion verwenden:
 (Invoke-TicketApi /api/v1/cases -Token $token).cases | Format-Table caseNumber, employee, status
 ```
 
+## Verwendung mit curl
+
+`curl` liest den Header aus einer Datei, damit das Token weder in der Prozessliste noch im Verlauf der Shell steht. Die Datei
+enthält eine Zeile, `Authorization: Bearer swt_…`. Nur Sie sollten sie lesen können; danach löschen.
+
+```shell
+curl --header @token.txt https://srv01.surrwerk.local:8443/api/v1/cases
+curl --header @token.txt --json @onboarding.json https://srv01.surrwerk.local:8443/api/v1/onboardings
+```
+
 Im Demo-Modus erstellt das Programm bei jedem Start ein neues Token und zeigt es an.
 
 ## Aus Microsoft Forms verwenden

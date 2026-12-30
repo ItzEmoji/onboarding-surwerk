@@ -63,6 +63,7 @@ Decisions with short reasons, the newest at the end. Later decisions can replace
 | 57 | Dates are text in the SharePoint list. | A date column stores midnight in the time zone of the site and can become the day before. |
 | 58 | The script uses the module `Microsoft.Graph.Authentication`. | It signs in with a certificate. Signing the request ourselves would be our own cryptography. |
 | 59 | The file for the custom connector leaves out the IBAN. | It must not travel through several cloud services. |
+| 60 | Other teams do not see repetitions of the IBAN steps. | A second request or “Transfer arrived? No” would tell them that the check has failed. |
 
 ## Possibilities
 

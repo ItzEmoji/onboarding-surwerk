@@ -18,6 +18,10 @@ Go 1.27.5, PowerShell 7.7.1. MySQL: 8.4.13 für die Ergebnisse vom 25.12.2026, 8
 | Englische Fassung: `go test ./...`, Linter | alle bestanden, keine Meldung | alle bestanden, 0 Meldungen | 30.12.2026 |
 | Speichertests mit MySQL 8.4.7, mit Umwandlung deutscher Daten | Codes und Platzhalter umgewandelt, Verlauf unverändert | wie erwartet | 30.12.2026 |
 | Pester-Tests (Pester 5.9.2, PowerShell 7.7.1) | alle bestanden | 47 von 47 bestanden | 30.12.2026 |
+| Konten, Tokens, Single Sign-on, SCIM und Forms: `go test ./...`, Linter | alle bestanden, keine Meldung | alle bestanden, 0 Meldungen | 30.12.2026 |
+| Speichertests mit MySQL 8.4.7 nach der letzten Migration | alle bestanden | 13 von 13 bestanden | 30.12.2026 |
+| Pester-Tests mit dem Import aus Forms | alle bestanden | 68 von 68 bestanden | 30.12.2026 |
+| Anfragen aus der SCIM-Dokumentation von Microsoft | Konto erstellt, geändert, geschlossen und wieder geöffnet | wie erwartet, gegen das Programm im Test | 30.12.2026 |
 
 Welcher Test welches Element abdeckt, steht in [prozess.md](prozess.md).
 
@@ -38,6 +42,9 @@ Welcher Test welches Element abdeckt, steht in [prozess.md](prozess.md).
 | 11 | `Test-Prerequisites.ps1` | Liste ohne Änderungen | Liste vollständig | 25.12.2026 |
 | 12 | Befehle aus README und demo.md im entpackten Release-Archiv, Demo-Modus | Vorgänge starten | gestartet; Austritt vor abgeschlossenem Eintritt richtig abgelehnt | 25.12.2026 |
 | 13 | Englische Seiten im Demo-Modus, hell und dunkel: Ticketliste, Board, Vorgang, Ticket, Audit-Nachweis, Einstellungen für Active Directory | kein Deutsch ausser der BPMN-Bezeichnung | wie erwartet | 30.12.2026 |
+| 14 | Daten mit Version 0.2.0 in MySQL erstellt (9 Benutzer, 8 Vorgänge, 45 Tickets, 170 Verlaufszeilen), dann Start der aktuellen Version | gleiche Zahlen, altes Passwort gilt, Vorgang lässt sich öffnen | wie erwartet | 30.12.2026 |
+| 15 | `Import-FormsRequests.ps1` gegen den Demo-Server, SharePoint-Liste simuliert: neue Anfrage, Duplikat, unbekannte Person, Server aus | Vorgang, bestehende Nummer, verständlicher Fehler, Anfrage wartet | wie erwartet | 30.12.2026 |
+| 16 | Seiten für Anmeldung, About, Single Sign-on und SCIM im Demo-Modus | vollständig und lesbar | wie erwartet | 30.12.2026 |
 
 ## Noch offen
 
@@ -49,5 +56,9 @@ Diese Punkte sind **nicht geprüft**. Sie brauchen den Server oder zusätzliche 
 | Echtes Active Directory über LDAPS | Snapshot, `Initialize-LabDirectory.ps1`, dann `TestRealAD` und je ein Ein- und Austritt |
 | `Initialize-LabDirectory.ps1`, `Initialize-LdapsCertificate.ps1` | zuerst mit `-WhatIf`, dann zweimal ausführen |
 | Windows-Dienst | `Install-TicketService.ps1`, Server neu starten, offene Vorgänge prüfen, `Uninstall-TicketService.ps1` |
+| Microsoft Entra ID: Anmeldung | Schritte in [entra-id.md](entra-id.md) mit einem Test-Tenant |
+| Microsoft Entra ID: SCIM mit Provisioning Agent | Checkliste in [scim.md](scim.md) |
+| Microsoft Forms, Power Automate, SharePoint, Datengateway | Checkliste in [power-automate.md](power-automate.md) |
+| HTTPS von einem anderen Computer | `New-WebCertificate.ps1`, dann die Adresse auf einem zweiten Computer öffnen |
 | Versand über einen echten SMTP-Server | Administration → Notifications → Test message |
 | Installation nach README auf einem neuen Windows Server 2025 | alle Schritte der Reihe nach |

@@ -1019,3 +1019,44 @@ func TestDemoData_LoadsCasesAtDifferentStages(t *testing.T) {
 		t.Errorf("%d finished offboardings (error %v), want one", len(finished), err)
 	}
 }
+
+// A repeated check would tell other teams that the first one has failed.
+func TestIBAN_RepeatedCheckIsHiddenFromOtherTeams(t *testing.T) {
+	f := setup(t, 1)
+	input := demo.Person("Elif", "Yilmaz", "Finance", entry)
+	input["iban"] = "CH00"
+	number := f.onboard(input)
+	f.do(number, "T_KST")
+	first := f.ticket(number, "I_IBAN").Number
+	if err := f.complete("monika.graf", number, "I_IBAN", map[string]string{"iban": "CH00"}); err != nil {
+		t.Fatal(err)
+	}
+	for username, want := range map[string]bool{"anna.keller": true, "monika.graf": true, demo.Admin: true, "reto.frei": false, "hans.meier": false} {
+		view, err := f.service.Case(f.ctx, f.as(username), number)
+		if err != nil {
+			t.Fatal(err)
+		}
+		requests := 0
+		for _, ticket := range view.Tickets {
+			if ticket.Element == "I_IBAN" {
+				requests++
+			}
+		}
+		_, err = f.service.Ticket(f.ctx, f.as(username), first)
+		got := map[string]bool{
+			"answer of the decision": slices.ContainsFunc(view.History, func(e model.LogEntry) bool { return strings.Contains(e.Text, "Transfer arrived") }),
+			"repeated request":       slices.ContainsFunc(view.History, func(e model.LogEntry) bool { return e.Element == "T_IBAN" }),
+			"step that has run":      slices.ContainsFunc(view.Steps, func(s process.Step) bool { return s.ID == "T_Test" && s.State == process.StateDone }),
+			"two tickets":            requests == 2,
+			"first ticket":           err == nil,
+		}
+		for name, seen := range got {
+			if seen != want {
+				t.Errorf("%s sees the %s: %t, want %t", username, name, seen, want)
+			}
+		}
+		if requests == 0 {
+			t.Errorf("%s does not see that Finance has a ticket", username)
+		}
+	}
+}

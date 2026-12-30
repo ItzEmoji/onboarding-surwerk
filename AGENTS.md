@@ -150,8 +150,8 @@ All other automatic steps run directly inside the transaction, in `work.Automati
 **Privacy and security**
 
 10. Only HR, Finance and administrators may know about the IBAN, including whether its check failed. Everywhere else
-    it is masked or missing. History lines are hidden from other teams **by the word "IBAN" in their text**, so every
-    history line about the bank account must contain that word.
+    it is masked or missing. History lines are hidden from other teams if they belong to the loop `ibanSteps` (`views.go`) or
+    **contain the word "IBAN"**, so every other history line about the bank account must contain that word.
 11. The initial password is encrypted, shown exactly once, and never returned by the API or written to a log.
 12. Everybody who is logged in may read all cases and tickets. Only the responsible team and administrators may change
     them. The server checks this; hiding a button is not enough.

@@ -227,11 +227,11 @@ Der Computer muss dem Zertifikat des Ticketsystems vertrauen, siehe [HTTPS](admi
 **Antwort**, Status `201`
 
 ```json
-{"caseNumber": "EIN-2027-0001", "personnelNumber": "10001", "status": "running",
+{"caseNumber": "EIN-2027-0001", "personnelNumber": "", "status": "running",
  "url": "https://srv01.surrwerk.local:8443/cases/EIN-2027-0001", "warnings": ["HR must confirm the data before the case continues"]}
 ```
 
-**Ergebnis:** Vorgang `EIN-2027-0001` mit dem offenen, bereits ausgefüllten Ticket «Enter master data once» für HR. Sobald HR es abschliesst, läuft der Prozess weiter.
+**Ergebnis:** Vorgang `EIN-2027-0001` (die Personalnummer folgt nach der Bestätigung) mit dem offenen, bereits ausgefüllten Ticket «Enter master data once» für HR. Sobald HR es abschliesst, läuft der Prozess weiter.
 Finanzen erhält ein Ticket für die fehlende IBAN.
 
 ## Fehlersuche

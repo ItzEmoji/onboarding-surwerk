@@ -8,9 +8,9 @@ Every account has exactly one type. A local and a domain account may have the sa
 |---|---|---|---|
 | Password checked by | This application (bcrypt) | Active Directory, over LDAPS. Never stored here | The provider. Never seen here |
 | Permanent identifier | Internal ID | `objectGUID` | Entra ID: tenant ID and object ID. Others: issuer and subject |
-| Name, email, department | Edited by an administrator | From AD, at every sign-in and every 10 minutes | From the provider, at every sign-in |
-| Roles | Given by an administrator | From mapped AD groups, and additionally given by an administrator | From mapped app roles or groups, and additionally given by an administrator |
-| Created | By an administrator | At the first sign-in with a mapped group, or by an administrator in advance | At the first sign-in with a mapped role |
+| Name, email, department | Edited by an administrator | From AD, at every sign-in and every 10 minutes | From the provider, at every sign-in or by SCIM |
+| Roles | Given by an administrator | From mapped AD groups, and additionally given by an administrator | From mapped app roles, groups or SCIM groups, and additionally given by an administrator |
+| Created | By an administrator | At the first sign-in with a mapped group, or by an administrator in advance | At the first sign-in with a mapped role, or by [SCIM](scim.md) |
 
 Setup and details of SSO accounts: [Single sign-on with Microsoft Entra ID](entra-id.md).
 
