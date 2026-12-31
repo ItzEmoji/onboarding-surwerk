@@ -41,7 +41,7 @@ function Repair-Firewall($Setup) { Install-Firewall $Setup }
 
 function Uninstall-Firewall($Setup, [switch] $Preview) {
     if (-not (Get-NetFirewallRule -Name $ServiceName -ErrorAction SilentlyContinue)) { return }
-    if ($Setup.Remove -notcontains 'program') { return New-Finding Firewall Keep 'Firewall rule' }
+    if ($Setup.Remove -notcontains 'Firewall') { return New-Finding Firewall Keep 'Firewall rule' }
     if ($Preview) { return New-Finding Firewall Remove 'Firewall rule' }
     Invoke-Step 'Remove the firewall rule' { Remove-NetFirewallRule -Name $ServiceName; Remove-Created $Setup firewall }
 }

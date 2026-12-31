@@ -281,7 +281,7 @@ automatically in its group. Check whether it needs its own validation, and descr
 and writes. A new entry needs a field with a `toml` tag, a line in `config.example.toml` and one in `docs/configuration.md`.
 
 **Change the installer.** Say in `Test-X` what is wrong; plan, status and repair follow from it. Record what `Install-X` creates with `Add-Created`, and remove only that
-in `Uninstall-X`. Modules never ask. Add a simulated test to `installer/tests/Installer.Tests.ps1` and a real check to `Test-Installer.ps1`.
+in `Uninstall-X`. Modules never ask. What a person can choose, the checks and the order are in `modules/Uninstall.ps1`. A new table goes into `$OwnTables` in `modules/Database.ps1`; a test compares it with the migrations. Add a simulated test to `installer/tests/Installer.Tests.ps1` and a real check to `Test-Installer.ps1`.
 
 **Add a page.** Add the handler and its route in `pageRoutes` (`server.go`) or `adminRoutes` (`admin.go`), and a template
 that defines `content`. Page handlers require a login, admin routes also the administrator role. Link the page.
@@ -325,6 +325,7 @@ and a row in `docs/api-coverage.md`. Tests compare the three. The permissions in
 | Who are the users, and what matters to them? | [`PRODUCT.md`](PRODUCT.md) |
 | How should it look? | [`DESIGN.md`](DESIGN.md) |
 | How is it installed, updated and repaired? | [`docs/installation.md`](docs/installation.md) |
+| How is it uninstalled, and what protects the data? | [`docs/uninstall.md`](docs/uninstall.md) |
 | How is it operated? | [`docs/admin.md`](docs/admin.md) |
 | How does the first-run setup work? | [`docs/first-run-setup.md`](docs/first-run-setup.md) |
 | How do accounts, sign-in and sessions work? | [`docs/authentication.md`](docs/authentication.md) |

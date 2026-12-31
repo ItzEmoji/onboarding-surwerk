@@ -108,6 +108,9 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 100 | Die Administration kann persönliche Tokens anderer stoppen, aber nicht ändern und ihnen keinen neuen Wert geben. | Ein persönliches Token handelt im Namen seines Besitzers. Wer den Wert kennt, könnte unter falschem Namen arbeiten. |
 | 101 | Ein Recht, das den Rollen einer Person fehlt, steht im Formular, ist aber mit Begründung gesperrt. | Man sieht, was es gibt und wen man fragen muss. Der Server beachtet ein solches Recht ohnehin nicht, weil ein Token nie mehr kann als sein Besitzer. |
 | 102 | Die Zusammenfassung vor dem Erstellen trägt das Formular in versteckten Feldern weiter und speichert nichts. | Sie funktioniert ohne JavaScript, und ein abgebrochenes Formular hinterlässt nichts. Beim Erstellen prüft der Server alles nochmals. |
+| 103 | Die Datenbank wird vor allem anderen gelöscht, erst danach die Konfiguration und das Programm. | Bis dahin braucht es die Verbindungsdaten. Ein Fehler vorher ändert nichts, ein Fehler nachher lässt sich wiederholen. |
+| 104 | Die Deinstallation weigert sich bei einer Datenbank mit einer Tabelle, die dieses Programm nicht kennt. | Der Name in `config.toml` beweist nicht, dass niemand sonst sie verwendet. |
+| 105 | Die Statusdatei bleibt, solange etwas vom Installationsprogramm übrig ist. | Sonst könnte ein zweiter Lauf den Rest nicht entfernen, und niemand wüsste das Passwort von MySQL. |
 
 ## Möglichkeiten
 

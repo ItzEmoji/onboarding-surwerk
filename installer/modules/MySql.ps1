@@ -37,7 +37,8 @@ function Invoke-MySql($Setup, [string] $Sql, [string] $As = 'root', [string] $Pr
     $server = Get-MySqlServer
     if (-not $server) { throw 'There is no MySQL server on this computer.' }
     $options = $Setup.RootFile
-    $temporary = $As -ne 'root' -or -not (Test-Path -LiteralPath $options)
+    # A password that a person has just entered counts more than a stored one, which may no longer work.
+    $temporary = $As -ne 'root' -or $Setup.Answers.mysqlRootPassword -or -not (Test-Path -LiteralPath $options)
     if ($temporary) {
         $options = Join-Path $Setup.DataFolder 'mysql-temporary.cnf'
         if ($As -eq 'root') {
@@ -176,9 +177,12 @@ function Uninstall-MySql($Setup, [switch] $Preview) {
         if ($server) { New-Finding MySql Keep "MySQL $($server.Version)" 'was not installed by this installer' }
         return
     }
-    if ($Setup.Remove -notcontains 'mysql') { return New-Finding MySql Keep 'MySQL Server and its data' }
+    if ($Setup.Remove -notcontains 'MySql') { return New-Finding MySql Keep 'MySQL Server and its data' }
     if ($server -and $server.Running) {
-        $others = @(Invoke-MySql $Setup 'SHOW DATABASES;' | Where-Object { 'mysql', 'sys', 'information_schema', 'performance_schema', $Setup.Answers.database -notcontains $_ -and $_ })
+        # Checked again directly before removing. Then our own database is gone, so every other one counts.
+        $known = @('mysql', 'sys', 'information_schema', 'performance_schema')
+        if ($Preview) { $known += $Setup.Answers.database }
+        $others = @(Invoke-MySql $Setup 'SHOW DATABASES;' | Where-Object { $_ -and $known -notcontains $_ })
         if ($others) { return New-Finding MySql Keep 'MySQL Server' "it also contains $($others -join ', ')" }
     } elseif ($own.complete) { return New-Finding MySql Keep 'MySQL Server' 'it is not running, so its databases cannot be checked' }
     if ($Preview) { return New-Finding MySql Remove 'MySQL Server and all its data' }
@@ -191,8 +195,9 @@ function Uninstall-MySql($Setup, [switch] $Preview) {
             $entry = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -eq 'MySQL Server 8.4' } | Select-Object -First 1
             if ($entry) { Invoke-Setup msiexec.exe "/x $($entry.PSChildName) /qn /norestart" }
         }
-        if (Test-Path -LiteralPath $own.data) { Remove-Item -LiteralPath $own.data -Recurse -Force }
-        if (Test-Path -LiteralPath $Setup.RootFile) { Remove-Item -LiteralPath $Setup.RootFile -Force }
+        Remove-OwnItem $Setup $own.data
+        if ($own.msi) { Remove-OwnItem $Setup $MySqlFolder }
+        Remove-OwnItem $Setup $Setup.RootFile
         Remove-Created $Setup rootFile
         Remove-Created $Setup mysql
     }

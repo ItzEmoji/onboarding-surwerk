@@ -106,6 +106,9 @@ Decisions with short reasons, the newest at the end. Later decisions can replace
 | 100 | Administrators can stop personal tokens of others, but not change them or give them a new value. | A personal token acts in the name of its owner. Whoever has its value could work under a wrong name. |
 | 101 | A right that the roles of a person lack is shown in the form, but disabled with the reason. | People see what exists and whom to ask. The server ignores such a right anyway, because a token never does more than its owner. |
 | 102 | The summary before creating a token carries the form in hidden fields and stores nothing. | It works without JavaScript, and an abandoned form leaves nothing behind. The server checks everything again when the token is created. |
+| 103 | The database is deleted before everything else, and only then the configuration and the program. | The connection data is needed until then. A failure before this point changes nothing, a failure after it can be repeated. |
+| 104 | An uninstall refuses a database with a table that this program does not know. | Its name in `config.toml` does not prove that nobody else uses it. |
+| 105 | The state file stays as long as something of the installer is left. | Otherwise a second run could not remove the rest, and nobody would know the password of MySQL. |
 
 ## Possibilities
 

@@ -171,18 +171,8 @@ archive, and then install as described above. The installer finds MySQL, the dat
 & 'C:\Program Files\SurrwerkTickets\install.ps1' -Action Uninstall
 ```
 
-| Choice | Removes | Name in the answer file |
-|---|---|---|
-| `program` (default) | Program, service, firewall rule. All data stays | `remove` |
-| `selection` | Asks for every part | `remove`, then `removeProgram`, `removeData`, `removeMySql` |
-| `everything` | Also database, configuration, pictures, logs, and MySQL | `remove` |
-
-- Before data is deleted, it offers a backup in `C:\ProgramData\SurrwerkTickets-backup` (`backup`), and you must type the name of the database (`confirmDatabase`).
-- Only what the installer has created is removed. A MySQL server or a certificate that was there before is never touched, and MySQL stays if
-  it contains other databases.
-- For Active Directory, there is always a separate question (`removeDirectory`, default `no`). Accounts of employees are **never** deleted.
-  Groups with members and an OU with objects stay.
-- At the end, a list shows what was removed and what is still there.
+The script asks what to remove. The database is selected at first, with a backup before it. [Uninstall](uninstall.md) describes every component,
+the order, and the parameters for scripts.
 
 **Windows Settings → Installed apps** removes the program and the service and keeps everything else. To remove the rest later, start `install.ps1` from a
 release again.

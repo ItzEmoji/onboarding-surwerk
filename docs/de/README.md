@@ -188,6 +188,7 @@ Die Prüfungen installieren das Programm wirklich, auf einem Wegwerf-Server von 
 | Dokument | Inhalt |
 |---|---|
 | [installation.md](installation.md) | Installieren, aktualisieren, reparieren, deinstallieren, Fehlerbehebung |
+| [deinstallation.md](deinstallation.md) | Was eine Deinstallation entfernt, Sicherung, Parameter |
 | [prozess.md](prozess.md) | jedes BPMN-Element mit Umsetzung und Test, Vereinfachungen |
 | [benutzerhandbuch.md](benutzerhandbuch.md) | Anleitung für jede Rolle |
 | [api.md](api.md) | API-Tokens, Berechtigungen, Verwendung in Skripten |

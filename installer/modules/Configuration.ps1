@@ -112,13 +112,49 @@ function Install-Configuration($Setup) {
 
 function Repair-Configuration($Setup) { Install-Configuration $Setup }
 
+# Files in the data folder, for each component. What is in no list belongs to somebody else and stays.
+function Get-DataFiles($Setup, [string] $Component) {
+    $patterns = switch ($Component) {
+        'Configuration' { 'config.toml', 'setup-code.txt', 'mysql-temporary.cnf' }
+        'Files' { 'locales' }
+        'Logs' { 'logs', 'surrwerk.log*' }
+        'Backups' { 'config.toml*.bak', 'backups' }
+    }
+    foreach ($item in Get-ChildItem -LiteralPath $Setup.DataFolder -Force -ErrorAction SilentlyContinue) {
+        if (@($patterns | Where-Object { $item.Name -like $_ })) { $item.FullName }
+    }
+}
+
 function Uninstall-Configuration($Setup, [switch] $Preview) {
-    if ($Setup.Remove -contains 'program' -and $Setup.State.created.shortcut) {
+    if ($Setup.State.created.shortcut) {
         if ($Preview) { New-Finding Configuration Remove 'Start menu entry' }
         else { Invoke-Step 'Remove the Start menu entry' { Remove-Item -LiteralPath $ShortcutPath -ErrorAction SilentlyContinue; Remove-Created $Setup shortcut } }
     }
-    if (-not (Test-Path -LiteralPath $Setup.DataFolder)) { return }
-    if ($Setup.Remove -notcontains 'data') { return New-Finding Configuration Keep "$($Setup.DataFolder) with configuration, keys and logs" }
-    # install.ps1 deletes the folder itself as its very last step, because the state and the log are in it.
-    if ($Preview) { New-Finding Configuration Remove "$($Setup.DataFolder) with configuration, keys and logs" }
+    $texts = [ordered]@{ Configuration = 'Configuration files'; Files = 'Own language files'; Backups = 'Backups of the configuration, and of the database before updates'; Logs = 'Logs' }
+    foreach ($component in $texts.Keys) {
+        $files = @(Get-DataFiles $Setup $component | Where-Object { $_ })
+        if (-not $files) { continue }
+        if ($Setup.Remove -notcontains $component) { New-Finding Configuration Keep $texts[$component] $Setup.DataFolder; continue }
+        if ($Preview) { New-Finding Configuration Remove $texts[$component]; continue }
+        if ($component -eq 'Logs') { $LogTarget.Path = '' } # the log of this run is among them
+        Invoke-Step "Remove: $($texts[$component])" {
+            foreach ($file in $files) { Remove-OwnItem $Setup $file }
+            if ($component -eq 'Configuration') { $Setup.State.created.Remove('configuration') }
+        }
+    }
+}
+
+# The very last step. The list of what the installer has created stays as long as something of it is left.
+function Remove-EmptyDataFolder($Setup) {
+    $data = $Setup.DataFolder
+    if (-not (Test-Path -LiteralPath $data) -or $Setup.Failed) { return }
+    if ($Setup.Remove -contains 'Configuration') {
+        $left = @($Setup.State.created.Keys | Where-Object { 'program', 'configuration', 'rootFile', 'directoryRights' -notcontains $_ -and @($Setup.State.created[$_] | Where-Object { $_ }).Count })
+        if (-not $left) { Remove-OwnItem $Setup $Setup.StatePath }
+    }
+    $others = @(Get-ChildItem -LiteralPath $data -Force | Where-Object { $_.Name -ne 'README.txt' })
+    if (-not $others) { Invoke-Step "Remove $data" { Remove-OwnItem $Setup $data }; return }
+    $known = @(foreach ($component in 'Configuration', 'Files', 'Logs', 'Backups') { Get-DataFiles $Setup $component })
+    $rest = @($others | Where-Object { $known -notcontains $_.FullName } | ForEach-Object { $_.Name })
+    if ($rest) { New-Finding Configuration Keep "In ${data}: $($rest -join ', ')" }
 }
