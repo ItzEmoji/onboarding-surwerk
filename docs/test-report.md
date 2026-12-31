@@ -55,12 +55,32 @@ These items are **not checked**. They need the server or additional software.
 | Check | Procedure |
 |---|---|
 | Scripts on PowerShell 7.0 | Repeat the Pester tests and test cases 8 to 11 with `pwsh` 7.0 |
-| Real Active Directory over LDAPS | Snapshot, `Initialize-LabDirectory.ps1`, then `TestRealAD` and one onboarding and offboarding |
-| `Initialize-LabDirectory.ps1`, `Initialize-LdapsCertificate.ps1` | First with `-WhatIf`, then run them twice |
-| Windows service | `Install-TicketService.ps1`, restart the server, check open cases, `Uninstall-TicketService.ps1` |
+| Real Active Directory over LDAPS | Steps 4 and 6 of the checklist below, then `TestRealAD` |
 | Microsoft Entra ID: sign-in | Steps in [entra-id.md](entra-id.md) with a test tenant |
 | Microsoft Entra ID: SCIM with the provisioning agent | Checklist in [scim.md](scim.md) |
 | Microsoft Forms, Power Automate, SharePoint, data gateway | Checklist in [power-automate.md](power-automate.md) |
-| HTTPS from another computer | `New-WebCertificate.ps1`, then open the address from a second computer |
+| HTTPS from another computer | Step 5 of the checklist below |
 | Sending through a real SMTP server | Administration → Notifications → Test message |
-| Installation after the README on a new Windows Server 2025 | All steps in order |
+| Complete run on a clean Windows Server 2025 that is a domain controller | The checklist below |
+| The pages of the MSI, and “Continue setup” at the end | Step 10 of the checklist below |
+| Restart of the server | Step 7 of the checklist below |
+
+## Checklist for a clean server
+
+For a new Windows Server 2025 that is a domain controller and has nothing else installed. Allow about an hour. Enter only what
+you have seen, with the date, in the table above.
+
+| No. | Step | Expected |
+|---|---|---|
+| 1 | Create a snapshot. Download `install.ps1` of the release, `Unblock-File`, then `.\install.ps1 -Action Install -WhatIf` | The plan appears, nothing changes |
+| 2 | `.\install.ps1`, Install, Active Directory: **yes** | Domain and controller are found; the plan names OU, six groups, service account and, if LDAPS is missing, a certificate |
+| 3 | Confirm | Every step ends with “done”; differences are shown for `my.ini` and `config.toml`; the browser opens the setup with the code filled in |
+| 4 | Complete the setup | Active Directory is “Already configured” and the connection test succeeds; you are signed in as administrator |
+| 5 | Open the address from a second computer in the domain | Certificate warning until `web.pem` is trusted, then the sign-in page. `/setup` is refused |
+| 6 | One onboarding and one offboarding to the end | The account appears in the OU, enabled and with its groups; at the end it is disabled and without groups |
+| 7 | Start another onboarding, restart the server | Both services start; the open case continues |
+| 8 | Run `install.ps1 -Action Install` again | “Everything is in order” |
+| 9 | Stop the service, delete `surrwerk-tickets.exe` and the firewall rule, then **Repair** | The table names the damage, everything works afterwards, the case is still there |
+| 10 | Go back to the snapshot and install with the MSI | Welcome, licence, folder, summary, progress; the last page starts `install.ps1` |
+| 11 | **Update** to a later release, as soon as there is one | Backup of the database, new version under About, data still there |
+| 12 | **Uninstall**, everything, and Active Directory **yes** | Backup offered; the name of the database must be typed; accounts of employees and the OU with them stay; the list at the end is right |

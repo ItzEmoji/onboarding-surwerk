@@ -114,6 +114,7 @@ Describe 'MySQL' {
         Mock Get-PortOwner { }
         Mock Test-Path { $false } -ParameterFilter { "$Path" -like '*MySQL Server 8.4*' }
         Mock Get-NetTCPConnection { }
+        Mock Get-Item { } -ParameterFilter { "$Path" -like '*mysqld.exe' }
     }
     It 'is planned on a new server' {
         Mock Get-MySqlServer { }

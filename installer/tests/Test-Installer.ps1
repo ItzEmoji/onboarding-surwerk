@@ -137,6 +137,15 @@ Write-Host "`nUninstall everything"
 $output = Invoke-Installer $start (@('-Action', 'Uninstall') + $from) @{ remove = 'everything'; confirmDatabase = 'wrong' }
 Assert-That 'a wrong name removes nothing' ($output -match 'Nothing was removed' -and (Test-Path "$data\config.toml"))
 $null = Invoke-Installer $start (@('-Action', 'Uninstall') + $from) @{ remove = 'everything'; confirmDatabase = 'surrwerk' }
-Assert-That 'nothing is left' (-not (Test-Path $data) -and -not (Get-Service SurrwerkTickets, MySQL84 -ErrorAction SilentlyContinue) -and
-    -not (Test-Path "$env:ProgramData\MySQL\MySQL Server 8.4") -and -not (Test-Path "$env:ProgramFiles\MySQL\MySQL Server 8.4\bin\mysqld.exe") -and -not (Get-NetFirewallRule -Name SurrwerkTickets -ErrorAction SilentlyContinue) -and (Test-Trusted) -eq 0)
+# Windows lists a deleted service until every handle is closed. This script still has some from Get-Service above.
+Write-Host "  Services before the handles are closed: $((Get-Service SurrwerkTickets, MySQL84 -ErrorAction SilentlyContinue).Name -join ', ')"
+[GC]::Collect()
+[GC]::WaitForPendingFinalizers()
+$services = @(& "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Command '(Get-Service SurrwerkTickets, MySQL84 -ErrorAction SilentlyContinue).Name')
+Assert-That "no service is left: $services" ($services.Count -eq 0)
+foreach ($path in $data, "$env:ProgramFiles\SurrwerkTickets", "$env:ProgramData\MySQL\MySQL Server 8.4", "$env:ProgramFiles\MySQL\MySQL Server 8.4\bin\mysqld.exe") {
+    Assert-That "$path is gone" (-not (Test-Path $path))
+}
+Assert-That 'the firewall rule is gone' (-not (Get-NetFirewallRule -Name SurrwerkTickets -ErrorAction SilentlyContinue))
+Assert-That 'the certificate is no longer trusted' ((Test-Trusted) -eq 0)
 Assert-That 'except the backup' (@(Get-ChildItem "$env:ProgramData\SurrwerkTickets-backup\*.sql").Count -ge 1)

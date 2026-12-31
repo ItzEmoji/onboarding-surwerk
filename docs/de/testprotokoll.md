@@ -57,12 +57,32 @@ Diese Punkte sind **nicht geprüft**. Sie brauchen den Server oder zusätzliche 
 | Prüfung | Vorgehen |
 |---|---|
 | Skripte auf PowerShell 7.0 | Testfälle 8 bis 11 mit `pwsh` 7.0 wiederholen |
-| Echtes Active Directory über LDAPS | Snapshot, `Initialize-LabDirectory.ps1`, dann `TestRealAD` und je ein Ein- und Austritt |
-| `Initialize-LabDirectory.ps1`, `Initialize-LdapsCertificate.ps1` | zuerst mit `-WhatIf`, dann zweimal ausführen |
-| Windows-Dienst | `Install-TicketService.ps1`, Server neu starten, offene Vorgänge prüfen, `Uninstall-TicketService.ps1` |
+| Echtes Active Directory über LDAPS | Schritte 4 und 6 der Checkliste unten, dann `TestRealAD` |
 | Microsoft Entra ID: Anmeldung | Schritte in [entra-id.md](entra-id.md) mit einem Test-Tenant |
 | Microsoft Entra ID: SCIM mit Provisioning Agent | Checkliste in [scim.md](scim.md) |
 | Microsoft Forms, Power Automate, SharePoint, Datengateway | Checkliste in [power-automate.md](power-automate.md) |
-| HTTPS von einem anderen Computer | `New-WebCertificate.ps1`, dann die Adresse auf einem zweiten Computer öffnen |
+| HTTPS von einem anderen Computer | Schritt 5 der Checkliste unten |
 | Versand über einen echten SMTP-Server | Administration → Notifications → Test message |
-| Installation nach README auf einem neuen Windows Server 2025 | alle Schritte der Reihe nach |
+| Ganzer Durchlauf auf einem neuen Windows Server 2025, der Domänencontroller ist | die Checkliste unten |
+| Seiten des MSI und «Continue setup» am Ende | Schritt 10 der Checkliste unten |
+| Neustart des Servers | Schritt 7 der Checkliste unten |
+
+## Checkliste für einen neuen Server
+
+Für einen neuen Windows Server 2025, der Domänencontroller ist und auf dem sonst nichts installiert ist. Etwa eine Stunde einplanen. In
+die Tabelle oben nur eintragen, was beobachtet wurde, mit Datum.
+
+| Nr. | Schritt | Erwartet |
+|---|---|---|
+| 1 | Snapshot erstellen. `install.ps1` des Releases herunterladen, `Unblock-File`, dann `.\install.ps1 -Action Install -WhatIf` | Der Plan erscheint, nichts ändert sich |
+| 2 | `.\install.ps1`, Install, Active Directory: **yes** | Domäne und Controller werden gefunden; der Plan nennt OU, sechs Gruppen, Dienstkonto und, falls LDAPS fehlt, ein Zertifikat |
+| 3 | Bestätigen | Jeder Schritt endet mit «done»; Unterschiede von `my.ini` und `config.toml` werden gezeigt; der Browser öffnet die Einrichtung mit eingetragenem Code |
+| 4 | Einrichtung abschliessen | Active Directory ist «bereits eingerichtet», der Verbindungstest gelingt; man ist als Administrator angemeldet |
+| 5 | Adresse auf einem zweiten Computer der Domäne öffnen | Zertifikatswarnung, bis `web.pem` vertrauenswürdig ist, dann die Anmeldeseite. `/setup` wird abgelehnt |
+| 6 | Einen Eintritt und einen Austritt vollständig durchführen | Das Konto erscheint in der OU, aktiv und mit Gruppen; am Ende ist es deaktiviert und ohne Gruppen |
+| 7 | Weiteren Eintritt starten, Server neu starten | Beide Dienste starten; der offene Vorgang läuft weiter |
+| 8 | `install.ps1 -Action Install` nochmals ausführen | «Everything is in order» |
+| 9 | Dienst stoppen, `surrwerk-tickets.exe` und Firewall-Regel löschen, dann **Repair** | Die Tabelle nennt den Schaden, danach funktioniert alles, der Vorgang ist noch da |
+| 10 | Zum Snapshot zurückkehren und mit dem MSI installieren | Willkommen, Lizenz, Ordner, Zusammenfassung, Fortschritt; die letzte Seite startet `install.ps1` |
+| 11 | **Update** auf einen späteren Release, sobald es einen gibt | Sicherung der Datenbank, neue Version unter About, Daten noch da |
+| 12 | **Uninstall**, everything, und Active Directory **yes** | Sicherung wird angeboten; der Name der Datenbank muss getippt werden; Konten von Mitarbeitenden und die OU mit ihnen bleiben; die Liste am Schluss stimmt |
