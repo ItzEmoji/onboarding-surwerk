@@ -230,7 +230,7 @@
         <Control Id="Title" Type="Text" X="135" Y="20" Width="220" Height="60" Transparent="yes" NoPrefix="yes" Text="!(loc.FatalErrorTitle)" />
         <Control Id="Description" Type="Text" X="135" Y="80" Width="220" Height="60" Transparent="yes" NoPrefix="yes" Text="!(loc.FatalErrorDescription1) !(loc.FatalErrorDescription2)" HideCondition="UNINSTALLING" />
         <Control Id="NotRemoved" Type="Text" X="135" Y="80" Width="220" Height="90" Transparent="yes" NoPrefix="yes" Hidden="yes" ShowCondition="UNINSTALLING"
-                 Text="The program was not removed and works as before. PowerShell can continue with the same choice. It shows every step and asks again if something is missing." />
+                 Text="The program was not removed, and its data is still there. PowerShell can continue with the same choice. It shows every step and asks again if something is missing." />
       </Dialog>
     </UI>
   </Fragment>

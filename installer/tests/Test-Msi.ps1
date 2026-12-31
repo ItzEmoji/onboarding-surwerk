@@ -61,6 +61,7 @@ function Assert-Running([string] $Version) {
     Assert-That 'it starts automatically and delayed' ($service.StartMode -eq 'Auto' -and $service.DelayedAutoStart)
     Assert-That 'it uses its own account' ($service.StartName -eq 'NT SERVICE\SurrwerkTickets')
     Assert-That 'it restarts after a failure' ((& sc.exe qfailure SurrwerkTickets | Out-String) -match 'RESTART')
+    Assert-That 'also if it ends by itself with an error' ((& sc.exe qfailureflag SurrwerkTickets | Out-String) -match 'TRUE')
     Assert-That "one entry in the installed apps, version $Version" (@(Get-Entry).Count -eq 1 -and (Get-Entry).DisplayVersion -eq $Version)
     $page = & curl.exe -s --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8080/ | Out-String
     Assert-That 'the page names install.ps1' ($page -like '*install.ps1*')

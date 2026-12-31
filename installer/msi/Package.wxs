@@ -43,7 +43,8 @@
                       Description="Ticket system for onboarding and offboarding at Surrwerk AG"
                       Account="NT SERVICE\SurrwerkTickets" Arguments="--config &quot;[DATAFOLDER]config.toml&quot;">
         <!-- Delayed: MySQL and Active Directory need their time after a restart of the server. -->
-        <ServiceConfig DelayedAutoStart="yes" OnInstall="yes" OnReinstall="yes" />
+        <!-- Without FailureActionsWhen, Windows restarts only after a crash, not when the program ends because MySQL is not ready. -->
+        <ServiceConfig DelayedAutoStart="yes" FailureActionsWhen="failedToStopOrReturnedError" OnInstall="yes" OnReinstall="yes" />
         <util:ServiceConfig FirstFailureActionType="restart" SecondFailureActionType="restart" ThirdFailureActionType="restart"
                             ResetPeriodInDays="1" RestartServiceDelayInSeconds="30" />
       </ServiceInstall>
