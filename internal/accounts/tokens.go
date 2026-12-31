@@ -73,13 +73,13 @@ func (s *Service) CreateToken(ctx context.Context, owner model.User, token model
 		return "", &TokenError{"days", texts.TokenDaysRule.With(maxTokenDays)}
 	case token.Kind == model.ServiceToken && !owner.Has(model.RoleAdmin):
 		return "", &TokenError{"", texts.AdminOnly}
-	case token.HRConfirmation && token.Allows(model.CompleteTickets):
+	case token.HRConfirmation && slices.Contains(token.Permissions, model.CompleteTickets):
 		// Such a token could confirm its own cases.
 		return "", &TokenError{"hrConfirmation", texts.TokenConfirmsItself}
 	}
 	for _, permission := range token.Permissions {
-		if !slices.Contains(model.Permissions, permission) {
-			return "", &TokenError{"", texts.TokenNeedsPermission}
+		if !permission.Known() {
+			return "", &TokenError{"permissions", texts.UnknownValue.With("permissions", string(permission))}
 		}
 	}
 	for _, network := range token.AllowedFrom {
@@ -111,7 +111,7 @@ func joinPermissions(permissions []model.Permission) string {
 
 // StoreToken saves a token under the hash of its secret.
 func StoreToken(tx *store.Tx, token *model.APIToken, secret string) error {
-	token.Hash = hashSecret(secret)
+	token.Hash, token.Scheme = hashSecret(secret), model.TokenScheme
 	return tx.APITokens.Insert(token)
 }
 
@@ -135,7 +135,7 @@ func (s *Service) Authenticate(ctx context.Context, secret string, from netip.Ad
 	if err != nil {
 		return token, owner, err
 	}
-	if token.Revoked || !s.Now().Before(token.ExpiresAt) || token.Kind == model.PersonalToken && !owner.MayEnter() {
+	if token.Revoked || token.Scheme != model.TokenScheme || !s.Now().Before(token.ExpiresAt) || token.Kind == model.PersonalToken && !owner.MayEnter() {
 		return token, owner, ErrToken
 	}
 	if len(token.AllowedFrom) > 0 && !slices.ContainsFunc(token.AllowedFrom, func(text string) bool {
@@ -221,7 +221,7 @@ func revokePersonalTokens(tx *store.Tx, ownerID int64) error {
 // has more permissions, more networks or a longer life than the one that asks.
 func (s *Service) CreateTokenWith(ctx context.Context, parent model.APIToken, owner model.User, token model.APIToken, days int) (secret string, created model.APIToken, err error) {
 	for _, permission := range token.Permissions {
-		if !parent.Allows(permission) {
+		if !(model.Grant{Token: parent, Owner: owner}).Allows(permission) {
 			return "", created, &TokenError{"permissions", texts.TokenMoreRights.With(string(permission))}
 		}
 	}
@@ -252,7 +252,34 @@ const testTokenHours = 1
 // owner may do. Only the whole IBAN is left out: it needs a token made for it.
 func (s *Service) CreateTestToken(ctx context.Context, owner model.User) (secret string, token model.APIToken, err error) {
 	token = model.APIToken{Kind: model.PersonalToken, Name: texts.TestTokenName.String(), ExpiresAt: s.Now().Add(testTokenHours * time.Hour),
-		Permissions: slices.DeleteFunc(model.PermissionsFor(owner), func(p model.Permission) bool { return p == model.ReadIBAN })}
+		Permissions: slices.DeleteFunc(model.PermissionsOf(owner), func(p model.Permission) bool { return p == model.ReadIBAN })}
 	secret, err = s.saveToken(ctx, owner, &token, texts.LogTestToken)
 	return secret, token, err
+}
+
+// ConvertTokens gives the tokens of earlier versions the present names of the
+// permissions, with the same rights as before. It runs at every start, before the
+// first request; a token that is converted already stays as it is.
+func (s *Service) ConvertTokens(ctx context.Context) error {
+	return s.Store.Update(ctx, func(tx *store.Tx) error {
+		tokens, err := tx.APITokens.Find(store.Eq{"scheme": 0})
+		if err != nil {
+			return err
+		}
+		for _, token := range tokens {
+			token.Scheme = model.TokenScheme
+			if token.Kind != model.SCIMToken {
+				before := joinPermissions(token.Permissions)
+				token.Permissions = model.ConvertPermissions(token.Permissions)
+				text := texts.LogTokenConverted.With(token.Name, before, joinPermissions(token.Permissions)).String()
+				if err := tx.Log.Insert(&model.LogEntry{At: s.Now(), Actor: "System", Text: text}); err != nil {
+					return err
+				}
+			}
+			if err := tx.APITokens.Update(token); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }

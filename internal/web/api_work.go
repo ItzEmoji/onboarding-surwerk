@@ -73,7 +73,7 @@ func (r *apiRequest) cancelCase() error {
 
 // showChangedCase answers with the changed case, but only if the token may read it.
 func (r *apiRequest) showChangedCase() error {
-	if !r.token.Allows(model.ReadCases) {
+	if !r.may(model.ViewCases) {
 		return r.nothing()
 	}
 	return r.showCase()
@@ -177,6 +177,11 @@ func (r *apiRequest) addComment() error {
 	values, err := r.values("ticket", "case", "text")
 	if err != nil {
 		return err
+	}
+	if values["case"] != "" {
+		if err := r.require(model.CreateCaseComments); err != nil {
+			return err
+		}
 	}
 	comment, err := r.server.Tickets.AddComment(r.Context(), r.actor, tickets.CommentOn{Ticket: values["ticket"], Case: values["case"]}, values["text"])
 	if err != nil {

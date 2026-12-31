@@ -244,7 +244,7 @@ func (s *Server) setCookie(w http.ResponseWriter, r *http.Request, value string,
 
 func isAdmin(user model.User) bool { return user.Has(model.RoleAdmin) }
 
-func startsCases(user model.User) bool { return user.Has(model.RoleHR) || isAdmin(user) }
+func startsCases(user model.User) bool { return user.May(model.CreateCases) }
 
 func (s *sessions) setPending(id string, change *pendingConfig) {
 	s.mu.Lock()

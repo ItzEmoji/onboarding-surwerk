@@ -158,6 +158,9 @@ func run(ctx context.Context, configPath, newAdmin string) (err error) {
 	if err := db.Migrate(ctx); err != nil {
 		return err
 	}
+	if err := (&accounts.Service{Store: db, Now: app.Clock}).ConvertTokens(ctx); err != nil {
+		return err
+	}
 	box, err := secret.NewBox(cfg.Security.SecretKey)
 	if err != nil {
 		return err

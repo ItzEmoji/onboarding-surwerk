@@ -90,7 +90,7 @@ func New(options Options) (*Server, error) {
 	mux.HandleFunc("GET "+ssoPath+"/callback", s.finishSSO)
 	mux.HandleFunc("GET "+ssoPath+"/logout", s.logoutSSO)
 	for _, route := range adminRoutes() {
-		mux.HandleFunc(route.pattern, s.page(adminOnly(route.handler)))
+		mux.HandleFunc(route.pattern, s.page(route.handler))
 	}
 	for _, route := range append(s.pageRoutes(), profileRoutes()...) {
 		mux.HandleFunc(route.pattern, s.page(route.handler))
@@ -99,6 +99,9 @@ func New(options Options) (*Server, error) {
 	for _, route := range setupRoutes() {
 		mux.HandleFunc(route.pattern, s.setupAccess(route.handler))
 	}
+	if err := checkRoutes(append(apiRoutes(), s.metricsRoute())); err != nil {
+		return nil, err
+	}
 	for _, route := range apiRoutes() {
 		mux.HandleFunc(route.method+" "+route.path, s.api(route))
 	}
@@ -106,14 +109,11 @@ func New(options Options) (*Server, error) {
 		mux.HandleFunc("GET "+old, redirectOldAddress)
 		mux.HandleFunc("GET "+old+"/", redirectOldAddress)
 	}
-	mux.HandleFunc("GET /metrics", s.api(apiRoute{permission: model.ReadMetrics, handler: func(r *apiRequest) error {
-		s.Metrics.ServeHTTP(r.w, r.Request)
-		return nil
-	}}))
+	mux.HandleFunc("GET /metrics", s.api(s.metricsRoute()))
 	mux.Handle(scim.Path+"/", options.SCIM)
 	mux.HandleFunc("GET /api/docs", s.apiDocs)
 	mux.HandleFunc("GET /api/openapi.json", openAPIFile)
-	mux.HandleFunc("/api/", s.api(apiRoute{handler: func(*apiRequest) error {
+	mux.HandleFunc("/api/", s.api(apiRoute{open: true, handler: func(*apiRequest) error {
 		return apiProblem(tickets.NotFound, texts.EndpointUnknown)
 	}}))
 	mux.HandleFunc("/", s.page(func(*request) error {

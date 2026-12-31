@@ -17,3 +17,16 @@ func TestLabels_EveryRoleHasOneAndCanBeEnteredBothWays(t *testing.T) {
 		t.Errorf("a text from an old audit record became %q", label)
 	}
 }
+
+func TestLabels_EveryPermissionAndResourceHasOne(t *testing.T) {
+	for _, resource := range Resources {
+		if !resource.Label().Exists() || !resource.GroupLabel().Exists() {
+			t.Errorf("the resource %s or its group %s has no label", resource.Key, resource.Group)
+		}
+	}
+	for _, permission := range Permissions {
+		if !permission.Label().Exists() {
+			t.Errorf("the permission %s has no label", permission)
+		}
+	}
+}

@@ -58,5 +58,18 @@ func (t AccountType) Label() texts.Text { return label("account_type", string(t)
 // Label returns the kind of token for people.
 func (k TokenKind) Label() texts.Text { return label("token_kind", string(k)) }
 
-// Label explains the permission to people.
-func (p Permission) Label() texts.Text { return label("permission", string(p)) }
+// Label explains the permission to people. The sections of the master data share
+// their texts, because the resource stands beside them.
+func (p Permission) Label() texts.Text {
+	if text := label("permission", string(p)); text.Exists() {
+		return text
+	}
+	_, action, _ := strings.Cut(string(p), ":")
+	return label("permission", "entry:"+action)
+}
+
+// Label returns the name of the resource for people.
+func (r Resource) Label() texts.Text { return label("resource", r.Key) }
+
+// GroupLabel returns the name of the group for people.
+func (r Resource) GroupLabel() texts.Text { return label("resource_group", r.Group) }

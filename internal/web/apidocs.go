@@ -7,12 +7,16 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/tickets"
 )
 
 // endpointDoc is one endpoint on the page /api/docs.
-type endpointDoc struct{ Method, Path, Summary, Description, Permission, Example, Curl string }
+type endpointDoc struct {
+	Method, Path, Summary, Description, Example, Curl string
+	Permissions                                       []model.Permission // one, or one for each group of settings
+}
 
 // describeEndpoints reads the texts and examples from the OpenAPI file.
 func describeEndpoints() ([]endpointDoc, error) {
@@ -20,7 +24,6 @@ func describeEndpoints() ([]endpointDoc, error) {
 		Paths map[string]map[string]struct {
 			Summary, Description string
 			Example              string `json:"x-powershell"`
-			Permission           string `json:"x-permission"`
 			Parameters           []struct{ Name, In string }
 			RequestBody          struct {
 				Content map[string]struct{ Example json.RawMessage }
@@ -40,8 +43,8 @@ func describeEndpoints() ([]endpointDoc, error) {
 			}
 		}
 		needsVersion := slices.Contains(operation.Parameters, struct{ Name, In string }{"If-Match", "header"})
-		docs = append(docs, endpointDoc{route.method, route.path, operation.Summary, operation.Description, operation.Permission, operation.Example,
-			curlExample(route, body, needsVersion)})
+		docs = append(docs, endpointDoc{route.method, route.path, operation.Summary, operation.Description, operation.Example,
+			curlExample(route, body, needsVersion), route.permissions()})
 	}
 	return docs, nil
 }

@@ -129,7 +129,7 @@ func TestSCIM_DeletingKeepsTheRecordAndRevokesTokens(t *testing.T) {
 	id := c.do("POST", "/Users", nora, http.StatusCreated)["id"].(string)
 	b := open(t, server, "")
 	b.get("/login/sso", http.StatusOK, "Nora Frey")
-	personal := shownToken.FindString(b.post("/profile/tokens", url.Values{"name": {"x"}, "days": {"30"}, "permission_cases:read": {"true"}}, http.StatusOK, "New token"))
+	personal := shownToken.FindString(b.post("/profile/tokens", url.Values{"name": {"x"}, "days": {"30"}, "permission_cases:list": {"true"}}, http.StatusOK, "New token"))
 	call := func() int {
 		request, err := http.NewRequest("GET", server.URL+"/api/v1/cases", nil)
 		if err != nil {

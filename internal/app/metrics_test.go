@@ -5,8 +5,6 @@ import (
 	"net/url"
 	"strings"
 	"testing"
-
-	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 )
 
 func TestMetrics_CountWithoutPersonalData(t *testing.T) {
@@ -19,7 +17,7 @@ func TestMetrics_CountWithoutPersonalData(t *testing.T) {
 		t.Error("an unknown method was accepted")
 	}
 
-	c.with(c.browser("admin").newToken("/admin/tokens", options(model.ReadMetrics)))
+	c.with(c.browser("admin").newToken("/admin/tokens", options(oldReadMetrics)))
 	status, text := c.raw("GET", "/metrics", "", "")
 	if status != http.StatusOK || !strings.HasPrefix(c.answer.Get("Content-Type"), "text/plain") {
 		t.Fatalf("status %d, type %q", status, c.answer.Get("Content-Type"))
@@ -41,13 +39,13 @@ func TestMetrics_CountWithoutPersonalData(t *testing.T) {
 			t.Errorf("the metrics contain %q", private)
 		}
 	}
-	c.problem("GET", "/api/v1/cases", nil, 403, "forbidden", "cases:read") // this token can do nothing else
+	c.problem("GET", "/api/v1/cases", nil, 403, "forbidden", "cases:list") // this token can do nothing else
 
 	c.with("")
 	if status, _ := c.raw("GET", "/metrics", "", ""); status != http.StatusUnauthorized {
 		t.Errorf("without a token the status is %d", status)
 	}
-	c.personal("anna.keller", model.ReadMetrics)
+	c.personal("anna.keller", oldReadMetrics)
 	if status, _ := c.raw("GET", "/metrics", "", ""); status != http.StatusForbidden {
 		t.Errorf("for HR the status is %d", status)
 	}

@@ -146,7 +146,7 @@ func setupRoutes() []pageRoute {
 // setupAccess lets in the browser with the code, or an administrator once the
 // installation is complete.
 func (s *Server) setupAccess(handler func(*request) error) http.HandlerFunc {
-	later := s.page(adminOnly(handler))
+	later := s.page(allowed(model.ChangeSignInSettings, handler))
 	return func(w http.ResponseWriter, httpRequest *http.Request) {
 		if !s.setup.isOpen() {
 			later(w, httpRequest)

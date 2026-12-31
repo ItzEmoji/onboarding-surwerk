@@ -153,10 +153,7 @@ func (r *apiRequest) guard(route apiRoute) error {
 	if err := r.checkLimit(values); err != nil {
 		return err
 	}
-	if !route.allows(token) {
-		return apiProblem(tickets.Forbidden, texts.TokenPermission.With(string(route.permission)))
-	}
-	if err := r.guardRole(route.permission); err != nil {
+	if err := r.guardRoute(route); err != nil {
 		return err
 	}
 	if r.Method == http.MethodGet || r.Method == http.MethodDelete {
@@ -409,6 +406,8 @@ type caseDetailJSON struct {
 	Audit   *auditJSON       `json:"audit"`
 
 	Comments []commentJSON `json:"comments"`
+	// Withheld names the parts that are empty because the token may not read them.
+	Withheld []string `json:"withheld"`
 }
 
 func (r *apiRequest) caseRow(row tickets.CaseRow) caseJSON {
@@ -440,13 +439,23 @@ func (r *apiRequest) showCase() error {
 	}
 	result := caseDetailJSON{caseJSON: r.caseRow(view.CaseRow), Details: listJSON(view.Details, same), Tickets: listJSON(view.Tickets, r.ticketRow),
 		Steps:  listJSON(view.Steps, func(s process.Step) stepJSON { return stepJSON{s.ID, s.Title().String(), s.State} }),
-		Timers: listJSON(view.Timers, newTimer), Comments: listJSON(view.Comments, r.comment),
+		Timers: listJSON(view.Timers, newTimer), Comments: listJSON(view.Comments, r.comment), Withheld: []string{},
 		History: listJSON(view.History, func(e model.LogEntry) historyJSON {
 			return historyJSON{moment(e.At), e.Actor, e.Element, e.Text}
 		})}
 	if view.Audit != nil {
 		audit := newAudit(*view.Audit)
 		result.Audit = &audit
+	}
+	if !r.may(model.ViewCaseHistory) {
+		result.Steps, result.History = []stepJSON{}, []historyJSON{}
+		result.Withheld = append(result.Withheld, "steps", "history")
+	}
+	if !r.may(model.ListCaseComments) {
+		result.Comments, result.Withheld = []commentJSON{}, append(result.Withheld, "comments")
+	}
+	if !r.may(model.ViewAudits) {
+		result.Audit, result.Withheld = nil, append(result.Withheld, "audit")
 	}
 	writeJSON(r.w, http.StatusOK, result)
 	return nil
@@ -480,7 +489,8 @@ type ticketDetailJSON struct {
 	Comments    []commentJSON    `json:"comments"`
 	CanComplete bool             `json:"canComplete"`
 	// The password itself is only shown in the web interface.
-	InitialPasswordWaiting bool `json:"initialPasswordWaiting"`
+	InitialPasswordWaiting bool     `json:"initialPasswordWaiting"`
+	Withheld               []string `json:"withheld"` // as for a case
 }
 
 func (r *apiRequest) ticketRow(row tickets.TicketRow) ticketJSON {
@@ -509,11 +519,14 @@ func (r *apiRequest) showTicket() error {
 	if err != nil {
 		return err
 	}
-	row := view.TicketRow
+	row, withheld := view.TicketRow, []string{}
+	if !r.may(model.ListComments) {
+		view.Comments, withheld = nil, []string{"comments"}
+	}
 	writeJSON(r.w, http.StatusOK, ticketDetailJSON{ticketJSON: r.ticketRow(row), Instruction: view.Instruction,
 		Details: listJSON(view.Details, same), Fields: listJSON(view.Fields, same),
 		Comments:    listJSON(view.Comments, r.comment),
-		CanComplete: view.CanComplete || view.CanRetry, InitialPasswordWaiting: view.HasPassword})
+		CanComplete: view.CanComplete || view.CanRetry, InitialPasswordWaiting: view.HasPassword, Withheld: withheld})
 	return nil
 }
 
@@ -544,7 +557,7 @@ func (r *apiRequest) completeTicket() error {
 
 // showChanged answers with the changed ticket, but only if the token may read it.
 func (r *apiRequest) showChanged() error {
-	if !r.token.Allows(model.ReadTickets) {
+	if !r.may(model.ViewTickets) {
 		r.w.WriteHeader(http.StatusNoContent)
 		return nil
 	}

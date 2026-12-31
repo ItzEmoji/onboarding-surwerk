@@ -87,10 +87,10 @@ func TestToken_EveryRequestNeedsOne(t *testing.T) {
 func TestToken_ServiceToken_HasOnlyItsPermissions(t *testing.T) {
 	c := startAPI(t)
 	admin := c.browser("admin")
-	c.with(admin.newToken("/admin/tokens", url.Values{"permission_role-profiles:read": {"true"}}))
+	c.with(admin.newToken("/admin/tokens", options(oldReadRoleProfiles)))
 	c.call("GET", "/api/v1/role-profiles", nil, http.StatusOK)
-	c.problem("GET", "/api/v1/cases", nil, http.StatusForbidden, "forbidden", "cases:read")
-	c.problem("GET", "/api/v1/tickets", nil, http.StatusForbidden, "forbidden", "tickets:read")
+	c.problem("GET", "/api/v1/cases", nil, http.StatusForbidden, "forbidden", "cases:list")
+	c.problem("GET", "/api/v1/tickets", nil, http.StatusForbidden, "forbidden", "tickets:list")
 	c.problem("POST", "/api/v1/onboardings", newEmployee(nil), http.StatusForbidden, "forbidden", "cases:create")
 	c.problem("POST", "/api/v1/tickets/T-0/complete", object{}, http.StatusForbidden, "forbidden", "tickets:complete")
 
@@ -101,7 +101,7 @@ func TestToken_ServiceToken_HasOnlyItsPermissions(t *testing.T) {
 	if view := c.call("GET", "/api/v1/cases/"+number, nil, http.StatusOK); view["ibanInvalid"] != true {
 		t.Error("the demo token may complete tickets of Finance but does not see the problem")
 	}
-	c.with(admin.newToken("/admin/tokens", url.Values{"permission_cases:read": {"true"}}))
+	c.with(admin.newToken("/admin/tokens", options(oldReadCases)))
 	view := c.call("GET", "/api/v1/cases/"+number, nil, http.StatusOK)
 	if view["ibanInvalid"] != false {
 		t.Error("a token that only reads sees the flag for the IBAN")
@@ -116,7 +116,7 @@ func TestToken_ServiceToken_HasOnlyItsPermissions(t *testing.T) {
 func TestToken_PersonalToken_HasAtMostTheRightsOfItsOwner(t *testing.T) {
 	c := startAPI(t)
 	number := c.call("POST", "/api/v1/onboardings", newEmployee(nil), http.StatusCreated)["caseNumber"].(string)
-	all := url.Values{"permission_cases:create": {"true"}, "permission_tickets:read": {"true"}, "permission_tickets:complete": {"true"}, "hrConfirmation": {"true"}}
+	all := also(options(oldCreateCases, oldReadTickets, oldCompleteTickets), url.Values{"hrConfirmation": {"true"}})
 	reto := c.browser("reto.frei")
 	token := reto.newToken("/profile/tokens", all)
 	c.with(token)
@@ -133,13 +133,13 @@ func TestToken_PersonalToken_HasAtMostTheRightsOfItsOwner(t *testing.T) {
 		}
 	}
 	reto.get("/admin/tokens", http.StatusForbidden, "")
-	reto.post("/admin/tokens", url.Values{"name": {"x"}, "days": {"1"}, "permission_cases:read": {"true"}}, http.StatusForbidden, "")
+	reto.post("/admin/tokens", url.Values{"name": {"x"}, "days": {"1"}, "permission_cases:list": {"true"}}, http.StatusForbidden, "")
 
-	// Without tickets:read, the answer to a change shows nothing.
+	// Without tickets:view, the answer to a change shows nothing.
 	comment := "/api/v1/tickets/" + number + "-01/comments"
-	c.with(c.browser("anna.keller").newToken("/profile/tokens", url.Values{"permission_tickets:complete": {"true"}}))
+	c.with(c.browser("anna.keller").newToken("/profile/tokens", options(oldCompleteTickets)))
 	if status, answer := c.raw("POST", comment, jsonType, `{"text": "Done"}`); status != http.StatusNoContent || answer != "" {
-		t.Errorf("a comment without tickets:read: got %d %q", status, answer)
+		t.Errorf("a comment without tickets:view: got %d %q", status, answer)
 	}
 	c.with(token)
 
@@ -151,7 +151,7 @@ func TestToken_PersonalToken_HasAtMostTheRightsOfItsOwner(t *testing.T) {
 func TestToken_ExpiresAndCanBeRevoked(t *testing.T) {
 	c := startAPI(t)
 	admin := c.browser("admin")
-	read := url.Values{"permission_cases:read": {"true"}, "days": {"1"}, "allowedFrom": {"192.0.2.0/24\r\n127.0.0.1"}}
+	read := also(options(oldReadCases), url.Values{"days": {"1"}, "allowedFrom": {"192.0.2.0/24\r\n127.0.0.1"}})
 	short := admin.newToken("/admin/tokens", read)
 	c.with(short)
 	c.call("GET", "/api/v1/cases", nil, http.StatusOK)
@@ -183,8 +183,8 @@ func TestToken_ExpiresAndCanBeRevoked(t *testing.T) {
 
 	for name, form := range map[string]url.Values{
 		"at least one permission": {"name": {"x"}, "days": {"1"}},
-		"name of at most 60":      {"days": {"1"}, "permission_cases:read": {"true"}},
-		"from 1 to 365":           {"name": {"x"}, "days": {"366"}, "permission_cases:read": {"true"}},
+		"name of at most 60":      {"days": {"1"}, "permission_cases:list": {"true"}},
+		"from 1 to 365":           {"name": {"x"}, "days": {"366"}, "permission_cases:list": {"true"}},
 		"confirm its own cases":   {"name": {"x"}, "days": {"1"}, "permission_tickets:complete": {"true"}, "hrConfirmation": {"true"}},
 	} {
 		admin.post("/admin/tokens", form, http.StatusUnprocessableEntity, name)
@@ -213,8 +213,7 @@ func TestToken_WaitsForHR(t *testing.T) {
 	c.finish(hired["caseNumber"].(string), choices)
 
 	admin := c.browser("admin")
-	c.with(admin.newToken("/admin/tokens", url.Values{"permission_cases:create": {"true"}, "permission_cases:read": {"true"},
-		"permission_tickets:read": {"true"}, "hrConfirmation": {"true"}}))
+	c.with(admin.newToken("/admin/tokens", also(options(oldCreateCases, oldReadCases, oldReadTickets), url.Values{"hrConfirmation": {"true"}})))
 	today := *c.clock.Load()
 	day := func(days int) string { return today.AddDate(0, 0, days).Format(time.DateOnly) }
 	for element, start := range map[string]func() object{
