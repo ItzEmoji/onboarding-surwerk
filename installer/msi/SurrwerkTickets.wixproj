@@ -12,6 +12,8 @@
     <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
     <DebugType>none</DebugType>
     <DefineConstants>MsiVersion=$(MsiVersion);Program=$(MSBuildProjectDirectory)\..\..\build\program;Licence=$(MSBuildProjectDirectory)\..\..\build\licence.rtf</DefineConstants>
+    <!-- The warning is about failure actions, which come from the Util extension. The delayed start works; Test-Msi.ps1 checks it. -->
+    <SuppressSpecificWarnings>1149</SuppressSpecificWarnings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
