@@ -113,7 +113,7 @@ func userForm(tx *store.Tx, u model.User, l texts.Language) ([]tickets.Field, er
 			tickets.Field{Name: "username", Label: texts.UserName.In(l), Kind: tickets.TextField, Required: true, MaxLength: 64, Value: u.Username,
 				Pattern: `[a-z0-9][a-z0-9._\-]*`, Rule: texts.UserNameRule.In(l)},
 			tickets.Field{Name: "email", Label: texts.Email.In(l), Kind: tickets.TextField, Value: u.Email, MaxLength: 200, Help: texts.EmailHelp.In(l)},
-			tickets.Field{Name: "password", Label: texts.NewPassword.In(l), Kind: tickets.PasswordField, Help: help})
+			tickets.Field{Name: "password", Label: texts.NewPassword.In(l), Kind: tickets.NewPasswordField, Help: help})
 	}
 	for _, role := range model.AssignableRoles {
 		field := toggle("role_"+string(role), texts.RolePrefix.With(role.Label()).In(l), slices.Contains(u.Roles, role))

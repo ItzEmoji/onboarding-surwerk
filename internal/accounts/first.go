@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
-	"github.com/ItzEmoji/onboarding-surwerk/internal/directory"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/password"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
@@ -18,12 +18,12 @@ func (s *Service) EnsureAdmin(ctx context.Context, username string) (string, err
 	if username == "" {
 		return "", texts.NewError(texts.UserNameMissing)
 	}
-	password := directory.NewPassword()
-	hash, err := HashPassword(username, password)
+	generated := password.Current().Generate()
+	hash, err := HashPassword(username, generated)
 	if err != nil {
 		return "", err
 	}
-	return password, s.Store.Update(ctx, func(tx *store.Tx) error {
+	return generated, s.Store.Update(ctx, func(tx *store.Tx) error {
 		user, err := store.One(tx.Users, store.Eq{"type": model.AccountLocal, "username": username})
 		if err != nil && !errors.Is(err, store.ErrNotFound) {
 			return err

@@ -20,6 +20,7 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/app"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/config"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/demo"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/password"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/secret"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
@@ -42,8 +43,19 @@ func main() {
 		fmt.Fprintln(os.Stderr, "Error: --assets is only allowed together with --demo")
 		os.Exit(2)
 	}
-	if flag.Arg(0) == "locale" {
-		if err := localeCommand(os.Stdout, flag.Args()[1:], config.LocaleFolder(*configPath)); err != nil {
+	var command func() error
+	switch flag.Arg(0) {
+	case "locale":
+		command = func() error {
+			return localeCommand(os.Stdout, flag.Args()[1:], config.LocaleFolder(*configPath))
+		}
+	case "config":
+		command = func() error {
+			return configCommand(os.Stdin, os.Stdout, flag.Args()[1:], &config.File{Path: *configPath}, colours(os.Stdout))
+		}
+	}
+	if command != nil {
+		if err := command(); err != nil {
 			fmt.Fprintln(os.Stderr, "Error:", err)
 			os.Exit(1)
 		}
@@ -105,6 +117,7 @@ func run(ctx context.Context, configPath, newAdmin string) (err error) {
 		return err
 	}
 	defer func() { err = errors.Join(err, closeLog()) }()
+	password.Use(cfg.Passwords)
 	db, err := store.OpenMySQL(ctx, cfg.Database.MySQL())
 	if err != nil {
 		return err
@@ -118,9 +131,9 @@ func run(ctx context.Context, configPath, newAdmin string) (err error) {
 		return err
 	}
 	if newAdmin != "" {
-		password, err := (&accounts.Service{Store: db, Now: app.Clock}).EnsureAdmin(ctx, newAdmin)
+		initial, err := (&accounts.Service{Store: db, Now: app.Clock}).EnsureAdmin(ctx, newAdmin)
 		if err == nil {
-			fmt.Printf("Administrator: %s\nPassword: %s\nPlease change it after the first sign-in.\n", newAdmin, password)
+			fmt.Printf("Administrator: %s\nPassword: %s\nPlease change it after the first sign-in.\n", newAdmin, initial)
 		}
 		return err
 	}
@@ -128,7 +141,7 @@ func run(ctx context.Context, configPath, newAdmin string) (err error) {
 		return err
 	}
 	program, err := app.New(app.Options{Store: db, Secrets: box, Now: app.Clock, Language: cfg.Interface.Language,
-		Directory: app.FromSettings(db, box), Database: &admin.Database{Path: configPath, Version: db.SchemaVersion}})
+		Directory: app.FromSettings(db, box), Database: &admin.Database{Version: db.SchemaVersion}, File: &config.File{Path: configPath}})
 	if err != nil {
 		return err
 	}

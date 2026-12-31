@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/ItzEmoji/onboarding-surwerk/internal/config"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/directory"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/notify"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/secret"
@@ -20,6 +21,7 @@ type Service struct {
 	Directory func(ctx context.Context) (directory.Directory, error)
 	Mail      *notify.Service
 	Now       func() time.Time
+	File      *config.File
 	Language  texts.Language // from config.toml, applies until an administrator chooses one
 }
 

@@ -27,6 +27,9 @@ const (
 	LongField     FieldKind = "textarea"
 	PasswordField FieldKind = "password"
 	TimeField     FieldKind = "time"
+	// NewPasswordField shows the rules and can generate a password. Its form
+	// needs a field "username", because the name must not be in the password.
+	NewPasswordField FieldKind = "new-password"
 )
 
 // Option is one choice of a select field.

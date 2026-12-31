@@ -252,13 +252,12 @@ func (s *Service) Log(ctx context.Context, text string) (rows []LogRow, err erro
 
 // Database gives access to the connection in the bootstrap file.
 type Database struct {
-	Path    string // of the bootstrap file
 	Version func(ctx context.Context) (string, error)
 }
 
-// Form returns the connection as it is in the file.
-func (d *Database) Form(l texts.Language) ([]tickets.Field, error) {
-	cfg, err := config.Load(d.Path)
+// DatabaseForm returns the connection as it is in the file.
+func (s *Service) DatabaseForm(l texts.Language) ([]tickets.Field, error) {
+	cfg, err := s.File.Load()
 	if err != nil {
 		return nil, err
 	}
@@ -275,40 +274,34 @@ func databaseFields(db config.Database, l texts.Language) []tickets.Field {
 		{Name: "password", Label: texts.Password.In(l), Kind: tickets.PasswordField, Help: texts.KeepPassword.In(l)}}
 }
 
-// TestDatabase tries the entered connection and, if save is set, writes it
-// into the bootstrap file. It never saves a connection that does not work.
-func (s *Service) TestDatabase(ctx context.Context, actor model.User, d *Database, input map[string]string, save bool) error {
-	if !actor.Has(model.RoleAdmin) {
-		return &tickets.Error{Code: tickets.Forbidden, Message: texts.OnlyAdministratorsChange}
+// PlanDatabase tries the entered connection and prepares the change of the
+// configuration file. A connection that does not work is never saved.
+func (s *Service) PlanDatabase(ctx context.Context, actor model.User, input map[string]string) (change ConfigChange, err error) {
+	if err := onlyAdministrators(actor); err != nil {
+		return change, err
 	}
-	cfg, err := config.Load(d.Path)
+	cfg, err := s.File.Load()
 	if err != nil {
-		return err
+		return change, err
 	}
-	fields := databaseFields(cfg.Database, texts.Choose(actor.Language, ""))
-	values, err := tickets.Check(fields, input)
+	values, err := tickets.Check(databaseFields(cfg.Database, texts.Choose(actor.Language, "")), input)
 	if err != nil {
-		return err
+		return change, err
 	}
-	cfg.Database.Host, cfg.Database.Port = values["host"], atoi(values["port"])
-	cfg.Database.Name, cfg.Database.User = values["name"], values["user"]
+	next := cfg.Database
+	next.Host, next.Port, next.Name, next.User = values["host"], atoi(values["port"]), values["name"], values["user"]
+	entries := []config.Change{{Key: "database.host", Value: next.Host}, {Key: "database.port", Value: next.Port},
+		{Key: "database.name", Value: next.Name}, {Key: "database.user", Value: next.User}}
 	if password := input["password"]; password != "" {
-		cfg.Database.Password = password
+		next.Password = password
+		entries = append(entries, config.Change{Key: "database.password", Value: password})
 	}
-	db, err := store.OpenMySQL(ctx, cfg.Database.MySQL())
+	db, err := store.OpenMySQL(ctx, next.MySQL())
 	if err == nil {
 		err = errors.Join(db.Ping(ctx), db.Close())
 	}
 	if err != nil {
-		return invalid("", texts.ConnectionFailed.With(err))
+		return change, invalid("", texts.ConnectionFailed.With(err))
 	}
-	if !save {
-		return nil
-	}
-	if err := config.Save(d.Path, cfg); err != nil {
-		return err
-	}
-	return s.change(ctx, actor, func(*store.Tx) (string, error) {
-		return changes(texts.DatabaseConnection.String(), false, databaseFields(cfg.Database, texts.Current()), values), nil
-	})
+	return s.plan(texts.DatabaseConnection, true, databaseFields(cfg.Database, texts.Current()), values, entries)
 }

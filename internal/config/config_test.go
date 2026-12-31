@@ -61,18 +61,20 @@ func TestLoad_ReportsMistakes(t *testing.T) {
 	}
 }
 
-func TestSave_CanBeLoadedAgain(t *testing.T) {
+func TestPlan_AcceptsEveryCharacterInAPassword(t *testing.T) {
 	path := write(t, "[security]\nsecret_key = \""+secret.NewKey()+"\"\n[database]\nuser = \"app\"\n")
-	cfg, err := Load(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	cfg.Database.Password = `mit "Zeichen" \ und ä`
-	if err := Save(path, cfg); err != nil {
-		t.Fatal(err)
-	}
-	if again, err := Load(path); err != nil || again != cfg {
-		t.Errorf("got %+v (error %v), want %+v", again, err, cfg)
+	f := File{Path: path}
+	for _, password := range []string{`mit "Zeichen" \ und ä`, `C:\path # no remark`, "it's \\ both", "tab\tand\nline"} {
+		plan, err := f.Plan(Change{"database.password", password})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := f.Apply(plan); err != nil {
+			t.Fatal(err)
+		}
+		if again, err := Load(path); err != nil || again.Database.Password != password {
+			t.Errorf("got %q (error %v), want %q", again.Database.Password, err, password)
+		}
 	}
 }
 

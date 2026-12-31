@@ -1,0 +1,10 @@
+{{define "content"}}
+<div class="admin">
+{{template "adminhead" .Data}}
+<section>
+<header class="pagehead"><div><h1>{{t "database.review"}}</h1><p class="lead">{{t "database.review_help"}}</p></div></header>
+{{with .Data.Content}}{{template "diff" .Diff}}
+<form method="post" action="/admin/config/apply" class="actions"><button class="primary">{{t "common.save"}}</button><a href="/admin/{{.Section}}">{{t "entry.cancel"}}</a></form>{{end}}
+</section>
+</div>
+{{end}}
