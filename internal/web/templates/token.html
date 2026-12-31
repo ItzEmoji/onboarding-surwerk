@@ -1,0 +1,34 @@
+{{define "content"}}
+<div class="admin">{{template "adminhead" .Data}}
+<section class="tokens">
+{{with .Data.Content}}{{$own := print .Path "/" .Token.ID}}
+<nav class="crumbs"><a href="{{.Path}}">{{t "token.api_tokens"}}</a><span>{{.Token.Name}}</span></nav>
+<header class="pagehead"><div><h1>{{.Token.Name}}</h1>{{if .Token.Description}}<p class="lead">{{.Token.Description}}</p>{{end}}
+  <p class="meta">{{template "tokenstatus" .Token}}<span>{{t .Token.Kind.Label}}</span><span>{{t "tokens.created_by" .Token.Owner (datetime .Token.CreatedAt)}}</span>
+  <span>{{if .Token.LastUsedAt.IsZero}}{{t "tokens.never_used"}}{{else}}{{t "tokens.last_used" (datetime .Token.LastUsedAt) .Token.LastUsedFrom}}{{end}}</span></p></div></header>
+<div class="columns">
+<div>
+  <h2>{{t "tokens.what"}}</h2>
+  {{template "tokensummary" .Summary}}
+  {{if .Missing}}<div class="card"><p>{{t "tokens.missing"}}</p><ul>{{range .Missing}}<li>{{t .}}</li>{{end}}</ul></div>{{end}}
+  {{template "tokenendpoints" .Endpoints}}
+  <h2>{{t "tokens.history"}}</h2>
+  {{if .History}}<ol class="history">{{range .History}}<li><time datetime="{{machine .At}}">{{datetime .At}}</time><p>{{.Text}}<small>{{.Actor}}</small></p></li>{{end}}</ol>{{else}}<p>{{t "tokens.history_empty"}}</p>{{end}}
+</div>
+<aside>
+  {{if .MayChange}}<section class="card"><h2>{{t "tokens.change"}}</h2><div class="stack">
+    {{if not .Ended}}<a class="button" href="{{$own}}/edit">{{t "tokens.edit"}}</a>{{end}}
+    <a class="button secondary" href="{{.Path}}/create?copy={{.Token.ID}}">{{t "tokens.duplicate"}}</a></div></section>
+  {{if not .Ended}}<section class="card"><h2>{{t "tokens.roll"}}</h2><p>{{t "tokens.roll_help"}}</p>
+    <form method="post" action="{{$own}}/roll" class="stack"><div class="field"><label for="overlap">{{t "tokens.overlap"}}</label><select id="overlap" name="overlap"><option value="0">{{t "tokens.overlap_none"}}</option>{{range .Hours}}<option value="{{.}}">{{t "tokens.overlap_hours" .}}</option>{{end}}</select></div>
+    <button>{{t "tokens.roll"}}</button></form></section>{{end}}
+  {{else if eq (print .Token.Kind) "personal"}}<section class="card"><p>{{t "token.of_others"}}</p></section>{{end}}
+  {{if not .Ended}}<section class="card"><h2>{{t "tokens.stop"}}</h2><p>{{if .Token.Paused}}{{t "tokens.resume_help"}}{{else}}{{t "tokens.pause_help"}}{{end}}</p>
+    <form method="post" action="{{$own}}/{{if .Token.Paused}}resume{{else}}pause{{end}}"><button>{{if .Token.Paused}}{{t "tokens.resume"}}{{else}}{{t "tokens.pause"}}{{end}}</button></form>
+    <p class="after">{{t "tokens.revoke_help"}}</p>
+    <form method="post" action="{{$own}}/revoke"><button class="destructive">{{t "layout.revoke"}}</button></form></section>{{end}}
+</aside>
+</div>
+{{end}}
+</section></div>
+{{end}}

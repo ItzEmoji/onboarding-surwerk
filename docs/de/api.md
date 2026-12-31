@@ -7,13 +7,30 @@ Alle Endpunkte mit Beispielen für PowerShell und `curl` zeigt das Programm unte
 
 Lesen können `/api/docs` alle. Wer angemeldet ist, kann dort auch Anfragen senden:
 
-1. **Test-Token erstellen** wählen. Die Seite verwendet das Token sofort und zeigt es ein einziges Mal, mit einer Schaltfläche zum Kopieren.
-2. Einen Endpunkt öffnen, **Try it out** wählen, die Felder ausfüllen und **Anfrage senden** wählen. Die Antwort erscheint mit Status und Dauer.
+1. Wählen, was das Token darf: **Nur dieser Endpunkt**, **Nur lesen** oder **Alle meine Rechte**. Heikle Aktionen müssen einzeln angekreuzt
+   werden. Danach **Test-Token erstellen** wählen. Die Seite verwendet das Token sofort und zeigt es ein einziges Mal, mit einer Schaltfläche zum Kopieren.
+2. Einen Endpunkt öffnen. Er zeigt, welche Berechtigung er braucht und welche Stufe sie hat. **Test-Token für diesen Endpunkt** wählt genau
+   diese. Dann **Try it out** wählen, die Felder ausfüllen und **Anfrage senden** wählen. Die Antwort erscheint mit Status und Dauer.
 3. Am Schluss **Test-Token widerrufen** wählen. Sonst endet es nach einer Stunde.
 
 Die Anfragen sind echt und ändern echte Daten. Vor jeder Anfrage, die nicht nur liest, fragt die Seite nach. Im Demo-Modus kann nichts
-kaputtgehen. Ein Test-Token hat die Rechte seines Besitzers, aber nicht `iban:view`. Nur die offene Seite kennt es: Nach dem Neuladen
+kaputtgehen. Ein Test-Token hat nie mehr Rechte als sein Besitzer. Fehlt ein Recht, nennt die Antwort `403` die Berechtigung. Nur die offene Seite kennt es: Nach dem Neuladen
 braucht es ein neues. Wie jedes andere Token steht es unter **API-Tokens**.
+
+## Ein Token erstellen
+
+Eigene Tokens stehen im Profil, Dienst-Tokens unter **Administration** → **API-Tokens**. Beide funktionieren gleich:
+
+1. Mit einer [Vorlage](api-berechtigungen.md#vorlagen) oder einem leeren Formular beginnen.
+2. Wählen, was das Token kann. **Lesen** und **Schreiben** gelten für die ganze Zeile, **Angepasst** öffnet die einzelnen Aktionen. Heikle Aktionen
+   haben einen eigenen Abschnitt. Rechte, die den eigenen Rollen fehlen, sind mit dem Grund sichtbar, aber nicht wählbar.
+3. Einschränkungen und ein Ende wählen. Die Seite schlägt eine Stunde bis ein Jahr vor. Ein Token ohne Ende braucht eine Einstellung und
+   zeigt eine Warnung.
+4. Die Zusammenfassung lesen. Sie sagt in Sätzen, was das Token kann, nennt die Endpunkte und warnt vor riskanten Kombinationen.
+5. Den Wert kopieren. Er erscheint nur einmal, zusammen mit einem Befehl für PowerShell und `curl` zum Testen.
+
+Die Seite eines Tokens beantwortet **Was darf dieses Token?** mit den heutigen Rollen seines Besitzers. Dort stehen auch der Verlauf und
+die Schaltflächen zum Bearbeiten, Duplizieren, Pausieren, Erneuern und Widerrufen.
 
 ## Jede Anfrage braucht ein Token
 

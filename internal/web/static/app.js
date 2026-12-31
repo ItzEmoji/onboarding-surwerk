@@ -175,6 +175,64 @@ if (crop) {
   crop.addEventListener("input", show);
 }
 
+// The form of an API token: levels and single actions follow each other. Without
+// this script, single actions count when "Custom" is chosen.
+const tokenForm = document.querySelector("[data-token-form]");
+if (tokenForm) {
+  const boxes = (row) => [...row.querySelectorAll("[data-level]")].filter((box) => !box.disabled);
+  const belongs = (level, box) => level === "write" || level === "read" && box.dataset.level === "read";
+  const radio = (row, level) => row.querySelector(`[type=radio][value=${level}]`);
+  const choose = (row, level) => {
+    const option = radio(row, level);
+    if (!option || option.disabled) { return false; }
+    option.checked = true;
+    if (level !== "custom") { boxes(row).forEach((box) => { box.checked = belongs(level, box); }); }
+    return true;
+  };
+  tokenForm.addEventListener("change", (event) => {
+    const row = event.target.closest("tr[data-resource]");
+    if (!row) { return; }
+    if (event.target.type === "radio") {
+      choose(row, event.target.value);
+      if (event.target.value === "custom") { row.querySelector("details").open = true; }
+      return;
+    }
+    const level = ["none", "read", "write"].find((name) => radio(row, name) && !radio(row, name).disabled &&
+      boxes(row).every((box) => box.checked === belongs(name, box)));
+    radio(row, level || "custom").checked = true;
+  });
+  tokenForm.querySelectorAll("[data-set]").forEach((button) => button.addEventListener("click", () => {
+    button.closest("[data-group]").querySelectorAll("tr[data-resource]").forEach((row) => {
+      choose(row, button.dataset.set) || choose(row, "none"); // some resources have nothing to read
+    });
+  }));
+  const search = document.getElementById("permission-search");
+  search.addEventListener("input", () => {
+    const wanted = search.value.trim().toLowerCase();
+    let found = 0;
+    tokenForm.querySelectorAll("[data-group]").forEach((group) => {
+      let visible = 0;
+      group.querySelectorAll("[data-resource]").forEach((row) => {
+        row.hidden = !row.textContent.toLowerCase().includes(wanted);
+        if (!row.hidden) { visible++; }
+      });
+      group.hidden = visible === 0;
+      found += visible;
+    });
+    tokenForm.querySelector("[data-none]").hidden = found > 0;
+  });
+  search.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); } });
+  tokenForm.querySelectorAll("[data-search], [data-all]").forEach((part) => { part.hidden = false; });
+
+  const [validity, until] = [tokenForm.elements.days, tokenForm.elements.validUntil];
+  const showDate = () => {
+    until.closest(".field").hidden = validity.value !== "date";
+    until.required = validity.value === "date";
+  };
+  validity.addEventListener("change", showDate);
+  showDate();
+}
+
 // Menus close with Escape and with a click next to them, but not with one in the
 // About window: closing that leads back to the open menu.
 document.addEventListener("keydown", (event) => {

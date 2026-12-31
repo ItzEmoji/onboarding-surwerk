@@ -1,0 +1,16 @@
+{{define "content"}}
+<div class="admin">{{template "adminhead" .Data}}
+<section class="tokens">
+{{with .Data.Content}}
+<nav class="crumbs"><a href="{{.Path}}">{{t "token.api_tokens"}}</a><span>{{t "tokens.review"}}</span></nav>
+<header class="pagehead"><div><h1>{{t "tokens.review_named" .Input.Name}}</h1><p class="lead">{{t "tokens.review_help"}}</p></div></header>
+{{template "tokensummary" .Summary}}
+{{template "tokenendpoints" .Endpoints}}
+<form method="post" action="{{.Path}}{{if .Token.ID}}/{{.Token.ID}}{{end}}">
+  {{if .Token.ID}}<input type="hidden" name="id" value="{{.Token.ID}}"><input type="hidden" name="version" value="{{.Version}}">{{end}}
+  {{range .Input.Hidden}}<input type="hidden" name="{{.Value}}" value="{{.Label}}">{{end}}
+  <div class="actions"><button class="primary">{{if .Token.ID}}{{t "tokens.save"}}{{else}}{{t "layout.create_token"}}{{end}}</button><button formaction="{{.Path}}/create">{{t "tokens.back"}}</button></div>
+</form>
+{{end}}
+</section></div>
+{{end}}

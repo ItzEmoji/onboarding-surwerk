@@ -27,7 +27,7 @@ func profileLinks() []adminGroup {
 }
 
 func profileRoutes() []pageRoute {
-	return []pageRoute{
+	return append(ownTokens.routes(), []pageRoute{
 		{"GET /profile", func(r *request) error { return r.redirect(profileBase+"overview", "") }},
 		{"GET /profile/overview", (*request).profileOverview},
 		{"GET /profile/picture", func(r *request) error { return r.profilePicture(http.StatusOK, "") }},
@@ -37,22 +37,27 @@ func profileRoutes() []pageRoute {
 		{"POST /profile/language", (*request).chooseLanguage},
 		{"GET /profile/security", (*request).profileSecurity},
 		{"POST /profile/sessions", (*request).endOtherSessions},
-		{"GET " + ownTokensPath, forTokens((*request).tokenPage, false)},
-		{"POST " + ownTokensPath, forTokens((*request).createToken, false)},
-		{"POST " + ownTokensPath + "/{id}/revoke", forTokens((*request).revokeToken, false)},
 		{"GET /pictures/{id}", (*request).picture},
-	}
+	}...)
 }
 
 // renderProfile shows a page of the profile. Its key is also the name of the template.
 func (r *request) renderProfile(status int, key string, content any) error {
+	return r.renderProfilePage(status, key, key, "", content)
+}
+
+func (r *request) renderProfilePage(status int, page, key string, help texts.Text, content any) error {
 	title := texts.Profile
 	for _, link := range profileLinks()[0].Links {
 		if link.Key == key {
 			title = link.Title
 		}
 	}
-	r.render(status, key, title.In(r.lang()), adminData{Base: profileBase, Area: texts.Profile, Groups: profileLinks(), Current: key, Title: title.In(r.lang()), Content: content})
+	described := ""
+	if help != "" {
+		described = help.In(r.lang())
+	}
+	r.render(status, page, title.In(r.lang()), adminData{Base: profileBase, Area: texts.Profile, Groups: profileLinks(), Current: key, Title: title.In(r.lang()), Help: described, Content: content})
 	return nil
 }
 

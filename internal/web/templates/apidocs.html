@@ -25,7 +25,15 @@
   <noscript><p>{{t "apidocs.needs_script"}}</p></noscript>
   <div id="test-token" hidden>
     <p>{{t "apidocs.test_token_help"}}</p>
-    <p><button type="button" class="primary" data-create>{{t "apidocs.test_token"}}</button></p>
+    <div data-choose>
+      <fieldset class="scope"><legend>{{t "apidocs.scope"}}</legend>
+        <label class="check"><input type="radio" name="scope" value="endpoint" checked><span>{{t "apidocs.scope_endpoint"}}<small>{{t "apidocs.scope_endpoint_help"}}</small></span></label>
+        <label class="check"><input type="radio" name="scope" value="read"><span>{{t "apidocs.scope_read"}}</span></label>
+        <label class="check"><input type="radio" name="scope" value="all"><span>{{t "apidocs.scope_all"}}<small>{{t "apidocs.scope_all_help"}}</small></span></label></fieldset>
+      <div class="field" data-for="endpoint"><label for="test-endpoint">{{t "apidocs.endpoint"}}</label><select id="test-endpoint" lang="en">{{range .Data.Endpoints}}<option value="{{.Method}} {{.Path}}">{{.Method}} {{.Path}}</option>{{end}}</select></div>
+      <details data-for="other" hidden><summary>{{t "tokens.sensitive"}}</summary><p class="help">{{t "apidocs.sensitive_help"}}</p><div class="choices">{{range .Data.Sensitive}}<div>{{template "permission" .}}</div>{{end}}</div></details>
+      <p><button type="button" class="primary" data-create>{{t "apidocs.test_token"}}</button></p>
+    </div>
     <div data-active hidden>
       <div class="secret"><code id="test-token-value"></code><button type="button" data-copy="test-token-value">{{t "common.copy"}}</button><button type="button" data-seen>{{t "apidocs.hide"}}</button></div>
       <p data-state></p>
@@ -37,7 +45,8 @@
 </section>
 
 <div id="swagger" lang="en" dir="ltr"
-  data-signed-in="{{.Data.SignedIn}}" data-send="{{t "apidocs.send"}}" data-permission="{{t "apidocs.permission"}}" data-every="{{t "apidocs.every_token"}}"
+  data-signed-in="{{.Data.SignedIn}}" data-send="{{t "apidocs.send"}}" data-permission="{{t "apidocs.permission"}}" data-for-this="{{t "apidocs.token_for_this"}}" data-level-read="{{t "permission_level.read"}}" data-level-write="{{t "permission_level.write"}}" data-level-sensitive="{{t "permission_level.sensitive"}}"
+  data-every="{{t "apidocs.every_token"}}"
   data-copy-word="{{t "common.copy"}}" data-no-token="{{t "apidocs.token_first"}}" data-active="{{t "apidocs.token_active"}}" data-ended="{{t "apidocs.token_ended"}}"
   data-revoked="{{t "token.revoked_notice"}}" data-failed="{{t "apidocs.token_failed"}}"></div>
 
@@ -57,7 +66,7 @@
 {{range $i, $doc := .Data.Endpoints}}
 <section class="endpoint" data-endpoint="{{.Method}} {{.Path}}">
   <h2><span class="method">{{.Method}}</span> <code>{{.Path}}</code></h2>
-  <p><span lang="en">{{.Summary}}. {{.Description}}</span> {{t "apidocs.permission"}} {{if not .Permissions}}{{t "apidocs.every_token"}}{{end}}{{range $n, $p := .Permissions}}{{if $n}}, {{end}}<code>{{$p}}</code>{{end}}</p>
+  <p><span lang="en">{{.Summary}}. {{.Description}}</span> {{t "apidocs.permission"}} {{if not .Permissions}}{{t "apidocs.every_token"}}{{end}}{{range $n, $p := .Permissions}}{{if $n}}, {{end}}<code>{{$p}}</code> ({{t $p.Level.Label}}){{end}}</p>
   <div class="example"><pre id="b-{{$i}}" tabindex="0"><code>{{.Example}}</code></pre><button type="button" data-copy="b-{{$i}}" aria-label="{{t "apidocs.copy_example" .Path}}">{{t "common.copy"}}</button></div>
   <div class="example"><pre id="c-{{$i}}" tabindex="0"><code>{{.Curl}}</code></pre><button type="button" data-copy="c-{{$i}}" aria-label="{{t "apidocs.copy_example" .Path}}">{{t "common.copy"}}</button></div>
 </section>

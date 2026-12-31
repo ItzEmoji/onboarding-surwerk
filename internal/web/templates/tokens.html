@@ -1,7 +1,16 @@
 {{define "content"}}
 <div class="admin">{{template "adminhead" .Data}}
-<section>
-<header class="pagehead"><div><h1>{{t "token.api_tokens"}}</h1><p class="lead">{{t "token.personal_tokens_help"}}</p></div></header>
-{{template "tokens" .Data.Content}}
+<section class="tokens">
+<header class="pagehead"><div><h1>{{.Data.Title}}</h1><p class="lead">{{.Data.Help}}</p></div><a class="button" href="{{.Data.Content.Path}}/new">{{template "icon" "plus"}}{{t "layout.create_token"}}</a></header>
+{{$list := .Data.Content}}
+{{if .Data.Content.Tokens}}<div class="table"><table><thead><tr><th>{{t "common.name"}}</th><th>{{t "tokens.can"}}</th><th>{{t "tokens.status"}}</th><th>{{t "common.last_use"}}</th><th><span class="hidden">{{t "layout.revoke"}}</span></th></tr></thead>
+<tbody>{{range .Data.Content.Tokens}}<tr>
+  <td><a class="rowlink" href="{{$list.Path}}/{{.ID}}">{{.Name}}</a><small>{{t .Kind.Label}}{{if $list.Admin}}, {{.Owner}}{{end}}</small></td>
+  <td>{{.Rights}}<small>{{rich .Where}}</small></td>
+  <td>{{template "tokenstatus" .}}</td>
+  <td>{{if .LastUsedAt.IsZero}}{{t "admin.never"}}{{else}}<span class="nowrap">{{datetime .LastUsedAt}}</span><small>{{.LastUsedFrom}}</small>{{end}}</td>
+  <td>{{if not .Revoked}}<form method="post" action="{{$list.Path}}/{{.ID}}/revoke"><button aria-label="{{t "tokens.revoke_named" .Name}}">{{t "layout.revoke"}}</button></form>{{end}}</td></tr>{{end}}</tbody></table></div>
+{{else}}<div class="empty">{{template "icon" "lock"}}<h2>{{t "layout.there_are_no_tokens_yet"}}</h2><p>{{t "tokens.empty_help"}}</p></div>{{end}}
+<p class="help after">{{t "layout.how_to_use"}} <a href="/api/docs">{{t "common.api_description"}}</a></p>
 </section></div>
 {{end}}

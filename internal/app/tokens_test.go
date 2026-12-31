@@ -3,7 +3,10 @@ package app
 import (
 	"context"
 	"fmt"
+	"html"
 	"net/http"
+	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -305,4 +308,90 @@ func TestToken_OwnerIsToldBeforeTheEnd(t *testing.T) {
 	if again := messages(); len(again) != 2 {
 		t.Errorf("after the extension: %q", again)
 	}
+}
+
+func TestTokenPages_FromTheTemplateToTheToken(t *testing.T) {
+	c := startAPI(t)
+	admin := c.browser("admin")
+	admin.get("/admin/tokens/new", http.StatusOK, "Finance integration")
+	page := admin.get("/admin/tokens/create?template=finance", http.StatusOK, "Choose what it can do")
+	for _, field := range []string{`name="level_tickets" value="read" checked`, `name="permission_tickets:complete" value="true" data-level="sensitive" checked`, `name="lane" value="finance" checked`} {
+		if !strings.Contains(page, field) {
+			t.Errorf("the template does not choose %s", field)
+		}
+	}
+	if strings.Contains(page, `name="level_comments" value="read" checked`) {
+		t.Error("the template also reads comments")
+	}
+	form := url.Values{"name": {"Finance integration"}, "level_tickets": {"read"}, "level_comments": {"custom"}, "permission_comments:create": {"true"}, "permission_tickets:complete": {"true"},
+		"level_cases": {"none"}, "permission_cases:list": {"true"}, "caseType": {"all"}, "lane": {"finance"}, "department": {"Finance"}, "allowedFrom": {"127.0.0.0/8"}, "deniedFrom": {"127.0.0.9"},
+		"requestsPerMinute": {"20"}, "days": {"date"}, "validUntil": {"2027-03-31"}, "validFrom": {""}}
+	form.Set("validUntil", c.clock.Load().AddDate(0, 0, 40).Format(time.DateOnly))
+	summary := admin.post("/admin/tokens/review", form, http.StatusOK, "Only tickets of <strong>Finance</strong>")
+	for _, part := range []string{"It can <strong>read</strong>: Tickets.", "Only from <strong>127.0.0.0/8</strong>", "23:59", "/api/v1/tickets/{ticketNumber}/complete", "20 requests per minute"} {
+		if !strings.Contains(summary, part) {
+			t.Errorf("the summary does not contain %q", part)
+		}
+	}
+	if total := c.total("/api/v1/tokens?search=Finance"); total != 0 {
+		t.Error("the summary has created a token")
+	}
+	// The summary carries everything on in hidden fields.
+	hidden := url.Values{}
+	for _, field := range regexp.MustCompile(`<input type="hidden" name="([^"]+)" value="([^"]*)">`).FindAllStringSubmatch(summary, -1) {
+		hidden.Add(field[1], html.UnescapeString(field[2]))
+	}
+	admin.post("/admin/tokens/create", hidden, http.StatusOK, `name="level_tickets" value="read" checked`)
+	secret := secretPattern.FindString(admin.post("/admin/tokens", hidden, http.StatusOK, "Invoke-RestMethod"))
+	c.as(secret, func() {
+		view := c.call("GET", "/api/v1/tokens/verify", nil, http.StatusOK)
+		if got := fmt.Sprint(view["permissions"]); got != "[tickets:list tickets:view tickets:complete comments:create]" {
+			t.Errorf("permissions: %s", got)
+		}
+		limits := view["restrictions"].(object)
+		if fmt.Sprint(limits["lanes"], limits["departments"], limits["addresses"], limits["requestsPerMinute"]) != "[finance] [Finance] map[allow:[127.0.0.0/8] deny:[127.0.0.9]] 20" {
+			t.Errorf("restrictions: %v", limits)
+		}
+	})
+}
+
+func TestTokenPages_EditPauseRollAndDuplicate(t *testing.T) {
+	c := startAPI(t)
+	admin := c.browser("admin")
+	secret := admin.newToken("/admin/tokens", exactly(model.ListCases))
+	path := regexp.MustCompile(`/admin/tokens/\d+`).FindString(admin.get("/admin/tokens", http.StatusOK, "Test"))
+	edit := admin.get(path+"/edit", http.StatusOK, "As now, until")
+	version := regexp.MustCompile(`name="version" value="(\w+)"`).FindStringSubmatch(edit)[1]
+	form := url.Values{"name": {"Renamed"}, "level_tickets": {"read"}, "caseType": {"all"}, "days": {"keep"}, "version": {version}, "id": {path[len("/admin/tokens/"):]}}
+	admin.post("/admin/tokens/review", form, http.StatusOK, "Save changes")
+	admin.post(path, form, http.StatusOK, "The token has been changed")
+	admin.post(path, form, http.StatusPreconditionFailed, "Somebody else has changed this")
+	c.as(secret, func() {
+		c.call("GET", "/api/v1/tickets", nil, http.StatusOK)
+		c.problem("GET", "/api/v1/cases", nil, http.StatusForbidden, "forbidden", "")
+	})
+	admin.get(path, http.StatusOK, "does not have the permission “cases:list”")
+	admin.post(path+"/pause", nil, http.StatusOK, "The token is paused")
+	c.as(secret, func() { c.problem("GET", "/api/v1/tickets", nil, http.StatusUnauthorized, "unauthorized", "") })
+	admin.post(path+"/resume", nil, http.StatusOK, "The token works again")
+	rolled := secretPattern.FindString(admin.post(path+"/roll", url.Values{"overlap": {"1"}}, http.StatusOK, "The old value works until"))
+	for _, value := range []string{secret, rolled} {
+		c.as(value, func() { c.call("GET", "/api/v1/tickets", nil, http.StatusOK) })
+	}
+	admin.get("/admin/tokens/create?copy="+form.Get("id"), http.StatusOK, `value="Renamed"`)
+	if strings.Contains(admin.get(path, http.StatusOK, "Renamed"), "swt_") {
+		t.Error("the page shows a value")
+	}
+	// Service tokens do not exist in the profile, and tokens of others neither.
+	admin.get(strings.Replace(path, "/admin/", "/profile/", 1), http.StatusNotFound, "")
+	reto := c.browser("reto.frei")
+	reto.newToken("/profile/tokens", exactly(model.ListCases))
+	own := regexp.MustCompile(`/profile/tokens/\d+`).FindString(reto.get("/profile/tokens", http.StatusOK, "Test"))
+	c.browser("anna.keller").get(own, http.StatusNotFound, "")
+	c.browser("anna.keller").post(own+"/roll", nil, http.StatusNotFound, "")
+	foreign := strings.Replace(own, "/profile/", "/admin/", 1)
+	if page := admin.get(foreign, http.StatusOK, "You can only pause or revoke it"); strings.Contains(page, foreign+"/roll") || strings.Contains(page, foreign+"/edit") {
+		t.Error("an administrator can work in the name of somebody else")
+	}
+	admin.post(foreign+"/roll", nil, http.StatusUnprocessableEntity, "")
 }

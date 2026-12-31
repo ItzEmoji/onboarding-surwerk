@@ -3,8 +3,10 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"slices"
 	"strings"
 	"testing"
@@ -98,4 +100,43 @@ func TestAPIDocs_ComponentIsLocal(t *testing.T) {
 			t.Errorf("%s loads other files", file)
 		}
 	}
+}
+
+func TestAPIDocs_TestTokenHasOnlyTheChosenRights(t *testing.T) {
+	c := startAPI(t)
+	b := c.docs("anna.keller")
+	b.get("/api/docs", http.StatusOK, `value="endpoint" checked`)
+	for name, test := range map[string]struct {
+		form url.Values
+		want string
+	}{
+		"one endpoint":        {url.Values{"scope": {"endpoint"}, "endpoint": {"GET /api/v1/cases"}}, "[cases:list]"},
+		"sensitive endpoint":  {url.Values{"scope": {"endpoint"}, "endpoint": {"POST /api/v1/tickets/{ticketNumber}/complete"}}, "[tickets:complete]"},
+		"endpoint for anyone": {url.Values{"scope": {"endpoint"}, "endpoint": {"GET /api/v1/tokens/verify"}}, "[profile:view]"},
+	} {
+		if got := c.rightsOf(b, test.form); got != test.want {
+			t.Errorf("%s: %s, want %s", name, got, test.want)
+		}
+	}
+	reading := c.rightsOf(b, url.Values{"scope": {"read"}, "sensitive": {"iban:view", "users:set-password"}})
+	if !strings.Contains(reading, "iban:view") || strings.Contains(reading, "comments:create") || strings.Contains(reading, "users:") || strings.Contains(reading, "tickets:complete") {
+		t.Errorf("only reading and one sensitive action: %s", reading)
+	}
+	if all := c.rightsOf(b, url.Values{"scope": {"all"}}); !strings.Contains(all, "comments:create") || strings.Contains(all, "tickets:complete") {
+		t.Errorf("all rights without the sensitive ones: %s", all)
+	}
+	b.post("/api/docs/token", url.Values{"scope": {"endpoint"}, "endpoint": {"GET /api/v1/users"}}, http.StatusUnprocessableEntity, "")
+	b.post("/api/docs/token", url.Values{"scope": {"endpoint"}, "endpoint": {"GET /nothing"}}, http.StatusNotFound, "")
+}
+
+func (c *apiClient) rightsOf(b browser, form url.Values) (permissions string) {
+	c.Helper()
+	var token object
+	if err := json.Unmarshal([]byte(b.post("/api/docs/token", form, http.StatusCreated, "expiresAt")), &token); err != nil {
+		c.Fatal(err)
+	}
+	c.as(token["token"].(string), func() {
+		permissions = fmt.Sprint(c.call("GET", "/api/v1/tokens/verify", nil, http.StatusOK)["permissions"])
+	})
+	return permissions
 }

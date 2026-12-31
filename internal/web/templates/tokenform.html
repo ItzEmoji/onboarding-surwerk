@@ -1,0 +1,54 @@
+{{define "content"}}
+<div class="admin">{{template "adminhead" .Data}}
+<section class="tokens">
+{{with .Data.Content}}
+<nav class="crumbs"><a href="{{.Path}}">{{t "token.api_tokens"}}</a>{{if .Token.ID}}<a href="{{.Path}}/{{.Token.ID}}">{{.Token.Name}}</a><span>{{t "tokens.edit"}}</span>{{else}}<a href="{{.Path}}/new">{{t "tokens.start"}}</a><span>{{t "tokens.configure"}}</span>{{end}}</nav>
+<header class="pagehead"><div><h1>{{if .Token.ID}}{{t "tokens.edit_named" .Token.Name}}{{else}}{{t "tokens.configure"}}{{end}}</h1><p class="lead">{{if .Token.ID}}{{t "tokens.edit_help"}}{{else}}{{t "tokens.configure_help"}}{{end}}</p></div></header>
+<form method="post" action="{{.Path}}/review" class="tokenform" data-token-form>
+  {{if .Token.ID}}<input type="hidden" name="id" value="{{.Token.ID}}"><input type="hidden" name="version" value="{{.Version}}">{{end}}
+  <div class="card stack">{{template "fields" .About}}</div>
+
+  <section class="card" aria-labelledby="permissions-title">
+    <h2 id="permissions-title">{{t "layout.permissions"}}</h2>
+    <p class="help">{{t "tokens.levels_help"}}</p>
+    <div class="field permissionsearch" data-search hidden><label for="permission-search">{{t "tokens.search"}}</label><input id="permission-search" type="search" autocomplete="off"></div>
+    <p role="status" data-none hidden>{{t "tokens.search_none"}}</p>
+    {{range $i, $group := .Groups}}
+    <div class="table" data-group><table class="permissions" aria-labelledby="group-{{$i}}">
+      <thead><tr><th><span id="group-{{$i}}" class="name">{{t .Label}}</span> <span class="all" data-all hidden><button type="button" data-set="none" aria-label="{{t "tokens.all_none" (t .Label)}}">{{t "tokens.all"}} {{t "permission_level.none"}}</button> <button type="button" data-set="read" aria-label="{{t "tokens.all_read" (t .Label)}}">{{t "tokens.all"}} {{t "permission_level.read"}}</button></span></th>
+        <th>{{t "permission_level.none"}}</th><th>{{t "permission_level.read"}}</th><th>{{t "permission_level.write"}}</th><th>{{t "permission_level.custom"}}</th></tr></thead>
+      <tbody>{{range .Rows}}{{$row := .}}<tr data-resource="{{.Key}}">
+        <th scope="row">{{t .Label}}{{if .Reason}}<small>{{template "icon" "lock"}} {{.Reason}}</small>{{end}}
+          <details><summary>{{t "tokens.single" (len .Actions)}}</summary><div class="actions-of">{{range .Actions}}{{template "permission" .}}{{end}}</div></details></th>
+        {{range .Levels}}<td>{{if .Exists}}<label class="pick"><input type="radio" name="level_{{$row.Key}}" value="{{.Level}}" {{if eq .Level $row.Level}}checked{{end}} {{if not .Enabled}}disabled{{end}}><span class="hidden">{{t $row.Label}}: {{t .Level.Label}}</span></label>{{end}}</td>{{end}}</tr>{{end}}</tbody></table></div>
+    {{end}}
+  </section>
+
+  <section class="card sensitive" aria-labelledby="sensitive-title" data-group>
+    <h2 id="sensitive-title">{{template "icon" "alert"}} {{t "tokens.sensitive"}}</h2>
+    <p class="help">{{t "tokens.sensitive_help"}}</p>
+    <div class="choices">{{range .Sensitive}}<div data-resource="{{.Permission}}">{{template "permission" .}}</div>{{end}}</div>
+  </section>
+
+  <section class="card" aria-labelledby="where-title">
+    <h2 id="where-title">{{t "tokens.restrictions"}}</h2>
+    <p class="help">{{t "tokens.restrictions_help"}}</p>
+    <div class="stack">
+    {{template "fields" .CaseTypes}}
+    <fieldset class="choices"><legend>{{t "tokens.lanes"}}</legend>{{range .Lanes}}<label class="check"><input type="checkbox" name="lane" value="{{.Value}}" {{if .Chosen}}checked{{end}}><span>{{.Label}}</span></label>{{end}}</fieldset>
+    <fieldset class="choices"><legend>{{t "tokens.departments"}}</legend>{{range .Departments}}<label class="check"><input type="checkbox" name="department" value="{{.Value}}" {{if .Chosen}}checked{{end}}><span>{{.Label}}</span></label>{{end}}</fieldset>
+    {{if not .Admin}}<label class="check"><input type="checkbox" name="onlyAssigned" value="true" {{if .OnlyAssigned}}checked{{end}}><span>{{t "tokens.only_assigned_label"}}</span></label>{{end}}
+    {{template "fields" .Requests}}
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="time-title">
+    <h2 id="time-title">{{t "tokens.validity"}}</h2>
+    <div class="stack" data-validity>{{template "fields" .Times}}</div>
+  </section>
+  <div class="actions"><button class="primary">{{t "tokens.to_review"}}</button><a href="{{.Path}}{{if .Token.ID}}/{{.Token.ID}}{{end}}">{{t "entry.cancel"}}</a></div>
+</form>
+{{end}}
+</section></div>
+{{end}}
+

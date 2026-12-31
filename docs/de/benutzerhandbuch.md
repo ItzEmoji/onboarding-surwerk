@@ -52,7 +52,7 @@ Wählen Sie oben rechts Ihren Namen. Dort wechseln Sie zwischen **Hell**, **Dunk
 - **Bild:** Ihre Initialen, eine eigene PNG- oder JPEG-Datei oder Gravatar, falls die Administration es erlaubt. Den Ausschnitt wählen Sie mit den drei Reglern.
 - **Darstellung:** hell oder dunkel sowie die Animationen im Ablauf. Beides gilt für diesen Browser. Die Sprache Ihrer Seiten und E-Mails gilt für Ihr Konto.
 - **Sicherheit:** Passwort eines lokalen Kontos ändern, aktive Sitzungen ansehen, alle anderen Sitzungen abmelden.
-- **API-Tokens:** für eigene Skripte, siehe [REST-API und Tokens](api.md).
+- **API-Tokens:** für eigene Skripte. Ein Token hat nie mehr Rechte als Sie. Siehe [Ein Token erstellen](api.md#ein-token-erstellen).
 
 ## HR
 

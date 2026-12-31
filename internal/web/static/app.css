@@ -351,6 +351,47 @@ td form { margin-top: .5rem; }
 .example { display: grid; gap: .5rem; justify-items: start; max-width: 60rem; }
 .example pre { width: 100%; margin: 0; padding: 1rem; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); line-height: 1.5; }
 
+/* API tokens */
+.status.active { background: var(--good); color: var(--on-good); }
+.status.paused, .status.not_yet_valid { background: var(--warn); color: var(--on-warn); }
+.after { margin-top: 1rem; }
+.tokens .history li { grid-template-columns: minmax(0, 1fr); gap: .1rem; }
+.help + h3, .example + h3 { margin-top: 1.25rem; }
+.templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.templates a { display: grid; gap: .3rem; align-content: start; height: 100%; padding: 1rem 1.15rem; background: var(--surface); border: 1px solid var(--edge); border-radius: var(--radius-card); color: var(--text); text-decoration: none; }
+.templates a:hover { background: var(--hover); border-color: var(--text); }
+.templates span { color: var(--text-soft); }
+.tokenform > * + * { margin-top: 1rem; }
+.tokenform .table { margin-top: 1rem; }
+.permissionsearch { max-width: 24rem; margin-top: 1rem; }
+.permissions th:first-child { width: 100%; font-weight: 500; }
+.permissions td { text-align: center; padding: .25rem .4rem; }
+.permissions thead th { vertical-align: middle; }
+.permissions .name { margin-right: 1rem; font-size: 1rem; font-weight: 600; color: var(--text); }
+.permissions .all button { min-height: 2rem; padding: .15rem .6rem; font-size: .875rem; font-weight: 500; }
+.permissions summary { font-size: .875rem; font-weight: 500; min-height: 1.75rem; padding-top: .2rem; }
+.permissions tbody tr:hover { background: none; }
+.pick { display: grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; border-radius: var(--radius); cursor: pointer; }
+.pick:hover { background: var(--hover); }
+.pick:has(:disabled) { cursor: not-allowed; opacity: .4; }
+input[type=radio] { width: 1.35rem; min-height: 1.35rem; height: 1.35rem; margin: 0; }
+.actions-of, .choices > div { display: grid; }
+.actions-of { grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: .5rem; padding: .5rem 0; }
+.choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: .5rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.sensitive .choices { margin-top: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr)); }
+.choices legend { margin-bottom: .4rem; padding: 0; font-weight: 600; }
+.check.off { cursor: not-allowed; background: var(--ground); color: var(--text-soft); }
+.check code { overflow-wrap: anywhere; }
+.sensitive { border-color: var(--on-warn); }
+.sensitive h2 .icon { color: var(--accent-text); }
+.summary { font-size: 1.0625rem; margin-bottom: 1rem; }
+.summary ul { margin: 0; padding-left: 1.25rem; }
+.summary ul + ul { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--line); }
+.summary li { margin: .2rem 0; overflow-wrap: anywhere; }
+.endpoints { margin: .75rem 0 0; padding: 0; list-style: none; }
+.endpoints li { padding: .3rem 0; overflow-wrap: anywhere; }
+.endpoints li span:last-child { margin-left: .5rem; color: var(--text-soft); }
+
 /* A new password and its rules */
 .passwordline { display: flex; gap: .5rem; }
 .passwordline input { flex: 1; min-width: 0; }

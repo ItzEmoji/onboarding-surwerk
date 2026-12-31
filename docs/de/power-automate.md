@@ -29,13 +29,18 @@ Domäne. Beide Varianten brauchen nur ausgehende Verbindungen.
 
 ## 1. Dienst-Token
 
-**Administration** → **API-Tokens** → ein Service-Token erstellen:
+**Administration** → **API-Tokens** → **Token erstellen** → Vorlage **Microsoft Forms und Power Automate**. Sie enthält bereits:
 
 - Berechtigung: nur **Vorgänge starten** (`cases:create`)
 - **Bestätigung durch HR für neue Vorgänge verlangen: ein.** Sonst könnte ein falsches Formular ein Konto sperren.
+
+Selbst ergänzen:
+
+- Ein Ende, zum Beispiel ein Jahr. Sieben Tage vorher erhält die Administration einen Hinweis.
 - Variante B: nur die Adresse des Computers erlauben, der das Skript ausführt (`127.0.0.1` und `::1` auf dem Server selbst)
 
-Das Token wird einmal angezeigt. Es gehört nicht in E-Mails, Chats oder Skripte. Vor dem Ablauf ein neues erstellen und das alte widerrufen.
+Das Token wird einmal angezeigt. Es gehört nicht in E-Mails, Chats oder Skripte. Vor dem Ablauf das Token öffnen
+und **Neuer Wert** wählen. Der alte Wert kann noch bis zu 24 Stunden gelten, damit Zeit zum Speichern des neuen bleibt.
 
 ## 2. Formulare
 
