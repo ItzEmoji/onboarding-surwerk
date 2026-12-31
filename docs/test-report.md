@@ -24,6 +24,8 @@ domain), Go 1.27.5, PowerShell 7.7.1. MySQL: 8.4.13 for the results of 25 Dec 20
 | Installer with simulated system calls (Pester 5), in Windows PowerShell 5.1 and PowerShell 7 | All pass | All passed | 31 Dec 2026 |
 | MSI on a Windows Server 2025 of GitHub: silent installation, repair, upgrade, older version, uninstall | Service runs each time, data stays, older version refused | As expected | 31 Dec 2026 |
 | `install.ps1` on a Windows Server 2025 of GitHub, without a domain and without questions: plan, installation with MySQL 8.4.11, setup in the browser pages, second run, repair after deliberate damage, update with backup, uninstall of the program, installation again, uninstall of everything | Every state as described in [installation.md](installation.md); no secrets in logs; only its own parts removed | As expected. The MySQL of the image was removed first; the files came from a folder, both downloads were checked separately | 31 Dec 2026 |
+| Uninstall pages of the MSI, clicked by a script on the same server, with pictures: cancel, folder that is refused, "Keep my data", database that cannot be reached (cancel and retry), "Remove everything" with the PowerShell window for MySQL | Nothing changes before the confirmation; database, user and MySQL are gone afterwards, the backup is complete | As expected, after corrections: two texts were cut off at first | 31 Dec 2026 |
+| Upgrade of the MSI from the released version 0.5.1, and `msiexec /x /qn` with and without `REMOVE_DATABASE=1` | Data stays after the upgrade, one visible entry; the database goes only with the property; no password in the log | As expected | 31 Dec 2026 |
 | About window in Edge: opening, tabs, keyboard, three ways of closing, English light 1280 px and German dark 768 px | Focus returns, same page | As expected | 31 Dec 2026 |
 
 [process.md](process.md) shows which test covers which element.
@@ -88,3 +90,21 @@ you have seen, with the date, in the table above.
 | 10 | Go back to the snapshot and install with the MSI | Welcome, licence, folder, summary, progress; the last page starts `install.ps1` |
 | 11 | **Update** to a later release, as soon as there is one | Backup of the database, new version under About, data still there |
 | 12 | **Uninstall**, everything, and Active Directory **yes** | Backup offered; the name of the database must be typed; accounts of employees and the OU with them stay; the list at the end is right |
+
+### Uninstalling with the mouse
+
+**Not tested yet.** CI clicks through the pages on a Windows Server, but nobody has done it in Windows Settings, with a domain and as a person. Use a VM
+with a snapshot, **never the real domain controller**. Go back to the snapshot after each block.
+
+| No. | Step | Expected |
+|---|---|---|
+| 1 | Settings → Apps → Installed apps | Exactly one entry "Surrwerk Tickets", with version, publisher and icon. The same in "Programs and Features" |
+| 2 | Uninstall there | The page "What should be removed?" opens. Program, firewall rule, database, configuration and logs are ticked, everything else is not |
+| 3 | Cancel, then open it with the Start menu, and by double-clicking the MSI and **Remove** | The same page each time. After cancelling, the web interface still works |
+| 4 | **Keep my data**, Next, Uninstall | Windows asks for administrator rights; the result names what stays. The entry disappears |
+| 5 | Install the same version again with `install.ps1` | It finds the data and offers it; old cases are there |
+| 6 | Uninstall with the ticks as they are and a folder for the backup | **Uninstall** is grey until "Delete the database permanently" is ticked. Progress shows the backup, then the deletion. The result names the backup file |
+| 7 | Snapshot. Stop the service `MySQL84`, then uninstall with the database | A message says that the service does not run. Cancel: the program is still there. **Continue in PowerShell** opens a visible window with the reason |
+| 8 | Snapshot. **Remove everything** | The last page offers PowerShell for MySQL. The window shows each step and waits for Enter. MySQL, both folders and the scripts in `C:\Windows\Temp` are gone |
+| 9 | Look into Active Directory after step 8 | Accounts of employees and the OU with them are there. The empty groups and the service account are gone |
+| 10 | Snapshot. Update from version 0.5.1 to the current one by double-clicking the MSI | One entry in "Installed apps", with the new version. Data still there |

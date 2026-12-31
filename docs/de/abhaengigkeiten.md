@@ -54,6 +54,7 @@ wurde und wie man es aktualisiert.
 
 [WiX Toolset](https://wixtoolset.org) 7.0.1 (MS-RL) baut das MSI. Seine Releases verlangen die Zustimmung zur Vereinbarung über die «Open Source Maintenance Fee»;
 die Projektdatei erklärt sie mit `AcceptEula`. Der Eigentümer hat am 31. Dezember 2026 zugestimmt. Das Projekt hat keinen Umsatz, deshalb ist nichts zu bezahlen.
+Seine Bibliothek DTF (MS-RL) steckt im MSI, als Teil der Custom Action für die Deinstallation. Installiert wird sie nicht.
 
 ## Vom Installationsprogramm heruntergeladen
 

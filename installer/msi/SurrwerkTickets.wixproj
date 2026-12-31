@@ -17,6 +17,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="actions\actions.csproj" AdditionalProperties="Platform=x64" />
     <PackageReference Include="WixToolset.UI.wixext" Version="7.0.1" />
     <PackageReference Include="WixToolset.Util.wixext" Version="7.0.1" />
   </ItemGroup>

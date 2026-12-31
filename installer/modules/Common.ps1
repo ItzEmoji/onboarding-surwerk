@@ -51,8 +51,12 @@ function Start-Log([string] $Folder) {
     $LogLines.Clear()
 }
 
+# During an uninstall in the MSI, its custom action reads these lines and shows them on its pages.
+function Send-ToMsi([string] $Kind, [string] $Text) { if ($FromMsi) { [Console]::Out.WriteLine("@$Kind $Text") } }
+
 # One visible line per step: what, result, duration. The details are in the log.
 function Invoke-Step([string] $What, [scriptblock] $Action) {
+    Send-ToMsi step $What
     Write-Host ('  {0,-62}' -f $What) -NoNewline
     Write-Log "step: $What"
     $watch = [Diagnostics.Stopwatch]::StartNew()

@@ -1,6 +1,7 @@
 <!--
-  Program files, Windows service, Start menu entry and the entry in "Installed apps". Nothing else: MySQL, database,
-  certificate, Active Directory and firewall belong to install.ps1, because errors in an MSI are hard to understand and to undo.
+  Program files, Windows service, Start menu entries and the entry in "Installed apps". MySQL, database, certificate, Active
+  Directory and firewall belong to install.ps1, because errors in an MSI are hard to understand and to undo. Uninstall.wxs lets
+  people choose what to remove; the modules of install.ps1 do that too.
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
      xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
@@ -12,7 +13,7 @@
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/ItzEmoji/onboarding-surwerk" />
-    <Property Id="ARPCOMMENTS" Value="Uninstalling keeps the data. The file README.txt in ProgramData\SurrwerkTickets says how to remove it." />
+    <Property Id="ARPCOMMENTS" Value="Uninstalling asks what to remove" />
 
     <!-- install.ps1 finds the program here, also in a folder that somebody has chosen. -->
     <SetProperty Id="ARPINSTALLLOCATION" Value="[INSTALLFOLDER]" After="CostFinalize" Sequence="execute" />
@@ -28,6 +29,7 @@
 
     <WixVariable Id="WixUILicenseRtf" Value="$(Licence)" />
     <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <UIRef Id="UninstallPages" />
 
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="INSTALLFOLDER" Name="SurrwerkTickets" />
@@ -41,7 +43,8 @@
                       Description="Ticket system for onboarding and offboarding at Surrwerk AG"
                       Account="NT SERVICE\SurrwerkTickets" Arguments="--config &quot;[DATAFOLDER]config.toml&quot;">
         <!-- Delayed: MySQL and Active Directory need their time after a restart of the server. -->
-        <ServiceConfig DelayedAutoStart="yes" OnInstall="yes" OnReinstall="yes" />
+        <!-- Without FailureActionsWhen, Windows restarts only after a crash, not when the program ends because MySQL is not ready. -->
+        <ServiceConfig DelayedAutoStart="yes" FailureActionsWhen="failedToStopOrReturnedError" OnInstall="yes" OnReinstall="yes" />
         <util:ServiceConfig FirstFailureActionType="restart" SecondFailureActionType="restart" ThirdFailureActionType="restart"
                             ResetPeriodInDays="1" RestartServiceDelayInSeconds="30" />
       </ServiceInstall>
@@ -55,11 +58,32 @@
     <StandardDirectory Id="ProgramMenuFolder" />
     <Component Id="StartMenu" Directory="ProgramMenuFolder" Guid="5d0a2c1e-7f0b-4c5e-8a86-2f3f5f1f9b60">
       <Shortcut Id="InstallerShortcut" Name="Surrwerk Tickets setup and repair" WorkingDirectory="INSTALLFOLDER"
-                Description="Set up, check, repair, update or remove Surrwerk Tickets"
+                Description="Set up, check, repair or update Surrwerk Tickets"
                 Target="[WindowsFolder]System32\WindowsPowerShell\v1.0\powershell.exe"
                 Arguments="-NoProfile -ExecutionPolicy RemoteSigned -File &quot;[INSTALLFOLDER]install.ps1&quot; -KeepOpen" />
       <!-- Windows Installer wants this key for a shortcut under HKCU, also in an installation for all users. -->
       <RegistryValue Root="HKCU" Key="Software\SurrwerkTickets" Name="StartMenu" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <!-- The visible entry in "Installed apps". Windows would skip our pages with the one that it creates itself, so that is hidden. -->
+    <Component Id="AppsEntry" Directory="INSTALLFOLDER" Guid="6f3c1f0e-5a53-4d0c-9d3b-7a4f8f0f2c11">
+      <RegistryKey Root="HKLM" Key="SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\SurrwerkTickets">
+        <RegistryValue Name="DisplayName" Type="string" Value="[ProductName]" KeyPath="yes" />
+        <RegistryValue Name="DisplayVersion" Type="string" Value="[ProductVersion]" />
+        <RegistryValue Name="Publisher" Type="string" Value="[Manufacturer]" />
+        <RegistryValue Name="DisplayIcon" Type="string" Value="[INSTALLFOLDER]surrwerk-tickets.exe" />
+        <RegistryValue Name="InstallLocation" Type="string" Value="[INSTALLFOLDER]" />
+        <RegistryValue Name="URLInfoAbout" Type="string" Value="[ARPURLINFOABOUT]" />
+        <RegistryValue Name="UninstallString" Type="string" Value="[System64Folder]msiexec.exe /i [ProductCode] CHOOSEREMOVE=1" />
+        <RegistryValue Name="QuietUninstallString" Type="string" Value="[System64Folder]msiexec.exe /x [ProductCode] /qn" />
+        <RegistryValue Name="NoModify" Type="integer" Value="1" />
+        <RegistryValue Name="NoRepair" Type="integer" Value="1" />
+      </RegistryKey>
+    </Component>
+    <Component Id="UninstallShortcut" Directory="ProgramMenuFolder" Guid="b1a5a1c4-1f0a-4a52-8a53-3f0a6f8c7d22">
+      <Shortcut Id="UninstallEntry" Name="Uninstall Surrwerk Tickets" Description="Choose what to remove"
+                Target="[System64Folder]msiexec.exe" Arguments="/i [ProductCode] CHOOSEREMOVE=1" />
+      <RegistryValue Root="HKCU" Key="Software\SurrwerkTickets" Name="UninstallMenu" Type="integer" Value="1" KeyPath="yes" />
     </Component>
 
     <StandardDirectory Id="CommonAppDataFolder">

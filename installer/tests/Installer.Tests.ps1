@@ -39,6 +39,7 @@ BeforeAll {
     Mock Invoke-Setup { throw "not simulated: $File" }
     Mock Save-WebFile { throw "not simulated: $Url" }
     Mock Write-Host { }
+    Mock Save-UninstallInfo { }
 }
 
 AfterAll { Get-ChildItem function: | Where-Object { $_.Name -match '^\w+-AD(User|Group|Domain|Object|OrganizationalUnit|AccountPassword)$' } | Remove-Item }
@@ -546,6 +547,11 @@ Describe 'Uninstalling' {
         Mock Remove-StoredCertificate { $null = $events.Add('certificate') }
         Mock Test-DirectoryModule { $false }
         Mock Resolve-BackupFolder { if ($Folder) { $Folder } else { 'D:\Backup' } }
+        Mock Remove-Item { } -ParameterFilter { "$Path" -like 'HKLM:*' }
+        $FromMsi = $false
+        $said = New-Object System.Collections.ArrayList
+        Mock Send-ToMsi { $null = $said.Add("$Kind $Text") }
+        Mock Copy-Installer { 'C:\copy' }
     }
     It 'keeps all data if nobody can confirm' {
         Invoke-Uninstall $Setup
@@ -663,6 +669,66 @@ Describe 'Uninstalling' {
         $Setup.Failed | Should -BeNullOrEmpty
         "$data\web.key" | Should -Not -Exist
     }
+    It 'leaves the program, the service and MySQL to others in the MSI' {
+        $FromMsi = $true
+        $GivenAnswers = @{ remove = 'Firewall,Database,Configuration,MySql'; confirmDatabase = 'surrwerk'; window = 'yes' }
+        Invoke-Uninstall $Setup
+        "$events" | Should -Be 'stop backup database user firewall'
+        $said | Should -Contain 'continueWith Firewall,Database,Configuration,MySql'
+        $said | Should -Contain 'continue C:\copy'
+        $said | Should -Contain 'database surrwerk'
+        "$said" | Should -BeLike '*kept MySQL Server and its data folder.*'
+        "$said" | Should -BeLike '*kept Backup: *backup.sql*'
+        # The window needs both for MySQL.
+        "$data\mysql-root.cnf" | Should -Exist
+        (Read-State $Setup.StatePath).created.ContainsKey('mysql') | Should -BeTrue
+    }
+    It 'opens no window if nobody sees it, or if nothing is left to do' {
+        $FromMsi = $true
+        $GivenAnswers = @{ remove = 'Database,MySql' }
+        Invoke-Uninstall $Setup
+        "$events" | Should -Be 'stop backup database user firewall'
+        "$said" | Should -Not -Match 'continue'
+    }
+    It 'does not let the MSI roll back after the database is gone' {
+        $FromMsi = $true
+        $ExitCode = 0
+        Mock Invoke-MySql { $null = $events.Add('user failed'); throw 'connection lost' } -ParameterFilter { $Sql -like 'DROP USER*' }
+        $GivenAnswers = @{ remove = 'Database,Configuration'; window = 'yes' }
+        Invoke-Uninstall $Setup
+        "$said" | Should -Match 'failed Database: connection lost'
+        "$said" | Should -Match 'continue C:\\copy'
+        $ExitCode | Should -Be 0
+    }
+    It 'deletes nothing in the MSI if the page has shown another database' {
+        $FromMsi = $true
+        $GivenAnswers = @{ remove = 'Database'; confirmDatabase = 'old' }
+        { Invoke-Uninstall $Setup } | Should -Throw '*was not confirmed*'
+        $events.Count | Should -Be 0
+    }
+    It 'reads the choice of the pages' {
+        $code = { param($Text) [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($Text)) }
+        $answers = Read-MsiChoice "remove=$(& $code 'Database,Logs')", "backup=$(& $code 'no')", "backupPath=$(& $code 'D:\B=1')", "password=$(& $code 'a"b=c')", 'database='
+        $answers.remove, $answers.backup, $answers.backupPath, $answers.mysqlRootPassword | Should -Be 'Database,Logs', 'no', 'D:\B=1', 'a"b=c'
+        $answers.ContainsKey('confirmDatabase') | Should -BeFalse
+        (Read-MsiChoice @()).remove | Should -Be 'keep'
+    }
+    It 'can keep the firewall rule' {
+        $GivenAnswers = @{ remove = 'KeepFirewall,Logs' }
+        Invoke-Uninstall $Setup
+        "$events" | Should -Be 'stop program'
+    }
+    It 'knows the same components as the MSI' {
+        $code = Get-Content "$PSScriptRoot/../msi/actions/Actions.cs" -Raw
+        $names = [regex]::Matches($code, 'new Component\("(\w+)", "(\w+)", "[^"]+", (\w+)\)')
+        $components = @(Get-Components $Setup | Where-Object { $_.Name -ne 'Program' })
+        @($names | ForEach-Object { $_.Groups[1].Value } | Sort-Object) | Should -Be @($components.Name | Sort-Object)
+        foreach ($name in $names) { "$(($components | Where-Object { $_.Name -eq $name.Groups[1].Value }).Default)" | Should -Be $name.Groups[3].Value }
+        $pages = Get-Content "$PSScriptRoot/../msi/Uninstall.wxs" -Raw
+        foreach ($name in $names) { $pages | Should -Match "CheckBoxPropertyRef=`"$($name.Groups[2].Value)`"" }
+        # An upgrade removes the old version, too. Data may only be removed in a real uninstall.
+        [regex]::Matches($pages, 'Action="(PrepareRemoval|RemoveData)" [^>]*UPGRADINGPRODUCTCODE').Count | Should -Be 2
+    }
     It 'removes MySQL only together with the database' {
         $GivenAnswers = @{ remove = 'MySql' }
         { Invoke-Uninstall $Setup } | Should -Throw '*Choose Database too*'
@@ -713,6 +779,14 @@ Describe 'Backup folder and removed files' {
         Remove-OwnItem $Setup "$($Setup.DataFolder)\logs"
         "$($Setup.DataFolder)\logs" | Should -Not -Exist
         "$target\precious.txt" | Should -Exist
+    }
+    It 'copies the scripts to a folder that only administrators can change' {
+        $folder = Copy-Installer (Split-Path $PSScriptRoot)
+        try {
+            "$folder\modules\Uninstall.ps1" | Should -Exist
+            $rules = (Get-Acl $folder).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])
+            @($rules | ForEach-Object { $_.IdentityReference.Value } | Sort-Object) | Should -Be 'S-1-5-18', 'S-1-5-32-544'
+        } finally { Remove-Item -LiteralPath $folder -Recurse -Force }
     }
     It 'takes the parameters as answers' {
         $KeepData, $RemoveAll, $Remove, $ConfirmDatabaseName, $BackupPath, $SkipBackup = $false, $false, @('Database', 'Logs'), 'surrwerk', 'D:\Backup', $false

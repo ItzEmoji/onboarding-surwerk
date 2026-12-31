@@ -26,6 +26,8 @@ Go 1.27.5, PowerShell 7.7.1. MySQL: 8.4.13 für die Ergebnisse vom 25.12.2026, 8
 | Installationsprogramm mit simulierten Systemaufrufen (Pester 5), in Windows PowerShell 5.1 und PowerShell 7 | alle bestanden | alle bestanden | 31.12.2026 |
 | MSI auf einem Windows Server 2025 von GitHub: stille Installation, Reparatur, Aktualisierung, ältere Version, Deinstallation | Dienst läuft jedes Mal, Daten bleiben, ältere Version abgelehnt | wie erwartet | 31.12.2026 |
 | `install.ps1` auf einem Windows Server 2025 von GitHub, ohne Domäne und ohne Fragen: Plan, Installation mit MySQL 8.4.11, Einrichtung über die Webseiten, zweiter Lauf, Reparatur nach absichtlichem Schaden, Aktualisierung mit Sicherung, Deinstallation des Programms, erneute Installation, vollständige Deinstallation | jeder Zustand wie in [installation.md](installation.md) beschrieben; keine Geheimnisse in Protokollen; nur eigene Teile entfernt | wie erwartet. Das MySQL des Images wurde vorher entfernt; die Dateien kamen aus einem Ordner, beide Downloads wurden separat geprüft | 31.12.2026 |
+| Seiten des MSI für die Deinstallation, auf demselben Server von einem Skript angeklickt, mit Bildern: Abbrechen, abgelehnter Ordner, «Keep my data», nicht erreichbare Datenbank (abbrechen und wiederholen), «Remove everything» mit dem PowerShell-Fenster für MySQL | Vor der Bestätigung ändert sich nichts; danach sind Datenbank, Benutzer und MySQL weg, die Sicherung ist vollständig | wie erwartet, nach Korrekturen: Zwei Texte waren zuerst abgeschnitten |
+| Aktualisierung des MSI von der veröffentlichten Version 0.5.1, und `msiexec /x /qn` mit und ohne `REMOVE_DATABASE=1` | Daten bleiben nach der Aktualisierung, ein sichtbarer Eintrag; die Datenbank geht nur mit der Eigenschaft; kein Passwort im Protokoll | wie erwartet |
 | About-Fenster in Edge: Öffnen, Register, Tastatur, drei Arten zu schliessen, englisch hell 1280 px und deutsch dunkel 768 px | Fokus kehrt zurück, gleiche Seite | wie erwartet | 31.12.2026 |
 
 Welcher Test welches Element abdeckt, steht in [prozess.md](prozess.md).
@@ -90,3 +92,21 @@ die Tabelle oben nur eintragen, was beobachtet wurde, mit Datum.
 | 10 | Zum Snapshot zurückkehren und mit dem MSI installieren | Willkommen, Lizenz, Ordner, Zusammenfassung, Fortschritt; die letzte Seite startet `install.ps1` |
 | 11 | **Update** auf einen späteren Release, sobald es einen gibt | Sicherung der Datenbank, neue Version unter About, Daten noch da |
 | 12 | **Uninstall**, everything, und Active Directory **yes** | Sicherung wird angeboten; der Name der Datenbank muss getippt werden; Konten von Mitarbeitenden und die OU mit ihnen bleiben; die Liste am Schluss stimmt |
+
+### Deinstallieren mit der Maus
+
+**Noch nicht getestet.** CI klickt die Seiten auf einem Windows Server durch, aber noch niemand hat es in den Windows-Einstellungen, mit einer Domäne und als
+Mensch getan. Eine VM mit Snapshot verwenden, **nie den echten Domänencontroller**. Nach jedem Block zum Snapshot zurückkehren.
+
+| Nr. | Schritt | Erwartet |
+|---|---|---|
+| 1 | Einstellungen → Apps → Installierte Apps | Genau ein Eintrag «Surrwerk Tickets» mit Version, Herausgeber und Symbol. Dasselbe in «Programme und Features» |
+| 2 | Dort deinstallieren | Die Seite «What should be removed?» öffnet sich. Programm, Firewallregel, Datenbank, Konfiguration und Protokolle sind angekreuzt, der Rest nicht |
+| 3 | Abbrechen, dann über das Startmenü öffnen, und per Doppelklick auf das MSI und **Remove** | Jedes Mal dieselbe Seite. Nach dem Abbrechen funktioniert die Weboberfläche noch |
+| 4 | **Keep my data**, Next, Uninstall | Windows fragt nach Administratorrechten; das Ergebnis nennt, was bleibt. Der Eintrag verschwindet |
+| 5 | Dieselbe Version mit `install.ps1` wieder installieren | Die Daten werden gefunden und angeboten; alte Vorgänge sind da |
+| 6 | Mit den vorgegebenen Kreuzen und einem Ordner für die Sicherung deinstallieren | **Uninstall** ist grau, bis «Delete the database permanently» angekreuzt ist. Der Fortschritt zeigt die Sicherung, dann das Löschen. Das Ergebnis nennt die Sicherungsdatei |
+| 7 | Snapshot. Dienst `MySQL84` stoppen, dann mit der Datenbank deinstallieren | Eine Meldung sagt, dass der Dienst nicht läuft. Abbrechen: Das Programm ist noch da. **Continue in PowerShell** öffnet ein sichtbares Fenster mit dem Grund |
+| 8 | Snapshot. **Remove everything** | Die letzte Seite bietet PowerShell für MySQL an. Das Fenster zeigt jeden Schritt und wartet auf Enter. MySQL, beide Ordner und die Skripte in `C:\Windows\Temp` sind weg |
+| 9 | Nach Schritt 8 ins Active Directory schauen | Konten von Mitarbeitenden und die OU mit ihnen sind da. Die leeren Gruppen und das Dienstkonto sind weg |
+| 10 | Snapshot. Von Version 0.5.1 per Doppelklick auf das MSI aktualisieren | Ein Eintrag in «Installierte Apps» mit der neuen Version. Daten noch da |

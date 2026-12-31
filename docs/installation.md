@@ -167,15 +167,10 @@ archive, and then install as described above. The installer finds MySQL, the dat
 
 ## Uninstall
 
-```powershell
-& 'C:\Program Files\SurrwerkTickets\install.ps1' -Action Uninstall
-```
+Windows Settings → **Installed apps** → Surrwerk Tickets → **Uninstall**. The same is in the Start menu, and `install.ps1 -Action Uninstall` does it in PowerShell.
 
-The script asks what to remove. The database is selected at first, with a backup before it. [Uninstall](uninstall.md) describes every component,
+You choose what to remove. The database is selected at first, with a backup before it. [Uninstall](uninstall.md) describes every component,
 the order, and the parameters for scripts.
-
-**Windows Settings → Installed apps** removes the program and the service and keeps everything else. To remove the rest later, start `install.ps1` from a
-release again.
 
 ## Manual installation
 

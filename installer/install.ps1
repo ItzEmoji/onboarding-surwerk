@@ -22,7 +22,7 @@
     With Uninstall: remove only the program, the service and the firewall rule.
 .PARAMETER Remove
     With Uninstall: what to remove besides the program, for example Database,Configuration,Logs. Possible are Database,
-    Configuration, Files, Logs, MySql, Backups, Certificates and Directory.
+    Configuration, Files, Logs, MySql, Backups, Certificates and Directory. With KeepFirewall, the firewall rule stays.
 .PARAMETER RemoveAll
     With Uninstall: remove everything that this installer has created, and all data.
 .PARAMETER ConfirmDatabaseName
@@ -37,6 +37,8 @@
     Used by the script itself: folder with the files of a release that it has downloaded and checked.
 .PARAMETER KeepOpen
     Used by the script itself: wait before the window closes.
+.PARAMETER FromMsi
+    Used by the MSI: the choice comes from the standard input, and lines for the pages go to the standard output.
 .EXAMPLE
     .\install.ps1
 .EXAMPLE
@@ -63,7 +65,8 @@ param(
     [switch] $SkipBackup,
     [switch] $WhatIf,
     [string] $ReleaseFolder = '',
-    [switch] $KeepOpen
+    [switch] $KeepOpen,
+    [switch] $FromMsi
 )
 
 $ErrorActionPreference = 'Stop'
@@ -304,7 +307,11 @@ function Invoke-Changes($Setup, [string] $Verb) {
     if ($Setup.Action -eq 'Repair') { Show-Status $findings }
     $blocked = @($findings | Where-Object { $_.State -eq 'Blocked' })
     $changes = @($findings | Where-Object { 'Create', 'Change' -contains $_.State })
-    if (-not $changes -and -not $blocked) { Write-Host 'Everything is in order. There is nothing to change.' -ForegroundColor Green; return $true }
+    if (-not $changes -and -not $blocked) {
+        if (-not $WhatIf) { Save-UninstallInfo $Setup }
+        Write-Host 'Everything is in order. There is nothing to change.' -ForegroundColor Green
+        return $true
+    }
 
     Write-Host "`nThe following changes will be made:`n"
     Show-Plan $findings
@@ -324,6 +331,7 @@ function Invoke-Changes($Setup, [string] $Verb) {
         Write-Host "    $($Setup.Backup)"
     }
     foreach ($module in $Modules) { & "$Verb-$module" $Setup | Out-Null }
+    Save-UninstallInfo $Setup
 
     $service = Get-Service $ServiceName
     if ($Setup.NeedsRestart -and $service.Status -eq 'Running') { Invoke-Step 'Restart the service' { Restart-Service $ServiceName -WarningAction SilentlyContinue } }
@@ -406,18 +414,35 @@ function Invoke-Main {
         return
     }
 
+    $installed = Get-InstalledProgram
+    if ($Action -eq 'Uninstall' -and -not $FromMsi -and -not $WhatIf -and $installed.InstallLocation -and (Test-Inside $PSScriptRoot $installed.InstallLocation)) {
+        # This folder is about to be removed.
+        $copy = Copy-Installer $PSScriptRoot
+        $forward = @{ Action = $Action; AnswerFile = $AnswerFile; Unattended = $Unattended; KeepData = $KeepData; Remove = $Remove; RemoveAll = $RemoveAll
+            ConfirmDatabaseName = $ConfirmDatabaseName; BackupPath = $BackupPath; SkipBackup = $SkipBackup; KeepOpen = $KeepOpen }
+        [Environment]::CurrentDirectory = $env:SystemRoot
+        $script:KeepOpen = $false
+        & "$copy\install.ps1" @forward
+        $script:ExitCode = $LASTEXITCODE
+        return
+    }
+
     $GivenAnswers = @{}
     if ($AnswerFile) { $GivenAnswers = ConvertTo-Table (Get-Content -LiteralPath $AnswerFile -Raw | ConvertFrom-Json) }
     Add-UninstallAnswers $GivenAnswers
+    if ($FromMsi) {
+        $script:Unattended = $true
+        $lines = while ($null -ne ($line = [Console]::In.ReadLine())) { $line }
+        $GivenAnswers = Read-MsiChoice $lines
+    }
     $data = "$env:ProgramData\SurrwerkTickets"
     $Setup = @{
-        Action = $Action; Offline = $Offline; ReleaseFolder = $ReleaseFolder; Remove = @(); Started = $false; NeedsRestart = $false
+        Action = $Action; Offline = $Offline; ReleaseFolder = $ReleaseFolder; Remove = @(); Later = @(); Started = $false; NeedsRestart = $false
         DataFolder = $data; ConfigPath = "$data\config.toml"; StatePath = "$data\install-state.json"; RootFile = "$data\mysql-root.cnf"
         ProgramFolder = "$env:ProgramFiles\SurrwerkTickets"
         Tool = "$PSScriptRoot\surrwerk-tickets.exe"; TempFolder = Join-Path ([IO.Path]::GetTempPath()) "SurrwerkTickets-$([guid]::NewGuid())"
         Dependencies = Get-Content "$PSScriptRoot\dependencies.json" -Raw | ConvertFrom-Json
     }
-    $installed = Get-InstalledProgram
     $msi = $null
     if ($ReleaseFolder) { $msi = Get-ChildItem "$ReleaseFolder\SurrwerkTickets-*.msi" | Select-Object -First 1 }
     if ($msi) { $Setup.Version = $msi.BaseName -replace '^SurrwerkTickets-' } else { $Setup.Version = Get-ArchiveVersion }
@@ -443,6 +468,8 @@ function Invoke-Main {
         }
     } catch {
         Write-Host "`n$($_.Exception.Message)" -ForegroundColor Red
+        Send-ToMsi problem ($_.Exception.Message -replace '\s+', ' ')
+        if ($FromMsi) { $script:ExitCode = 1; return }
         if ($Setup.Started) {
             Write-Host "The steps marked `"done`" are complete and stay. The failed step can be repeated: correct the cause and run the script again.`nIt then continues here. Details: $($LogTarget.Path)" -ForegroundColor Yellow
         } else { Write-Host 'Nothing was changed.' -ForegroundColor Yellow }
@@ -457,6 +484,15 @@ if (Test-Path "$PSScriptRoot\modules\Common.ps1") {
 if ($MyInvocation.InvocationName -eq '.') { return } # the tests only want the functions
 
 $ExitCode = 0
-try { Invoke-Main } catch { Write-Host "`n$($_.Exception.Message)" -ForegroundColor Red; $ExitCode = 1 }
+if ($FromMsi) { [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false }
+try { Invoke-Main } catch {
+    Write-Host "`n$($_.Exception.Message)" -ForegroundColor Red
+    if ($FromMsi) { Send-ToMsi problem $_.Exception.Message }
+    $ExitCode = 1
+}
+# The copy that an uninstall works with removes itself. PowerShell has read it completely.
+if ((Split-Path $PSScriptRoot) -eq "$env:SystemRoot\Temp" -and (Split-Path $PSScriptRoot -Leaf) -like 'SurrwerkTickets-uninstall-*') {
+    Remove-Item -LiteralPath $PSScriptRoot -Recurse -Force -ErrorAction SilentlyContinue
+}
 if ($KeepOpen) { $null = Read-Host "`nEnter closes this window" }
 exit $ExitCode

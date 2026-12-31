@@ -52,6 +52,7 @@ It is not part of the program and not in `go.mod`.
 
 [WiX Toolset](https://wixtoolset.org) 7.0.1 (MS-RL) builds the MSI. Its releases need the acceptance of the Open Source Maintenance Fee agreement, which the
 project file states with `AcceptEula`. The owner accepted it on 31 December 2026; the project has no revenue, so no fee is due.
+Its library DTF (MS-RL) is inside the MSI, as part of the custom action for uninstalling. It is not installed.
 
 ## Downloaded by the installer
 

@@ -26,9 +26,10 @@ function Get-Components($Setup) {
 function Get-Selection($Components, [string[]] $Wanted) {
     $names = @($Wanted | ForEach-Object { "$_" -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
     $fixed = @($Components | Where-Object { 'Program', 'Firewall' -contains $_.Name } | ForEach-Object { $_.Name })
+    if ($names -contains 'KeepFirewall') { $fixed = @('Program') }
     if ('keep', 'program' -contains "$names") { return $fixed }
     if ("$names" -eq 'everything') { return @($Components | ForEach-Object { $_.Name }) }
-    $possible = 'Program', 'Firewall', 'Database', 'Configuration', 'Files', 'Logs', 'MySql', 'Backups', 'Certificates', 'Directory'
+    $possible = 'Program', 'Firewall', 'Database', 'Configuration', 'Files', 'Logs', 'MySql', 'Backups', 'Certificates', 'Directory', 'KeepFirewall'
     foreach ($name in $names) { if ($possible -notcontains $name) { throw "There is no component '$name'. Possible are: $($possible -join ', ')" } }
     if ($names -contains 'MySql' -and $names -notcontains 'Database') { throw 'MySQL contains the database, so it can only be removed together with it. Choose Database too.' }
     # A name whose component does not exist here is not an error: there is simply nothing to remove.
@@ -136,6 +137,59 @@ function Remove-OwnItem($Setup, [string] $Path) {
     Remove-Tree $path
 }
 
+# --- Together with the MSI ---------------------------------------------------------------------------------------------
+
+# The pages of the MSI run without administrator rights and cannot read the data folder, so they find here what exists.
+# There are no secrets in it. What is not listed, or if the whole key is missing, the MSI offers to remove.
+$InfoKey = 'HKLM:\SOFTWARE\SurrwerkTickets'
+
+function Save-UninstallInfo($Setup) {
+    $created = $Setup.State.created
+    $exists = [ordered]@{
+        Firewall = $created.firewall; MySql = $created.mysql; Certificates = $created.webCertificate -or $created.ldapsCertificate
+        Directory = $created.serviceAccount -or $created.directoryGroups -or $created.directoryOu; AdminAccess = Test-Path -LiteralPath $Setup.RootFile
+    }
+    $null = New-Item $InfoKey -Force
+    Set-ItemProperty $InfoKey DatabaseName $Setup.Answers.database
+    foreach ($name in $exists.Keys) {
+        $word = 'no'
+        if ($exists[$name]) { $word = 'yes' }
+        Set-ItemProperty $InfoKey $name $word
+    }
+}
+
+# The custom action of the MSI sends "name=value" lines, with the values in Base64. A command line would show them to others.
+function Read-MsiChoice([string[]] $Lines) {
+    $wish = @{}
+    foreach ($line in $Lines) {
+        if ($line -match '([A-Za-z]+)=([A-Za-z0-9+/=]*)$') { $wish[$Matches[1]] = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Matches[2])) }
+    }
+    $answers = @{ remove = 'keep'; backup = 'yes'; backupPath = $wish['backupPath'] }
+    if ($wish['remove']) { $answers.remove = $wish['remove'] }
+    if ($wish['backup'] -eq 'no') { $answers.backup = 'no' }
+    if ($wish['window'] -eq 'yes') { $answers.window = 'yes' }
+    if ($wish['password']) { $answers.mysqlRootPassword = $wish['password'] }
+    # The page showed this name when the person confirmed. Without pages there is none, and REMOVE_DATABASE=1 is the confirmation.
+    if ($wish['database']) { $answers.confirmDatabase = $wish['database'] }
+    $answers
+}
+
+# Uninstalling removes the program folder, so the scripts continue in a copy. Only administrators can write to its folder
+# from the first moment on, because somebody else could change what runs with administrator rights otherwise.
+$CopyName = 'SurrwerkTickets-uninstall-'
+
+function Copy-Installer([string] $From) {
+    $folder = "$env:SystemRoot\Temp\$CopyName$([guid]::NewGuid())"
+    $rules = New-Object Security.AccessControl.DirectorySecurity
+    $rules.SetSecurityDescriptorSddlForm('D:PAI(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)', 'Access')
+    if ($PSVersionTable.PSVersion.Major -lt 6) { $null = [IO.Directory]::CreateDirectory($folder, $rules) }
+    else { [IO.FileSystemAclExtensions]::Create((New-Object IO.DirectoryInfo $folder), $rules) }
+    foreach ($item in 'install.ps1', 'modules', 'dependencies.json', 'surrwerk-tickets.exe', 'files.sha256') {
+        if (Test-Path "$From\$item") { Copy-Item -LiteralPath "$From\$item" $folder -Recurse }
+    }
+    $folder
+}
+
 # --- Uninstall ---------------------------------------------------------------------------------------------------------
 
 # The configuration is needed until the database is gone, and the program until everything else is.
@@ -162,27 +216,50 @@ function Invoke-Removal($Setup) {
         }
         $Setup.Kept += @(Uninstall-Database $Setup)
     } catch {
-        # Nothing is lost yet, so the program continues to work.
-        if ((Get-DatabaseState $Setup).State -ne 'Missing') { Start-Service $ServiceName -ErrorAction SilentlyContinue -WarningAction SilentlyContinue }
-        throw
+        $problem = $_
+        if ($Setup.Remove -contains 'Database' -and (Get-DatabaseState $Setup).State -eq 'Missing') { $Setup.Failed += "Database: $($problem.Exception.Message)" }
+        else {
+            # Nothing is lost yet, so the program continues to work. In the MSI, Windows Installer starts the service again.
+            if (-not $FromMsi) { Start-Service $ServiceName -ErrorAction SilentlyContinue -WarningAction SilentlyContinue }
+            throw $problem
+        }
     }
     foreach ($module in $UninstallOrder | Where-Object { $_ -ne 'Database' }) {
         try { $Setup.Kept += @(& "Uninstall-$module" $Setup) }
         catch { $Setup.Failed += "${module}: $($_.Exception.Message)" }
     }
     $Setup.Kept += @(Remove-EmptyDataFolder $Setup)
+    Remove-Item $InfoKey -Recurse -ErrorAction SilentlyContinue
 }
 
 function Get-FindingText($Finding) {
     if ($Finding.Detail) { "  $($Finding.What) ($($Finding.Detail))" } else { "  $($Finding.What)" }
 }
 
+# Two installations cannot run at the same time, so a MySQL server with its own MSI is removed after ours has finished. A
+# window continues with that, and with everything that has failed.
+function Send-Result($Setup, $Removed, $Left) {
+    Send-ToMsi removed 'Program and Windows service'
+    foreach ($line in $Removed) { Send-ToMsi removed $line.Trim() }
+    foreach ($line in $Left) { Send-ToMsi kept $line.Trim() }
+    foreach ($line in $Setup.Failed) { Send-ToMsi failed ($line -replace '\s+', ' ') }
+    if (-not $Setup.Failed -and -not $Setup.Later) { return }
+    if ($Setup.Later) { Send-ToMsi kept 'MySQL Server and its data folder. It can only be removed after this uninstall has ended' }
+    if ($GivenAnswers.window -ne 'yes') { return } # nobody is there to see it
+    $names = @(@($Setup.Remove) + $Setup.Later | Where-Object { $_ -and $_ -ne 'Program' })
+    if ($names -notcontains 'Firewall') { $names += 'KeepFirewall' }
+    Send-ToMsi continueWith ($names -join ',')
+    Send-ToMsi database $Setup.Answers.database
+    Send-ToMsi continue (Copy-Installer (Split-Path $PSScriptRoot))
+}
+
 function Show-UninstallResult($Setup, $Plan) {
     $kept = @($Setup.Kept | Where-Object { $_ -and $_.State -eq 'Keep' })
     $names = @($kept | ForEach-Object { $_.What })
     $removed = @($Plan | Where-Object { $_.State -eq 'Remove' -and $names -notcontains $_.What } | ForEach-Object { "  $($_.What)" })
-    $left = @($kept | ForEach-Object { Get-FindingText $_ })
+    $left = @($kept | Where-Object { $Setup.Later -notcontains $_.Module } | ForEach-Object { Get-FindingText $_ })
     if ($Setup.Backup) { $left += "  Backup: $($Setup.Backup), with a copy of config.toml beside it. It contains personal data and keys." }
+    if ($FromMsi) { Send-Result $Setup $removed $left; return }
     if ($Setup.Failed) {
         Write-Host "`nNot finished:" -ForegroundColor Red
         $Setup.Failed | ForEach-Object { "  $_" } | Write-Host
@@ -204,6 +281,13 @@ function Invoke-Uninstall($Setup) {
         $Setup.Remove = @($chosen)
     }
     Confirm-DatabaseAccess $Setup
+    if ($FromMsi) {
+        if (-not $GivenAnswers.ContainsKey('confirmDatabase')) { $GivenAnswers.confirmDatabase = $Setup.Answers.database }
+        if ($Setup.Remove -contains 'MySql' -and $Setup.State.created.mysql.msi) {
+            $Setup.Later = @('MySql')
+            $Setup.Remove = @($Setup.Remove | Where-Object { $_ -ne 'MySql' })
+        }
+    }
 
     if ($Setup.Remove -contains 'Database' -and (Get-DatabaseState $Setup).State -eq 'Ready') {
         if ((Read-Answer backup 'Create a database backup first?' 'yes' @('yes', 'no')) -eq 'yes') {
@@ -231,7 +315,7 @@ function Invoke-Uninstall($Setup) {
         # Without this name, no database is deleted. An answer file and -ConfirmDatabaseName need it too.
         $typed = ''
         if ($GivenAnswers.ContainsKey('confirmDatabase')) { $typed = $GivenAnswers.confirmDatabase }
-        elseif ($asked) { $typed = Read-Host "  To continue, type the name of the database ($name)" }
+        elseif ($asked -or $KeepOpen) { $typed = Read-Host "  To continue, type the name of the database ($name)" }
         if ("$typed".Trim() -cne $name) { throw "The name of the database was not confirmed. Nothing was removed. It is needed exactly: -ConfirmDatabaseName $name" }
     } elseif ($asked -and -not (Confirm-Plan "`n  Continue?")) { Write-Host 'Nothing was removed.'; return }
 
@@ -240,5 +324,5 @@ function Invoke-Uninstall($Setup) {
     if (Test-Path -LiteralPath $Setup.DataFolder) { Start-Log (Join-Path $Setup.DataFolder 'logs') }
     Invoke-Removal $Setup
     Show-UninstallResult $Setup $plan
-    if ($Setup.Failed) { $script:ExitCode = 1 }
+    if ($Setup.Failed -and -not $FromMsi) { $script:ExitCode = 1 } # the MSI would restore the program, although the data is gone
 }
