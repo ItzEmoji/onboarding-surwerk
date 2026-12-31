@@ -79,12 +79,12 @@ function Wait-Page([string] $Text, [string] $Picture, [int] $Seconds = 60) {
         }
         Start-Sleep -Milliseconds 200
     }
-    throw "There is no page with '$Text'. Visible: $((Get-PageText) -join ' | ')"
+    throw "There is no page with '$Text'. Visible: $(Get-PageText)"
 }
 
 function Get-Control($Page, [string] $Text) {
     foreach ($control in [MsiWindow]::Controls($Page)) { if ([MsiWindow]::Class($control) -match 'Button' -and [MsiWindow]::Text($control).Replace('&', '') -like $Text) { return $control } }
-    throw "There is no '$Text' on this page: $((Get-PageText) -join ' | ')"
+    throw "There is no '$Text' on this page: $(Get-PageText)"
 }
 
 function Push-Button($Page, [string] $Text) { [MsiWindow]::Click($Page, (Get-Control $Page $Text)); Start-Sleep -Milliseconds 700 }

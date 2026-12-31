@@ -240,7 +240,7 @@ Assert-That 'the reason is named' ((Get-PageText) -match 'does not run')
 Start-Service MySQL84
 Push-Button $question '*Retry*'
 $page = Wait-Page 'was removed' '4-result' 300
-$text = (Get-PageText) -join "`n"
+$text = Get-PageText
 Write-Host $text
 Assert-That 'the result names the backup and what is left' ($text.Contains($backup) -and $text -match 'MySQL Server and its data folder')
 Assert-That 'the backup is complete' ((Get-Content (Get-ChildItem "$backup\surrwerk-*.sql").FullName -Tail 1) -match 'Dump completed')
