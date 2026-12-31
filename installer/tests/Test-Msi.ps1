@@ -52,6 +52,11 @@ function Get-Entry {
 
 function Assert-Running([string] $Version) {
     $service = Get-CimInstance Win32_Service -Filter "Name='SurrwerkTickets'"
+    if ($service.State -ne 'Running') {
+        $service | Format-List State, ExitCode, PathName | Out-String | Write-Host
+        Get-ChildItem (Split-Path $program) -ErrorAction SilentlyContinue | Out-String | Write-Host
+        Get-WinEvent -FilterHashtable @{ LogName = 'System', 'Application'; Level = 1, 2, 3 } -MaxEvents 8 -ErrorAction SilentlyContinue | Format-List TimeCreated, ProviderName, Message | Out-String | Write-Host
+    }
     Assert-That 'the service runs' ($service.State -eq 'Running')
     Assert-That 'it starts automatically and delayed' ($service.StartMode -eq 'Auto' -and $service.DelayedAutoStart)
     Assert-That 'it uses its own account' ($service.StartName -eq 'NT SERVICE\SurrwerkTickets')

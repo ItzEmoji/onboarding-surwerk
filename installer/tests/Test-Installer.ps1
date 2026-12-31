@@ -37,6 +37,8 @@ function Invoke-Installer([string] $Script, [string[]] $Arguments, [hashtable] $
     if ($code -ne $Expected) {
         Get-ChildItem "$data\logs\installer-*" -Exclude *-msi-* -ErrorAction SilentlyContinue | Select-Object -Last 1 | Get-Content -Tail 30 | Out-Host
         Get-ChildItem "$data\logs\*-msi-*" -ErrorAction SilentlyContinue | Select-Object -Last 1 | Get-Content | Select-String 'return value 3|error \d+' -Context 6, 1 | Select-Object -First 8 | Out-String | Out-Host
+        Write-Host 'Log of the program:'
+        Get-Content "$data\surrwerk.log" -Tail 20 -ErrorAction SilentlyContinue | Out-Host
         throw "install.ps1 $Arguments ended with $code"
     }
     $output -join "`n"
