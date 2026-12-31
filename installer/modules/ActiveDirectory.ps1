@@ -118,7 +118,7 @@ function Repair-ActiveDirectory($Setup) { Install-ActiveDirectory $Setup }
 function Uninstall-ActiveDirectory($Setup, [switch] $Preview) {
     $created = $Setup.State.created
     if (-not ($created.directoryOu -or $created.directoryGroups -or $created.serviceAccount)) { return }
-    if ($Setup.Remove -notcontains 'directory') { return New-Finding ActiveDirectory Keep 'OU, groups and service account' }
+    if ($Setup.Remove -notcontains 'Directory') { return New-Finding ActiveDirectory Keep 'OU, groups and service account' }
     if (-not (Test-DirectoryModule)) { return New-Finding ActiveDirectory Keep 'OU, groups and service account' 'the PowerShell module ActiveDirectory is missing' }
 
     foreach ($group in @($created.directoryGroups | Where-Object { $_ })) {
@@ -132,8 +132,7 @@ function Uninstall-ActiveDirectory($Setup, [switch] $Preview) {
     }
     if ($created.serviceAccount) {
         $login = $created.serviceAccount.login
-        if ($Setup.Remove -notcontains 'program') { New-Finding ActiveDirectory Keep "Service account $login" 'the program still uses it' }
-        elseif ($Preview) { New-Finding ActiveDirectory Remove "Service account $login" }
+        if ($Preview) { New-Finding ActiveDirectory Remove "Service account $login" }
         else {
             Invoke-Step "Remove the service account $login" {
                 $account = Find-Account $login

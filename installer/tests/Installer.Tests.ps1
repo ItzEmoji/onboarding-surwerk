@@ -156,7 +156,7 @@ Describe 'MySQL' {
         Mock Get-NetTCPConnection { [pscustomobject]@{ LocalAddress = '0.0.0.0' } }
         Get-States (Test-MySql $Setup) | Should -Be 'OK', 'Note'
         Install-MySql $Setup
-        $Setup.Remove = 'program', 'data', 'mysql'
+        $Setup.Remove = 'Program', 'Database', 'MySql'
         (Uninstall-MySql $Setup).State | Should -Be 'Keep'
         Should -Invoke Invoke-Native -Times 0 -Exactly
         Should -Invoke Invoke-Setup -Times 0 -Exactly
@@ -186,7 +186,7 @@ Describe 'MySQL' {
     }
     It 'is kept if it contains other databases' {
         $Setup.State.created.mysql = @{ service = 'MySQL84'; data = 'x'; msi = $true; complete = $true }
-        $Setup.Remove = 'program', 'data', 'mysql'
+        $Setup.Remove = 'Program', 'Database', 'MySql'
         Mock Get-MySqlServer { [pscustomobject]@{ Service = 'MySQL84'; Running = $true; Version = '8.4.11' } }
         Mock Invoke-MySql { 'mysql', 'sys', 'information_schema', 'performance_schema', 'surrwerk', 'shop' }
         $finding = Uninstall-MySql $Setup
@@ -224,14 +224,11 @@ Describe 'Database' {
         Install-Database $Setup
         $sent.Count | Should -Be 0
     }
-    It 'that existed before is not recorded as our own, and stays' {
+    It 'that existed before is not recorded as our own' {
         Mock Get-ProgramCheck { }
         Mock Invoke-MySql { 'surrwerk' }
         Install-Database $Setup
         $Setup.State.created.ContainsKey('database') | Should -BeFalse
-        $Setup.Remove = 'program', 'data'
-        (Uninstall-Database $Setup).State | Should -Be 'Keep'
-        Should -Invoke Invoke-MySql -Times 0 -Exactly -ParameterFilter { $Sql -like '*DROP*' }
     }
     It 'is only backed up if the file is complete' {
         Mock Write-AdminFile { }
@@ -259,7 +256,7 @@ Describe 'Certificate' {
         $Setup.Answers.directory = 'yes'
         Mock Test-Ldaps { '' }
         Get-States (Test-Certificate $Setup) | Should -Be 'OK'
-        $Setup.Remove = 'program', 'data', 'directory'
+        $Setup.Remove = 'Program', 'Directory'
         Uninstall-Certificate $Setup | Should -BeNullOrEmpty
     }
 }
@@ -293,7 +290,7 @@ Describe 'Active Directory' {
         Get-Content $Setup.StatePath -Raw | Should -Not -Match 'aA1!'
     }
     It 'keeps groups with members and an OU with accounts' {
-        $Setup.Remove = 'program', 'data', 'directory'
+        $Setup.Remove = 'Program', 'Directory'
         $Setup.State.created = @{ directoryOu = @{ path = 'OU=Surrwerk,DC=surrwerk,DC=local' }; directoryGroups = @('GG_Office', 'GG_Finance'); serviceAccount = @{ login = 'svc-surrwerk' } }
         Mock Get-ADOrganizationalUnit { 'ou' }
         Mock Get-ADGroup { [pscustomobject]@{ Name = 'GG_Office'; Members = @('CN=Lea') } } -ParameterFilter { "$Filter" -like '*Office*' }
@@ -306,7 +303,7 @@ Describe 'Active Directory' {
         Should -Invoke Remove-ADUser -Times 0 -Exactly -ParameterFilter { $Identity -like '*Lea*' }
     }
     It 'is not removed if it was not created here' {
-        $Setup.Remove = 'program', 'data', 'directory'
+        $Setup.Remove = 'Program', 'Directory'
         Uninstall-ActiveDirectory $Setup | Should -BeNullOrEmpty
         Should -Invoke Remove-ADUser -Times 0 -Exactly
     }
@@ -505,47 +502,225 @@ Describe 'install.ps1' {
 Describe 'Uninstalling' {
     BeforeEach {
         $Setup = New-TestSetup
-        $Setup.State.created = @{ database = @{ name = 'surrwerk'; user = 'surrwerk_app' }; mysql = @{ complete = $true }; directoryOu = @{ path = 'OU=Surrwerk' } }
-        Set-Content $Setup.RootFile 'x'
+        $LogTarget.Path = ''
+        $data = $Setup.DataFolder
+        $Setup.State.created = @{
+            database = @{ name = 'surrwerk'; user = 'surrwerk_app' }; mysql = @{ service = 'MySQL84'; data = $MySqlData; msi = $true; complete = $true }
+            firewall = @{ rule = 'SurrwerkTickets' }; directoryOu = @{ path = 'OU=Surrwerk' }; webCertificate = @{ thumbprint = 'AB' }
+        }
+        $null = New-Item -ItemType Directory "$data\locales", "$data\logs"
+        foreach ($file in 'mysql-root.cnf', 'config.toml', 'config.toml.20270201.bak', 'locales\fr.toml', 'logs\old.log', 'surrwerk.log', 'web.pem', 'web.key', 'README.txt') { Set-Content "$data\$file" 'x' }
+        Save-State $Setup
         $Unattended = $true
         $WhatIf = $false
         $GivenAnswers = @{}
-        foreach ($module in $Modules) { Mock "Uninstall-$module" { } }
-        Mock Backup-Database { $file = Join-Path $TestDrive 'backup.sql'; Set-Content $file 'x'; $file }
-        Set-Content $Setup.ConfigPath 'x'
+        # A small MySQL server that remembers what was deleted, and the order of everything that happens.
+        $events = New-Object System.Collections.ArrayList
+        $mysql = @{ Databases = @('mysql', 'sys', 'surrwerk'); Tables = @('schema_migrations', 'cases', 'tickets'); Hosts = @('127.0.0.1'); Error = '' }
+        Mock Get-MySqlServer { if ($mysql.Databases) { [pscustomobject]@{ Service = 'MySQL84'; Running = $true; Version = '8.4.11'; Port = 3306; Folder = 'x' } } }
+        Mock Invoke-MySql {
+            if ($mysql.Error) { throw $mysql.Error }
+            switch -Wildcard ($Sql) {
+                'DROP DATABASE*' { $null = $events.Add('database'); $mysql.Databases = @($mysql.Databases | Where-Object { $_ -ne 'surrwerk' }) }
+                'DROP USER*' { $null = $events.Add('user'); $mysql.Hosts = @() }
+                '*FROM mysql.user*' { $mysql.Hosts }
+                '*information_schema.schemata*' { $mysql.Databases | Where-Object { $_ -eq 'surrwerk' } }
+                '*information_schema.tables*' { $mysql.Tables }
+                'SHOW DATABASES*' { $mysql.Databases }
+                default { throw "not simulated: $Sql" }
+            }
+        }
+        Mock Get-ProgramCheck { [pscustomobject]@{ config = ''; database = ''; pending = 0 } }
+        Mock Invoke-Tool { @{ 'database.host' = '127.0.0.1'; 'database.port' = '3306' }["$($Arguments[2])"] }
+        Mock Backup-Database { $null = $events.Add('backup'); Join-Path $TestDrive 'backup.sql' }
+        Mock Write-AdminFile { }
+        Mock Get-Service { [pscustomobject]@{ Name = $ServiceName; Status = 'Running' } }
+        Mock Stop-Service { $null = $events.Add('stop') }
+        Mock Start-Service { $null = $events.Add('start') }
+        Mock Get-WindowsService { }
+        Mock Get-ItemProperty { }
+        Mock Get-NetFirewallRule { [pscustomobject]@{ Name = 'SurrwerkTickets' } }
+        Mock Remove-NetFirewallRule { $null = $events.Add('firewall') }
+        Mock Get-InstalledProgram { [pscustomobject]@{ DisplayVersion = '0.5.0'; PSChildName = '{ID}' } }
+        Mock Invoke-Setup { $null = $events.Add('program') }
+        Mock Remove-StoredCertificate { $null = $events.Add('certificate') }
+        Mock Test-DirectoryModule { $false }
+        Mock Resolve-BackupFolder { if ($Folder) { $Folder } else { 'D:\Backup' } }
     }
-    It 'keeps the data by default' {
+    It 'keeps all data if nobody can confirm' {
         Invoke-Uninstall $Setup
-        $Setup.Remove | Should -Be 'program'
+        $Setup.Remove | Should -Be 'Program', 'Firewall'
+        "$events" | Should -Be 'stop firewall program'
+        foreach ($file in 'config.toml', 'logs', 'locales', 'web.pem', 'mysql-root.cnf', 'install-state.json') { "$data\$file" | Should -Exist }
+    }
+    It 'shows only what exists, with the database selected and MySQL not' {
+        $components = Get-Components $Setup
+        @($components | Where-Object { $_.Default } | ForEach-Object { $_.Name }) | Should -Be 'Program', 'Firewall', 'Database', 'Configuration', 'Files', 'Logs'
+        @($components | Where-Object { -not $_.Default } | ForEach-Object { $_.Name }) | Should -Be 'MySql', 'Backups', 'Certificates', 'Directory'
+        $Setup.State.created = @{}
+        Remove-Item "$data\locales", "$data\logs", "$data\surrwerk.log", "$data\config.toml.20270201.bak" -Recurse
+        (Get-Components $Setup).Name | Should -Be 'Program', 'Database', 'Configuration', 'Logs'
+    }
+    It 'works in the right order: stop, backup, database, user, and the program last' {
+        $GivenAnswers = @{ remove = 'Database,Configuration,Logs'; confirmDatabase = 'surrwerk' }
+        Invoke-Uninstall $Setup
+        "$events" | Should -Be 'stop backup database user firewall program'
+        "$data\config.toml" | Should -Not -Exist
+        "$data\logs" | Should -Not -Exist
+        "$data\surrwerk.log" | Should -Not -Exist
+        "$data\locales\fr.toml" | Should -Exist
+        # MySQL stays, and so does the only password for it.
+        "$data\mysql-root.cnf" | Should -Exist
+        (Read-State $Setup.StatePath).created.ContainsKey('mysql') | Should -BeTrue
+        (Read-State $Setup.StatePath).created.ContainsKey('database') | Should -BeFalse
+    }
+    It 'deletes nothing without the exact name of the database' {
+        foreach ($name in '', 'Surrwerk', 'other') {
+            $GivenAnswers = @{ remove = 'everything'; confirmDatabase = $name }
+            { Invoke-Uninstall $Setup } | Should -Throw '*was not confirmed*'
+        }
+        $GivenAnswers = @{ remove = 'everything' }
+        { Invoke-Uninstall $Setup } | Should -Throw '*was not confirmed*'
+        $events.Count | Should -Be 0
         $Setup.ConfigPath | Should -Exist
-    }
-    It 'removes the data only after the name of the database was typed' {
-        $GivenAnswers = @{ remove = 'everything'; confirmDatabase = 'Surrwerk' }
-        Invoke-Uninstall $Setup
-        Should -Invoke Uninstall-Database -Times 0 -Exactly -ParameterFilter { -not $Preview }
-        $Setup.ConfigPath | Should -Exist
-        $GivenAnswers.confirmDatabase = 'surrwerk'
-        Invoke-Uninstall $Setup
-        Should -Invoke Uninstall-Database -Times 1 -Exactly -ParameterFilter { -not $Preview }
-        $Setup.DataFolder | Should -Not -Exist
-        Should -Invoke Backup-Database -Times 2 -Exactly
-    }
-    It 'asks separately about Active Directory' {
-        $GivenAnswers = @{ remove = 'everything'; confirmDatabase = 'surrwerk' }
-        Invoke-Uninstall $Setup
-        $Setup.Remove | Should -Not -Contain 'directory'
     }
     It 'changes nothing with -WhatIf' {
         $WhatIf = $true
-        $GivenAnswers = @{ remove = 'everything'; confirmDatabase = 'surrwerk' }
+        $GivenAnswers = @{ remove = 'everything' }
         Invoke-Uninstall $Setup
-        Should -Invoke Backup-Database -Times 0 -Exactly
-        $Setup.DataFolder | Should -Exist
+        $events.Count | Should -Be 0
+        $Setup.ConfigPath | Should -Exist
     }
-    It 'does nothing if the backup fails' {
+    It 'stops before the first deletion if the backup fails, and starts the program again' {
         Mock Backup-Database { throw 'disk full' }
         $GivenAnswers = @{ remove = 'everything'; confirmDatabase = 'surrwerk' }
         { Invoke-Uninstall $Setup } | Should -Throw 'disk full'
+        "$events" | Should -Be 'stop start'
         $Setup.ConfigPath | Should -Exist
+    }
+    It 'removes everything, but no group or OU without the module for Active Directory' {
+        $GivenAnswers = @{ remove = 'everything'; confirmDatabase = 'surrwerk'; backup = 'no' }
+        Mock Remove-OwnItem { $null = $events.Add('mysqldata') } -ParameterFilter { $Path -like '*MySQL Server*' }
+        Invoke-Uninstall $Setup
+        "$events" | Should -Be 'stop database user mysqldata mysqldata certificate firewall program'
+        # The list stays, because the OU is still there.
+        (Get-ChildItem $data).Name | Should -Be 'install-state.json', 'README.txt'
+        $Setup.State.created.Remove('directoryOu')
+        Invoke-Uninstall $Setup
+        $data | Should -Not -Exist
+    }
+    It 'keeps MySQL with a database of another program, and names it' {
+        $mysql.Databases += 'shop'
+        $GivenAnswers = @{ remove = 'Database,MySql'; confirmDatabase = 'surrwerk' }
+        Invoke-Uninstall $Setup
+        $mysql.Databases | Should -Be 'mysql', 'sys', 'shop'
+        ($Setup.Kept | Where-Object { $_.Module -eq 'MySql' }).Detail | Should -BeLike '*shop*'
+        "$data\mysql-root.cnf" | Should -Exist
+    }
+    It 'never deletes a database with tables of another program' {
+        $mysql.Tables += 'orders'
+        $GivenAnswers = @{ remove = 'Database'; confirmDatabase = 'surrwerk' }
+        { Invoke-Uninstall $Setup } | Should -Throw '*another program: orders*'
+        $mysql.Tables = 'users', 'settings'
+        { Invoke-Uninstall $Setup } | Should -Throw '*does not contain the tables*'
+        $events.Count | Should -Be 0
+    }
+    It 'never deletes a database on another server' {
+        Mock Invoke-Tool { 'db.surrwerk.local' }
+        $GivenAnswers = @{ remove = 'Database'; confirmDatabase = 'surrwerk' }
+        { Invoke-Uninstall $Setup } | Should -Throw '*another server*'
+        $events.Count | Should -Be 0
+    }
+    It 'can continue without the database if it cannot be reached' {
+        $mysql.Error = "ERROR 2003 (HY000): Can't connect"
+        $GivenAnswers = @{ remove = 'everything'; confirmDatabase = 'surrwerk' }
+        { Invoke-Uninstall $Setup } | Should -Throw '*connect*'
+        $events.Count | Should -Be 0
+        $GivenAnswers.databaseProblem = 'continue'
+        Invoke-Uninstall $Setup
+        $Setup.Remove | Should -Not -Contain 'Database'
+        $Setup.Remove | Should -Not -Contain 'MySql'
+        "$events" | Should -Not -Match 'database'
+    }
+    It 'asks once for the password of root if the stored one no longer works' {
+        $mysql.Error = 'mysql.exe ended with code 1. ERROR 1045 (28000): Access denied for user'
+        $Unattended = $false
+        Mock Read-Secret { $mysql.Error = ''; ConvertTo-SecureString 'x' -AsPlainText -Force }
+        $GivenAnswers = @{ remove = 'Database'; confirmDatabase = 'surrwerk'; backup = 'no' }
+        Invoke-Uninstall $Setup
+        Should -Invoke Read-Secret -Times 1 -Exactly
+        "$events" | Should -BeLike '*database*'
+    }
+    It 'notes a failed step, continues, and can finish later' {
+        Mock Remove-StoredCertificate { throw 'store is locked' }
+        $GivenAnswers = @{ remove = 'Database,Configuration,Certificates'; confirmDatabase = 'surrwerk' }
+        Invoke-Uninstall $Setup
+        "$($Setup.Failed)" | Should -BeLike '*store is locked*'
+        "$events" | Should -BeLike '*firewall program'
+        Mock Remove-StoredCertificate { }
+        $Setup.State = Read-State $Setup.StatePath
+        Invoke-Uninstall $Setup
+        $Setup.Failed | Should -BeNullOrEmpty
+        "$data\web.key" | Should -Not -Exist
+    }
+    It 'removes MySQL only together with the database' {
+        $GivenAnswers = @{ remove = 'MySql' }
+        { Invoke-Uninstall $Setup } | Should -Throw '*Choose Database too*'
+        $GivenAnswers = @{ remove = 'Databse' }
+        { Invoke-Uninstall $Setup } | Should -Throw "*no component 'Databse'*"
+    }
+    It 'lets a person switch components in the menu' {
+        $script:keys = New-Object System.Collections.Queue
+        '4', '7', 'x', '1', '' | ForEach-Object { $script:keys.Enqueue($_) }
+        Mock Read-Host { $script:keys.Dequeue() }
+        Read-Components @(Get-Components $Setup) | Should -Be 'Program', 'Firewall', 'Database', 'Files', 'Logs', 'MySql'
+        '3', '' | ForEach-Object { $script:keys.Enqueue($_) }
+        Read-Components @(Get-Components $Setup) | Should -Be 'Program', 'Firewall', 'Configuration', 'Files', 'Logs'
+        'k', '' | ForEach-Object { $script:keys.Enqueue($_) }
+        Read-Components @(Get-Components $Setup) | Should -Be 'Program', 'Firewall'
+        $script:keys.Enqueue('q')
+        Read-Components @(Get-Components $Setup) | Should -BeNullOrEmpty
+    }
+    It 'knows every table of the program' {
+        $created = Get-ChildItem "$PSScriptRoot/../../migrations" -Filter *.sql | Get-Content | Select-String '^CREATE TABLE IF NOT EXISTS (\w+)' | ForEach-Object { $_.Matches[0].Groups[1].Value }
+        @($created).Count | Should -BeGreaterThan 20
+        $created | Where-Object { $OwnTables -notcontains $_ } | Should -BeNullOrEmpty
+    }
+}
+
+Describe 'Backup folder and removed files' {
+    BeforeEach { $Setup = New-TestSetup }
+    It 'refuses a backup inside a folder that is removed' {
+        foreach ($folder in $Setup.DataFolder, "$($Setup.DataFolder)\deep\backup", $Setup.ProgramFolder, "$MySqlData\x", "$($Setup.DataFolder)\..\$(Split-Path $Setup.DataFolder -Leaf)\x") {
+            { Resolve-BackupFolder $Setup $folder } | Should -Throw '*cannot be in*'
+        }
+        { Resolve-BackupFolder $Setup 'backup' } | Should -Throw '*full path*'
+        Resolve-BackupFolder $Setup "$($Setup.DataFolder)-backup" | Should -Be "$($Setup.DataFolder)-backup"
+    }
+    It 'removes nothing outside its folders' {
+        $outside = Join-Path $TestDrive 'outside.txt'
+        Set-Content $outside 'x'
+        { Remove-OwnItem $Setup $outside } | Should -Throw '*not in a folder*'
+        { Remove-OwnItem $Setup "$($Setup.DataFolder)\..\outside.txt" } | Should -Throw '*not in a folder*'
+        $outside | Should -Exist
+    }
+    It 'does not follow links' {
+        $target = Join-Path $TestDrive 'target'
+        $null = New-Item -ItemType Directory $target, "$($Setup.DataFolder)\logs"
+        Set-Content "$target\precious.txt" 'x'
+        $null = New-Item -ItemType Junction -Path "$($Setup.DataFolder)\logs\link" -Value $target
+        { Remove-OwnItem $Setup "$($Setup.DataFolder)\logs\link\precious.txt" } | Should -Throw '*is a link*'
+        Remove-OwnItem $Setup "$($Setup.DataFolder)\logs"
+        "$($Setup.DataFolder)\logs" | Should -Not -Exist
+        "$target\precious.txt" | Should -Exist
+    }
+    It 'takes the parameters as answers' {
+        $KeepData, $RemoveAll, $Remove, $ConfirmDatabaseName, $BackupPath, $SkipBackup = $false, $false, @('Database', 'Logs'), 'surrwerk', 'D:\Backup', $false
+        $answers = @{}
+        Add-UninstallAnswers $answers
+        "$($answers.remove)" | Should -Be 'Database Logs'
+        $answers.confirmDatabase, $answers.backup, $answers.backupPath | Should -Be 'surrwerk', 'yes', 'D:\Backup'
+        $KeepData = $true
+        { Add-UninstallAnswers @{} } | Should -Throw '*only one*'
     }
 }

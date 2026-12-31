@@ -105,13 +105,19 @@ function Repair-Certificate($Setup) { Install-Certificate $Setup }
 function Uninstall-Certificate($Setup, [switch] $Preview) {
     $web = $Setup.State.created.webCertificate
     if ($web) {
-        if ($Setup.Remove -notcontains 'data') { New-Finding Certificate Keep 'HTTPS certificate' 'belongs to the configuration' }
-        elseif ($Preview) { New-Finding Certificate Remove 'Trust in the HTTPS certificate on this server' }
-        else { Invoke-Step 'Remove the trust in the HTTPS certificate' { Remove-StoredCertificate $web.thumbprint Root; Remove-Created $Setup webCertificate } }
+        if ($Setup.Remove -notcontains 'Certificates') { New-Finding Certificate Keep 'HTTPS certificate' "web.pem and web.key in $($Setup.DataFolder)" }
+        elseif ($Preview) { New-Finding Certificate Remove 'HTTPS certificate' }
+        else { 
+            Invoke-Step 'Remove the HTTPS certificate' {
+                Remove-StoredCertificate $web.thumbprint Root
+                foreach ($file in 'web.pem', 'web.key') { Remove-OwnItem $Setup (Join-Path $Setup.DataFolder $file) }
+                Remove-Created $Setup webCertificate
+            }
+        }
     }
     $ldaps = $Setup.State.created.ldapsCertificate
     if ($ldaps) {
-        if ($Setup.Remove -notcontains 'directory') { New-Finding Certificate Keep 'LDAPS certificate' }
+        if ($Setup.Remove -notcontains 'Certificates') { New-Finding Certificate Keep 'LDAPS certificate' }
         elseif ($Preview) { New-Finding Certificate Remove 'LDAPS certificate' 'other programs cannot use LDAPS afterwards' }
         else { Invoke-Step 'Remove the LDAPS certificate' { Remove-StoredCertificate $ldaps.thumbprint My, Root; Remove-Created $Setup ldapsCertificate } }
     }

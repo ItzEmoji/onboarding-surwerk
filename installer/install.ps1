@@ -18,6 +18,19 @@
     Ask nothing. Answers come from the answer file, the rest are the default answers.
 .PARAMETER AnswerFile
     JSON file with answers, see docs/installation.md.
+.PARAMETER KeepData
+    With Uninstall: remove only the program, the service and the firewall rule.
+.PARAMETER Remove
+    With Uninstall: what to remove besides the program, for example Database,Configuration,Logs. Possible are Database,
+    Configuration, Files, Logs, MySql, Backups, Certificates and Directory.
+.PARAMETER RemoveAll
+    With Uninstall: remove everything that this installer has created, and all data.
+.PARAMETER ConfirmDatabaseName
+    With Uninstall: the name of the database. Without the right name, no database is deleted.
+.PARAMETER BackupPath
+    With Uninstall: folder for the backup of the database. Without it, SurrwerkTickets-backup in ProgramData.
+.PARAMETER SkipBackup
+    With Uninstall: delete the database without a backup.
 .PARAMETER WhatIf
     Only show what would change.
 .PARAMETER ReleaseFolder
@@ -29,6 +42,10 @@
 .EXAMPLE
     .\install.ps1 -Action Install -WhatIf
 .EXAMPLE
+    .\install.ps1 -Action Uninstall -KeepData
+.EXAMPLE
+    .\install.ps1 -Action Uninstall -RemoveAll -ConfirmDatabaseName surrwerk -WhatIf
+.EXAMPLE
     .\install.ps1 -Action Install -Unattended -AnswerFile .\answers.json
 #>
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingWriteHost', '', Justification = 'It talks to a person.')]
@@ -38,6 +55,12 @@ param(
     [string] $Offline = '',
     [switch] $Unattended,
     [string] $AnswerFile = '',
+    [switch] $KeepData,
+    [string[]] $Remove = @(),
+    [switch] $RemoveAll,
+    [string] $ConfirmDatabaseName = '',
+    [string] $BackupPath = '',
+    [switch] $SkipBackup,
     [switch] $WhatIf,
     [string] $ReleaseFolder = '',
     [switch] $KeepOpen
@@ -156,6 +179,22 @@ function Read-ServicePassword($Setup) {
     throw "The password of $login is missing or wrong."
 }
 
+# The parameters for uninstalling are answers that are known already.
+function Add-UninstallAnswers($Answers) {
+    if (([int] [bool] $KeepData + [int] [bool] $RemoveAll + [int] [bool] $Remove) -gt 1) { throw 'Use only one of -KeepData, -Remove and -RemoveAll.' }
+    if ($KeepData) { $Answers.remove = 'keep' }
+    if ($RemoveAll) { $Answers.remove = 'everything' }
+    if ($Remove) { $Answers.remove = $Remove }
+    if ($ConfirmDatabaseName) { $Answers.confirmDatabase = $ConfirmDatabaseName }
+    if ($SkipBackup) { $Answers.backup = 'no' }
+    # Whoever selects with parameters wants no questions about the backup either.
+    if ($KeepData -or $RemoveAll -or $Remove) {
+        if (-not $Answers.ContainsKey('backup')) { $Answers.backup = 'yes' }
+        if (-not $Answers.ContainsKey('backupPath')) { $Answers.backupPath = "$env:ProgramData\SurrwerkTickets-backup" }
+    }
+    if ($BackupPath) { $Answers.backupPath = $BackupPath }
+}
+
 function Confirm-Plan([string] $Question) { $Unattended -or (Read-Answer '' $Question 'yes' @('yes', 'no')) -eq 'yes' }
 
 function Get-FreePort([int] $From) {
@@ -183,10 +222,17 @@ function Get-KnownAnswers($Setup) {
     $answers
 }
 
+# Data that was kept when the program was uninstalled.
+function Confirm-KeptData([string] $Found) {
+    Write-Host "  $Found"
+    if ((Read-Answer reuseData 'Use this data again?' 'yes' @('yes', 'no')) -ne 'yes') { throw 'To start without the old data, choose Uninstall first and remove it there. It offers a backup.' }
+}
+
 function Read-InstallAnswers($Setup) {
     $answers = $Setup.Answers
     $configured = Test-Path -LiteralPath $Setup.ConfigPath
     Write-Host "`nQuestions. Enter takes the answer in brackets.`n"
+    if ($configured -and -not (Get-InstalledProgram)) { Confirm-KeptData "The configuration of an earlier installation is in $($Setup.DataFolder)." }
 
     $server = Get-MySqlServer
     $own = $Setup.State.created.mysql
@@ -199,6 +245,10 @@ function Read-InstallAnswers($Setup) {
     }
     if ($answers.mysql -eq 'existing' -and -not (Test-Path $Setup.RootFile) -and -not ($configured -and -not (Get-ProgramCheck $Setup).database)) {
         $answers.mysqlRootPassword = Read-Secret mysqlRootPassword 'Password of the MySQL user root'
+    }
+
+    if (-not $configured -and $server -and (Test-Path -LiteralPath $Setup.DataFolder) -and (Get-DatabaseUse $Setup)) {
+        Confirm-KeptData "The database '$($answers.database)' of an earlier installation is there. Its key is lost: enter the passwords for Active Directory and email again."
     }
 
     if (-not $configured) {
@@ -309,60 +359,6 @@ function Invoke-Update($Setup) {
     catch { if ($Setup.Backup) { Write-Host "`nThe database before the update: $($Setup.Backup)" -ForegroundColor Yellow }; throw }
 }
 
-function Invoke-Uninstall($Setup) {
-    $created = $Setup.State.created
-    Write-Host "`nWhat should be removed?`n"
-    Write-Host '  program     The program. Database, configuration and everything else stay.'
-    Write-Host '  selection   Ask for every part.'
-    Write-Host "  everything  All that this installer has created, including the data.`n"
-    $scope = Read-Answer remove 'Remove' 'program' @('program', 'selection', 'everything')
-    $remove = @('program')
-    if ($scope -ne 'program') {
-        $ask = { param($Name, $Question) $scope -eq 'everything' -or (Read-Answer $Name $Question 'no' @('yes', 'no')) -eq 'yes' }
-        if ($scope -eq 'selection' -and (Read-Answer removeProgram 'Remove the program?' 'yes' @('yes', 'no')) -ne 'yes') { $remove = @() }
-        if (& $ask removeData 'Remove the database, the configuration, the pictures and the logs?') { $remove += 'data' }
-        if ($remove -contains 'data' -and $created.mysql -and (& $ask removeMySql 'Remove MySQL Server?')) { $remove += 'mysql' }
-        if ($created.directoryOu -or $created.serviceAccount -or $created.directoryGroups -or $created.ldapsCertificate) {
-            Write-Host '  Active Directory: accounts of employees are never deleted. What is in use stays.'
-            if ((Read-Answer removeDirectory 'Also remove the OU, groups, service account and LDAPS certificate of the installer?' 'no' @('yes', 'no')) -eq 'yes') { $remove += 'directory' }
-        }
-    }
-    if ($remove -contains 'data' -and $remove -notcontains 'program') { throw 'The program cannot run without its data. Remove the program too.' }
-    $Setup.Remove = $remove
-    if ($remove -contains 'data' -and $created.database -and -not (Test-Path $Setup.RootFile)) { $Setup.Answers.mysqlRootPassword = Read-Secret mysqlRootPassword 'Password of the MySQL user root' }
-
-    $order = 'Firewall', 'Configuration', 'Application', 'ActiveDirectory', 'Certificate', 'Database', 'MySql'
-    $plan = @(foreach ($module in $order) { & "Uninstall-$module" $Setup -Preview })
-    Write-Host "`nThis will happen:`n"
-    Show-Plan $plan
-    if ($WhatIf) { Write-Host "`nNothing was changed, because of -WhatIf."; return }
-
-    if ($remove -contains 'data') {
-        $name = $Setup.Answers.database
-        if ((Read-Answer backup "`n  Back up the database first?" 'yes' @('yes', 'no')) -eq 'yes') {
-            $Setup.Backup = Backup-Database $Setup "$env:ProgramData\SurrwerkTickets-backup"
-            Copy-Item -LiteralPath $Setup.ConfigPath "$($Setup.Backup).config.toml"
-            Write-Host "  Backup: $($Setup.Backup), with a copy of config.toml beside it" -ForegroundColor Green
-        }
-        Write-Host '  All cases, tickets and settings will be lost.' -ForegroundColor Red
-        if ((Read-Answer confirmDatabase "To continue, type the name of the database ($name)" '') -cne $name) { Write-Host 'The name is not the same. Nothing was removed.'; return }
-    } elseif (-not (Confirm-Plan "`n  Continue?")) { Write-Host 'Nothing was removed.'; return }
-
-    Write-Host ''
-    $Setup.Started = $true
-    Start-Log (Join-Path $Setup.DataFolder 'logs')
-    foreach ($module in $order) { & "Uninstall-$module" $Setup | Out-Null }
-    if ($remove -contains 'data') {
-        $LogTarget.Path = ''
-        Invoke-Step "Remove $($Setup.DataFolder)" { Remove-Item -LiteralPath $Setup.DataFolder -Recurse -Force }
-    }
-    $removed = @($plan | Where-Object { $_.State -eq 'Remove' } | ForEach-Object { "  $($_.What)" })
-    $left = @($plan | Where-Object { $_.State -eq 'Keep' } | ForEach-Object { $text = "  $($_.What)"; if ($_.Detail) { $text += " ($($_.Detail))" }; $text })
-    if ($Setup.Backup) { $left += "  $($Setup.Backup)" }
-    Write-Host "`nRemoved:"; $removed | Write-Host
-    Write-Host "`nStill there:"; if ($left) { $left | Write-Host } else { Write-Host '  nothing' }
-}
-
 # --- Start -------------------------------------------------------------------------------------------------------------
 
 function Invoke-Main {
@@ -384,6 +380,13 @@ function Invoke-Main {
         if ($Offline) { $arguments += " -Offline `"$((Resolve-Path $Offline).ProviderPath.TrimEnd('\'))`"" }
         if ($AnswerFile) { $arguments += " -AnswerFile `"$((Resolve-Path $AnswerFile).ProviderPath)`"" }
         if ($WhatIf) { $arguments += ' -WhatIf' }
+        foreach ($text in @($Remove) + $ConfirmDatabaseName + $BackupPath) { if ("$text" -match '"') { throw "A quotation mark is not possible here: $text" } }
+        if ($KeepData) { $arguments += ' -KeepData' }
+        if ($RemoveAll) { $arguments += ' -RemoveAll' }
+        if ($SkipBackup) { $arguments += ' -SkipBackup' }
+        if ($Remove) { $arguments += " -Remove `"$($Remove -join ',')`"" }
+        if ($ConfirmDatabaseName) { $arguments += " -ConfirmDatabaseName `"$ConfirmDatabaseName`"" }
+        if ($BackupPath) { $arguments += " -BackupPath `"$($BackupPath.TrimEnd('\'))`"" }
         Start-Process powershell.exe -Verb RunAs -ArgumentList $arguments
         $script:KeepOpen = $false
         return
@@ -395,7 +398,8 @@ function Invoke-Main {
     if (-not $ReleaseFolder -and ($Action -eq 'Update' -or -not $complete)) {
         $folder = Get-Release
         try {
-            $forward = @{ Action = $Action; ReleaseFolder = $folder; Offline = $Offline; AnswerFile = $AnswerFile; Unattended = $Unattended; WhatIf = $WhatIf }
+            $forward = @{ Action = $Action; ReleaseFolder = $folder; Offline = $Offline; AnswerFile = $AnswerFile; Unattended = $Unattended; WhatIf = $WhatIf
+                KeepData = $KeepData; Remove = $Remove; RemoveAll = $RemoveAll; ConfirmDatabaseName = $ConfirmDatabaseName; BackupPath = $BackupPath; SkipBackup = $SkipBackup }
             & "$folder\program\install.ps1" @forward
             $script:ExitCode = $LASTEXITCODE
         } finally { Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue }
@@ -404,6 +408,7 @@ function Invoke-Main {
 
     $GivenAnswers = @{}
     if ($AnswerFile) { $GivenAnswers = ConvertTo-Table (Get-Content -LiteralPath $AnswerFile -Raw | ConvertFrom-Json) }
+    Add-UninstallAnswers $GivenAnswers
     $data = "$env:ProgramData\SurrwerkTickets"
     $Setup = @{
         Action = $Action; Offline = $Offline; ReleaseFolder = $ReleaseFolder; Remove = @(); Started = $false; NeedsRestart = $false
@@ -447,7 +452,7 @@ function Invoke-Main {
 
 if (Test-Path "$PSScriptRoot\modules\Common.ps1") {
     Unblock-Archive $PSScriptRoot
-    foreach ($module in @('Common') + $Modules) { . "$PSScriptRoot\modules\$module.ps1" }
+    foreach ($module in @('Common', 'Uninstall') + $Modules) { . "$PSScriptRoot\modules\$module.ps1" }
 }
 if ($MyInvocation.InvocationName -eq '.') { return } # the tests only want the functions
 

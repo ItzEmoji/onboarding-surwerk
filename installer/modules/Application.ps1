@@ -102,7 +102,6 @@ function Repair-Application($Setup) { Install-Application $Setup }
 function Uninstall-Application($Setup, [switch] $Preview) {
     $installed = Get-InstalledProgram
     if (-not $installed) { return }
-    if ($Setup.Remove -notcontains 'program') { return New-Finding Application Keep "Surrwerk Tickets $($installed.DisplayVersion)" }
     if ($Preview) { return New-Finding Application Remove "Surrwerk Tickets $($installed.DisplayVersion) and its service" }
     Invoke-Step 'Remove the program and its service' {
         Invoke-Setup msiexec.exe "/x $($installed.PSChildName) /qn /norestart"

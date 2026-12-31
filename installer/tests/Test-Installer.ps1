@@ -152,9 +152,41 @@ Assert-That 'the unpacked archive knows its version and starts although it is ma
 Assert-That 'installing again finds the data, without a new setup' ((Get-Page '/login') -notmatch 'One-time code' -and -not (Test-Path "$data\setup-code.txt"))
 
 Write-Host "`nUninstall everything"
-$output = Invoke-Installer $start (@('-Action', 'Uninstall') + $from) @{ remove = 'everything'; confirmDatabase = 'wrong' }
-Assert-That 'a wrong name removes nothing' ($output -match 'Nothing was removed' -and (Test-Path "$data\config.toml"))
-$null = Invoke-Installer $start (@('-Action', 'Uninstall') + $from) @{ remove = 'everything'; confirmDatabase = 'surrwerk' }
+# Asks the MySQL server itself, as its administrator.
+function Invoke-Sql([string] $Sql) { $Sql | & "$env:ProgramFiles\MySQL\MySQL Server 8.4\bin\mysql.exe" "--defaults-extra-file=$data\mysql-root.cnf" --batch --skip-column-names }
+$backup = Join-Path $env:RUNNER_TEMP 'backup'
+$remove = @('-Action', 'Uninstall') + $from
+$output = Invoke-Installer $start ($remove + '-RemoveAll', '-ConfirmDatabaseName', 'wrong') -Expected 1
+Assert-That 'a wrong name removes nothing' ($output -match 'Nothing was removed' -and (Test-Path "$data\config.toml") -and (Get-Service SurrwerkTickets).Status -eq 'Running')
+$output = Invoke-Installer $start ($remove + '-RemoveAll', '-ConfirmDatabaseName', 'surrwerk', '-WhatIf')
+Assert-That '-WhatIf names everything and removes nothing' ($output -match "Remove +Database 'surrwerk'" -and $output -match 'Remove +MySQL Server' -and (Get-Service SurrwerkTickets).Status -eq 'Running')
+$null = Invoke-Installer $start ($remove + '-RemoveAll', '-ConfirmDatabaseName', 'surrwerk', '-BackupPath', "$data\backups") -Expected 1
+Assert-That 'a backup in a folder that is removed is refused' (Test-Path "$data\config.toml")
+
+Write-Host "`nUninstall with the database, but keep MySQL"
+Invoke-Sql "CREATE DATABASE shop; CREATE TABLE shop.orders (id INT); CREATE USER 'shop'@'127.0.0.1' IDENTIFIED BY 'x';"
+$null = Invoke-Installer $start ($remove + '-Remove', 'Database,Configuration,Logs', '-ConfirmDatabaseName', 'surrwerk', '-BackupPath', $backup)
+Assert-That 'the database is gone, the one of another program is not' ("$(Invoke-Sql 'SHOW DATABASES;')" -eq 'information_schema mysql performance_schema shop sys')
+Assert-That 'its user is gone, another one is not' ("$(Invoke-Sql "SELECT User FROM mysql.user WHERE User IN ('surrwerk_app', 'shop');")" -eq 'shop')
+$file = @(Get-ChildItem "$backup\surrwerk-*.sql")
+Assert-That 'there is one backup, with a copy of the configuration' ($file.Count -eq 1 -and (Test-Path "$($file[0].FullName).config.toml"))
+Assert-That 'the backup can be read by administrators only' (-not ((Get-Acl $file[0].FullName).Access.IdentityReference.Value -match 'Users|Everyone|SurrwerkTickets'))
+Assert-That 'configuration and logs are gone, the password of MySQL is not' (-not (Test-Path "$data\config.toml") -and -not (Test-Path "$data\logs") -and (Test-Path "$data\mysql-root.cnf"))
+
+Write-Host "`nThe backup can be restored"
+Invoke-Sql 'CREATE DATABASE surrwerk;'
+Get-Content $file[0].FullName -Raw -Encoding UTF8 | & "$env:ProgramFiles\MySQL\MySQL Server 8.4\bin\mysql.exe" "--defaults-extra-file=$data\mysql-root.cnf" --default-character-set=utf8mb4 surrwerk
+Assert-That 'with all accounts' ([int] "$(Invoke-Sql 'SELECT COUNT(*) FROM surrwerk.users;')" -ge 1)
+$output = Invoke-Installer $start (@('-Action', 'Install') + $from)
+Assert-That 'installing again recognises the database' ($output -match 'of an earlier installation is there')
+
+Write-Host "`nRemove everything, with another database in MySQL"
+$output = Invoke-Installer $start ($remove + '-RemoveAll', '-ConfirmDatabaseName', 'surrwerk', '-SkipBackup')
+Assert-That 'MySQL stays and the reason is named' ($output -match 'it also contains shop' -and (Get-Service MySQL84).Status -eq 'Running' -and "$(Invoke-Sql 'SHOW TABLES FROM shop;')" -eq 'orders')
+Invoke-Sql 'DROP DATABASE shop;'
+
+Write-Host "`nRemove the rest"
+$null = Invoke-Installer $start ($remove + '-RemoveAll', '-ConfirmDatabaseName', 'surrwerk')
 # Windows lists a deleted service until every handle is closed. This script still has some from Get-Service above.
 Write-Host "  Services before the handles are closed: $((Get-Service SurrwerkTickets, MySQL84 -ErrorAction SilentlyContinue).Name -join ', ')"
 [GC]::Collect()
@@ -167,4 +199,4 @@ foreach ($path in $data, "$env:ProgramFiles\SurrwerkTickets", "$env:ProgramData\
 Assert-That 'the firewall rule is gone' (-not (Get-NetFirewallRule -Name SurrwerkTickets -ErrorAction SilentlyContinue))
 Assert-That 'its certificate is no longer trusted' (-not (Test-Path "Cert:\LocalMachine\Root\$thumbprint"))
 Assert-That 'certificates of others are still there' ("$(Get-Trusted)" -eq "$trustedBefore")
-Assert-That 'except the backup' (@(Get-ChildItem "$env:ProgramData\SurrwerkTickets-backup\*.sql").Count -ge 1)
+Assert-That 'the backup is still there' (Test-Path $file[0].FullName)
