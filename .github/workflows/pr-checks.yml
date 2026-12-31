@@ -37,3 +37,25 @@ jobs:
         run: make check-api
       - name: Build Windows binary
         run: make build
+
+  msi:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Build two versions of the MSI
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          New-Item -ItemType Directory msi | Out-Null
+          foreach ($version in '0.0.1', '0.0.2') {
+              $env:SURRWERK_VERSION = "v$version"
+              go run ./tools/dist
+              dotnet build installer/msi -c Release "-p:MsiVersion=$version"
+              Move-Item out/*.msi msi
+          }
+      - name: Install, repair, upgrade and uninstall
+        shell: powershell
+        run: installer/tests/Test-Msi.ps1 -Old msi/SurrwerkTickets-0.0.1.msi -New msi/SurrwerkTickets-0.0.2.msi

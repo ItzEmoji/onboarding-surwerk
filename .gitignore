@@ -1,4 +1,7 @@
+/build/
 /out/
+/installer/msi/obj/
+/installer/msi/bin/
 /config.toml*
 *.exe
 *.log

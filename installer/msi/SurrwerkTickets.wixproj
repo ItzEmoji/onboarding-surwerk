@@ -1,0 +1,23 @@
+<!-- Builds the MSI from the files that tools/dist has put into build/program. Windows only: see docs/plan-installer.md. -->
+<Project Sdk="WixToolset.Sdk/7.0.1">
+  <PropertyGroup>
+    <!-- The owner has accepted the Open Source Maintenance Fee agreement of WiX on 31 December 2026. -->
+    <AcceptEula>wix7</AcceptEula>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <MsiVersion Condition="'$(MsiVersion)' == ''">0.0.1</MsiVersion>
+    <OutputName>SurrwerkTickets-$(MsiVersion)</OutputName>
+    <OutputPath>..\..\out\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendPlatformToOutputPath>false</AppendPlatformToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <DebugType>none</DebugType>
+    <DefineConstants>MsiVersion=$(MsiVersion);Program=$(MSBuildProjectDirectory)\..\..\build\program;Licence=$(MSBuildProjectDirectory)\..\..\build\licence.rtf</DefineConstants>
+    <!-- The warning is about failure actions, which come from the Util extension. The delayed start works; Test-Msi.ps1 checks it. -->
+    <SuppressSpecificWarnings>1149</SuppressSpecificWarnings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WixToolset.UI.wixext" Version="7.0.1" />
+    <PackageReference Include="WixToolset.Util.wixext" Version="7.0.1" />
+  </ItemGroup>
+</Project>

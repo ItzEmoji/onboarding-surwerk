@@ -1,0 +1,55 @@
+<!--
+  Program files, Windows service, Start menu entry and the entry in "Installed apps". Nothing else: MySQL, database,
+  certificate, Active Directory and firewall belong to install.ps1, because errors in an MSI are hard to understand and to undo.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+  <Package Name="Surrwerk Tickets" Manufacturer="ItzEmoji" Version="$(MsiVersion)" Scope="perMachine"
+           UpgradeCode="223526fa-9307-4406-a39f-30444bd3fb15">
+    <SummaryInformation Description="Surrwerk Tickets $(MsiVersion)" />
+    <!-- An upgrade removes the old version first. The data is in ProgramData and in MySQL, so it is not affected. -->
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/ItzEmoji/onboarding-surwerk" />
+    <Property Id="ARPCOMMENTS" Value="Uninstalling keeps the data. The file README.txt in ProgramData\SurrwerkTickets says how to remove it." />
+
+    <WixVariable Id="WixUILicenseRtf" Value="$(Licence)" />
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="SurrwerkTickets" />
+    </StandardDirectory>
+
+    <Component Id="Service" Directory="INSTALLFOLDER">
+      <File Id="Program" Source="$(Program)\surrwerk-tickets.exe" KeyPath="yes" />
+      <!-- A virtual account of its own, without a password and without administrator rights. Without config.toml, the
+           service starts anyway and shows a page that says what to do. -->
+      <ServiceInstall Name="SurrwerkTickets" DisplayName="Surrwerk Tickets" Type="ownProcess" Start="auto" ErrorControl="normal"
+                      Description="Ticket system for onboarding and offboarding at Surrwerk AG"
+                      Account="NT SERVICE\SurrwerkTickets" Arguments="--config &quot;[DATAFOLDER]config.toml&quot;">
+        <!-- Delayed: MySQL and Active Directory need their time after a restart of the server. -->
+        <ServiceConfig DelayedAutoStart="yes" OnInstall="yes" OnReinstall="yes" />
+        <util:ServiceConfig FirstFailureActionType="restart" SecondFailureActionType="restart" ThirdFailureActionType="restart"
+                            ResetPeriodInDays="1" RestartServiceDelayInSeconds="30" />
+      </ServiceInstall>
+      <ServiceControl Id="ServiceControl" Name="SurrwerkTickets" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+    </Component>
+
+    <Files Include="$(Program)\**" Directory="INSTALLFOLDER">
+      <Exclude Files="$(Program)\surrwerk-tickets.exe" />
+    </Files>
+
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="DATAFOLDER" Name="SurrwerkTickets" />
+    </StandardDirectory>
+    <!-- Permanent: configuration and keys stay after uninstalling. Only administrators, SYSTEM and the service account have
+         access. The long number is the fixed ID of NT SERVICE\SurrwerkTickets ("sc.exe showsid SurrwerkTickets"). -->
+    <Component Id="DataFolder" Directory="DATAFOLDER" Guid="b8d7f6a2-6c37-4d0b-9f5e-0d6a1c7e4b21" Permanent="yes">
+      <CreateFolder>
+        <PermissionEx Sddl="D:PAI(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)(A;OICI;0x1301bf;;;S-1-5-80-614654774-774272703-1077987199-3818764122-1348022839)" />
+      </CreateFolder>
+      <File Id="DataReadme" Source="data-readme.txt" Name="README.txt" KeyPath="yes" />
+    </Component>
+  </Package>
+</Wix>
