@@ -121,6 +121,29 @@ database cannot be deleted, `msiexec` ends with 1603 and nothing was changed.
 | The wizard ended prematurely | Choose **Continue in PowerShell**. The window shows the reason |
 | MySQL Server stays: it also contains … | Another program uses MySQL. Remove that program first, or keep MySQL |
 
+## By hand, in an emergency
+
+Use this only if neither the MSI nor `install.ps1` works any more. Create a backup first: [admin.md](admin.md#restore) shows the command. In an elevated PowerShell:
+
+```powershell
+# 1. The service and the program
+Stop-Service SurrwerkTickets
+sc.exe delete SurrwerkTickets
+Remove-Item 'C:\Program Files\SurrwerkTickets' -Recurse
+Remove-NetFirewallRule -Name SurrwerkTickets
+
+# 2. The database. The names are in config.toml. It asks nothing and cannot be undone.
+$mysql = 'C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe'
+& $mysql "--defaults-extra-file=C:\ProgramData\SurrwerkTickets\mysql-root.cnf" -e "DROP DATABASE surrwerk; DROP USER 'surrwerk_app'@'127.0.0.1';"
+
+# 3. Configuration and logs. Without mysql-root.cnf, nobody can administer the MySQL server any more: keep that file if MySQL stays.
+Remove-Item 'C:\ProgramData\SurrwerkTickets' -Recurse
+```
+
+What the installer has created besides that, such as certificates, groups and the service account, is listed in `install-state.json` in the data folder. Look at it before step 3.
+An entry in "Installed apps" that no longer works is removed by the
+[troubleshooter of Microsoft](https://support.microsoft.com/topic/cca7d1b6-65a9-3d98-426b-e9f927e1eb4d).
+
 ## Install again
 
 A new installation finds the data that you kept and asks whether to use it again. If you kept the database but not the configuration, enter the

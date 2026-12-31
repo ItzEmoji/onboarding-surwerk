@@ -123,6 +123,29 @@ Datenbank nicht gelöscht werden, endet `msiexec` mit 1603, und nichts wurde ge�
 | The wizard ended prematurely | **Continue in PowerShell** wählen. Das Fenster zeigt den Grund |
 | MySQL Server stays: it also contains … | Ein anderes Programm verwendet MySQL. Zuerst dieses entfernen oder MySQL behalten |
 
+## Von Hand, im Notfall
+
+Nur, wenn weder das MSI noch `install.ps1` mehr funktionieren. Zuerst eine Sicherung erstellen: [admin.md](admin.md#wiederherstellung) zeigt den Befehl. In einer PowerShell als Administrator:
+
+```powershell
+# 1. Dienst und Programm
+Stop-Service SurrwerkTickets
+sc.exe delete SurrwerkTickets
+Remove-Item 'C:\Program Files\SurrwerkTickets' -Recurse
+Remove-NetFirewallRule -Name SurrwerkTickets
+
+# 2. Datenbank. Die Namen stehen in config.toml. Es fragt nicht nach und lässt sich nicht rückgängig machen.
+$mysql = 'C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe'
+& $mysql "--defaults-extra-file=C:\ProgramData\SurrwerkTickets\mysql-root.cnf" -e "DROP DATABASE surrwerk; DROP USER 'surrwerk_app'@'127.0.0.1';"
+
+# 3. Konfiguration und Protokolle. Ohne mysql-root.cnf kann niemand mehr den MySQL-Server verwalten: Die Datei behalten, wenn MySQL bleibt.
+Remove-Item 'C:\ProgramData\SurrwerkTickets' -Recurse
+```
+
+Was das Installationsprogramm sonst noch erstellt hat, etwa Zertifikate, Gruppen und das Dienstkonto, steht in `install-state.json` im Datenordner. Vor Schritt 3 ansehen.
+Einen Eintrag in «Installierte Apps», der nicht mehr funktioniert, entfernt die
+[Problembehandlung von Microsoft](https://support.microsoft.com/topic/cca7d1b6-65a9-3d98-426b-e9f927e1eb4d).
+
 ## Wieder installieren
 
 Eine neue Installation findet die behaltenen Daten und fragt, ob sie wieder verwendet werden sollen. Wer die Datenbank, aber nicht die Konfiguration behalten hat, gibt die

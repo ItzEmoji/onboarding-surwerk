@@ -201,6 +201,17 @@ Assert-That 'its certificate is no longer trusted' (-not (Test-Path "Cert:\Local
 Assert-That 'certificates of others are still there' ("$(Get-Trusted)" -eq "$trustedBefore")
 Assert-That 'the backup is still there' (Test-Path $file[0].FullName)
 
+Write-Host "`nUninstall with the MSI, without pages"
+$null = Invoke-Installer $start (@('-Action', 'Install') + $from)
+$code = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -eq 'Surrwerk Tickets' -and $_.PSChildName -like '{*}' }).PSChildName
+$silent = Join-Path $env:RUNNER_TEMP 'silent'
+$process = Start-Process msiexec.exe -ArgumentList "/x $code /qn REMOVE_DATABASE=1 REMOVE_CONFIG=1 BACKUP_PATH=`"$silent`" /l*v `"$silent.log`"" -Wait -PassThru
+if ($process.ExitCode) { Get-Content "$silent.log" | Select-String 'install.ps1|RemoveData|@|return value 3' | Select-Object -Last 40 | Out-String | Write-Host }
+Assert-That 'msiexec ends without an error' ($process.ExitCode -eq 0)
+Assert-That 'the database is gone, MySQL is not' ("$(Invoke-Sql 'SHOW DATABASES;')" -eq 'information_schema mysql performance_schema sys')
+Assert-That 'the backup is there' (Test-Path "$silent\surrwerk-*.sql")
+Assert-That 'the program and the configuration are gone, the logs are not' (-not (Test-Path $program) -and -not (Test-Path "$data\config.toml") -and (Test-Path "$data\logs"))
+
 Write-Host "`nUninstall everything with the pages of the MSI"
 . "$PSScriptRoot\MsiPages.ps1"
 $null = Invoke-Installer $start (@('-Action', 'Install') + $from)
