@@ -109,6 +109,12 @@ Decisions with short reasons, the newest at the end. Later decisions can replace
 | 103 | The database is deleted before everything else, and only then the configuration and the program. | The connection data is needed until then. A failure before this point changes nothing, a failure after it can be repeated. |
 | 104 | An uninstall refuses a database with a table that this program does not know. | Its name in `config.toml` does not prove that nobody else uses it. |
 | 105 | The state file stays as long as something of the installer is left. | Otherwise a second run could not remove the rest, and nobody would know the password of MySQL. |
+| 106 | The MSI hides its entry in "Installed apps" and writes an own one that starts `msiexec /i` with `CHOOSEREMOVE=1`. | Windows starts the entry of an MSI with `/x` and skips every page, so nobody could choose. This way it is the same MSI with its own pages, not a second program. |
+| 107 | A custom action starts the modules of `install.ps1` for the removal. This replaces decision 84 for uninstalling only. | There is one uninstall logic, with one set of tests. The action passes on the choice and shows the steps; it deletes nothing itself. |
+| 108 | The progress page of the uninstall has no Cancel. | Windows Installer would restore the program, but not the deleted database. Until page 2 is confirmed, cancelling changes nothing. |
+| 109 | MySQL with its own MSI is removed in a PowerShell window after ours has finished. | Windows Installer runs only one installation at a time. The scripts are copied to a folder that only administrators can change, because the window runs with their rights. |
+| 110 | The installer writes to `HKLM\SOFTWARE\SurrwerkTickets` which components exist and the name of the database. | The pages run without administrator rights and cannot read the data folder. There is nothing secret in it. |
+| 111 | Without pages, `REMOVE_DATABASE=1` is enough to delete the database, without its name. | The property is as explicit as a name, and the checks for the right database apply anyway. Without a property, all data stays. |
 
 ## Possibilities
 

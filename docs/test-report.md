@@ -88,3 +88,21 @@ you have seen, with the date, in the table above.
 | 10 | Go back to the snapshot and install with the MSI | Welcome, licence, folder, summary, progress; the last page starts `install.ps1` |
 | 11 | **Update** to a later release, as soon as there is one | Backup of the database, new version under About, data still there |
 | 12 | **Uninstall**, everything, and Active Directory **yes** | Backup offered; the name of the database must be typed; accounts of employees and the OU with them stay; the list at the end is right |
+
+### Uninstalling with the mouse
+
+**Not tested yet.** CI clicks through the pages on a Windows Server, but nobody has done it in Windows Settings, with a domain and as a person. Use a VM
+with a snapshot, **never the real domain controller**. Go back to the snapshot after each block.
+
+| No. | Step | Expected |
+|---|---|---|
+| 1 | Settings → Apps → Installed apps | Exactly one entry "Surrwerk Tickets", with version, publisher and icon. The same in "Programs and Features" |
+| 2 | Uninstall there | The page "What should be removed?" opens. Program, firewall rule, database, configuration and logs are ticked, everything else is not |
+| 3 | Cancel, then open it with the Start menu, and by double-clicking the MSI and **Remove** | The same page each time. After cancelling, the web interface still works |
+| 4 | **Keep my data**, Next, Uninstall | Windows asks for administrator rights; the result names what stays. The entry disappears |
+| 5 | Install the same version again with `install.ps1` | It finds the data and offers it; old cases are there |
+| 6 | Uninstall with the ticks as they are and a folder for the backup | **Uninstall** is grey until "Delete the database permanently" is ticked. Progress shows the backup, then the deletion. The result names the backup file |
+| 7 | Snapshot. Stop the service `MySQL84`, then uninstall with the database | A message says that the service does not run. Abort: the program is still there. **Continue in PowerShell** opens a visible window with the reason |
+| 8 | Snapshot. **Remove everything** | The last page offers PowerShell for MySQL. The window shows each step and waits for Enter. MySQL, both folders and the scripts in `C:\Windows\Temp` are gone |
+| 9 | Look into Active Directory after step 8 | Accounts of employees and the OU with them are there. The empty groups and the service account are gone |
+| 10 | Snapshot. Update from version 0.5.1 to the current one by double-clicking the MSI | One entry in "Installed apps", with the new version. Data still there |

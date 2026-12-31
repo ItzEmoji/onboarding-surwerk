@@ -168,15 +168,10 @@ Archiv ausführen und dann wie oben installieren. MySQL, Datenbank und `config.t
 
 ## Deinstallieren
 
-```powershell
-& 'C:\Program Files\SurrwerkTickets\install.ps1' -Action Uninstall
-```
+Windows-Einstellungen → **Installierte Apps** → Surrwerk Tickets → **Deinstallieren**. Dasselbe steht im Startmenü, und `install.ps1 -Action Uninstall` macht es in PowerShell.
 
-Das Skript fragt, was entfernt werden soll. Die Datenbank ist zu Beginn gewählt, mit einer Sicherung davor. [Deinstallation](deinstallation.md) beschreibt jeden Teil,
+Sie wählen, was entfernt wird. Die Datenbank ist zu Beginn gewählt, mit einer Sicherung davor. [Deinstallation](deinstallation.md) beschreibt jeden Teil,
 die Reihenfolge und die Parameter für Skripte.
-
-**Windows-Einstellungen → Installierte Apps** entfernt Programm und Dienst und behält alles andere. Um den Rest später zu entfernen, `install.ps1` aus einem
-Release erneut starten.
 
 ## Manuelle Installation
 

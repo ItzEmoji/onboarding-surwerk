@@ -111,6 +111,12 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 103 | Die Datenbank wird vor allem anderen gelöscht, erst danach die Konfiguration und das Programm. | Bis dahin braucht es die Verbindungsdaten. Ein Fehler vorher ändert nichts, ein Fehler nachher lässt sich wiederholen. |
 | 104 | Die Deinstallation weigert sich bei einer Datenbank mit einer Tabelle, die dieses Programm nicht kennt. | Der Name in `config.toml` beweist nicht, dass niemand sonst sie verwendet. |
 | 105 | Die Statusdatei bleibt, solange etwas vom Installationsprogramm übrig ist. | Sonst könnte ein zweiter Lauf den Rest nicht entfernen, und niemand wüsste das Passwort von MySQL. |
+| 106 | Das MSI versteckt seinen Eintrag in «Installierte Apps» und schreibt einen eigenen, der `msiexec /i` mit `CHOOSEREMOVE=1` startet. | Windows startet den Eintrag eines MSI mit `/x` und überspringt alle Seiten, sodass niemand wählen könnte. So ist es dasselbe MSI mit eigenen Seiten, kein zweites Programm. |
+| 107 | Eine Custom Action startet für das Entfernen die Module von `install.ps1`. Das ersetzt Entscheidung 84, aber nur für die Deinstallation. | Es gibt eine einzige Deinstallationslogik mit einem Satz Tests. Die Action gibt die Auswahl weiter und zeigt die Schritte; selbst löscht sie nichts. |
+| 108 | Die Fortschrittsseite der Deinstallation hat kein Abbrechen. | Windows Installer würde das Programm wiederherstellen, aber nicht die gelöschte Datenbank. Bis zur Bestätigung auf Seite 2 ändert Abbrechen nichts. |
+| 109 | MySQL mit eigenem MSI wird in einem PowerShell-Fenster entfernt, wenn unseres fertig ist. | Windows Installer führt nur eine Installation gleichzeitig aus. Die Skripte werden in einen Ordner kopiert, den nur Administratoren ändern können, weil das Fenster mit ihren Rechten läuft. |
+| 110 | Das Installationsprogramm schreibt nach `HKLM\SOFTWARE\SurrwerkTickets`, welche Teile es gibt und wie die Datenbank heisst. | Die Seiten laufen ohne Administratorrechte und können den Datenordner nicht lesen. Geheimes steht nicht darin. |
+| 111 | Ohne Seiten genügt `REMOVE_DATABASE=1`, um die Datenbank zu löschen, ohne ihren Namen. | Die Eigenschaft ist so ausdrücklich wie ein Name, und die Prüfungen auf die richtige Datenbank gelten trotzdem. Ohne Eigenschaft bleiben alle Daten. |
 
 ## Möglichkeiten
 

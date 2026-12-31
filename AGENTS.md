@@ -282,6 +282,7 @@ and writes. A new entry needs a field with a `toml` tag, a line in `config.examp
 
 **Change the installer.** Say in `Test-X` what is wrong; plan, status and repair follow from it. Record what `Install-X` creates with `Add-Created`, and remove only that
 in `Uninstall-X`. Modules never ask. What a person can choose, the checks and the order are in `modules/Uninstall.ps1`. A new table goes into `$OwnTables` in `modules/Database.ps1`; a test compares it with the migrations. Add a simulated test to `installer/tests/Installer.Tests.ps1` and a real check to `Test-Installer.ps1`.
+A component that can be removed also needs its line in `msi/Uninstall.wxs` and `msi/actions/Actions.cs`; a test compares them. `-FromMsi` is the way from the MSI to the modules: lines that start with `@` go to its pages.
 
 **Add a page.** Add the handler and its route in `pageRoutes` (`server.go`) or `adminRoutes` (`admin.go`), and a template
 that defines `content`. Page handlers require a login, admin routes also the administrator role. Link the page.

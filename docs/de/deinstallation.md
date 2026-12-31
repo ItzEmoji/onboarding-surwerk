@@ -3,6 +3,25 @@
 Sie wählen, was entfernt wird. Konten von Mitarbeitenden im Active Directory werden nie gelöscht. Verbindlich ist die
 [englische Fassung](../uninstall.md).
 
+Starten Sie auf einem dieser Wege. Alle öffnen dieselben Seiten, und diese sind auf Englisch:
+
+- Windows-Einstellungen → **Apps → Installierte Apps** → Surrwerk Tickets → **Deinstallieren**, oder die klassischen «Programme und Features»
+- Startmenü → **Uninstall Surrwerk Tickets**
+- Doppelklick auf das MSI der installierten Version → **Remove**
+
+| Seite | Was sie tut |
+|---|---|
+| 1. What should be removed? | Die Teile aus der Tabelle unten. **Keep my data** schaltet Datenbank, Konfiguration, Sprachdateien, Protokolle, MySQL und frühere Sicherungen aus. **Remove everything** wählt die ganze Liste. Darunter die Sicherung der Datenbank und ihr Ordner |
+| Access to MySQL | Erscheint nur, wenn das Installationsprogramm das Passwort des MySQL-Benutzers `root` nicht kennt. Es wird einmal verwendet und weder gespeichert noch protokolliert |
+| 2. Is this right? | Was entfernt wird und was bleibt. Mit der Datenbank geht **Uninstall** erst, wenn **Delete the database permanently** angekreuzt ist |
+| 3. Fortschritt | Jeder Schritt mit Namen. Abbrechen geht nicht mehr |
+| 4. Ergebnis | Was entfernt wurde, was noch wo liegt, und der Pfad der Sicherung |
+
+Bis Sie auf Seite 2 **Uninstall** drücken, ändert sich nichts. Ist die Datenbank danach nicht erreichbar, bietet eine Meldung **Wiederholen**, **Ignorieren**
+(Datenbank behalten und fortfahren) und **Abbrechen** (das Programm bleibt) an.
+
+Dasselbe geht als Text in PowerShell:
+
 ```powershell
 & 'C:\Program Files\SurrwerkTickets\install.ps1' -Action Uninstall
 ```
@@ -22,7 +41,7 @@ Das Skript zeigt eine Liste. Eine Nummer schaltet einen Teil ein oder aus, `k` b
 | Zertifikate | nein | das Installationsprogramm sie erstellt hat |
 | Dienstkonto, Gruppen und OU im Active Directory | nein | das Installationsprogramm sie erstellt hat |
 
-Vor der Bestätigung ändert sich nichts. Ist die Datenbank gewählt, bestätigen Sie mit ihrem Namen.
+Auch in PowerShell ändert sich vor der Bestätigung nichts. Ist die Datenbank gewählt, geben Sie ihren Namen ein.
 
 ## Was in welcher Reihenfolge geschieht
 
@@ -37,6 +56,17 @@ Vor der Bestätigung ändert sich nichts. Ist die Datenbank gewählt, bestätige
 Ab Schritt 4 hält ein Fehler die übrigen Schritte nicht auf. Das Ergebnis nennt ihn. Beheben Sie die Ursache und starten Sie die Deinstallation
 nochmals: Sie macht mit dem Rest weiter.
 
+## Wann PowerShell weitermacht
+
+Manches geht im MSI nicht. Die letzte Seite bietet dann an, in PowerShell weiterzumachen. Windows fragt nochmals nach Administratorrechten, und ein sichtbares
+Fenster übernimmt Ihre Auswahl, zeigt jeden Schritt und bleibt offen, bis Sie Enter drücken.
+
+- **MySQL Server:** Windows kann nicht zwei MSI gleichzeitig ausführen. MySQL wird deshalb entfernt, wenn unseres fertig ist. Seine Datenbank ist dann schon weg.
+- **Ein Schritt ist misslungen:** Das Fenster versucht ihn nochmals. Ist die ganze Deinstallation misslungen, ist das Programm noch da, und das Fenster beginnt von vorne.
+
+Die Skripte dafür liegen in einem Ordner in `C:\Windows\Temp`, den nur Administratoren ändern können. Er entfernt sich am Schluss selbst. Wer nicht weitermacht,
+startet später `install.ps1` von der [Release-Seite](https://github.com/ItzEmoji/onboarding-surwerk/releases) und wählt Uninstall.
+
 ## Was Ihre Daten schützt
 
 - **Datenbank:** Sie wird nur gelöscht, wenn `config.toml` sie nennt, sie auf diesem Server liegt und sie die Tabellen dieses Programms und
@@ -44,6 +74,7 @@ nochmals: Sie macht mit dem Rest weiter.
 - **MySQL** bleibt, wenn es eine andere Datenbank enthält. Das wird unmittelbar vor dem Entfernen nochmals geprüft, und das Ergebnis nennt sie.
 - **Active Directory:** Eine Gruppe mit Mitgliedern und eine OU mit Objekten bleiben.
 - **Dateien:** Nur Ordner dieser Installation sind betroffen. Ein Link darin wird entfernt, aber nicht verfolgt.
+- **Aktualisierungen** entfernen intern die alte Version, aber nie Daten.
 - **Was vorher da war**, bleibt: ein MySQL-Server, ein Zertifikat, eine Gruppe.
 
 ## Ohne Fragen
@@ -64,7 +95,23 @@ nochmals: Sie macht mit dem Rest weiter.
 | `-SkipBackup` | löscht die Datenbank ohne Sicherung |
 | `-WhatIf` | zeigt nur, was geschehen würde |
 
-Mit `-Unattended` und ohne Auswahl bleiben alle Daten, weil niemand bestätigen kann.
+Mit `-Unattended` und ohne Auswahl bleiben alle Daten, weil niemand bestätigen kann. `KeepFirewall` in der Liste behält die Firewallregel.
+
+Das MSI allein, ohne Seiten, entfernt nur Programm, Dienst und Firewallregel. Eigenschaften erlauben mehr:
+
+```text
+msiexec /x {ProductCode} /qn REMOVE_DATABASE=1 REMOVE_CONFIG=1 BACKUP_PATH="D:\Backup"
+```
+
+| Eigenschaft | Wirkung mit `1` |
+|---|---|
+| `REMOVE_DATABASE`, `REMOVE_CONFIG`, `REMOVE_FILES`, `REMOVE_LOGS`, `REMOVE_BACKUPS`, `REMOVE_CERTIFICATES`, `REMOVE_DIRECTORY` | entfernt diesen Teil. Bei der Datenbank ist die Eigenschaft die Bestätigung, deshalb wird kein Name verlangt |
+| `REMOVE_MYSQL` | geht nur bei MySQL aus dem ZIP-Archiv. MySQL mit eigenem MSI bleibt; dafür ist `install.ps1` da |
+| `SKIP_BACKUP` | löscht die Datenbank ohne Sicherung |
+| `BACKUP_PATH=<Ordner>` | Ordner für die Sicherung |
+
+Der Produktcode steht in der Registry unter `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\SurrwerkTickets`, Wert `QuietUninstallString`. Kann die
+Datenbank nicht gelöscht werden, endet `msiexec` mit 1603, und nichts wurde geändert.
 
 ## Probleme
 
@@ -73,6 +120,7 @@ Mit `-Unattended` und ohne Auswahl bleiben alle Daten, weil niemand bestätigen 
 | The administrator access to MySQL is missing or no longer works | Das Passwort des MySQL-Benutzers `root` eingeben. Es wird einmal verwendet und nicht gespeichert |
 | The database cannot be deleted: the MySQL service does not run | Den Dienst starten und `retry` wählen, oder mit `continue` die Datenbank behalten |
 | It is on another server | Die Datenbank dort selbst löschen und `continue` wählen |
+| The wizard ended prematurely | **Continue in PowerShell** wählen. Das Fenster zeigt den Grund |
 | MySQL Server stays: it also contains … | Ein anderes Programm verwendet MySQL. Zuerst dieses entfernen oder MySQL behalten |
 
 ## Wieder installieren
