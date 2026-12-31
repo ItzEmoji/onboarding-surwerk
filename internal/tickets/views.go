@@ -125,6 +125,11 @@ func (l *lookup) pictures(comments []model.Comment) map[int64]string {
 	return pictures
 }
 
+// sees reports whether a case is within the restrictions of a token.
+func (l *lookup) sees(c model.Case) bool {
+	return l.actor.grant().SeesCase(c, l.employees[c.EmployeeID])
+}
+
 func (l *lookup) flagged(c model.Case) bool {
 	return l.actor.seesIBAN() && c.Type == model.Onboarding && c.Status == model.CaseRunning && l.employees[c.EmployeeID].IBANInvalid
 }
@@ -158,7 +163,7 @@ func (s *Service) Tickets(ctx context.Context, actor Actor, filter TicketFilter)
 			row := l.ticket(ticket)
 			statusFits := filter.Status == AllStatuses || string(ticket.Status) == filter.Status ||
 				filter.Status == "" && !ticket.Status.Closed()
-			if row.Own && statusFits && (filter.Lane == "" || strings.EqualFold(string(ticket.Role), filter.Lane)) &&
+			if l.sees(l.cases[ticket.CaseID]) && actor.grant().SeesTicket(ticket) && row.Own && statusFits && (filter.Lane == "" || strings.EqualFold(string(ticket.Role), filter.Lane)) &&
 				strings.Contains(strings.ToLower(row.CaseNumber), strings.ToLower(strings.TrimSpace(filter.Case))) {
 				rows = append(rows, row)
 			}
@@ -231,6 +236,9 @@ func (w *work) describe(view *TicketView, ticket model.Ticket, actor Actor) erro
 	view.HasPassword = ticket.Element == "T_Personal" && view.CanComplete && w.employee.InitialPassword != ""
 	fields, err := task.fields(w)
 	if err != nil {
+		return err
+	}
+	if err := actor.offer(w.Tx, fields); err != nil {
 		return err
 	}
 	for i := range fields {
@@ -306,7 +314,20 @@ func (s *Service) Cases(ctx context.Context, actor Actor, text, caseType, status
 		if err != nil {
 			return err
 		}
+		hasTicket := map[int64]bool{}
+		if actor.limits().LimitsTickets() {
+			tickets, err := tx.Tickets.Find(nil)
+			if err != nil {
+				return err
+			}
+			for _, ticket := range tickets {
+				hasTicket[ticket.CaseID] = hasTicket[ticket.CaseID] || actor.grant().SeesTicket(ticket)
+			}
+		}
 		for _, c := range l.cases {
+			if !l.sees(c) || actor.limits().LimitsTickets() && !hasTicket[c.ID] {
+				continue
+			}
 			row := CaseRow{c, l.employees[c.EmployeeID].Name(), l.flagged(c)}
 			if (caseType == "" || string(c.Type) == caseType) && (status == "" || string(c.Status) == status) &&
 				strings.Contains(strings.ToLower(row.Number+" "+row.Employee), text) {
@@ -322,10 +343,7 @@ func (s *Service) Cases(ctx context.Context, actor Actor, text, caseType, status
 // Case returns one case with its tickets, steps and history.
 func (s *Service) Case(ctx context.Context, actor Actor, number string) (view CaseView, err error) {
 	err = s.Store.View(ctx, func(tx *store.Tx) error {
-		c, err := store.One(tx.Cases, store.Eq{"number": number})
-		if errors.Is(err, store.ErrNotFound) {
-			return fail(NotFound, texts.CaseUnknown, number)
-		}
+		c, err := findCase(tx, actor, number)
 		if err != nil {
 			return err
 		}
@@ -339,7 +357,7 @@ func (s *Service) Case(ctx context.Context, actor Actor, number string) (view Ca
 			return err
 		}
 		for _, ticket := range tickets {
-			if actor.seesIBAN() || !repeated(tickets, ticket) {
+			if actor.grant().SeesTicket(ticket) && (actor.seesIBAN() || !repeated(tickets, ticket)) {
 				view.Tickets = append(view.Tickets, l.ticket(ticket))
 			}
 		}
@@ -351,7 +369,13 @@ func (s *Service) Case(ctx context.Context, actor Actor, number string) (view Ca
 		if err != nil {
 			return err
 		}
-		return w.describeCase(&view, actor)
+		if err := w.describeCase(&view, actor); err != nil {
+			return err
+		}
+		if actor.limits().LimitsTickets() {
+			view.keepOwnParts(tickets, actor)
+		}
+		return nil
 	})
 	return view, err
 }
@@ -360,21 +384,10 @@ func (w *work) describeCase(view *CaseView, actor Actor) (err error) {
 	if view.Details, err = w.masterDetails(); err != nil {
 		return err
 	}
-	centers, err := w.costCenterDetail()
-	if err != nil {
-		return err
-	}
-	view.Details = append(view.Details, centers...)
-	if profile, chosen, err := w.profile(); err != nil {
-		return err
-	} else if chosen {
-		view.Details = append(view.Details, Detail{texts.RoleProfile.In(w.lang), profile.Name})
-	}
-	if w.employee.Login != "" {
-		view.Details = append(view.Details, Detail{texts.LoginName.In(w.lang), w.employee.Login})
-	}
-	if actor.seesIBAN() && w.employee.IBAN != "" {
-		view.Details = append(view.Details, Detail{"IBAN", iban.Mask(w.employee.IBAN)})
+	if !actor.limits().LimitsTickets() {
+		if err := w.moreDetails(view, actor); err != nil {
+			return err
+		}
 	}
 	definition := process.For(w.Case.Type)
 	tokens, err := w.Tx.Tokens.Find(store.Eq{"case_id": w.Case.ID})
@@ -412,6 +425,27 @@ func (w *work) describeCase(view *CaseView, actor Actor) (err error) {
 	return err
 }
 
+// moreDetails are the data from the tickets of several teams.
+func (w *work) moreDetails(view *CaseView, actor Actor) error {
+	centers, err := w.costCenterDetail()
+	if err != nil {
+		return err
+	}
+	view.Details = append(view.Details, centers...)
+	if profile, chosen, err := w.profile(); err != nil {
+		return err
+	} else if chosen {
+		view.Details = append(view.Details, Detail{texts.RoleProfile.In(w.lang), profile.Name})
+	}
+	if w.employee.Login != "" {
+		view.Details = append(view.Details, Detail{texts.LoginName.In(w.lang), w.employee.Login})
+	}
+	if actor.seesIBAN() && w.employee.IBAN != "" {
+		view.Details = append(view.Details, Detail{"IBAN", iban.Mask(w.employee.IBAN)})
+	}
+	return nil
+}
+
 // ibanSteps form the loop that repeats until the bank account is right. Only
 // three roles may know that a check has failed, and a repetition would show it.
 var ibanSteps = []string{"T_IBAN", "I_IBAN", "T_Test", "G_Test"}
@@ -419,7 +453,7 @@ var ibanSteps = []string{"T_IBAN", "I_IBAN", "T_Test", "G_Test"}
 // readableTicket returns a ticket unless it would tell the actor that the check
 // of the bank account has failed.
 func readableTicket(tx *store.Tx, actor Actor, number string) (model.Ticket, error) {
-	ticket, err := findTicket(tx, number)
+	ticket, err := findTicket(tx, actor, number)
 	if err != nil || actor.seesIBAN() {
 		return ticket, err
 	}
@@ -447,17 +481,26 @@ func hideFailedCheck(steps []process.Step) {
 }
 
 // OnboardingFields returns the input fields for a new onboarding.
-func (s *Service) OnboardingFields(ctx context.Context, l texts.Language) (fields []Field, err error) {
+func (s *Service) OnboardingFields(ctx context.Context, actor Actor) (fields []Field, err error) {
+	if err := actor.mayStart(model.Onboarding); err != nil {
+		return nil, err
+	}
 	err = s.Store.View(ctx, func(tx *store.Tx) (err error) {
-		fields, err = masterFields(tx, calendar.Today(s.Now()), l)
-		return err
+		if fields, err = masterFields(tx, calendar.Today(s.Now()), actor.language()); err != nil {
+			return err
+		}
+		return actor.offer(tx, fields)
 	})
 	return fields, err
 }
 
 // OffboardingFields returns the input fields for a new offboarding. The person
 // is chosen from the employees without a running case.
-func (s *Service) OffboardingFields(ctx context.Context, l texts.Language) (fields []Field, err error) {
+func (s *Service) OffboardingFields(ctx context.Context, actor Actor) (fields []Field, err error) {
+	if err := actor.mayStart(model.Offboarding); err != nil {
+		return nil, err
+	}
+	l := actor.language()
 	err = s.Store.View(ctx, func(tx *store.Tx) error {
 		employees, err := tx.Employees.Find(store.Eq{"active": true})
 		if err != nil {
@@ -470,7 +513,7 @@ func (s *Service) OffboardingFields(ctx context.Context, l texts.Language) (fiel
 		}
 		person := Field{Name: "personnelNumber", Label: texts.Employee.In(l), Kind: SelectField, Required: true,
 			Options: options(employees, func(e model.Employee) (string, string, bool) {
-				return e.PersonnelNo, e.Name() + " (" + e.PersonnelNo + ")", !busy[e.ID]
+				return e.PersonnelNo, e.Name() + " (" + e.PersonnelNo + ")", !busy[e.ID] && actor.seesPerson(e)
 			})}
 		fields = append([]Field{person}, dateFields(calendar.Today(s.Now()), l)...)
 		return err
@@ -490,6 +533,11 @@ func (s *Service) Timers(ctx context.Context, actor Actor) (rows []TimerRow, err
 			c, err := tx.Cases.Get(timer.CaseID)
 			if err != nil {
 				return err
+			}
+			if visible, err := actor.seesCase(tx, c); err != nil {
+				return err
+			} else if !visible || actor.limits().LimitsTickets() { // a timer belongs to the whole case
+				continue
 			}
 			element, _ := process.For(c.Type).Element(timer.Element)
 			rows = append(rows, TimerRow{timer, element.Title().In(actor.language()), c.Number})

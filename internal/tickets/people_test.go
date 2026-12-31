@@ -44,7 +44,7 @@ func TestOffboarding_ClosesTheAccountHere_EvenIfADFails(t *testing.T) {
 		Roles: []model.Role{model.RoleIT}, Active: true}
 	f.update(func(tx *store.Tx) error { return tx.Users.Insert(&user) })
 	access := accounts.Service{Store: f.service.Store, Now: f.service.Now}
-	secret, err := access.CreateToken(f.ctx, user, model.APIToken{Kind: model.PersonalToken, Name: "Script", Permissions: model.Permissions}, 90)
+	secret, err := access.CreateToken(f.ctx, user, model.APIToken{Kind: model.PersonalToken, Name: "Script", Permissions: model.Permissions, ExpiresAt: f.now.AddDate(0, 0, 90)})
 	if err != nil {
 		t.Fatal(err)
 	}

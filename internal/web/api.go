@@ -129,8 +129,6 @@ func (r *apiRequest) guard(route apiRoute) error {
 	switch {
 	case errors.Is(err, accounts.ErrToken), err == nil && token.Kind == model.SCIMToken:
 		return apiProblem(codeUnauthorized, texts.TokenInvalid)
-	case errors.Is(err, accounts.ErrTokenAddress):
-		return apiProblem(tickets.Forbidden, texts.Quote(err))
 	case err != nil:
 		slog.Error("API token cannot be checked", "error", err)
 		return apiProblem(codeUnavailable, texts.DatabaseOffline)
@@ -447,14 +445,17 @@ func (r *apiRequest) showCase() error {
 		audit := newAudit(*view.Audit)
 		result.Audit = &audit
 	}
+	if r.token.Restrictions.LimitsTickets() {
+		result.Withheld = append(result.Withheld, "timers")
+	}
 	if !r.may(model.ViewCaseHistory) {
 		result.Steps, result.History = []stepJSON{}, []historyJSON{}
 		result.Withheld = append(result.Withheld, "steps", "history")
 	}
-	if !r.may(model.ListCaseComments) {
+	if !r.may(model.ListCaseComments) || r.token.Restrictions.LimitsTickets() {
 		result.Comments, result.Withheld = []commentJSON{}, append(result.Withheld, "comments")
 	}
-	if !r.may(model.ViewAudits) {
+	if !r.may(model.ViewAudits) || r.token.Restrictions.LimitsTickets() {
 		result.Audit, result.Withheld = nil, append(result.Withheld, "audit")
 	}
 	writeJSON(r.w, http.StatusOK, result)
@@ -561,5 +562,10 @@ func (r *apiRequest) showChanged() error {
 		r.w.WriteHeader(http.StatusNoContent)
 		return nil
 	}
-	return r.showTicket()
+	err := r.showTicket()
+	var problem *tickets.Error
+	if errors.As(err, &problem) && problem.Code == tickets.NotFound {
+		return r.nothing() // the change has moved the ticket out of the restrictions of the token
+	}
+	return err
 }

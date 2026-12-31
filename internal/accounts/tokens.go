@@ -11,8 +11,6 @@ import (
 	"slices"
 	"strings"
 	"time"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/settings"
@@ -41,11 +39,9 @@ func (e *TokenError) Error() string { return e.Message.In(texts.English) }
 // In returns the message for the user.
 func (e *TokenError) In(l texts.Language) string { return e.Message.In(l) }
 
-// Errors of Authenticate.
-var (
-	ErrToken        = texts.NewError(texts.TokenInvalid)
-	ErrTokenAddress = texts.NewError(texts.TokenAddressRefused)
-)
+// ErrToken is the only answer of Authenticate to a token that does not work. The
+// reason is in the audit log.
+var ErrToken = texts.NewError(texts.TokenInvalid)
 
 // NewSecret returns a new token with 256 bits of randomness.
 func NewSecret() string {
@@ -62,49 +58,44 @@ func hashSecret(secret string) string {
 }
 
 // CreateToken checks and stores a new token. The secret is returned only here.
-func (s *Service) CreateToken(ctx context.Context, owner model.User, token model.APIToken, days int) (secret string, err error) {
+func (s *Service) CreateToken(ctx context.Context, owner model.User, token model.APIToken) (secret string, err error) {
 	token.Name = strings.TrimSpace(token.Name)
-	switch {
-	case token.Name == "" || utf8.RuneCountInString(token.Name) > maxTokenName || strings.ContainsFunc(token.Name, unicode.IsControl):
-		return "", &TokenError{"name", texts.TokenNameRule}
-	case len(token.Permissions) == 0:
-		return "", &TokenError{"", texts.TokenNeedsPermission}
-	case days < 1 || days > maxTokenDays:
-		return "", &TokenError{"days", texts.TokenDaysRule.With(maxTokenDays)}
-	case token.Kind == model.ServiceToken && !owner.Has(model.RoleAdmin):
-		return "", &TokenError{"", texts.AdminOnly}
-	case token.HRConfirmation && slices.Contains(token.Permissions, model.CompleteTickets):
-		// Such a token could confirm its own cases.
-		return "", &TokenError{"hrConfirmation", texts.TokenConfirmsItself}
-	}
-	for _, permission := range token.Permissions {
-		if !permission.Known() {
-			return "", &TokenError{"permissions", texts.UnknownValue.With("permissions", string(permission))}
+	return s.saveToken(ctx, owner, &token, func(tx *store.Tx) (texts.Phrase, error) {
+		values, err := settings.Load(tx)
+		if err != nil {
+			return nil, err
 		}
-	}
-	for _, network := range token.AllowedFrom {
-		if _, err := settings.ParseNetwork(network); err != nil {
-			return "", &TokenError{"allowedFrom", texts.NetworkInvalid.With(network)}
+		if err := s.checkToken(owner, token, values); err != nil {
+			return nil, err
 		}
-	}
-	token.ExpiresAt = s.Now().AddDate(0, 0, days)
-	return s.saveToken(ctx, owner, &token, texts.LogTokenCreated.With(token.Name, token.Kind.Label(), joinPermissions(token.Permissions), days))
+		rights, err := describeToken(tx, token)
+		return texts.LogTokenCreated.With(token.Name, token.Kind.Label(), rights), err
+	})
 }
 
-func (s *Service) saveToken(ctx context.Context, owner model.User, token *model.APIToken, log texts.Phrase) (secret string, err error) {
-	secret = NewSecret()
+// saveToken stores a new token. check runs in the same transaction and returns the
+// line for the audit log.
+func (s *Service) saveToken(ctx context.Context, owner model.User, token *model.APIToken, check func(*store.Tx) (texts.Phrase, error)) (secret string, err error) {
+	newSecret := NewSecret()
 	token.OwnerID, token.CreatedAt = owner.ID, s.Now()
 	err = s.Store.Update(ctx, func(tx *store.Tx) error {
 		token.ID = 0
-		return errors.Join(StoreToken(tx, token, secret), tx.Log.Insert(&model.LogEntry{At: s.Now(), Actor: owner.Name, Text: log.In(texts.Current())}))
+		log, err := check(tx)
+		if err != nil {
+			return err
+		}
+		return errors.Join(StoreToken(tx, token, newSecret), tx.Log.Insert(&model.LogEntry{At: s.Now(), Actor: owner.Name, Text: log.In(texts.Current())}))
 	})
-	return secret, err
+	if err != nil {
+		return "", err
+	}
+	return newSecret, nil
 }
 
-func joinPermissions(permissions []model.Permission) string {
-	names := make([]string, len(permissions))
-	for i, permission := range permissions {
-		names[i] = string(permission)
+func joinCodes[T ~string](codes []T) string {
+	names := make([]string, len(codes))
+	for i, code := range codes {
+		names[i] = string(code)
 	}
 	return strings.Join(names, ", ")
 }
@@ -115,9 +106,8 @@ func StoreToken(tx *store.Tx, token *model.APIToken, secret string) error {
 	return tx.APITokens.Insert(token)
 }
 
-// Authenticate returns the token that belongs to a secret, and its owner. An
-// unknown, expired or revoked token gives the same error, and so does a personal
-// token whose owner has lost the access.
+// Authenticate returns the token that belongs to a secret, and its owner. Every
+// token that does not work gives the same error, so that nobody can find out more.
 func (s *Service) Authenticate(ctx context.Context, secret string, from netip.Addr) (token model.APIToken, owner model.User, err error) {
 	if !strings.HasPrefix(secret, tokenPrefix) {
 		return token, owner, ErrToken
@@ -132,17 +122,15 @@ func (s *Service) Authenticate(ctx context.Context, secret string, from netip.Ad
 		owner, err = tx.Users.Get(token.OwnerID)
 		return err
 	})
+	if errors.Is(err, ErrToken) {
+		s.logRefusal(ctx, token, texts.TokenInvalid, from)
+	}
 	if err != nil {
 		return token, owner, err
 	}
-	if token.Revoked || token.Scheme != model.TokenScheme || !s.Now().Before(token.ExpiresAt) || token.Kind == model.PersonalToken && !owner.MayEnter() {
+	if reason := s.whyRefused(token, owner, from); reason != nil {
+		s.logRefusal(ctx, token, reason, from)
 		return token, owner, ErrToken
-	}
-	if len(token.AllowedFrom) > 0 && !slices.ContainsFunc(token.AllowedFrom, func(text string) bool {
-		network, err := settings.ParseNetwork(text)
-		return err == nil && network.Contains(from)
-	}) {
-		return token, owner, ErrTokenAddress
 	}
 	// Once a minute is exact enough and saves a write per call.
 	if s.Now().Sub(token.LastUsedAt) >= time.Minute {
@@ -161,7 +149,8 @@ func (s *Service) Authenticate(ctx context.Context, secret string, from netip.Ad
 // OwnedToken is a token with the name of its owner.
 type OwnedToken struct {
 	model.APIToken
-	Owner string
+	Owner       string
+	Departments []string // the names of those in the restrictions
 }
 
 // Tokens lists the personal tokens of a user, or all tokens for ID 0, the
@@ -179,7 +168,11 @@ func (s *Service) Tokens(ctx context.Context, ownerID int64) (list []OwnedToken,
 			if err != nil {
 				return err
 			}
-			list = append(list, OwnedToken{token, owner.Name})
+			departments, err := departmentNames(tx, token.Restrictions.Departments)
+			if err != nil {
+				return err
+			}
+			list = append(list, OwnedToken{token, owner.Name, departments})
 		}
 		slices.Reverse(list)
 		return err
@@ -218,28 +211,27 @@ func revokePersonalTokens(tx *store.Tx, ownerID int64) error {
 }
 
 // CreateTokenWith creates a token on behalf of another one. The new token never
-// has more permissions, more networks or a longer life than the one that asks.
-func (s *Service) CreateTokenWith(ctx context.Context, parent model.APIToken, owner model.User, token model.APIToken, days int) (secret string, created model.APIToken, err error) {
+// has more permissions, wider restrictions or a longer life than the one that asks.
+func (s *Service) CreateTokenWith(ctx context.Context, parent model.APIToken, owner model.User, token model.APIToken) (secret string, created OwnedToken, err error) {
 	for _, permission := range token.Permissions {
 		if !(model.Grant{Token: parent, Owner: owner}).Allows(permission) {
 			return "", created, &TokenError{"permissions", texts.TokenMoreRights.With(string(permission))}
 		}
 	}
-	if s.Now().AddDate(0, 0, days).After(parent.ExpiresAt) {
-		return "", created, &TokenError{"days", texts.TokenLivesLonger}
-	}
-	if len(parent.AllowedFrom) > 0 {
-		if len(token.AllowedFrom) > 0 && !slices.Equal(token.AllowedFrom, parent.AllowedFrom) {
-			return "", created, &TokenError{"allowedFrom", texts.TokenSameNetworks}
-		}
-		token.AllowedFrom = parent.AllowedFrom
+	if wider := token.Inherit(parent); wider == model.LimitUntil {
+		return "", created, &TokenError{wider, texts.TokenLivesLonger}
+	} else if wider != "" {
+		return "", created, &TokenError{wider, texts.TokenWider.With(wider)}
 	}
 	token.HRConfirmation = token.HRConfirmation || parent.HRConfirmation
-	if secret, err = s.CreateToken(ctx, owner, token, days); err != nil {
+	if secret, err = s.CreateToken(ctx, owner, token); err != nil {
 		return "", created, err
 	}
 	err = s.Store.View(ctx, func(tx *store.Tx) (err error) {
-		created, err = store.One(tx.APITokens, store.Eq{"hash": hashSecret(secret)})
+		if created.APIToken, err = store.One(tx.APITokens, store.Eq{"hash": hashSecret(secret)}); err != nil {
+			return err
+		}
+		created.Departments, err = departmentNames(tx, created.Restrictions.Departments)
 		return err
 	})
 	return secret, created, err
@@ -253,7 +245,7 @@ const testTokenHours = 1
 func (s *Service) CreateTestToken(ctx context.Context, owner model.User) (secret string, token model.APIToken, err error) {
 	token = model.APIToken{Kind: model.PersonalToken, Name: texts.TestTokenName.String(), ExpiresAt: s.Now().Add(testTokenHours * time.Hour),
 		Permissions: slices.DeleteFunc(model.PermissionsOf(owner), func(p model.Permission) bool { return p == model.ReadIBAN })}
-	secret, err = s.saveToken(ctx, owner, &token, texts.LogTestToken)
+	secret, err = s.saveToken(ctx, owner, &token, func(*store.Tx) (texts.Phrase, error) { return texts.LogTestToken, nil })
 	return secret, token, err
 }
 
@@ -269,9 +261,9 @@ func (s *Service) ConvertTokens(ctx context.Context) error {
 		for _, token := range tokens {
 			token.Scheme = model.TokenScheme
 			if token.Kind != model.SCIMToken {
-				before := joinPermissions(token.Permissions)
+				before := joinCodes(token.Permissions)
 				token.Permissions = model.ConvertPermissions(token.Permissions)
-				text := texts.LogTokenConverted.With(token.Name, before, joinPermissions(token.Permissions)).String()
+				text := texts.LogTokenConverted.With(token.Name, before, joinCodes(token.Permissions)).String()
 				if err := tx.Log.Insert(&model.LogEntry{At: s.Now(), Actor: "System", Text: text}); err != nil {
 					return err
 				}

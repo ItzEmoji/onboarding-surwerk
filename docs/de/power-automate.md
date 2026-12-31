@@ -239,8 +239,8 @@ Finanzen erhält ein Ticket für die fehlende IBAN.
 | Status | Bedeutung | Lösung |
 |---|---|---|
 | `400` | Die Anfrage hat das falsche Format | Spaltennamen und Datumsformat `yyyy-MM-dd` prüfen |
-| `401` | Token fehlt, ist falsch, widerrufen oder abgelaufen | Neues Token erstellen und mit `-SaveToken` speichern. Variante A: Der Schlüssel muss mit `Bearer ` beginnen |
-| `403` | Dem Token fehlt `cases:create`, oder die Adresse ist nicht erlaubt | Das Token in der Administration mit Schritt 1 vergleichen |
+| `401` | Token fehlt, ist falsch, widerrufen, abgelaufen oder gilt nicht für diese Adresse | Den Grund nennt das Protokoll. Neues Token erstellen und mit `-SaveToken` speichern. Variante A: Der Schlüssel muss mit `Bearer ` beginnen |
+| `403` | Dem Token fehlt `cases:create`, oder die Einstellungen der API erlauben die Adresse nicht | Das Token in der Administration mit Schritt 1 vergleichen |
 | `404` | Der Login-Name der Person ist unbekannt | Mit dem Vorgang des Eintritts vergleichen |
 | `409` | Für diese Person läuft schon ein Vorgang | Den Vorgang mit der Nummer aus der Meldung öffnen |
 | `422` | Ein Wert ist falsch oder fehlt | Die Meldung nennt das Feld |

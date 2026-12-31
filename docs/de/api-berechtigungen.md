@@ -15,6 +15,29 @@ Aktion. [`api.md`](api.md) erklärt Tokens allgemein. Verbindlich ist die [engli
 Die Definition steht in [`internal/model/permissions.go`](../../internal/model/permissions.go). Fehlt einem Endpunkt eine Berechtigung
 daraus, startet das Programm nicht. Die Tabellen unten schreibt `go test ./internal/web -run TestDocs_Permissions -update`.
 
+## Einschränkungen
+
+Einschränkungen sagen, wo, von wo und wann ein Token tun darf, was seine Berechtigungen erlauben.
+
+| Einschränkung | In der API | Wirkung |
+|---|---|---|
+| Art des Vorgangs | `caseType` | Nur Eintritte oder nur Austritte |
+| Abteilungen | `departments` | Nur Vorgänge von Personen aus diesen Abteilungen. Nur für sie kann das Token Vorgänge starten |
+| Lanes | `lanes` | Nur Tickets dieser Teams |
+| Eigene Tickets | `onlyAssigned` | Nur Tickets, die der Person hinter dem Token zugewiesen sind. Nicht für Dienst-Tokens |
+| Adressen | `addresses.allow`, `addresses.deny` | Einzelne Adressen oder Netze, IPv4 oder IPv6. Eine ausgeschlossene Adresse geht einer erlaubten vor |
+| Anfragen | `requestsPerMinute` | Höchstens die Grenze aus den Einstellungen |
+| Gültigkeit | `validFrom`, `validUntil` | Höchstens 365 Tage. Tokens ohne Ende kann die Administration unter **Administration → API** erlauben |
+
+- **Was ausserhalb liegt, gibt es nicht.** Die Antwort ist `404` wie bei einer unbekannten Nummer. In Listen, Suchen, Summen, Kommentaren und im Verlauf fehlt es.
+- **Mit Lanes oder eigenen Tickets sieht ein Token nur einen Teil eines Vorgangs:** seine Tickets mit ihren Schritten und ihrem Verlauf.
+  Zeitereignisse, Kommentare zum Vorgang und der Audit-Nachweis gehören zum ganzen Vorgang und fehlen. Abbrechen kann es ihn nicht.
+- **Einige Berechtigungen zeigen alle Vorgänge** und passen nicht zu Einschränkungen auf Vorgänge oder Tickets: `metrics:view`,
+  `audit-log:list`, `notifications:list-outbox`, `notifications:send` und `settings:load-samples`.
+- **Ein Token, das nicht gilt, erhält `401` ohne Grund:** unbekannt, abgelaufen, noch nicht gültig, widerrufen oder von einer falschen
+  Adresse. Den Grund nennt das Protokoll, je Token und Grund höchstens einmal in zehn Minuten.
+- **Ein Token, das ein anderes Token erstellt,** erhält dessen Einschränkungen. Sie können nur enger werden.
+
 <!-- generated -->
 
 ## Prozess

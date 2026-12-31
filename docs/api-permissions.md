@@ -15,6 +15,29 @@ after it the action. [`api.md`](api.md) explains tokens in general.
 The definition is [`internal/model/permissions.go`](../internal/model/permissions.go). The program refuses to start if an endpoint has no
 permission from it. The tables below are written by `go test ./internal/web -run TestDocs_Permissions -update`.
 
+## Restrictions
+
+Restrictions say where, from where and when a token may do what its permissions allow.
+
+| Restriction | In the API | Effect |
+|---|---|---|
+| Case type | `caseType` | Only onboarding or only offboarding |
+| Departments | `departments` | Only cases of people in these departments. The token can start cases only for them |
+| Lanes | `lanes` | Only tickets of these teams |
+| Own tickets | `onlyAssigned` | Only tickets that are assigned to the owner. Not for service tokens |
+| Addresses | `addresses.allow`, `addresses.deny` | Single addresses or networks, IPv4 or IPv6. An excluded address wins over an allowed one |
+| Requests | `requestsPerMinute` | At most the limit in the settings |
+| Validity | `validFrom`, `validUntil` | At most 365 days. Administrators can allow tokens without an end under **Administration → API** |
+
+- **What is outside does not exist.** The answer is `404`, as for an unknown number. Lists, searches, totals, comments and history leave it out.
+- **With lanes or own tickets, a token sees only a part of a case:** its tickets with their steps and history. Timers, comments on the case and
+  the audit record belong to the whole case and are missing. It cannot cancel a case.
+- **Some permissions show all cases** and do not work together with restrictions to cases or tickets: `metrics:view`, `audit-log:list`,
+  `notifications:list-outbox`, `notifications:send` and `settings:load-samples`.
+- **A token that does not work gets `401` without a reason:** unknown, expired, not valid yet, revoked or from a wrong address. The
+  audit log contains the reason, at most once in ten minutes for each token and reason.
+- **A token created by another token** gets its restrictions. They can only become narrower.
+
 <!-- generated -->
 
 ## Process

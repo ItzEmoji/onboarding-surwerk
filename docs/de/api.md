@@ -60,7 +60,7 @@ Alles, was in der Oberfläche geht, geht auch hier; [die Tabelle](../api-coverag
 | Fehler | `application/problem+json` nach RFC 9457, mit `code` für Programme, `detail` für Menschen und dem betroffenen `field`. Das Objekt `error` früherer Versionen ist weiterhin dabei |
 | Nichts doppelt erstellen | Einen beliebigen eindeutigen Text im Header `Idempotency-Key` senden. Dieselbe Anfrage mit demselben Schlüssel erhält 24 Stunden lang die erste Antwort |
 | Gleichzeitige Änderungen | Benutzer, Einstellungen und Stammdaten haben eine Version im Header `ETag`. Sie gehört bei der Änderung in `If-Match`. War jemand schneller, lautet die Antwort `412`, ohne den Header `428` |
-| Begrenzung | 600 Anfragen pro Minute und Token (Administration → API). Danach lautet die Antwort `429`, und `Retry-After` nennt die Wartezeit in Sekunden |
+| Begrenzung | 600 Anfragen pro Minute und Token (Administration → API), bei einem Token mit eigener Grenze weniger. Danach lautet die Antwort `429`, und `Retry-After` nennt die Wartezeit in Sekunden |
 
 ## Kommentare
 
@@ -84,7 +84,7 @@ eigenen Vorgänge bestätigen.
 
 ## Weitere Einschränkungen
 
-- **Für ein Token:** erlaubte Herkunftsadressen, pro Zeile eine IP-Adresse oder ein Netz.
+- **Für ein Token:** Vorgänge, Tickets, Adressen, Zeit und Zahl der Anfragen, siehe [Einschränkungen](api-berechtigungen.md#einschränkungen).
 - **Für die ganze API:** Administration → API → «Nur Anfragen von bestimmten Adressen annehmen». In früheren Versionen galt
   das immer.
 - Das Programm verwendet die Adresse der Verbindung und ignoriert Header wie `X-Forwarded-For`.

@@ -30,21 +30,30 @@ func (s *Service) StartOnboarding(ctx context.Context, actor Actor, input map[st
 	if !actor.may(model.CreateCases) {
 		return started, fail(Forbidden, texts.OnlyHROnboarding)
 	}
+	if err := actor.mayStart(model.Onboarding); err != nil {
+		return started, err
+	}
 	err = s.start(ctx, actor, model.Onboarding, func(tx *store.Tx) (int64, func(*work) error, error) {
 		started = Started{} // the transaction may run again
 		fields, err := masterFields(tx, calendar.Today(s.Now()), actor.language())
 		if err != nil {
 			return 0, nil, err
 		}
+		if err := actor.offer(tx, fields); err != nil {
+			return 0, nil, err
+		}
 		values, problems := check(fields, input)
 		var missing []string
 		for _, p := range problems {
+			if p.field == "department" && len(actor.limits().Departments) > 0 { // HR would get a case that the token may not start
+				return 0, nil, invalidField("department", texts.TokenNeedsDepartment)
+			}
 			if !p.incomplete || p.field == "firstName" || p.field == "lastName" {
 				return 0, nil, p.err()
 			}
 			missing = append(missing, p.message.In(actor.language()))
 		}
-		if err := noOpenOnboarding(tx, values); err != nil {
+		if err := noOpenOnboarding(tx, actor, values); err != nil {
 			return 0, nil, err
 		}
 		employee := model.Employee{FirstName: values["firstName"], LastName: values["lastName"]}
@@ -85,6 +94,9 @@ func (s *Service) StartOffboarding(ctx context.Context, actor Actor, input map[s
 	if !actor.may(model.CreateCases) {
 		return started, fail(Forbidden, texts.OnlyHROffboarding)
 	}
+	if err := actor.mayStart(model.Offboarding); err != nil {
+		return started, err
+	}
 	err = s.start(ctx, actor, model.Offboarding, func(tx *store.Tx) (int64, func(*work) error, error) {
 		started = Started{}
 		fields := append(dateFields(calendar.Today(s.Now()), actor.language()),
@@ -96,7 +108,7 @@ func (s *Service) StartOffboarding(ctx context.Context, actor Actor, input map[s
 				return 0, nil, p.err()
 			}
 		}
-		employee, err := findEmployee(tx, values)
+		employee, err := findEmployee(tx, actor, values)
 		if err != nil {
 			return 0, nil, err
 		}
@@ -194,7 +206,7 @@ func (w *work) keepInput(element string, values map[string]string) error {
 }
 
 // noOpenOnboarding prevents a second case for the same person and entry date.
-func noOpenOnboarding(tx *store.Tx, values map[string]string) error {
+func noOpenOnboarding(tx *store.Tx, actor Actor, values map[string]string) error {
 	running, err := tx.Cases.Find(store.Eq{"type": model.Onboarding, "status": model.CaseRunning})
 	if err != nil {
 		return err
@@ -206,8 +218,7 @@ func noOpenOnboarding(tx *store.Tx, values map[string]string) error {
 		}
 		if strings.EqualFold(employee.FirstName, values["firstName"]) && strings.EqualFold(employee.LastName, values["lastName"]) &&
 			employee.EntryDate == model.Date(values["entryDate"]) {
-			return &Error{Code: Conflict, CaseNumber: c.Number,
-				Message: texts.OnboardingExists.With(c.Number, employee.Name())}
+			return caseConflict(tx, actor, c, texts.OnboardingExists, employee)
 		}
 	}
 	return nil
@@ -215,7 +226,7 @@ func noOpenOnboarding(tx *store.Tx, values map[string]string) error {
 
 // findEmployee looks for the person who leaves. A person with a running case
 // cannot leave: the onboarding must end first, and one offboarding is enough.
-func findEmployee(tx *store.Tx, values map[string]string) (employee model.Employee, err error) {
+func findEmployee(tx *store.Tx, actor Actor, values map[string]string) (employee model.Employee, err error) {
 	where, field := store.Eq{"personnel_no": values["personnelNumber"]}, "personnelNumber"
 	if values["personnelNumber"] == "" {
 		where, field = store.Eq{"login": strings.ToLower(values["login"])}, "login"
@@ -231,10 +242,12 @@ func findEmployee(tx *store.Tx, values map[string]string) (employee model.Employ
 		return employee, &Error{Code: NotFound, Field: field, Message: texts.PersonUnknown.With(values[field])}
 	}
 	employee = found[len(found)-1]
+	if !actor.seesPerson(employee) {
+		return model.Employee{}, &Error{Code: NotFound, Field: field, Message: texts.PersonUnknown.With(values[field])}
+	}
 	running, err := store.One(tx.Cases, store.Eq{"employee_id": employee.ID, "status": model.CaseRunning})
 	if err == nil {
-		return employee, &Error{Code: Conflict, CaseNumber: running.Number,
-			Message: texts.CaseExists.With(running.Number, employee.Name())}
+		return employee, caseConflict(tx, actor, running, texts.CaseExists, employee)
 	}
 	if !errors.Is(err, store.ErrNotFound) {
 		return employee, err

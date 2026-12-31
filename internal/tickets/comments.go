@@ -23,10 +23,7 @@ func (on CommentOn) place(tx *store.Tx, actor Actor) (c model.Case, ticket model
 		return c, ticket, invalidField("ticket", texts.CommentPlace)
 	}
 	if on.Case != "" {
-		c, err = store.One(tx.Cases, store.Eq{"number": on.Case})
-		if errors.Is(err, store.ErrNotFound) {
-			err = fail(NotFound, texts.CaseUnknown, on.Case)
-		}
+		c, err = findWholeCase(tx, actor, on.Case)
 		return c, ticket, err
 	}
 	if ticket, err = readableTicket(tx, actor, on.Ticket); err != nil {
@@ -118,6 +115,11 @@ func (s *Service) onComment(ctx context.Context, actor Actor, id int64, log text
 		}
 		if err != nil {
 			return err
+		}
+		if visible, err := actor.seesComment(tx, comment); err != nil {
+			return err
+		} else if !visible {
+			return fail(NotFound, texts.CommentUnknown)
 		}
 		if !actor.Wrote(comment) {
 			return fail(Forbidden, texts.CommentNotYours)

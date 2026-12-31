@@ -7,7 +7,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ItzEmoji/onboarding-surwerk/internal/accounts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/admin"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/directory"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
@@ -520,125 +519,7 @@ func (r *apiRequest) testSettings() error {
 	return nil
 }
 
-// Tokens
-
-type tokenJSON struct {
-	ID             int64              `json:"id"`
-	Kind           model.TokenKind    `json:"kind"`
-	Name           string             `json:"name"`
-	Owner          string             `json:"owner"`
-	Permissions    []model.Permission `json:"permissions"`
-	AllowedFrom    []string           `json:"allowedFrom"`
-	HRConfirmation bool               `json:"hrConfirmation"`
-	CreatedAt      *time.Time         `json:"createdAt"`
-	ExpiresAt      *time.Time         `json:"expiresAt"`
-	LastUsedAt     *time.Time         `json:"lastUsedAt"`
-	Revoked        bool               `json:"revoked"`
-}
-
-func newToken(t accounts.OwnedToken) tokenJSON {
-	return tokenJSON{t.ID, t.Kind, t.Name, t.Owner, listJSON(t.Permissions, same), listJSON(t.AllowedFrom, same), t.HRConfirmation,
-		moment(t.CreatedAt), moment(t.ExpiresAt), moment(t.LastUsedAt), t.Revoked}
-}
-
-func (r *apiRequest) tokens(ownerID int64) error {
-	tokens, err := r.server.Accounts.Tokens(r.Context(), ownerID)
-	if err != nil {
-		return err
-	}
-	return writeList(r, listOf{"tokens", []string{"createdAt", "expiresAt", "lastUsedAt", "name"}, []string{"kind", "revoked"}}, listJSON(tokens, newToken))
-}
-
-func (r *apiRequest) listTokens() error { return r.tokens(0) }
-
-// createToken makes a token that can never do more than the present one.
-func (r *apiRequest) createToken(kind model.TokenKind) error {
-	object, err := r.body()
-	if err != nil {
-		return err
-	}
-	token := model.APIToken{Kind: kind}
-	list := func(name string) (values []string, err error) {
-		given, _ := object[name].([]any)
-		if object[name] != nil && given == nil {
-			return nil, &tickets.Error{Code: tickets.Invalid, Field: name, Message: texts.APIListOfTexts.With(name)}
-		}
-		for _, entry := range given {
-			text, isText := entry.(string)
-			if !isText {
-				return nil, &tickets.Error{Code: tickets.Invalid, Field: name, Message: texts.APIListOfTexts.With(name)}
-			}
-			values = append(values, text)
-		}
-		delete(object, name)
-		return values, nil
-	}
-	permissions, err := list("permissions")
-	if err != nil {
-		return err
-	}
-	for _, permission := range permissions {
-		token.Permissions = append(token.Permissions, model.Permission(permission))
-	}
-	if token.AllowedFrom, err = list("allowedFrom"); err != nil {
-		return err
-	}
-	known := []string{"name", "days"}
-	if kind == model.ServiceToken {
-		known = append(known, "hrConfirmation")
-	}
-	for name := range object {
-		if !slices.Contains(known, name) {
-			return &tickets.Error{Code: tickets.Invalid, Field: name, Message: texts.FieldUnknown.With(name)}
-		}
-	}
-	values, err := plainValues(object)
-	if err != nil {
-		return err
-	}
-	token.Name, token.HRConfirmation = values["name"], values["hrConfirmation"] == "true"
-	days := accounts.DefaultTokenDays
-	if values["days"] != "" {
-		days, _ = strconv.Atoi(values["days"]) // 0 is refused
-	}
-	owner := r.owner
-	owner.Name = r.actor.Name()
-	secret, created, err := r.server.Accounts.CreateTokenWith(r.Context(), r.token, owner, token, days)
-	if err != nil {
-		return tokenProblem(err)
-	}
-	writeJSON(r.w, http.StatusCreated, struct {
-		tokenJSON
-		Token string `json:"token"`
-	}{newToken(accounts.OwnedToken{APIToken: created, Owner: r.owner.Name}), secret})
-	return nil
-}
-
-func (r *apiRequest) createServiceToken() error { return r.createToken(model.ServiceToken) }
-
 func forbidden(text texts.Text) error { return apiProblem(tickets.Forbidden, text) }
-
-func (r *apiRequest) createSCIMToken() error {
-	owner := r.owner
-	owner.Name = r.actor.Name()
-	secret, err := r.server.Accounts.CreateSCIMToken(r.Context(), owner)
-	if err != nil {
-		return err
-	}
-	writeJSON(r.w, http.StatusCreated, map[string]string{"token": secret})
-	return nil
-}
-
-func (r *apiRequest) revokeToken() error {
-	id, err := r.id()
-	if err != nil {
-		return err
-	}
-	if err := r.server.Accounts.RevokeToken(r.Context(), r.admin(), id); err != nil {
-		return err
-	}
-	return r.nothing()
-}
 
 // Operation
 

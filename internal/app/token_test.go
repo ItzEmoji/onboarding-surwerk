@@ -159,7 +159,8 @@ func TestToken_ExpiresAndCanBeRevoked(t *testing.T) {
 		r.RemoteAddr = "198.51.100.1:5000"
 		r.Header.Set("Authorization", "Bearer "+short)
 	}
-	c.problem("GET", "/api/v1/cases", nil, http.StatusForbidden, "forbidden", "from this address")
+	c.problem("GET", "/api/v1/cases", nil, http.StatusUnauthorized, "unauthorized", "")
+	admin.get("/admin/log?search=refused", http.StatusOK, "It does not work from this address. Address: 198.51.100.1")
 	c.with(short)
 
 	// Somebody else cannot revoke it. The page of the owner names the ID.

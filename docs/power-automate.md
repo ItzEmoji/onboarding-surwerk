@@ -237,8 +237,8 @@ Finance receives a ticket for the missing IBAN.
 | Status | Meaning | Solution |
 |---|---|---|
 | `400` | The request has the wrong format | Check the names of the columns and the date format `yyyy-MM-dd` |
-| `401` | Token missing, wrong, revoked or expired | Create a new token and save it with `-SaveToken`. Variant A: the key must start with `Bearer ` |
-| `403` | The token lacks `cases:create`, or the address is not allowed | Compare the token in the administration with step 1 |
+| `401` | Token missing, wrong, revoked, expired or not valid from this address | The audit log names the reason. Create a new token and save it with `-SaveToken`. Variant A: the key must start with `Bearer ` |
+| `403` | The token lacks `cases:create`, or the settings of the API do not allow the address | Compare the token in the administration with step 1 |
 | `404` | The login name of the employee is unknown | Compare it with the case of the onboarding |
 | `409` | A case for this person is already running | Open the case with the number from the message |
 | `422` | A value is wrong or missing | The message names the field |

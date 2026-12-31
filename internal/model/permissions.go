@@ -305,7 +305,7 @@ type Grant struct {
 // Allows is the only place that decides whether a request has a permission. A
 // service token belongs to nobody, an administrator has chosen its permissions.
 func (g Grant) Allows(permission Permission) bool {
-	return slices.Contains(g.Token.Permissions, permission) && permission.Known() && (g.Token.Kind == ServiceToken || g.Owner.May(permission))
+	return slices.Contains(g.Token.Permissions, permission) && permission.Known() && !g.Token.Restrictions.Excludes(permission) && (g.Token.Kind == ServiceToken || g.Owner.May(permission))
 }
 
 // Permissions returns everything that the request may do.

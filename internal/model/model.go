@@ -514,8 +514,10 @@ type APIToken struct {
 	Scheme         int          `db:"scheme"`            // which names the permissions have, see TokenScheme
 	AllowedFrom    []string     `db:"allowed_from,json"` // networks; empty means everywhere
 	HRConfirmation bool         `db:"hr_confirmation"`   // a new case waits until HR has checked the data
+	Restrictions   Restrictions `db:"restrictions,json"`
 	CreatedAt      time.Time    `db:"created_at"`
-	ExpiresAt      time.Time    `db:"expires_at"`
+	ValidFrom      time.Time    `db:"valid_from,null"` // zero is from its creation
+	ExpiresAt      time.Time    `db:"expires_at,null"` // zero is never
 	LastUsedAt     time.Time    `db:"last_used_at,null"`
 	Revoked        bool         `db:"revoked"`
 }
