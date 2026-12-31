@@ -14,7 +14,7 @@ foreach ($version in '0.0.1', '0.0.2') {
     Move-Item out\* "releases\$version"
 }
 # Higher than every released version, for the upgrade from one of them.
-Invoke-Checked dotnet build installer/msi -c Release -p:MsiVersion=99.0.0
+Invoke-Checked dotnet build installer/msi -c Release "-p:MsiVersion=99.0.0"
 $null = New-Item -ItemType Directory -Force releases\99.0.0
 Move-Item out\*.msi releases\99.0.0
 Get-ChildItem releases -Recurse -File | Select-Object FullName, Length | Format-Table -AutoSize
