@@ -172,18 +172,8 @@ Archiv ausführen und dann wie oben installieren. MySQL, Datenbank und `config.t
 & 'C:\Program Files\SurrwerkTickets\install.ps1' -Action Uninstall
 ```
 
-| Auswahl | Entfernt | Name in der Antwortdatei |
-|---|---|---|
-| `program` (Standard) | Programm, Dienst, Firewall-Regel. Alle Daten bleiben | `remove` |
-| `selection` | fragt für jeden Teil | `remove`, dann `removeProgram`, `removeData`, `removeMySql` |
-| `everything` | auch Datenbank, Konfiguration, Bilder, Protokolle und MySQL | `remove` |
-
-- Bevor Daten gelöscht werden, bietet es eine Sicherung in `C:\ProgramData\SurrwerkTickets-backup` an (`backup`), und der Name der Datenbank muss eingetippt werden (`confirmDatabase`).
-- Entfernt wird nur, was das Installationsprogramm erstellt hat. Ein MySQL-Server oder Zertifikat, das schon da war, wird nie angefasst, und MySQL
-  bleibt, wenn es andere Datenbanken enthält.
-- Zum Active Directory gibt es immer eine eigene Frage (`removeDirectory`, Standard `no`). Konten von Mitarbeitenden werden **nie** gelöscht.
-  Gruppen mit Mitgliedern und eine OU mit Objekten bleiben.
-- Am Schluss zeigt eine Liste, was entfernt wurde und was noch da ist.
+Das Skript fragt, was entfernt werden soll. Die Datenbank ist zu Beginn gewählt, mit einer Sicherung davor. [Deinstallation](deinstallation.md) beschreibt jeden Teil,
+die Reihenfolge und die Parameter für Skripte.
 
 **Windows-Einstellungen → Installierte Apps** entfernt Programm und Dienst und behält alles andere. Um den Rest später zu entfernen, `install.ps1` aus einem
 Release erneut starten.

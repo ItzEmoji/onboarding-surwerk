@@ -185,6 +185,7 @@ The checks install the program for real on a throwaway Windows Server of GitHub,
 | Document | Content |
 |---|---|
 | [installation.md](docs/installation.md) | Install, update, repair, uninstall, troubleshooting |
+| [uninstall.md](docs/uninstall.md) | What an uninstall removes, backup, parameters |
 | [process.md](docs/process.md) | Every BPMN element with its German label, English title, implementation and test |
 | [user-guide.md](docs/user-guide.md) | Guide for every role |
 | [api.md](docs/api.md) | API tokens, permissions, use from scripts |
