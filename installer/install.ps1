@@ -79,6 +79,26 @@ function Get-Release {
     $folder
 }
 
+# Windows marks every file of an archive from the internet, and RemoteSigned then refuses the modules. Whoever starts this
+# script trusts the archive, so the mark is removed, but only from files that are exactly as they were delivered.
+function Unblock-Archive([string] $Folder) {
+    $list = Join-Path $Folder 'files.sha256'
+    if (-not (Test-Path -LiteralPath $list)) { return }
+    foreach ($line in Get-Content -LiteralPath $list) {
+        if ($line -notmatch '^([0-9a-f]{64})\s+(.+)$') { continue }
+        $sum, $name = $Matches[1], $Matches[2]
+        $path = Join-Path $Folder $name
+        if (-not (Test-Path -LiteralPath $path) -or -not (Get-Item -LiteralPath $path -Stream Zone.Identifier -ErrorAction SilentlyContinue)) { continue }
+        if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $sum) { throw "$name was changed or is damaged. Unpack the archive again." }
+        Unblock-File -LiteralPath $path
+    }
+}
+
+# The version of the files beside this script, or nothing for a development build.
+function Get-ArchiveVersion {
+    if ("$(& "$PSScriptRoot\surrwerk-tickets.exe" --version)" -match '\d+\.\d+\.\d+') { $Matches[0] }
+}
+
 function Test-Administrator {
     $principal = New-Object Security.Principal.WindowsPrincipal ([Security.Principal.WindowsIdentity]::GetCurrent())
     $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -107,9 +127,33 @@ function Read-Answer([string] $Name, [string] $Question, $Default, [string[]] $C
 }
 
 function Read-Secret([string] $Name, [string] $Question) {
-    if ($GivenAnswers.ContainsKey($Name)) { return ConvertTo-SecureString $GivenAnswers[$Name] -AsPlainText -Force }
+    if ($GivenAnswers.ContainsKey($Name)) {
+        if (-not $GivenAnswers[$Name]) { return New-Object securestring }
+        return ConvertTo-SecureString $GivenAnswers[$Name] -AsPlainText -Force
+    }
     if ($Unattended) { throw "The answer file needs '$Name': $Question" }
     Read-Host "  $Question" -AsSecureString
+}
+
+# The service account was there before, so only a person knows its password. Trying it at once is better than failing at the end.
+function Read-ServicePassword($Setup) {
+    $login = $Setup.Answers.serviceAccount
+    $Setup.Answers.resetServicePassword = $false
+    $Setup.Answers.Remove('servicePassword')
+    $question = "Password of the existing account $login"
+    if ($Setup.Answers.createDirectoryObjects) { $question += ' (empty: set a new random one)' }
+    foreach ($attempt in 1..3) {
+        $password = Read-Secret servicePassword $question
+        if ($password.Length -eq 0) {
+            if ($Setup.Answers.createDirectoryObjects) { $Setup.Answers.resetServicePassword = $true; return }
+            Write-Host '  The password is needed.' -ForegroundColor Yellow
+            continue
+        }
+        if (Test-AccountPassword $Setup $password) { $Setup.Answers.servicePassword = $password; return }
+        if ($Unattended -or $GivenAnswers.ContainsKey('servicePassword')) { break }
+        Write-Host "  The domain does not accept this password for $login." -ForegroundColor Yellow
+    }
+    throw "The password of $login is missing or wrong."
 }
 
 function Confirm-Plan([string] $Question) { $Unattended -or (Read-Answer '' $Question 'yes' @('yes', 'no')) -eq 'yes' }
@@ -186,7 +230,7 @@ function Read-InstallAnswers($Setup) {
     $answers.serviceAccount = Read-Answer serviceAccount 'Login name of the service account' $answers.serviceAccount
     if ($answers.serviceAccount -notmatch '^[A-Za-z0-9._-]{1,20}$') { throw "This is not possible as a login name: $($answers.serviceAccount)" }
     $exists = -not $answers.createDirectoryObjects -or ((Test-DirectoryModule) -and (Find-Account $answers.serviceAccount) -and -not $Setup.State.created.serviceAccount)
-    if ($exists) { $answers.servicePassword = Read-Secret servicePassword "Password of the existing account $($answers.serviceAccount)" }
+    if ($exists) { Read-ServicePassword $Setup }
 }
 
 # Passwords stay out of the file.
@@ -334,17 +378,20 @@ function Invoke-Main {
     if (-not (Test-Administrator)) {
         Write-Host "`nThis needs administrator rights, because it installs programs and services or reads their protected files." -ForegroundColor Yellow
         if ($Unattended -or (Read-Host '  Start again as administrator? [yes] / no') -like 'n*') { throw 'Start PowerShell as administrator and run the script again.' }
+        Unblock-File -LiteralPath $PSCommandPath # the new window would refuse a marked file
         $arguments = "-NoProfile -ExecutionPolicy RemoteSigned -File `"$PSCommandPath`" -Action $Action -KeepOpen"
         if ($Version) { $arguments += " -Version $Version" }
         if ($Offline) { $arguments += " -Offline `"$((Resolve-Path $Offline).ProviderPath.TrimEnd('\'))`"" }
         if ($AnswerFile) { $arguments += " -AnswerFile `"$((Resolve-Path $AnswerFile).ProviderPath)`"" }
         if ($WhatIf) { $arguments += ' -WhatIf' }
         Start-Process powershell.exe -Verb RunAs -ArgumentList $arguments
+        $script:KeepOpen = $false
         return
     }
 
     # Alone, or for an update, the script first gets a release and then starts the one inside.
     $complete = (Test-Path "$PSScriptRoot\modules\Common.ps1") -and (Test-Path "$PSScriptRoot\surrwerk-tickets.exe")
+    if ($complete -and $Version -and $Version -ne (Get-ArchiveVersion)) { $complete = $false }
     if (-not $ReleaseFolder -and ($Action -eq 'Update' -or -not $complete)) {
         $folder = Get-Release
         try {
@@ -368,7 +415,9 @@ function Invoke-Main {
     $installed = Get-InstalledProgram
     $msi = $null
     if ($ReleaseFolder) { $msi = Get-ChildItem "$ReleaseFolder\SurrwerkTickets-*.msi" | Select-Object -First 1 }
-    if ($msi) { $Setup.Version = $msi.BaseName -replace '^SurrwerkTickets-' } else { $Setup.Version = $installed.DisplayVersion }
+    if ($msi) { $Setup.Version = $msi.BaseName -replace '^SurrwerkTickets-' } else { $Setup.Version = Get-ArchiveVersion }
+    if (-not $Setup.Version) { $Setup.Version = $installed.DisplayVersion }
+    if (-not $Setup.Version) { throw 'These files belong to no release. Start the install.ps1 of a release.' }
     if ($installed.InstallLocation) { $Setup.ProgramFolder = $installed.InstallLocation.TrimEnd('\') }
     $Setup.Program = "$($Setup.ProgramFolder)\surrwerk-tickets.exe"
     $Setup.State = Read-State $Setup.StatePath
@@ -397,6 +446,7 @@ function Invoke-Main {
 }
 
 if (Test-Path "$PSScriptRoot\modules\Common.ps1") {
+    Unblock-Archive $PSScriptRoot
     foreach ($module in @('Common') + $Modules) { . "$PSScriptRoot\modules\$module.ps1" }
 }
 if ($MyInvocation.InvocationName -eq '.') { return } # the tests only want the functions

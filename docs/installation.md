@@ -16,12 +16,14 @@ If you prefer to do every step yourself, see [Manual installation](#manual-insta
 | Start | Download `install.ps1` from the [latest release](https://github.com/ItzEmoji/onboarding-surwerk/releases/latest) and run it | Download `SurrwerkTickets-<version>.msi` and double-click it |
 | Then | It downloads and checks the other files itself | Leave “Continue setup” selected on the last page |
 
-For the script, open PowerShell in the folder of the download. Windows blocks scripts from the internet until you allow this one:
+For the script, open PowerShell in the folder of the download. This line allows this one file and
+runs it. It applies only to this start and changes no setting of Windows, also where scripts are switched off:
 
 ```powershell
-Unblock-File .\install.ps1
-.\install.ps1
+powershell -ExecutionPolicy RemoteSigned -Command "Unblock-File .\install.ps1; .\install.ps1"
 ```
+
+If you have unpacked the `.zip` instead, double-click `install.cmd` in it. It does the same.
 
 Without parameters, it shows a menu. It asks for administrator rights itself. Windows PowerShell 5.1, which is part of the server, is enough.
 
@@ -54,7 +56,7 @@ file, and nothing happens before you confirm.
 | Create the OU, the groups and a service account? | `yes` | `createDirectoryObjects`: `yes`, `no` |
 | Name of the OU, directly below the domain | `Surrwerk` | `ouName` |
 | Login name of the service account | `svc-surrwerk` | `serviceAccount` |
-| Password of the service account. Only if the account was there before | | `servicePassword` |
+| Password of the service account. Only if the account was there before. It is tried at once | Empty: the account gets a new random password. Other programs that use it need it too | `servicePassword`, also `""` |
 
 The installer finds out the domain, the domain controller and the base DN itself, and creates random passwords.
 
@@ -194,6 +196,7 @@ Download `surrwerk-tickets_v<version>_windows_amd64.zip` of the release, [compar
 PowerShell 7 as administrator in the unpacked folder. `Get-Help <script> -Full` describes each script, and `-WhatIf` shows its changes.
 
 ```powershell
+Set-ExecutionPolicy RemoteSigned -Scope Process   # only for this window
 Get-ChildItem -Recurse *.ps1 | Unblock-File
 
 # 1. Check what is missing. Changes nothing.
@@ -235,7 +238,10 @@ start it again: it continues at the failed step. Details are in `C:\ProgramData\
 
 | Problem | Solution |
 |---|---|
-| “cannot be loaded … not digitally signed” | `Unblock-File .\install.ps1`, only for this one file |
+| “cannot be loaded … not digitally signed” or “running scripts is disabled” | Use the line at the top of this page, or `install.cmd` from the archive |
+| The same message although you did | A group policy decides (`Get-ExecutionPolicy -List`, `MachinePolicy` or `UserPolicy`). Ask whoever manages it, or use the MSI and set up the rest by hand |
+| “… was changed or is damaged” | Unpack the archive again. A file is not the one that was delivered |
+| “The password of … is missing or wrong” | Type it again, or press Enter to give the account a new one |
 | “The checksum … is wrong” | Download again. If it stays wrong, do not use the file and open an issue |
 | “This release has no installer” | The release is older than the installer. Choose a later one |
 | “Port … used by …” | Choose another port, or stop the program that is named |

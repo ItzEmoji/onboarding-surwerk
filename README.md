@@ -25,7 +25,7 @@ On a Windows Server 2025. **Create a snapshot of the VM first.** Everything else
 **With the script**
 
 1. Download `install.ps1` from the [latest release](https://github.com/ItzEmoji/onboarding-surwerk/releases/latest).
-2. Open PowerShell in that folder and run `Unblock-File .\install.ps1`, then `.\install.ps1`.
+2. Open PowerShell in that folder and run `powershell -ExecutionPolicy RemoteSigned -Command "Unblock-File .\install.ps1; .\install.ps1"`.
 3. Choose **Install** and answer the questions. Enter takes the suggestion.
 4. Read the plan and confirm it.
 5. The browser opens. Follow the [first-run setup](docs/first-run-setup.md).

@@ -57,7 +57,23 @@ Describe 'Scripts' {
     }
     It 'never turns off a security feature' {
         $text = (Get-ChildItem "$PSScriptRoot/.." -Recurse -Filter *.ps1 | Where-Object Name -NotLike '*.Tests.ps1' | Get-Content -Raw) -join "`n"
-        $text | Should -Not -Match 'SkipCertificateCheck|ServerCertificateValidationCallback|ExecutionPolicy (Bypass|Unrestricted)|Set-MpPreference|-Profile Any'
+        $text += Get-Content "$PSScriptRoot/../install.cmd" -Raw
+        $text | Should -Not -Match 'SkipCertificateCheck|ServerCertificateValidationCallback|ExecutionPolicy (Bypass|Unrestricted)|Set-MpPreference|-Profile Any|Set-ExecutionPolicy'
+    }
+    It 'removes the mark of the internet only from files that were not changed' {
+        $folder = Join-Path $TestDrive 'archive'
+        $null = New-Item -ItemType Directory $folder
+        Set-Content "$folder\good.ps1" 'good'
+        Set-Content "$folder\files.sha256" "$((Get-FileHash "$folder\good.ps1").Hash.ToLower())  good.ps1"
+        Set-Content "$folder\good.ps1" -Stream Zone.Identifier "[ZoneTransfer]`r`nZoneId=3"
+        Set-Content "$folder\foreign.ps1" 'foreign'
+        Set-Content "$folder\foreign.ps1" -Stream Zone.Identifier "[ZoneTransfer]`r`nZoneId=3"
+        Unblock-Archive $folder
+        Get-Item "$folder\good.ps1" -Stream Zone.Identifier -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
+        Get-Item "$folder\foreign.ps1" -Stream Zone.Identifier -ErrorAction SilentlyContinue | Should -Not -BeNullOrEmpty
+        Set-Content "$folder\good.ps1" 'changed'
+        Set-Content "$folder\good.ps1" -Stream Zone.Identifier "[ZoneTransfer]`r`nZoneId=3"
+        { Unblock-Archive $folder } | Should -Throw '*good.ps1 was changed*'
     }
 }
 
@@ -293,6 +309,56 @@ Describe 'Active Directory' {
         $Setup.Remove = 'program', 'data', 'directory'
         Uninstall-ActiveDirectory $Setup | Should -BeNullOrEmpty
         Should -Invoke Remove-ADUser -Times 0 -Exactly
+    }
+}
+
+Describe 'Existing service account' {
+    BeforeEach {
+        $Setup = New-TestSetup
+        $Setup.Answers.directory = 'yes'
+        $GivenAnswers = @{}
+        $Unattended = $false
+        Mock Find-Account { [pscustomobject]@{ SID = 'S-1-5-21-1-2-3-1000' } }
+        Mock Test-DirectoryModule { $true }
+        Mock Set-ADAccountPassword { }
+        Mock New-ADUser { }
+        Mock Get-ADGroup { 'group' }
+        Mock Get-ADOrganizationalUnit { 'ou' }
+        Mock Grant-DirectoryRights { }
+    }
+    It 'asks again after a wrong password, before anything is changed' {
+        $script:answers = @('wrong', 'right')
+        Mock Read-Host { $next, $script:answers = $script:answers; ConvertTo-SecureString $next -AsPlainText -Force }
+        Mock Test-AccountPassword { (ConvertTo-PlainText $Password) -eq 'right' }
+        Read-ServicePassword $Setup
+        ConvertTo-PlainText $Setup.Answers.servicePassword | Should -Be 'right'
+        Install-ActiveDirectory $Setup
+        Should -Invoke Set-ADAccountPassword -Times 0 -Exactly
+    }
+    It 'refuses a wrong password from the answer file at once' {
+        $GivenAnswers = @{ servicePassword = 'wrong' }
+        $Unattended = $true
+        Mock Test-AccountPassword { $false }
+        { Read-ServicePassword $Setup } | Should -Throw '*missing or wrong*'
+        Should -Invoke Test-AccountPassword -Times 1 -Exactly
+    }
+    It 'gets a new password for an empty answer, and the plan says so' {
+        Mock Read-Host { New-Object securestring }
+        Read-ServicePassword $Setup
+        (Test-ActiveDirectory $Setup | Where-Object What -like 'Service account*').State | Should -Be 'Change'
+        Install-ActiveDirectory $Setup
+        Should -Invoke Set-ADAccountPassword -Times 1 -Exactly
+        Should -Invoke New-ADUser -Times 0 -Exactly
+        $Setup.Answers.servicePassword.Length | Should -BeGreaterThan 20
+        $Setup.State.created.ContainsKey('serviceAccount') | Should -BeFalse
+    }
+    It 'needs the password if the installer may not change Active Directory' {
+        $Setup.Answers.createDirectoryObjects = $false
+        Mock Read-Host { New-Object securestring }
+        { Read-ServicePassword $Setup } | Should -Throw '*missing or wrong*'
+    }
+    It 'is reported by Repair, which does not ask' {
+        (Test-Configuration $Setup | Where-Object What -like 'Connection*').State | Should -Be 'Blocked'
     }
 }
 

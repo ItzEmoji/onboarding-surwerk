@@ -28,7 +28,10 @@ function Invoke-Installer([string] $Script, [string[]] $Arguments, [hashtable] $
     $Answers | ConvertTo-Json | Set-Content $file -Encoding ascii
     Write-Host "`n> install.ps1 $Arguments" -ForegroundColor Cyan
     $ErrorActionPreference = 'Continue'
-    & $Shell -NoProfile -ExecutionPolicy RemoteSigned -File $Script @Arguments -Unattended -AnswerFile $file 2>&1 | ForEach-Object { "$_" } | Tee-Object -Variable output | Out-Host
+    $command = @($Shell, '-NoProfile', '-ExecutionPolicy', 'RemoteSigned', '-File', $Script)
+    if ($Script -like '*.cmd') { $command = @($Script) }
+    $program, $options = $command
+    & $program @options @Arguments -Unattended -AnswerFile $file 2>&1 | ForEach-Object { "$_" } | Tee-Object -Variable output | Out-Host
     $code = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
     if ($code -ne $Expected) {
@@ -139,7 +142,13 @@ Assert-That 'the data is still there' ((Get-Page '/login') -notmatch 'One-time c
 Write-Host "`nUninstall the program only"
 $null = Invoke-Installer $start (@('-Action', 'Uninstall') + $from)
 Assert-That 'the program is gone, the data is still there' (-not (Get-Service SurrwerkTickets -ErrorAction SilentlyContinue) -and (Test-Path "$data\config.toml") -and (Get-Service MySQL84).Status -eq 'Running')
-$null = Invoke-Installer $start (@('-Action', 'Install') + $from)
+
+# Like an archive that a person has downloaded and unpacked with the Explorer: every file is marked, and the version is not in an MSI beside it.
+$archive = Join-Path $env:RUNNER_TEMP 'archive'
+Expand-Archive "$Releases\0.0.2\surrwerk-tickets_v0.0.2_windows_amd64.zip" $archive
+Get-ChildItem $archive -Recurse -File | ForEach-Object { Set-Content -LiteralPath $_.FullName -Stream Zone.Identifier "[ZoneTransfer]`r`nZoneId=3" }
+$output = Invoke-Installer "$archive\install.cmd" (@('-Action', 'Install') + $from)
+Assert-That 'the unpacked archive knows its version and starts although it is marked' ($output -match 'Create +Surrwerk Tickets 0\.0\.2')
 Assert-That 'installing again finds the data, without a new setup' ((Get-Page '/login') -notmatch 'One-time code' -and -not (Test-Path "$data\setup-code.txt"))
 
 Write-Host "`nUninstall everything"

@@ -25,7 +25,7 @@ Auf einem Windows Server 2025. **Vorher einen Snapshot der VM erstellen.** Alles
 **Mit dem Skript**
 
 1. `install.ps1` vom [neusten Release](https://github.com/ItzEmoji/onboarding-surwerk/releases/latest) herunterladen.
-2. PowerShell in diesem Ordner öffnen und `Unblock-File .\install.ps1`, dann `.\install.ps1` ausführen.
+2. PowerShell in diesem Ordner öffnen und `powershell -ExecutionPolicy RemoteSigned -Command "Unblock-File .\install.ps1; .\install.ps1"` ausführen.
 3. **Install** wählen und die Fragen beantworten. Enter übernimmt den Vorschlag.
 4. Den Plan lesen und bestätigen.
 5. Der Browser öffnet sich. Der [Ersteinrichtung](ersteinrichtung.md) folgen.
