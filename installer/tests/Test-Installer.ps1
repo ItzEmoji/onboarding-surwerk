@@ -230,7 +230,10 @@ $page = Wait-Page 'Is this right?'
 Push-Button $page 'Delete the database permanently'
 Push-Button $page 'Uninstall'
 Push-Button (Wait-Page 'Nothing was deleted yet' '' 180) '*Cancel*'
-$page = Wait-Page 'The program was not removed' '4-failed' 120
+# Windows Installer tries for a while to start the service again, which cannot succeed without MySQL.
+$watch = [Diagnostics.Stopwatch]::StartNew()
+$page = Wait-Page 'The program was not removed' '4-failed' 400
+Write-Host "  Restored after $([int] $watch.Elapsed.TotalSeconds) s"
 Assert-That 'cancelling keeps the program' (Test-Path $program)
 Assert-That 'and the configuration' (Test-Path "$data\config.toml")
 Write-Host "  The service without MySQL: $((Get-Service SurrwerkTickets).Status)"
