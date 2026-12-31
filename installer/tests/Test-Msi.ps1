@@ -16,6 +16,10 @@ $program = "$env:ProgramFiles\SurrwerkTickets\surrwerk-tickets.exe"
 $data = "$env:ProgramData\SurrwerkTickets"
 $uninstall = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'
 
+# msiexec accepts only backslashes.
+$Old = (Resolve-Path $Old).Path
+$New = (Resolve-Path $New).Path
+
 function Assert-That([string] $What, [bool] $Condition) {
     if (-not $Condition) { throw "FAILED: $What" }
     "  ok  $What"
