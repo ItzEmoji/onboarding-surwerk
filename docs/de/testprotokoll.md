@@ -23,6 +23,10 @@ Go 1.27.5, PowerShell 7.7.1. MySQL: 8.4.13 für die Ergebnisse vom 25.12.2026, 8
 | Pester-Tests mit dem Import aus Forms | alle bestanden | 68 von 68 bestanden | 30.12.2026 |
 | Anfragen aus der SCIM-Dokumentation von Microsoft | Konto erstellt, geändert, geschlossen und wieder geöffnet | wie erwartet, gegen das Programm im Test | 30.12.2026 |
 | Deutsche Oberfläche: `go test ./...` (jede Seite als jeder Demo-Benutzer), Linter, Pester, Speichertests mit MySQL 8.4.7 | alle bestanden, keine Meldung | alle bestanden, 0 Meldungen, 68 von 68, 13 von 13 | 30.12.2026 |
+| Installationsprogramm mit simulierten Systemaufrufen (Pester 5), in Windows PowerShell 5.1 und PowerShell 7 | alle bestanden | alle bestanden | 31.12.2026 |
+| MSI auf einem Windows Server 2025 von GitHub: stille Installation, Reparatur, Aktualisierung, ältere Version, Deinstallation | Dienst läuft jedes Mal, Daten bleiben, ältere Version abgelehnt | wie erwartet | 31.12.2026 |
+| `install.ps1` auf einem Windows Server 2025 von GitHub, ohne Domäne und ohne Fragen: Plan, Installation mit MySQL 8.4.11, Einrichtung über die Webseiten, zweiter Lauf, Reparatur nach absichtlichem Schaden, Aktualisierung mit Sicherung, Deinstallation des Programms, erneute Installation, vollständige Deinstallation | jeder Zustand wie in [installation.md](installation.md) beschrieben; keine Geheimnisse in Protokollen; nur eigene Teile entfernt | wie erwartet. Das MySQL des Images wurde vorher entfernt; die Dateien kamen aus einem Ordner, beide Downloads wurden separat geprüft | 31.12.2026 |
+| About-Fenster in Edge: Öffnen, Register, Tastatur, drei Arten zu schliessen, englisch hell 1280 px und deutsch dunkel 768 px | Fokus kehrt zurück, gleiche Seite | wie erwartet | 31.12.2026 |
 
 Welcher Test welches Element abdeckt, steht in [prozess.md](prozess.md).
 
