@@ -17,7 +17,7 @@ Start it in one of these ways. All of them open the same pages:
 | 4. Result | What was removed, what is still there and where, and the path of the backup |
 
 Until you press **Uninstall** on page 2, nothing changes. If the database cannot be reached after that, a message offers **Retry**, **Ignore** (keep the database
-and continue) and **Abort** (the program stays).
+and continue) and **Cancel** (the program stays).
 
 The same is possible as text in PowerShell:
 

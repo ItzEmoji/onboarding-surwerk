@@ -201,9 +201,9 @@
       <!-- Page 4 -->
       <Dialog Id="RemovedDlg" Width="370" Height="270" Title="Uninstall [ProductName]">
         <Control Id="DoneTitle" Type="Text" X="20" Y="50" Width="330" Height="12" NoPrefix="yes" Text="{\Strong}Removed" />
-        <Control Id="Done" Type="Text" X="20" Y="62" Width="330" Height="62" NoPrefix="yes" Text="[RESULTREMOVED]" />
-        <Control Id="KeptTitle" Type="Text" X="20" Y="126" Width="330" Height="12" NoPrefix="yes" Text="{\Strong}Still there" />
-        <Control Id="Kept" Type="Text" X="20" Y="138" Width="330" Height="54" NoPrefix="yes" Text="[RESULTKEPT]" />
+        <Control Id="Done" Type="Text" X="20" Y="62" Width="330" Height="34" NoPrefix="yes" Text="[RESULTREMOVED]" />
+        <Control Id="KeptTitle" Type="Text" X="20" Y="98" Width="330" Height="12" NoPrefix="yes" Text="{\Strong}Still there" />
+        <Control Id="Kept" Type="Text" X="20" Y="110" Width="330" Height="82" NoPrefix="yes" Text="[RESULTKEPT]" />
         <Control Id="Failed" Type="Text" X="20" Y="194" Width="330" Height="20" NoPrefix="yes" Hidden="yes" Text="{\Warning}Not finished: [RESULTFAILED]" ShowCondition="RESULTFAILED" />
         <Control Id="Continue" Type="CheckBox" X="20" Y="216" Width="330" Height="12" Hidden="yes" Property="CONTINUENOW" CheckBoxValue="1" Text="&amp;Continue in PowerShell and remove the rest" ShowCondition="CONTINUEFOLDER" />
         <Control Id="Finish" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Cancel="yes" Text="!(loc.WixUIFinish)">

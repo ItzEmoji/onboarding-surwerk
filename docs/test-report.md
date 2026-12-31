@@ -102,7 +102,7 @@ with a snapshot, **never the real domain controller**. Go back to the snapshot a
 | 4 | **Keep my data**, Next, Uninstall | Windows asks for administrator rights; the result names what stays. The entry disappears |
 | 5 | Install the same version again with `install.ps1` | It finds the data and offers it; old cases are there |
 | 6 | Uninstall with the ticks as they are and a folder for the backup | **Uninstall** is grey until "Delete the database permanently" is ticked. Progress shows the backup, then the deletion. The result names the backup file |
-| 7 | Snapshot. Stop the service `MySQL84`, then uninstall with the database | A message says that the service does not run. Abort: the program is still there. **Continue in PowerShell** opens a visible window with the reason |
+| 7 | Snapshot. Stop the service `MySQL84`, then uninstall with the database | A message says that the service does not run. Cancel: the program is still there. **Continue in PowerShell** opens a visible window with the reason |
 | 8 | Snapshot. **Remove everything** | The last page offers PowerShell for MySQL. The window shows each step and waits for Enter. MySQL, both folders and the scripts in `C:\Windows\Temp` are gone |
 | 9 | Look into Active Directory after step 8 | Accounts of employees and the OU with them are there. The empty groups and the service account are gone |
 | 10 | Snapshot. Update from version 0.5.1 to the current one by double-clicking the MSI | One entry in "Installed apps", with the new version. Data still there |

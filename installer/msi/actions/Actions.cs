@@ -247,8 +247,9 @@ namespace SurrwerkTickets
 
         private static MessageResult Ask(Session session, string reason, bool database)
         {
-            string text = "Nothing was deleted yet. " + reason + "\r\n\r\nRetry: try again."
-                + (database ? "\r\nIgnore: continue and keep the database." : "") + "\r\nAbort: cancel. The program stays.";
+            // The window of Windows Installer has room for about six lines.
+            string text = "Nothing was deleted yet. " + reason + "\r\n\r\n"
+                + (database ? "Ignore keeps the database and continues. " : "") + "Cancel keeps the program.";
             using (var record = new Record(0))
             {
                 record.SetString(0, Escape(text));
@@ -323,9 +324,10 @@ namespace SurrwerkTickets
                 machine.DeleteSubKeyTree(ResultKey, false);
                 using (RegistryKey key = machine.CreateSubKey(ResultKey, RegistryKeyPermissionCheck.ReadWriteSubTree, RegistryOptions.Volatile))
                 {
-                    key.SetValue("Removed", string.Join("\r\n", Get(result, "removed")));
+                    key.SetValue("Removed", string.Join(", ", Get(result, "removed")));
                     List<string> kept = Get(result, "kept");
-                    key.SetValue("Kept", kept.Count > 0 ? string.Join("\r\n", kept) : "Nothing");
+                    // The page has room for about eight lines and would run the last ones together.
+                    key.SetValue("Kept", kept.Count > 0 ? string.Join(kept.Count > 5 ? "; " : "\r\n", kept) : "Nothing");
                     key.SetValue("Failed", string.Join("\r\n", Get(result, "failed")));
                     key.SetValue("ContinueWith", string.Join("", Get(result, "continueWith")));
                     key.SetValue("ContinueFolder", string.Join("", Get(result, "continue")));

@@ -14,8 +14,7 @@ public static class MsiWindow
     [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr parent, Found found, IntPtr unused);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr window, StringBuilder text, int length);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr SendMessage(IntPtr window, int message, IntPtr length, StringBuilder text);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr SendMessage(IntPtr window, int message, IntPtr length, string text);
-    [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr window, int message, IntPtr first, IntPtr second);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr SendMessage(IntPtr window, int message, IntPtr first, IntPtr second);
     [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr window, int message, IntPtr first, IntPtr second);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
     [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr window);
@@ -26,7 +25,14 @@ public static class MsiWindow
 
     public static string Class(IntPtr window) { var text = new StringBuilder(200); GetClassName(window, text, 200); return text.ToString(); }
     public static string Text(IntPtr window) { var text = new StringBuilder(4000); SendMessage(window, 0x000D, (IntPtr)4000, text); return text.ToString(); }
-    public static void Write(IntPtr window, string text) { SendMessage(window, 0x000C, IntPtr.Zero, text); }
+    // Types like a person. Windows Installer does not notice a text that is only set.
+    public static void Write(IntPtr window, string text)
+    {
+        SendMessage(window, 0x0007, IntPtr.Zero, IntPtr.Zero);
+        SendMessage(window, 0x00B1, IntPtr.Zero, (IntPtr)(-1));
+        foreach (char letter in text) SendMessage(window, 0x0102, (IntPtr)letter, IntPtr.Zero);
+        SendMessage(window, 0x0008, IntPtr.Zero, IntPtr.Zero);
+    }
     public static bool Checked(IntPtr window) { return SendMessage(window, 0x00F0, IntPtr.Zero, IntPtr.Zero) == (IntPtr)1; }
     public static void Click(IntPtr dialog, IntPtr button) { SetForegroundWindow(dialog); PostMessage(button, 0x00F5, IntPtr.Zero, IntPtr.Zero); }
 
