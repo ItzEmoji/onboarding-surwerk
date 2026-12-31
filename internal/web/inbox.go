@@ -147,12 +147,13 @@ func (d inboxData) Complete() bool {
 }
 
 type inboxData struct {
-	Groups   []inboxGroup
-	Board    bool
-	Filter   tickets.TicketFilter
-	Statuses []model.TicketStatus
-	Total    int
-	Overdue  int
+	Introduction bool // short hints after the setup
+	Groups       []inboxGroup
+	Board        bool
+	Filter       tickets.TicketFilter
+	Statuses     []model.TicketStatus
+	Total        int
+	Overdue      int
 }
 
 func (r *request) inbox() error {
@@ -187,6 +188,9 @@ func (r *request) inbox() error {
 		data.Groups = groupByStatus(rows, r.lang())
 	} else {
 		data.Groups = groupByUrgency(rows, now, r.lang())
+	}
+	if data.Introduction, err = r.server.Admin.Introduction(r.Context(), r.user); err != nil {
+		return err
 	}
 	r.render(http.StatusOK, "tickets", texts.MyTickets.In(r.lang()), data)
 	return nil

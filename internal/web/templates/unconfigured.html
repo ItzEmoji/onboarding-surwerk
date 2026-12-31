@@ -1,0 +1,8 @@
+{{define "content"}}
+<section class="login card">
+  <h1>{{t "setup.unconfigured"}}</h1>
+  <p>{{t "setup.unconfigured_help"}}</p>
+  <pre tabindex="0"><code>powershell -ExecutionPolicy RemoteSigned -File install.ps1 -Action Install</code></pre>
+  <p class="help">{{t "setup.unconfigured_then"}}</p>
+</section>
+{{end}}

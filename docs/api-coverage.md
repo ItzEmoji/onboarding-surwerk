@@ -26,6 +26,8 @@ The addresses of the API start with `/api/v1/`. There is only this English versi
 | `POST /profile/picture` | Upload a picture | `PUT profile/picture` | `profile:write` |
 | `POST /profile/picture/{source}` | Choose initials or Gravatar | `PUT profile/picture` | `profile:write` |
 | `POST /profile/sessions` | End the other sessions | `DELETE profile/sessions` | `profile:write` |
+| `POST /setup/{step}` | First-run setup and the guide | Only in the interface | Before the setup there are no tokens. Afterwards users, settings and master data have endpoints of their own |
+| `POST /introduction/close` | Hide the short introduction | Only in the interface | It exists only as a page and changes no data of the application |
 | `POST /password` | Change the own password | `POST profile/password` | `profile:write` |
 | `POST /profile/tokens` | Create a personal token | `POST profile/tokens` | `tokens:write` |
 | `POST /profile/tokens/{id}/revoke` | Revoke an own token | `DELETE profile/tokens/{id}` | `tokens:write` |
@@ -78,6 +80,7 @@ Two actions have no endpoint of their own because the process does them:
 | `GET /cases/{number}/audit` | `GET cases/{caseNumber}/audit` | `cases:read` |
 | `GET /new/onboarding` | `GET onboardings/fields` | `cases:create` |
 | `GET /new/offboarding` | `GET offboardings/fields` | `cases:create` |
+| `GET /setup/{step}` | `GET settings/{group}` | `settings:read` |
 | `GET /password` | `GET settings/{group}` | `settings:read` |
 | `GET /profile/overview` | `GET profile` | `profile:read` |
 | `GET /profile/picture` | `GET profile` | `profile:read` |

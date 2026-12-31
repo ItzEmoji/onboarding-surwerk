@@ -44,9 +44,9 @@ func TestEveryActionOfTheInterfaceIsInTheAPI(t *testing.T) {
 		}
 	}
 	routes := map[string]bool{}
-	for _, route := range slices.Concat((&Server{}).pageRoutes(), profileRoutes(), adminRoutes()) {
+	for _, route := range slices.Concat((&Server{}).pageRoutes(), profileRoutes(), adminRoutes(), setupRoutes()) {
 		routes[route.pattern] = true
-		if !listed[route.pattern] && !slices.Contains([]string{"GET /{$}", "GET /admin", "GET /profile"}, route.pattern) { // these only redirect
+		if !listed[route.pattern] && !slices.Contains([]string{"GET /{$}", "GET /admin", "GET /profile", "GET /admin/setup", "GET /setup"}, route.pattern) { // these only redirect
 			t.Errorf("%s is missing in docs/api-coverage.md", route.pattern)
 		}
 	}

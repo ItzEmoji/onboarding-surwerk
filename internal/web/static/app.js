@@ -376,3 +376,12 @@ if (canvas) {
     showOpen(0);
   }
 }
+
+// The installer opens the setup with the code behind "#", which browsers never
+// send to a server and which no log can contain.
+const setupCode = document.getElementById("setup-code");
+if (setupCode && location.hash.length > 1) {
+  setupCode.value = decodeURIComponent(location.hash.slice(1));
+  history.replaceState(null, "", location.pathname);
+  setupCode.form.submit();
+}

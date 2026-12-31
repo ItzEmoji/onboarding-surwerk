@@ -1,0 +1,13 @@
+{{define "content"}}
+<section class="login card">
+  <h1>{{t "setup.title"}}</h1>
+  <p>{{t "setup.code_help"}}</p>
+  <form method="post" action="/setup">
+    {{if .Data.Error}}<p class="problem" role="alert">{{template "icon" "alert"}}<span>{{.Data.Error}}</span></p>{{end}}
+    <div class="field"><label for="setup-code">{{t "setup.code"}}</label>
+      <input id="setup-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" required autofocus {{if .Data.Error}}aria-invalid="true"{{end}}></div>
+    <button class="primary">{{t "setup.start"}}</button>
+  </form>
+  {{if not .Demo}}<p class="help">{{t "setup.code_place"}} <code>{{.Data.File}}</code></p>{{end}}
+</section>
+{{end}}

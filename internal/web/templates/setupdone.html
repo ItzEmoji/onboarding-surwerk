@@ -1,0 +1,17 @@
+{{define "content"}}
+<header class="pagehead"><div><h1>{{t "setup.done"}}</h1><p class="lead">{{if .Data.First}}{{t "setup.signed_in" .Data.Owner.Name}}{{else}}{{t "setup.saved"}}{{end}}</p></div></header>
+{{if .Data.Passwords}}<section class="card">
+  <h2>{{t "setup.passwords_title"}}</h2>
+  <p>{{t "setup.passwords_help"}}</p>
+  <div class="table"><table><thead><tr><th>{{t "common.name"}}</th><th>{{t "admin.user_name"}}</th><th>{{t "admin.password"}}</th><th><span class="hidden">{{t "common.copy"}}</span></th></tr></thead>
+  <tbody>{{range $i, $p := .Data.Passwords}}<tr><td>{{.Name}}</td><td>{{.Username}}</td><td><kbd id="once-{{$i}}">{{.Password}}</kbd></td><td><button type="button" data-copy="once-{{$i}}" aria-label="{{t "setup.copy_password_of" .Name}}">{{t "common.copy"}}</button></td></tr>{{end}}</tbody></table></div>
+</section>{{end}}
+<section class="card"><h2>{{t "setup.next"}}</h2>
+  <ol class="next">
+    <li><a href="/admin/locations">{{t "setup.next_master"}}</a><small>{{t "setup.next_master_help"}}</small></li>
+    <li><a href="/admin/mail">{{t "setup.next_mail"}}</a><small>{{t "setup.next_mail_help"}}</small></li>
+    <li><a href="/new/onboarding">{{t "setup.next_case"}}</a><small>{{t "setup.next_case_help"}}</small></li>
+  </ol>
+  <p><a class="button" href="/tickets">{{t "setup.open"}}</a></p>
+</section>
+{{end}}

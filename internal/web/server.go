@@ -47,6 +47,7 @@ type Server struct {
 	handler   http.Handler
 	endpoints []endpointDoc
 	limiter   *limiter
+	setup     setupGate
 }
 
 // maxBody limits what a client can send.
@@ -94,6 +95,10 @@ func New(options Options) (*Server, error) {
 	for _, route := range append(s.pageRoutes(), profileRoutes()...) {
 		mux.HandleFunc(route.pattern, s.page(route.handler))
 	}
+	mux.HandleFunc("POST "+setupPath, s.enterSetup)
+	for _, route := range setupRoutes() {
+		mux.HandleFunc(route.pattern, s.setupAccess(route.handler))
+	}
 	for _, route := range apiRoutes() {
 		mux.HandleFunc(route.method+" "+route.path, s.api(route))
 	}
@@ -116,7 +121,7 @@ func New(options Options) (*Server, error) {
 	}))
 	// Browsers say where a request comes from. A form on another website can
 	// therefore not send anything in the name of a logged-in user.
-	s.handler = secure(http.NewCrossOriginProtection().Handler(mux))
+	s.handler = secure(http.NewCrossOriginProtection().Handler(s.setupFirst(mux)))
 	return s, nil
 }
 
@@ -171,6 +176,7 @@ func (s *Server) pageRoutes() []pageRoute {
 		{"GET /{$}", func(r *request) error { return r.redirect("/tickets", "") }},
 		{"GET " + passwordPath, (*request).passwordPage},
 		{"POST " + passwordPath, (*request).changePassword},
+		{"POST /introduction/close", (*request).closeIntroduction},
 		{"GET /tickets", (*request).inbox},
 		{"GET /tickets/{number}", (*request).ticket},
 		{"POST /tickets/{number}/complete", (*request).completeTicket},

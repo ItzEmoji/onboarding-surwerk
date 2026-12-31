@@ -479,3 +479,17 @@ func (w *work) applyDelivery(values map[string]string) error {
 	}
 	return nil
 }
+
+// Teams lists the roles that receive tickets. The person who introduces a new
+// employee is chosen in each case and is no team.
+func Teams() (roles []model.Role) {
+	for _, role := range model.AssignableRoles {
+		for _, task := range tasks(texts.English) {
+			if task.role == role {
+				roles = append(roles, role)
+				break
+			}
+		}
+	}
+	return roles
+}
