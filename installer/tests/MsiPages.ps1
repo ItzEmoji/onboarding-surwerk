@@ -42,6 +42,13 @@ public static class MsiWindow
         EnumWindows((window, unused) => { string name = Class(window); if (IsWindowVisible(window) && (name.StartsWith("MsiDialog") || name == "#32770")) list.Add(window); return true; }, IntPtr.Zero);
         return list.ToArray();
     }
+    // Visible console windows, of the classic console or of Windows Terminal.
+    public static IntPtr[] Consoles()
+    {
+        var list = new List<IntPtr>();
+        EnumWindows((window, unused) => { string name = Class(window); if (IsWindowVisible(window) && (name == "ConsoleWindowClass" || name == "CASCADIA_HOSTING_WINDOW_CLASS")) list.Add(window); return true; }, IntPtr.Zero);
+        return list.ToArray();
+    }
     public static IntPtr[] Controls(IntPtr dialog)
     {
         var list = new List<IntPtr>();

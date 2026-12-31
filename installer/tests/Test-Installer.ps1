@@ -234,11 +234,15 @@ $page = Wait-Page 'The program was not removed' '4-failed' 120
 Assert-That 'cancelling keeps the program' (Test-Path $program)
 Assert-That 'and the configuration' (Test-Path "$data\config.toml")
 Write-Host "  The service without MySQL: $((Get-Service SurrwerkTickets).Status)"
+$before = [MsiWindow]::Consoles()
 Push-Button $page 'Continue in PowerShell'
-Start-Sleep 5
+Start-Sleep 15
+$console = @([MsiWindow]::Consoles() | Where-Object { $before -notcontains $_ })
+Assert-That 'one new window is visible' ($console.Count -eq 1)
+[MsiWindow]::Save($console[0], "$PictureFolder\5-powershell.png")
 $window = Get-Window 'SurrwerkTickets'
-Assert-That "a visible window continues with the same choice: $($window.CommandLine)" ($window.Count -eq 1 -and $window[0].CommandLine -match '-Remove "[\w,]*Database,Configuration' -and
-    $window[0].CommandLine -match '-ConfirmDatabaseName "surrwerk"' -and (Get-Process -Id $window[0].ProcessId).MainWindowHandle -ne 0)
+Assert-That "it continues with the same choice: $($window.CommandLine)" ($window.Count -eq 1 -and $window[0].CommandLine -match '-Remove "[\w,]*Database,Configuration' -and
+    $window[0].CommandLine -match '-ConfirmDatabaseName "surrwerk"')
 Stop-Process -Id $window[0].ProcessId
 Remove-Item "$env:SystemRoot\Temp\SurrwerkTickets-uninstall-*" -Recurse -Force
 Start-Service MySQL84
