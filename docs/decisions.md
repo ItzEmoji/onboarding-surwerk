@@ -83,6 +83,10 @@ Decisions with short reasons, the newest at the end. Later decisions can replace
 | 77 | Metrics about cases and tickets are calculated from the database at every request. | They are right after a restart, and no part of the process has to remember to count. |
 | 78 | `/api/docs` uses Swagger UI, stored in the repository, with a small plugin of our own for the token, the question before a change and the examples. | It is maintained, reads the existing file, needs no internet access and works with the strict Content Security Policy. Without JavaScript, the page still shows the list of all endpoints. |
 | 79 | The test token of `/api/docs` is an ordinary personal token for one hour, without `iban:read`. | It follows the same rules and appears in the same lists as every other token. Trying out the API needs no whole IBAN. |
+| 80 | The first administrator, departments and users are set up in the browser, not by the installer. | Forms with checks, suggestions and a way back are easier than questions in a console, and the same guide works after the MSI alone. |
+| 81 | The setup keeps its answers as one encrypted draft. Only the last step applies them: first `config.toml`, then everything else in one transaction. | A restart loses nothing, and an abandoned setup leaves nothing behind. If the file cannot be written, nothing was changed. |
+| 82 | The setup is reachable only from the server and needs a one-time code from a protected file. A marker in the database closes it for good. | Otherwise the first visitor in the network could become administrator. The code proves access to the server without a password that must be chosen before. |
+| 83 | The installer passes the code behind `#` in the address. | Browsers never send this part to a server, so it is in no log. |
 
 ## Possibilities
 

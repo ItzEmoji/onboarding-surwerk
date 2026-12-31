@@ -47,6 +47,9 @@ Restart-Service SurrwerkTickets
 A value of `-` is read from the standard input. Use it for passwords: other programs can read a command line. `-MaskInput`
 needs PowerShell 7.1; in older versions use the page in the administration.
 
+`settings import` reads settings of the database as a JSON object from the standard input, such as `{"ldap.simulation": "true"}`.
+The installer uses it to pass on its answers.
+
 `config diff OLD-FILE NEW-FILE` compares two files in the same way, also the `my.ini` of MySQL.
 
 **Restart the service after a change.** Only password rules that were changed in the administration apply at once.

@@ -43,6 +43,7 @@ so use the plain commands.
 | Check the API description | `go test -count=1 -run TestOpenAPI ./internal/web` |
 | Build | `go build -o out/surrwerk-tickets.exe ./cmd/surrwerk-tickets` |
 | Demo | `go run ./cmd/surrwerk-tickets --demo` |
+| Demo of the first-run setup, with an empty installation | `go run ./cmd/surrwerk-tickets --demo --setup` |
 | Demo while working on templates and CSS | `go run ./cmd/surrwerk-tickets --demo --assets internal/web` |
 | Renew the licence list after a changed dependency | `go generate ./internal/about` |
 | Renew the file for Power Automate after a change of `openapi.json` | `go run ./tools/connector` |
@@ -165,6 +166,8 @@ All other automatic steps run directly inside the transaction, in `work.Automati
     Never trust headers such as `X-Forwarded-For`.
 14. LDAP uses LDAPS with certificate verification, always. The program changes nothing outside the target OU and never
     deletes AD objects. A failed connection never falls back to the simulation.
+    The setup mode (`internal/web/setup.go`) is open only without an administrator, only from the server and only with the code.
+    Once completed, it must never open again.
 15. Demo mode must not contain any way to reach a real database or LDAP server.
 16. The Content Security Policy allows no inline styles, inline scripts or external sources. Do not loosen it.
 17. Never commit secrets, `config.toml`, keys or certificates.
@@ -313,6 +316,7 @@ and a row in `docs/api-coverage.md`. Tests compare the three. Lists use `writeLi
 | Who are the users, and what matters to them? | [`PRODUCT.md`](PRODUCT.md) |
 | How should it look? | [`DESIGN.md`](DESIGN.md) |
 | How is it installed and operated? | [`README.md`](README.md), [`docs/admin.md`](docs/admin.md) |
+| How does the first-run setup work? | [`docs/first-run-setup.md`](docs/first-run-setup.md) |
 | How do accounts, sign-in and sessions work? | [`docs/authentication.md`](docs/authentication.md) |
 | How does single sign-on work? | [`docs/entra-id.md`](docs/entra-id.md) |
 | What is in `config.toml`, and how is it changed? | [`docs/configuration.md`](docs/configuration.md) |
