@@ -1,6 +1,6 @@
 # Administration guide
 
-The [README](installation.md) describes the installation.
+[installation.md](installation.md) describes the installation.
 
 ## Settings
 

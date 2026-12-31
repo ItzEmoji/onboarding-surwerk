@@ -2,7 +2,7 @@
 
 > Deutsche Fassung. Verbindlich ist die [englische Fassung](../admin.md). Beschriftungen stehen so da, wie sie die deutsche Oberfläche zeigt. Die Bilder zeigen die englische Oberfläche.
 
-Die Installation steht im [README](installation.md).
+Die Installation steht in [installation.md](installation.md).
 
 ## Einstellungen
 
