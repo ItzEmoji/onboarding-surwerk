@@ -37,6 +37,9 @@ type App struct {
 	Handler http.Handler
 	// DemoToken gives access to the API in demo mode. Every start creates another one.
 	DemoToken string
+	// OpenSetup starts the program with the first-run setup if it is needed. It
+	// hands every one-time code to keep, and an empty one when the setup is over.
+	OpenSetup func(ctx context.Context, keep func(code string) error) (needed bool, err error)
 	mail      *notify.Service
 	accounts  *accounts.Service
 	pictures  *pictures.Service
@@ -51,7 +54,10 @@ type Options struct {
 	Secrets   *secret.Box
 	Now       func() time.Time
 	Directory func(ctx context.Context) (directory.Directory, error)
-	ResetDemo func(ctx context.Context) error // demo mode only
+	// Connect opens the directory with settings that are not stored yet.
+	Connect   func(values settings.Values) (directory.Directory, error)
+	Demo      bool
+	ResetDemo func(ctx context.Context) error // demo mode with samples only
 	Database  *admin.Database                 // not in demo mode
 	File      *config.File                    // config.toml, or its stand-in in memory
 	Language  texts.Language                  // from config.toml, English if it is empty
@@ -75,7 +81,7 @@ func New(options Options) (*App, error) {
 	if options.ResetDemo != nil {
 		loadDemo = options.ResetDemo
 	}
-	a.admin = &admin.Service{Store: options.Store, Secrets: options.Secrets, Directory: options.Directory,
+	a.admin = &admin.Service{Store: options.Store, Secrets: options.Secrets, Directory: options.Directory, Connect: options.Connect,
 		Mail: a.mail, Now: options.Now, File: options.File, Language: cmp.Or(options.Language, texts.English)}
 	server, err := web.New(web.Options{
 		SSO:      &sso.Service{Store: options.Store, Secrets: options.Secrets, Now: options.Now},
@@ -85,7 +91,7 @@ func New(options Options) (*App, error) {
 		Pictures: a.pictures,
 		Admin:    a.admin,
 		LoadDemo: loadDemo,
-		Demo:     options.ResetDemo != nil,
+		Demo:     options.Demo,
 		Database: options.Database,
 		Assets:   options.Assets,
 		Metrics:  counted.Handler(),
@@ -93,6 +99,7 @@ func New(options Options) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
+	a.OpenSetup = server.OpenSetup
 	a.Handler = counted.Requests(server)
 	return a, nil
 }
@@ -126,12 +133,23 @@ func NewDemo(ctx context.Context, now func() time.Time, assets fs.FS) (*App, err
 	if err := reset(ctx); err != nil {
 		return nil, err
 	}
-	program, err := New(Options{Store: data, Secrets: box, Now: now, Directory: simulated(data), ResetDemo: reset, Assets: assets, File: config.NewDemoFile()})
+	program, err := New(Options{Store: data, Secrets: box, Now: now, Directory: simulated(data), Connect: simulatedAlways(data), Demo: true, ResetDemo: reset, Assets: assets, File: config.NewDemoFile()})
 	if err != nil {
 		return nil, err
 	}
 	program.DemoToken = token
 	return program, nil
+}
+
+// NewEmptyDemo returns the demo mode as a new installation, to show the setup.
+func NewEmptyDemo(now func() time.Time, assets fs.FS) (*App, error) {
+	box, err := secret.NewBox(secret.NewKey())
+	if err != nil {
+		return nil, err
+	}
+	data := store.NewMemory()
+	return New(Options{Store: data, Secrets: box, Now: now, Directory: simulated(data), Connect: simulatedAlways(data), Demo: true, Assets: assets,
+		File: config.NewDemoFile()})
 }
 
 // keepLanguage copies the chosen language, so that a reset during a
@@ -165,6 +183,10 @@ func simulated(data store.Store) func(context.Context) (directory.Directory, err
 	return func(context.Context) (directory.Directory, error) { return directory.Simulation{Store: data}, nil }
 }
 
+func simulatedAlways(data store.Store) func(settings.Values) (directory.Directory, error) {
+	return func(settings.Values) (directory.Directory, error) { return directory.Simulation{Store: data}, nil }
+}
+
 // FromSettings returns the directory that the administrator has configured. It
 // never falls back to the simulation: a step that only pretends to work would
 // be worse than one that fails.
@@ -178,6 +200,13 @@ func FromSettings(data store.Store, box *secret.Box) func(context.Context) (dire
 		if err != nil {
 			return nil, err
 		}
+		return Connect(data, box)(values)
+	}
+}
+
+// Connect opens the directory with the given settings.
+func Connect(data store.Store, box *secret.Box) func(settings.Values) (directory.Directory, error) {
+	return func(values settings.Values) (directory.Directory, error) {
 		if values.Bool(settings.LDAPSimulation) {
 			return directory.Simulation{Store: data}, nil
 		}

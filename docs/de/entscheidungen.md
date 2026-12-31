@@ -85,6 +85,10 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 77 | Metriken zu Vorgängen und Tickets werden bei jeder Anfrage aus der Datenbank berechnet. | Sie stimmen auch nach einem Neustart, und kein Teil des Ablaufs muss ans Zählen denken. |
 | 78 | `/api/docs` verwendet Swagger UI, abgelegt im Repository, mit einer kleinen eigenen Erweiterung für das Token, die Rückfrage vor Änderungen und die Beispiele. | Swagger UI wird gepflegt, liest die bestehende Datei, braucht kein Internet und läuft mit der strengen Content Security Policy. Ohne JavaScript zeigt die Seite weiterhin die Liste aller Endpunkte. |
 | 79 | Das Test-Token von `/api/docs` ist ein gewöhnliches persönliches Token für eine Stunde, ohne `iban:read`. | Es folgt denselben Regeln und steht in denselben Listen wie jedes andere Token. Zum Ausprobieren braucht es keine ganze IBAN. |
+| 80 | Erster Administrator, Abteilungen und Benutzer werden im Browser eingerichtet, nicht vom Installationsprogramm. | Formulare mit Prüfung, Vorschlägen und einem Weg zurück sind einfacher als Fragen in einer Konsole, und dieselbe Anleitung funktioniert auch nach dem MSI allein. |
+| 81 | Die Einrichtung bewahrt ihre Antworten als einen verschlüsselten Entwurf auf. Erst der letzte Schritt wendet sie an: zuerst `config.toml`, dann alles andere in einer Transaktion. | Ein Neustart verliert nichts, und eine abgebrochene Einrichtung hinterlässt nichts. Lässt sich die Datei nicht schreiben, wurde nichts geändert. |
+| 82 | Die Einrichtung ist nur vom Server aus erreichbar und verlangt einen Einmalcode aus einer geschützten Datei. Eine Markierung in der Datenbank schliesst sie endgültig. | Sonst könnte der erste Besucher im Netzwerk Administrator werden. Der Code beweist den Zugriff auf den Server ohne ein Passwort, das jemand vorher wählen müsste. |
+| 83 | Das Installationsprogramm übergibt den Code hinter `#` in der Adresse. | Diesen Teil senden Browser nie an einen Server, er steht also in keinem Protokoll. |
 
 ## Möglichkeiten
 

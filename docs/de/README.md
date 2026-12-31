@@ -91,12 +91,11 @@ Get-ChildItem -Recurse *.ps1 | Unblock-File
 # 4. Dienst, Rechte und Firewall-Regel
 ./powershell/setup/Install-TicketService.ps1
 
-# 5. Ersten Administrator einrichten. Zeigt das Passwort einmal an.
-& "$env:ProgramFiles\SurrwerkTickets\surrwerk-tickets.exe" --create-admin admin
 ```
 
-Danach unter `https://<server>:8443` anmelden und in der **Administration** Benutzer, Rollenprofile, Abteilungen, Standorte
-und Kostenstellen erfassen. Zum Üben legt Administration → Demo Beispieldaten an.
+Danach `https://<server>:8443` in einem Browser **auf dem Server** öffnen. Die [Ersteinrichtung](ersteinrichtung.md) fragt nach
+dem Code in `C:\ProgramData\SurrwerkTickets\setup-code.txt` und legt Administrator, Abteilungen und erste Benutzer an. Zum
+Üben legt Administration → Demo Beispieldaten an.
 
 **Active Directory anbinden** (freiwillig, auf dem Domänencontroller):
 
@@ -122,6 +121,7 @@ brauchen keine Programmierung. [Mehr](admin.md#sprache)
 | `--demo` | Demo-Modus, nur auf diesem Computer erreichbar |
 | `--port <Port>` | Port für den Demo-Modus, Standard 8080 |
 | `--assets <Ordner>` | nur mit `--demo`, für die Entwicklung: Vorlagen und Stile bei jedem Aufruf aus einem Ordner lesen, z. B. `internal/web` |
+| `--setup` | nur mit `--demo`: Ersteinrichtung einer leeren Installation zeigen |
 | `--create-admin <Name>` | Administrator einrichten oder sein Passwort zurücksetzen |
 | `--version` | Version anzeigen |
 

@@ -89,12 +89,11 @@ Get-ChildItem -Recurse *.ps1 | Unblock-File
 # 4. Service, permissions and firewall rule
 ./powershell/setup/Install-TicketService.ps1
 
-# 5. Set up the first administrator. Shows the password once.
-& "$env:ProgramFiles\SurrwerkTickets\surrwerk-tickets.exe" --create-admin admin
 ```
 
-Then sign in at `https://<server>:8443` and enter users, role profiles, departments, locations and cost centres in the
-**Administration**. For practice, Administration → Demo creates sample data.
+Then open `https://<server>:8443` in a browser **on the server**. The [first-run setup](docs/first-run-setup.md) asks for the
+code in `C:\ProgramData\SurrwerkTickets\setup-code.txt` and creates the administrator, departments and first users.
+For practice, Administration → Demo creates sample data.
 
 **Connect Active Directory** (optional, on the domain controller):
 
@@ -120,6 +119,7 @@ Pages appear in the language of the browser, English or German, or as chosen in 
 | `--demo` | Demo mode, only reachable on this computer |
 | `--port <port>` | Port for demo mode, default 8080 |
 | `--assets <folder>` | Only with `--demo`, for development: read templates and styles from a folder on every request, e.g. `internal/web` |
+| `--setup` | Only with `--demo`: show the first-run setup of an empty installation |
 | `--create-admin <name>` | Set up an administrator or reset their password |
 | `--version` | Show the version |
 

@@ -78,19 +78,27 @@ func (s *Service) PlanPasswordRules(actor model.User, input map[string]string) (
 	if err != nil {
 		return change, err
 	}
-	values, err := tickets.Check(passwordFields(cfg.Passwords, texts.Choose(actor.Language, "")), input)
+	values, entries, err := passwordChanges(cfg, texts.Choose(actor.Language, ""), input)
 	if err != nil {
 		return change, err
 	}
+	return s.plan(texts.PasswordRules, false, passwordFields(cfg.Passwords, texts.Current()), values, entries)
+}
+
+// passwordChanges checks rules for passwords and returns the entries for config.toml.
+func passwordChanges(cfg config.Config, l texts.Language, input map[string]string) (values map[string]string, entries []config.Change, err error) {
+	if values, err = tickets.Check(passwordFields(cfg.Passwords, l), input); err != nil {
+		return nil, nil, err
+	}
 	rules := password.Policy{MinLength: atoi(values["min_length"])}
 	if rules.Validate() != nil {
-		return change, invalid("min_length", texts.MinLengthRange)
+		return nil, nil, invalid("min_length", texts.MinLengthRange)
 	}
-	changes := []config.Change{{Key: "password_policy.min_length", Value: rules.MinLength}}
+	entries = []config.Change{{Key: "password_policy.min_length", Value: rules.MinLength}}
 	for _, name := range []string{"require_uppercase", "require_lowercase", "require_digit", "require_symbol", "block_common", "block_username"} {
-		changes = append(changes, config.Change{Key: "password_policy." + name, Value: values[name] == "true"})
+		entries = append(entries, config.Change{Key: "password_policy." + name, Value: values[name] == "true"})
 	}
-	return s.plan(texts.PasswordRules, false, passwordFields(cfg.Passwords, texts.Current()), values, changes)
+	return values, entries, nil
 }
 
 func (s *Service) plan(what texts.Text, restart bool, before []tickets.Field, values map[string]string, entries []config.Change) (ConfigChange, error) {

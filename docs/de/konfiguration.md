@@ -48,6 +48,9 @@ Restart-Service SurrwerkTickets
 Der Wert `-` wird von der Standardeingabe gelesen. Nehmen Sie das für Passwörter: Andere Programme können eine Befehlszeile
 lesen. `-MaskInput` braucht PowerShell 7.1; bei älteren Versionen hilft die Seite in der Administration.
 
+`settings import` liest Einstellungen der Datenbank als JSON-Objekt von der Standardeingabe, etwa
+`{"ldap.simulation": "true"}`. Damit übergibt das Installationsprogramm seine Antworten.
+
 `config diff ALTE-DATEI NEUE-DATEI` vergleicht zwei Dateien auf dieselbe Weise, auch die `my.ini` von MySQL.
 
 **Nach einer Änderung den Dienst neu starten.** Nur in der Administration geänderte Passwortregeln gelten sofort.

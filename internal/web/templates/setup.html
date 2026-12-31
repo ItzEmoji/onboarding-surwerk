@@ -1,0 +1,76 @@
+{{define "content"}}{{with .Data}}
+<div class="setup">
+<nav aria-label="{{t "setup.progress"}}">
+  <p class="help">{{t "setup.step_of" .Number (len .Steps)}}</p>
+  <ol class="steps">{{range .Steps}}<li class="{{.State}}">{{if and .Open (ne .State "here")}}<a href="/setup/{{.Key}}">{{t .Title}}</a>{{else}}<span {{if eq .State "here"}}aria-current="step"{{end}}>{{t .Title}}</span>{{end}}{{if eq .State "done"}} <span class="hidden">{{t "setup.step_done"}}</span>{{end}}</li>{{end}}</ol>
+</nav>
+<section>
+{{$step := printf "%s" .Step}}
+{{if .Notice}}<p class="notice" role="status">{{template "icon" "done"}}<span>{{.Notice}}</span></p>{{end}}
+<form method="post" action="/setup/{{.Step}}" class="card">
+<button class="hidden" tabindex="-1" aria-hidden="true">{{t "setup.continue"}}</button>
+{{if eq $step "welcome"}}
+  <h1>{{t "setup.welcome"}}</h1>
+  <p>{{if .First}}{{t "setup.welcome_help"}}{{else}}{{t "setup.again_help"}}{{end}}</p>
+  <p>{{t "setup.welcome_save"}}</p>
+  <h2>{{t "setup.known"}}</h2>
+  <dl class="details">
+    {{if .Database}}<div><dt>{{t "admin.database"}}</dt><dd>{{.Database}}</dd></div>{{end}}
+    <div><dt>{{t "common.address"}}</dt><dd>{{.Address}}</dd></div>
+    <div><dt>{{t "setup.encryption"}}</dt><dd>{{if .Encrypted}}{{t "admin.yes"}}{{else}}{{t "setup.only_here"}}{{end}}</dd></div>
+  </dl>
+{{else if eq $step "administrator"}}
+  <h1>{{t "setup.owner"}}</h1>
+  {{if .First}}<p>{{t "setup.owner_help"}}</p><div class="stack">{{template "fields" .}}</div>
+  {{else}}<p>{{t "setup.owner_exists"}} <a href="/admin/users">{{t "admin.users_title"}}</a></p>{{end}}
+{{else if eq $step "passwords"}}
+  <h1>{{t "setup.rules"}}</h1><p>{{t "setup.rules_help"}}</p>
+  <div class="stack">{{template "fields" .}}</div>
+{{else if eq $step "directory"}}
+  <h1>{{t "setup.directory"}}</h1><p>{{t "setup.directory_help"}}</p>
+  {{if .Known}}<p class="notice reading">{{template "icon" "done"}}<span>{{t "setup.configured"}}</span></p>
+  <dl class="details">{{range .Fields}}{{if and .Value (ne (printf "%s" .Kind) "password")}}{{$field := .}}<div {{if ne .Name "mode"}}class="onlyad"{{end}}><dt>{{.Label}}</dt><dd>{{if .Options}}{{range .Options}}{{if eq .Value $field.Value}}{{.Label}}{{end}}{{end}}{{else if eq .Value "true"}}{{t "admin.yes"}}{{else if eq .Value "false"}}{{t "admin.no"}}{{else}}{{.Value}}{{end}}</dd></div>{{end}}{{end}}</dl>
+  <details><summary>{{t "setup.change"}}</summary><div class="stack connection">{{template "fields" .}}</div></details>
+  {{else}}<div class="stack connection">{{template "fields" .}}</div>{{end}}
+{{else if eq $step "departments"}}
+  <h1>{{t "setup.departments"}}</h1><p>{{t "setup.departments_help"}}</p>
+  {{if .Existing}}<p class="help">{{t "setup.exists"}} {{join .Existing ", "}}</p>{{else}}<p class="help">{{t "setup.suggested"}}</p>{{end}}
+  {{if .Error}}<p class="problem" role="alert" id="form-error">{{template "icon" "alert"}}<span>{{.Error}}</span></p>{{end}}
+  <ul class="rows">{{range $i, $d := .Departments}}<li>
+    <input name="d{{$i}}-name" value="{{.Name}}" maxlength="100" aria-label="{{t "setup.department_row" (next $i)}}" {{if .Bad}}aria-invalid="true" aria-describedby="form-error"{{end}}>
+    <label class="check"><input type="checkbox" name="d{{$i}}-development" value="true" {{if .Development}}checked{{end}}><span>{{t "admin.is_development"}}</span></label></li>{{end}}</ul>
+  <p><button name="action" value="more">{{t "setup.more_rows"}}</button></p>
+{{else if eq $step "people"}}
+  <h1>{{t "setup.people"}}</h1><p>{{t "setup.people_help"}}</p>
+  {{if .Existing}}<p class="help">{{join .Existing ", "}}</p>{{end}}
+  {{if .Error}}<p class="problem" role="alert" id="form-error">{{template "icon" "alert"}}<span>{{.Error}}</span></p>{{end}}
+  <div class="filter"><div class="field"><label for="search">{{t "setup.search_directory"}}</label><input id="search" name="search" type="search" maxlength="64" value="{{.Search}}"></div><button name="action" value="search">{{t "common.search"}}</button></div>
+  {{if .Found}}<ul class="found">{{range .Found}}<li><span>{{.Name}} <small>{{.Login}}</small></span> <button name="action" value="add:{{.Login}}|{{.Name}}">{{t "directory.add_user" .Name}}</button></li>{{end}}</ul>{{end}}
+  {{if .Nobody}}<p class="help" role="status">{{t "setup.nobody_found"}}</p>{{end}}
+  <div class="table"><table class="people"><thead><tr><th>{{t "common.name"}}</th><th>{{t "admin.user_name"}}</th><th>{{t "admin.email"}}</th><th>{{t "admin.account_type_label"}}</th><th>{{t "admin.department"}}</th></tr></thead>
+  {{range $i, $p := .People}}<tbody><tr>
+    <td><input name="p{{$i}}-name" value="{{.Name}}" maxlength="100" aria-label="{{t "common.name"}} {{t "setup.person_row" (next $i)}}" {{if .Bad}}aria-invalid="true" aria-describedby="form-error"{{end}}></td>
+    <td><input name="p{{$i}}-username" value="{{.Username}}" maxlength="64" autocapitalize="none" autocomplete="off" aria-label="{{t "admin.user_name"}} {{t "setup.person_row" (next $i)}}" {{if .Bad}}aria-invalid="true" aria-describedby="form-error"{{end}}></td>
+    <td><input name="p{{$i}}-email" type="email" value="{{.Email}}" maxlength="200" autocomplete="off" aria-label="{{t "admin.email"}} {{t "setup.person_row" (next $i)}}"></td>
+    <td><select name="p{{$i}}-type" aria-label="{{t "admin.account_type_label"}} {{t "setup.person_row" (next $i)}}"><option value="local">{{t "account_type.local"}}</option><option value="domain" {{if eq (printf "%s" .Type) "domain"}}selected{{end}}>{{t "account_type.domain"}}</option></select></td>
+    <td><select name="p{{$i}}-department" aria-label="{{t "admin.department"}} {{t "setup.person_row" (next $i)}}"><option value="">–</option>{{range $.Data.Teams}}<option {{if eq . $p.Department}}selected{{end}}>{{.}}</option>{{end}}</select></td>
+  </tr><tr class="roles"><td colspan="5"><fieldset><legend class="hidden">{{t "admin.roles"}} {{t "setup.person_row" (next $i)}}</legend>{{range $.Data.Roles}}<label><input type="checkbox" name="p{{$i}}-roles" value="{{.}}" {{if $p.Has .}}checked{{end}}> {{t .Label}}</label>{{end}}</fieldset></td></tr></tbody>{{end}}</table></div>
+  <p class="more"><button name="action" value="more">{{t "setup.more_rows"}}</button></p>
+{{else if eq $step "check"}}
+  <h1>{{t "setup.check"}}</h1><p>{{t "setup.check_help"}}</p>
+  {{if .Error}}<p class="problem" role="alert">{{template "icon" "alert"}}<span>{{.Error}}</span></p>{{end}}
+  <dl class="details review">{{range .Review.Details}}<div><dt>{{.Label}}</dt><dd>{{.Value}}</dd></div>{{end}}</dl>
+  {{if .Review.Warnings}}<h2>{{t "setup.warnings"}}</h2><ul class="warnings">{{range .Review.Warnings}}<li>{{template "icon" "alert"}}<span>{{.}}</span></li>{{end}}</ul>{{end}}
+  <h2>{{t "setup.file"}}</h2>
+  {{if .Diff}}{{template "diff" .Diff}}{{else}}<p class="help">{{t "setup.file_unchanged" .Path}}</p>{{end}}
+{{end}}
+<div class="actions">
+  <button class="primary">{{if eq $step "check"}}{{t "setup.finish"}}{{else}}{{t "setup.continue"}}{{end}}</button>
+  {{if eq $step "directory"}}<button name="action" value="test">{{t "settings.test_connection"}}</button>{{end}}
+  {{if or (eq $step "directory") (eq $step "departments") (eq $step "people")}}<button name="action" value="skip" formnovalidate>{{t "setup.skip"}}</button>{{end}}
+  {{if .Back}}<a href="/setup/{{.Back}}">{{t "setup.back"}}</a>{{end}}
+</div>
+</form>
+</section>
+</div>
+{{end}}{{end}}

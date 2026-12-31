@@ -41,6 +41,7 @@ func functions(l texts.Language) template.FuncMap {
 		"t":             func(text any, values ...any) string { return say(l, text, values) },
 		"language":      func() texts.Language { return l },
 		"direction":     l.Direction,
+		"next":          func(i int) int { return i + 1 },
 		"passwordrules": func() []password.Rule { return password.Current().Rules() },
 		"shortest":      func() int { return password.Current().MinLength },
 		"languages":     texts.Languages,

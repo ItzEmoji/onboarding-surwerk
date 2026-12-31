@@ -2,6 +2,9 @@
 <header class="pagehead"><div><h1>{{t "tickets.my_tickets"}}</h1>
   <p class="lead">{{t "tickets.count" .Total}}{{if .Overdue}}, <strong class="late">{{template "icon" "alert"}}{{t "tickets.overdue_count" .Overdue}}</strong>{{end}}<span data-new-count></span></p></div>
   <nav class="switch" aria-label="{{t "tickets.view"}}"><a href="/tickets" {{if not .Board}}aria-current="true"{{end}}>{{template "icon" "list"}}{{t "tickets.list"}}</a><a href="/tickets?view=board" {{if .Board}}aria-current="true"{{end}}>{{template "icon" "board"}}{{t "tickets.board"}}</a></nav></header>
+{{if .Introduction}}<section class="card introduction" aria-labelledby="introduction"><h2 id="introduction">{{t "introduction.title"}}</h2>
+  <ol><li>{{t "introduction.tickets"}}</li><li>{{t "introduction.cases"}}</li><li>{{t "introduction.administration"}}</li><li>{{t "introduction.audit"}}</li><li>{{t "introduction.api"}}</li></ol>
+  <form method="post" action="/introduction/close"><button>{{t "introduction.close"}}</button></form></section>{{end}}
 <form method="get" class="filter">
   <div class="field"><label for="case">{{t "common.case"}}</label><input id="case" name="case" type="search" value="{{.Filter.Case}}" placeholder="EIN-2027-0001"></div>
   {{if .Board}}<input type="hidden" name="view" value="board">{{else}}

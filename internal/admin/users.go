@@ -111,7 +111,7 @@ func userForm(tx *store.Tx, u model.User, l texts.Language) ([]tickets.Field, er
 		fields = append(fields,
 			with(tickets.PersonField("name", texts.Name, l), u.Name),
 			tickets.Field{Name: "username", Label: texts.UserName.In(l), Kind: tickets.TextField, Required: true, MaxLength: 64, Value: u.Username,
-				Pattern: `[a-z0-9][a-z0-9._\-]*`, Rule: texts.UserNameRule.In(l)},
+				Pattern: userNamePattern, Rule: texts.UserNameRule.In(l)},
 			tickets.Field{Name: "email", Label: texts.Email.In(l), Kind: tickets.TextField, Value: u.Email, MaxLength: 200, Help: texts.EmailHelp.In(l)},
 			tickets.Field{Name: "password", Label: texts.NewPassword.In(l), Kind: tickets.NewPasswordField, Help: help})
 	}
@@ -137,15 +137,25 @@ func linkField(tx *store.Tx, u model.User, l texts.Language) (tickets.Field, err
 	return field, err
 }
 
+const userNamePattern = `[a-z0-9][a-z0-9._\-]*`
+
+func checkEmail(email string) error {
+	if email == "" {
+		return nil
+	}
+	if address, err := mail.ParseAddress(email); err != nil || address.Address != email {
+		return invalid("email", texts.EmailInvalid)
+	}
+	return nil
+}
+
 func applyUser(tx *store.Tx, u *model.User, values map[string]string) error {
 	if u.ID == 0 {
 		u.Type = model.AccountType(values["type"])
 	}
 	if u.ID == 0 || u.Type == model.AccountLocal {
-		if email := values["email"]; email != "" {
-			if address, err := mail.ParseAddress(email); err != nil || address.Address != email {
-				return invalid("email", texts.EmailInvalid)
-			}
+		if err := checkEmail(values["email"]); err != nil {
+			return err
 		}
 		u.Name, u.Username, u.Email = values["name"], values["username"], values["email"]
 		if err := applyPassword(u, values["password"]); err != nil {

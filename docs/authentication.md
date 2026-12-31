@@ -55,6 +55,8 @@ nothing changes.
 
 ## Emergency access
 
+The [first-run setup](first-run-setup.md) creates the first local administrator.
+
 The last active local administrator can neither be deactivated nor demoted. If no local administrator can sign in, run on the server:
 
 ```powershell

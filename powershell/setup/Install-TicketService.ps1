@@ -95,5 +95,5 @@ if (-not $NoFirewallRule -and -not $onlyHere -and $PSCmdlet.ShouldProcess("TCP $
 if ($PSCmdlet.ShouldProcess($name, 'Start service')) {
     Start-Service $name
     "Service started. Web interface: $($https ? 'https' : 'http')://$($onlyHere ? 'localhost' : [Net.Dns]::GetHostEntry('localhost').HostName):$port"
-    "Set up the first administrator: & '$exe' --config '$ConfigPath' --create-admin admin"
+    "First installation: open this address on the server. The code for the setup is in $(Join-Path (Split-Path $ConfigPath) 'setup-code.txt')"
 }

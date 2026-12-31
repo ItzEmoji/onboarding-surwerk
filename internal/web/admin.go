@@ -33,7 +33,7 @@ func adminLinks() []adminGroup {
 		{texts.MasterData, []adminLink{{"departments", texts.Departments}, {"locations", texts.Locations}, {"cost-centres", texts.CostCentres},
 			{"devices", texts.Devices}, {"holidays", texts.Holidays}}},
 		{texts.Workflow, []adminLink{{"process", texts.Process}, {"mail", texts.Notifications}, {"outbox", texts.Outbox}}},
-		{texts.System, []adminLink{{"language", texts.LanguageTitle}, {"ldap", texts.ActiveDirectory}, {"directory", texts.DirectorySearch}, {"api", texts.API}, {"tokens", texts.APITokens},
+		{texts.System, []adminLink{{"setup", texts.SetupTitle}, {"language", texts.LanguageTitle}, {"ldap", texts.ActiveDirectory}, {"directory", texts.DirectorySearch}, {"api", texts.API}, {"tokens", texts.APITokens},
 			{"database", texts.Database}, {"demo", texts.Demo}, {"log", texts.AuditLog}}},
 	}
 }
@@ -61,6 +61,7 @@ func adminOnly(handler func(*request) error) func(*request) error {
 func adminRoutes() []pageRoute {
 	return []pageRoute{
 		{"GET /admin", func(r *request) error { return r.redirect("/admin/users", "") }},
+		{"GET /admin/setup", func(r *request) error { return r.redirect(setupPath, "") }},
 		{"GET /admin/{section}", (*request).adminSection},
 		{"POST /admin/{section}", (*request).saveSettings},
 		{"GET /admin/{section}/{id}", (*request).adminEntry},

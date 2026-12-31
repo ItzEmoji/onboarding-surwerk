@@ -58,6 +58,8 @@ Wird ein Konto direkt im AD deaktiviert oder gelöscht, endet der Zugang innert 
 
 ## Notzugang
 
+Die [Ersteinrichtung](ersteinrichtung.md) legt den ersten lokalen Administrator an.
+
 Der letzte aktive lokale Administrator lässt sich weder deaktivieren noch zurückstufen. Kann sich kein lokaler Administrator
 anmelden, hilft auf dem Server:
 
