@@ -64,21 +64,22 @@
       <TextStyle Id="Warning" FaceName="Tahoma" Size="8" Bold="yes" Red="176" Green="32" Blue="32" />
       <Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Event="NewDialog" Value="RemoveDlg" Order="9" />
 
-      <!-- Page 1, twice: Windows Installer redraws the boxes only in another dialog, which the two buttons need. -->
+      <!-- Page 1, twice: Windows Installer redraws the boxes only in another dialog, which the two buttons need.
+           Ticked means "1", the default. -->
       <?foreach Page in RemoveDlg;RemoveAgainDlg?>
       <?if $(Page) = "RemoveDlg"?><?define Other = "RemoveAgainDlg"?><?else?><?define Other = "RemoveDlg"?><?endif?>
       <Dialog Id="$(Page)" Width="370" Height="270" Title="Uninstall [ProductName]">
-        <Control Id="Program" Type="CheckBox" X="20" Y="49" Width="330" Height="12" Property="ALWAYS" CheckBoxValue="1" Disabled="yes" Text="Program and Windows service (always)" />
-        <Control Id="Database" Type="CheckBox" X="20" Y="62" Width="330" Height="12" Property="REMOVE_DATABASE" CheckBoxValue="1" Text="&amp;Database [DATABASENAME] and its user, with all cases, accounts and pictures" />
-        <Control Id="Configuration" Type="CheckBox" X="20" Y="75" Width="330" Height="12" Property="REMOVE_CONFIG" CheckBoxValue="1" Text="&amp;Configuration files, with the key for the stored passwords" />
-        <Control Id="Files" Type="CheckBox" X="20" Y="88" Width="160" Height="12" Property="REMOVE_FILES" CheckBoxValue="1" Text="Own lan&amp;guage files" HideCondition="NOT HAS_REMOVE_FILES" />
-        <Control Id="Logs" Type="CheckBox" X="190" Y="88" Width="160" Height="12" Property="REMOVE_LOGS" CheckBoxValue="1" Text="&amp;Logs" />
-        <Control Id="Firewall" Type="CheckBox" X="20" Y="101" Width="160" Height="12" Property="REMOVE_FIREWALL" CheckBoxValue="1" Text="&amp;Firewall rule" HideCondition="NOT HAS_REMOVE_FIREWALL" />
-        <Control Id="Certificates" Type="CheckBox" X="190" Y="101" Width="160" Height="12" Property="REMOVE_CERTIFICATES" CheckBoxValue="1" Text="C&amp;ertificates" HideCondition="NOT HAS_REMOVE_CERTIFICATES" />
-        <Control Id="MySql" Type="CheckBox" X="20" Y="114" Width="330" Height="12" Property="REMOVE_MYSQL" CheckBoxValue="1" Text="&amp;MySQL Server and its data folder. Only together with the database"
+        <Control Id="Program" Type="CheckBox" X="20" Y="49" Width="330" Height="12" CheckBoxPropertyRef="ALWAYS" Disabled="yes" Text="Program and Windows service (always)" />
+        <Control Id="Database" Type="CheckBox" X="20" Y="62" Width="330" Height="12" CheckBoxPropertyRef="REMOVE_DATABASE" Text="&amp;Database [DATABASENAME] and its user, with all cases, accounts and pictures" />
+        <Control Id="Configuration" Type="CheckBox" X="20" Y="75" Width="330" Height="12" CheckBoxPropertyRef="REMOVE_CONFIG" Text="&amp;Configuration files, with the key for the stored passwords" />
+        <Control Id="Files" Type="CheckBox" X="20" Y="88" Width="160" Height="12" CheckBoxPropertyRef="REMOVE_FILES" Text="Own lan&amp;guage files" HideCondition="NOT HAS_REMOVE_FILES" />
+        <Control Id="Logs" Type="CheckBox" X="190" Y="88" Width="160" Height="12" CheckBoxPropertyRef="REMOVE_LOGS" Text="&amp;Logs" />
+        <Control Id="Firewall" Type="CheckBox" X="20" Y="101" Width="160" Height="12" CheckBoxPropertyRef="REMOVE_FIREWALL" Text="&amp;Firewall rule" HideCondition="NOT HAS_REMOVE_FIREWALL" />
+        <Control Id="Certificates" Type="CheckBox" X="190" Y="101" Width="160" Height="12" CheckBoxPropertyRef="REMOVE_CERTIFICATES" Text="C&amp;ertificates" HideCondition="NOT HAS_REMOVE_CERTIFICATES" />
+        <Control Id="MySql" Type="CheckBox" X="20" Y="114" Width="330" Height="12" CheckBoxPropertyRef="REMOVE_MYSQL" Text="&amp;MySQL Server and its data folder. Only together with the database"
                  HideCondition="NOT HAS_REMOVE_MYSQL" EnableCondition="REMOVE_DATABASE" DisableCondition="NOT REMOVE_DATABASE" />
-        <Control Id="Backups" Type="CheckBox" X="20" Y="127" Width="330" Height="12" Property="REMOVE_BACKUPS" CheckBoxValue="1" Text="Earlier &amp;backups of the configuration, and of the database before updates" HideCondition="NOT HAS_REMOVE_BACKUPS" />
-        <Control Id="Directory" Type="CheckBox" X="20" Y="140" Width="330" Height="12" Property="REMOVE_DIRECTORY" CheckBoxValue="1" Text="Service account, groups and &amp;OU in Active Directory, unless they are in use" HideCondition="NOT HAS_REMOVE_DIRECTORY" />
+        <Control Id="Backups" Type="CheckBox" X="20" Y="127" Width="330" Height="12" CheckBoxPropertyRef="REMOVE_BACKUPS" Text="Earlier &amp;backups of the configuration, and of the database before updates" HideCondition="NOT HAS_REMOVE_BACKUPS" />
+        <Control Id="Directory" Type="CheckBox" X="20" Y="140" Width="330" Height="12" CheckBoxPropertyRef="REMOVE_DIRECTORY" Text="Service account, groups and &amp;OU in Active Directory, unless they are in use" HideCondition="NOT HAS_REMOVE_DIRECTORY" />
         <Control Id="KeepData" Type="PushButton" X="20" Y="159" Width="100" Height="17" Text="&amp;Keep my data">
           <Publish Property="REMOVE_DATABASE" Order="1" />
           <Publish Property="REMOVE_CONFIG" Order="2" />
@@ -100,7 +101,7 @@
           <Publish Property="REMOVE_DIRECTORY" Value="1" Order="9" Condition="HAS_REMOVE_DIRECTORY" />
           <Publish Event="NewDialog" Value="$(Other)" Order="10" />
         </Control>
-        <Control Id="Backup" Type="CheckBox" X="20" Y="185" Width="330" Height="12" Property="CREATE_BACKUP" CheckBoxValue="1" Text="Create a database backup &amp;first, in this folder:" EnableCondition="REMOVE_DATABASE" DisableCondition="NOT REMOVE_DATABASE" />
+        <Control Id="Backup" Type="CheckBox" X="20" Y="185" Width="330" Height="12" CheckBoxPropertyRef="CREATE_BACKUP" Text="Create a database backup &amp;first, in this folder:" EnableCondition="REMOVE_DATABASE" DisableCondition="NOT REMOVE_DATABASE" />
         <Control Id="BackupPath" Type="Edit" X="32" Y="199" Width="318" Height="16" Property="BACKUP_PATH" Text="{200}" EnableCondition="REMOVE_DATABASE AND CREATE_BACKUP" DisableCondition="NOT (REMOVE_DATABASE AND CREATE_BACKUP)" />
         <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)" DisableCondition="CHOOSEREMOVE">
           <Publish Event="NewDialog" Value="MaintenanceTypeDlg" />

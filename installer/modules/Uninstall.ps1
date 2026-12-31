@@ -164,13 +164,13 @@ function Read-MsiChoice([string[]] $Lines) {
     foreach ($line in $Lines) {
         if ($line -match '([A-Za-z]+)=([A-Za-z0-9+/=]*)$') { $wish[$Matches[1]] = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Matches[2])) }
     }
-    $answers = @{ remove = 'keep'; backup = 'yes'; backupPath = $wish.backupPath }
-    if ($wish.remove) { $answers.remove = $wish.remove }
-    if ($wish.backup -eq 'no') { $answers.backup = 'no' }
-    if ($wish.window -eq 'yes') { $answers.window = 'yes' }
-    if ($wish.password) { $answers.mysqlRootPassword = $wish.password }
+    $answers = @{ remove = 'keep'; backup = 'yes'; backupPath = $wish['backupPath'] }
+    if ($wish['remove']) { $answers.remove = $wish['remove'] }
+    if ($wish['backup'] -eq 'no') { $answers.backup = 'no' }
+    if ($wish['window'] -eq 'yes') { $answers.window = 'yes' }
+    if ($wish['password']) { $answers.mysqlRootPassword = $wish['password'] }
     # The page showed this name when the person confirmed. Without pages there is none, and REMOVE_DATABASE=1 is the confirmation.
-    if ($wish.database) { $answers.confirmDatabase = $wish.database }
+    if ($wish['database']) { $answers.confirmDatabase = $wish['database'] }
     $answers
 }
 

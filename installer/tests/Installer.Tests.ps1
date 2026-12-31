@@ -697,7 +697,7 @@ Describe 'Uninstalling' {
         $GivenAnswers = @{ remove = 'Database,Configuration'; window = 'yes' }
         Invoke-Uninstall $Setup
         "$said" | Should -Match 'failed Database: connection lost'
-        "$said" | Should -Match 'continue C:\copy'
+        "$said" | Should -Match 'continue C:\\copy'
         $ExitCode | Should -Be 0
     }
     It 'deletes nothing in the MSI if the page has shown another database' {
@@ -725,7 +725,7 @@ Describe 'Uninstalling' {
         @($names | ForEach-Object { $_.Groups[1].Value } | Sort-Object) | Should -Be @($components.Name | Sort-Object)
         foreach ($name in $names) { "$(($components | Where-Object { $_.Name -eq $name.Groups[1].Value }).Default)" | Should -Be $name.Groups[3].Value }
         $pages = Get-Content "$PSScriptRoot/../msi/Uninstall.wxs" -Raw
-        foreach ($name in $names) { $pages | Should -Match "Property=`"$($name.Groups[2].Value)`" CheckBoxValue" }
+        foreach ($name in $names) { $pages | Should -Match "CheckBoxPropertyRef=`"$($name.Groups[2].Value)`"" }
         # An upgrade removes the old version, too. Data may only be removed in a real uninstall.
         [regex]::Matches($pages, 'Action="(PrepareRemoval|RemoveData)" [^>]*UPGRADINGPRODUCTCODE').Count | Should -Be 2
     }
