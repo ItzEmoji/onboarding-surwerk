@@ -98,7 +98,7 @@ func (c Config) Validate() error {
 		return err
 	}
 	if !c.Interface.Language.Known() {
-		return fmt.Errorf("interface.language must be en or de")
+		return fmt.Errorf("interface.language %q is not installed", c.Interface.Language)
 	}
 	if _, err := secret.NewBox(c.Security.SecretKey); err != nil {
 		return fmt.Errorf("security.%w", err)
@@ -151,6 +151,10 @@ func (l Log) SlogLevel() (slog.Level, error) {
 	}
 	return level, nil
 }
+
+// LocaleFolder is where an administrator puts additional language files: next to
+// the configuration file.
+func LocaleFolder(path string) string { return filepath.Join(filepath.Dir(path), "locales") }
 
 // Save replaces the file. It writes a new file first, so that a failure never
 // leaves a half-written configuration behind.

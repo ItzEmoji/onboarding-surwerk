@@ -173,7 +173,7 @@ func (c *call) createGroup() (int, any, error) {
 			return err
 		}
 		answer = c.group(g)
-		return c.log(tx, texts.LogSCIMGroupCreated.String()+g.Name)
+		return c.log(tx, texts.LogSCIMGroupCreated.With(g.Name).String())
 	})
 	return http.StatusCreated, answer, err
 }
@@ -298,7 +298,7 @@ func (c *call) deleteGroup() (int, any, error) {
 		if err := tx.SCIMGroups.Delete(id); err != nil {
 			return err
 		}
-		return errors.Join(accounts.ApplyGroups(tx, c.values, c.service.Now()), c.log(tx, texts.LogSCIMGroupDeleted.String()+g.Name))
+		return errors.Join(accounts.ApplyGroups(tx, c.values, c.service.Now()), c.log(tx, texts.LogSCIMGroupDeleted.With(g.Name).String()))
 	})
 }
 

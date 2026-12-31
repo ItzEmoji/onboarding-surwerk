@@ -7,7 +7,6 @@ import (
 	"crypto/x509"
 	"encoding/binary"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net"
@@ -76,14 +75,14 @@ func NewLDAP(config Config) (*LDAP, error) {
 	d := &LDAP{config: config}
 	var err error
 	if d.base, err = ldap.ParseDN(config.BaseDN); err != nil || len(d.base.RDNs) == 0 {
-		return nil, fmt.Errorf(texts.BaseDNInvalid.String(), config.BaseDN)
+		return nil, texts.Errorf(texts.BaseDNInvalid, config.BaseDN)
 	}
 	if d.target, err = ldap.ParseDN(config.TargetOU); err != nil || len(d.target.RDNs) == 0 {
-		return nil, fmt.Errorf(texts.TargetOUInvalid.String(), config.TargetOU)
+		return nil, texts.Errorf(texts.TargetOUInvalid, config.TargetOU)
 	}
 	// An OU below the base keeps the application away from the whole domain.
 	if !strings.EqualFold(d.target.RDNs[0].Attributes[0].Type, "OU") || !d.base.AncestorOfFold(d.target) {
-		return nil, errors.New(texts.TargetOUOutside.String())
+		return nil, texts.NewError(texts.TargetOUOutside)
 	}
 	d.dial = d.dialTLS
 	return d, nil
@@ -94,17 +93,17 @@ func (d *LDAP) dialTLS() (connection, error) {
 	if d.config.CAFile != "" {
 		pem, err := os.ReadFile(d.config.CAFile)
 		if err != nil {
-			return nil, fmt.Errorf(texts.CAFileUnreadable.String(), err)
+			return nil, texts.Errorf(texts.CAFileUnreadable, err)
 		}
 		settings.RootCAs = x509.NewCertPool()
 		if !settings.RootCAs.AppendCertsFromPEM(pem) {
-			return nil, fmt.Errorf(texts.CAFileInvalid.String(), d.config.CAFile)
+			return nil, texts.Errorf(texts.CAFileInvalid, d.config.CAFile)
 		}
 	}
 	address := "ldaps://" + net.JoinHostPort(d.config.Host, strconv.Itoa(d.config.Port))
 	conn, err := ldap.DialURL(address, ldap.DialWithTLSConfig(settings), ldap.DialWithDialer(&net.Dialer{Timeout: dialTimeout}))
 	if err != nil {
-		return nil, fmt.Errorf(texts.NoSecureConnection.String(), address, err)
+		return nil, texts.Errorf(texts.NoSecureConnection, address, err)
 	}
 	conn.SetTimeout(requestTimeout)
 	return conn, nil
@@ -121,15 +120,15 @@ func (d *LDAP) session(ctx context.Context, fn func(connection) error) error {
 	}
 	defer func() { _ = conn.Close() }() // nothing is lost: every operation was already answered
 	if err := conn.Bind(d.config.BindUser, d.config.Password); err != nil {
-		return fmt.Errorf(texts.ServiceLoginFailed.String(), err)
+		return texts.Errorf(texts.ServiceLoginFailed, err)
 	}
 	return fn(conn)
 }
 
 // failed adds the action to an error and explains missing rights.
-func failed(action string, err error) error {
+func failed(action texts.Phrase, err error) error {
 	if ldap.IsErrorWithCode(err, ldap.LDAPResultInsufficientAccessRights) {
-		return fmt.Errorf(texts.ServiceRightMissing.String(), action, err)
+		return texts.Errorf(texts.ServiceRightMissing, action, err)
 	}
 	return fmt.Errorf("%s: %w", action, err)
 }
@@ -139,7 +138,7 @@ func search(conn connection, base string, scope, limit int, filter string, attri
 		int(requestTimeout.Seconds()), false, filter, attributes, nil))
 	// With a limit, the first results are enough.
 	if err != nil && (limit == 0 || result == nil || !ldap.IsErrorWithCode(err, ldap.LDAPResultSizeLimitExceeded)) {
-		return nil, failed(texts.ActionSearch.String(), err)
+		return nil, failed(texts.ActionSearch, err)
 	}
 	return result.Entries, nil
 }
@@ -148,7 +147,7 @@ func search(conn connection, base string, scope, limit int, filter string, attri
 func (d *LDAP) mayChange(dn string) error {
 	parsed, err := ldap.ParseDN(dn)
 	if err != nil || !d.target.AncestorOfFold(parsed) {
-		return fmt.Errorf(texts.OutsideTargetOU.String(), dn)
+		return texts.Errorf(texts.OutsideTargetOU, dn)
 	}
 	return nil
 }
@@ -173,14 +172,14 @@ func (d *LDAP) Check(ctx context.Context) error {
 			return err
 		}
 		if len(found) != 1 {
-			return errors.New(texts.TargetOUMissing.String())
+			return texts.NewError(texts.TargetOUMissing)
 		}
 		for _, class := range found[0].GetAttributeValues(allowed) {
 			if strings.EqualFold(class, "user") {
 				return nil
 			}
 		}
-		return errors.New(texts.TargetOURight.String())
+		return texts.NewError(texts.TargetOURight)
 	})
 }
 
@@ -197,16 +196,16 @@ func (d *LDAP) CreateAccount(ctx context.Context, person Person) (account Accoun
 			return err
 		}
 		if person.ManagerLogin == "" {
-			account.Notes = append(account.Notes, texts.ManagerNotInDomain.String())
+			account.Notes = append(account.Notes, texts.ManagerNotInDomain.With())
 		} else if manager == "" {
-			account.Notes = append(account.Notes, fmt.Sprintf(texts.ManagerNotFound.String(), person.ManagerLogin))
+			account.Notes = append(account.Notes, texts.ManagerNotFound.With(person.ManagerLogin))
 		}
 		if entry == nil {
 			if entry, err = d.addUser(conn, person, manager); err != nil {
 				return err
 			}
 		} else {
-			account.Notes = append(account.Notes, texts.AccountResumed.String())
+			account.Notes = append(account.Notes, texts.AccountResumed.With())
 			if err := d.updateUser(conn, entry.DN, person, manager); err != nil {
 				return err
 			}
@@ -230,7 +229,7 @@ func (d *LDAP) CreateAccount(ctx context.Context, person Person) (account Accoun
 // out an account that somebody already uses, because the caller resets the password.
 func (d *LDAP) findEmployee(conn connection, person Person) (*ldap.Entry, error) {
 	if person.EmployeeNo == "" {
-		return nil, errors.New(texts.PersonnelNumberNeeded.String())
+		return nil, texts.NewError(texts.PersonnelNumberNeeded)
 	}
 	found, err := search(conn, d.config.BaseDN, ldap.ScopeWholeSubtree, 0,
 		"(&(objectCategory=person)(objectClass=user)(employeeID="+ldap.EscapeFilter(person.EmployeeNo)+"))", accountAttributes...)
@@ -240,11 +239,11 @@ func (d *LDAP) findEmployee(conn connection, person Person) (*ldap.Entry, error)
 	entry := found[0]
 	login := entry.GetAttributeValue("sAMAccountName")
 	if len(found) > 1 {
-		return nil, fmt.Errorf(texts.PersonnelNumberTwice.String(), person.EmployeeNo)
+		return nil, texts.Errorf(texts.PersonnelNumberTwice, person.EmployeeNo)
 	}
 	if !strings.EqualFold(entry.GetAttributeValue("givenName"), shorten(person.FirstName, maxText)) ||
 		!strings.EqualFold(entry.GetAttributeValue("sn"), shorten(person.LastName, maxText)) {
-		return nil, fmt.Errorf(texts.PersonnelNumberOther.String(), person.EmployeeNo, login)
+		return nil, texts.Errorf(texts.PersonnelNumberOther, person.EmployeeNo, login)
 	}
 	control, err := accountControl(entry)
 	if err != nil {
@@ -252,7 +251,7 @@ func (d *LDAP) findEmployee(conn connection, person Person) (*ldap.Entry, error)
 	}
 	// "0" means: the password must be changed at the next login.
 	if changed := entry.GetAttributeValue("pwdLastSet"); control&disabled == 0 && changed != "0" {
-		return nil, fmt.Errorf(texts.AccountInUse.String(), login, person.EmployeeNo)
+		return nil, texts.Errorf(texts.AccountInUse, login, person.EmployeeNo)
 	}
 	return entry, d.mayChange(entry.DN)
 }
@@ -291,7 +290,7 @@ func (d *LDAP) freeLogin(conn connection, person Person) (string, error) {
 			return login, nil
 		}
 	}
-	return "", errors.New(texts.NoFreeLogin.String())
+	return "", texts.NewError(texts.NoFreeLogin)
 }
 
 // attribute is one value of an account. AD refuses empty values.
@@ -348,14 +347,14 @@ func (d *LDAP) addUser(conn connection, person Person, manager string) (*ldap.En
 		}
 	}
 	if err := conn.Add(request); err != nil {
-		return nil, failed(texts.ActionCreate.String(), err)
+		return nil, failed(texts.ActionCreate, err)
 	}
 	created, err := search(conn, dn, ldap.ScopeBaseObject, 0, "(objectClass=user)", accountAttributes...)
 	if err != nil {
 		return nil, err
 	}
 	if len(created) != 1 {
-		return nil, errors.New(texts.AccountUnreadable.String())
+		return nil, texts.NewError(texts.AccountUnreadable)
 	}
 	return created[0], nil
 }
@@ -366,7 +365,7 @@ func (d *LDAP) updateUser(conn connection, dn string, person Person, manager str
 		request.Replace(attribute.name, attribute.values())
 	}
 	if err := d.modify(conn, request); err != nil {
-		return failed(texts.ActionUpdate.String(), err)
+		return failed(texts.ActionUpdate, err)
 	}
 	return nil
 }
@@ -380,13 +379,13 @@ func (d *LDAP) enable(conn connection, entry *ldap.Entry, password string) error
 	request := ldap.NewModifyRequest(entry.DN, nil)
 	request.Replace("unicodePwd", []string{encodePassword(password)})
 	if err := d.modify(conn, request); err != nil {
-		return failed(texts.ActionPassword.String(), err)
+		return failed(texts.ActionPassword, err)
 	}
 	request = ldap.NewModifyRequest(entry.DN, nil)
 	request.Replace("pwdLastSet", []string{"0"})
 	request.Replace("userAccountControl", []string{strconv.Itoa(control &^ (disabled | noPasswordNeeded))})
 	if err := d.modify(conn, request); err != nil {
-		return failed(texts.ActionEnable.String(), err)
+		return failed(texts.ActionEnable, err)
 	}
 	return nil
 }
@@ -411,7 +410,7 @@ func (d *LDAP) AddToGroups(ctx context.Context, guid string, groups []string) er
 				return err
 			}
 			if len(found) != 1 {
-				return fmt.Errorf(texts.GroupUnknown.String(), group)
+				return texts.Errorf(texts.GroupUnknown, group)
 			}
 			if !containsDN(user.GetAttributeValues("memberOf"), found[0].DN) {
 				missing = append(missing, found[0].DN)
@@ -422,7 +421,7 @@ func (d *LDAP) AddToGroups(ctx context.Context, guid string, groups []string) er
 			request.Add("member", []string{user.DN})
 			err := d.modify(conn, request)
 			if err != nil && !ldap.IsErrorAnyOf(err, ldap.LDAPResultEntryAlreadyExists, ldap.LDAPResultAttributeOrValueExists) {
-				return failed(texts.ActionAddToGroup.String()+commonName(group)+texts.QuoteEnd.String(), err)
+				return failed(texts.ActionAddToGroup.With(commonName(group)), err)
 			}
 			slog.Info("AD group added", "login", user.GetAttributeValue("sAMAccountName"), "group", commonName(group))
 		}
@@ -463,7 +462,7 @@ func (d *LDAP) Revoke(ctx context.Context, guid string) error {
 		request := ldap.NewModifyRequest(user.DN, nil)
 		request.Replace("userAccountControl", []string{strconv.Itoa(control | disabled)})
 		if err := d.modify(conn, request); err != nil {
-			return failed(texts.ActionDisable.String(), err)
+			return failed(texts.ActionDisable, err)
 		}
 		login := user.GetAttributeValue("sAMAccountName")
 		slog.Info("AD account disabled", "login", login)
@@ -476,12 +475,12 @@ func (d *LDAP) Revoke(ctx context.Context, guid string) error {
 			request := ldap.NewModifyRequest(group, nil)
 			request.Delete("member", []string{user.DN})
 			if err := d.modify(conn, request); err != nil && !ldap.IsErrorWithCode(err, ldap.LDAPResultNoSuchAttribute) {
-				return failed(texts.ActionRemoveFromGroup.String()+commonName(group)+texts.QuoteEnd.String(), err)
+				return failed(texts.ActionRemoveFromGroup.With(commonName(group)), err)
 			}
 			slog.Info("AD group removed", "login", login, "group", commonName(group))
 		}
 		if len(outside) > 0 {
-			return fmt.Errorf(texts.GroupsLeft.String(), strings.Join(outside, ", "))
+			return texts.Errorf(texts.GroupsLeft, strings.Join(outside, ", "))
 		}
 		return nil
 	})
@@ -534,7 +533,7 @@ func (d *LDAP) Login(ctx context.Context, login, password string) (identity Iden
 		if err := conn.Bind(user.DN, password); ldap.IsErrorWithCode(err, ldap.LDAPResultInvalidCredentials) {
 			return ErrWrongPassword
 		} else if err != nil {
-			return failed(texts.ActionLogin.String(), err)
+			return failed(texts.ActionLogin, err)
 		}
 		return nil
 	})
@@ -578,7 +577,7 @@ func (d *LDAP) identify(conn connection, user *ldap.Entry) (identity Identity, e
 
 func (d *LDAP) findAccount(conn connection, guid string) (*ldap.Entry, error) {
 	if strings.HasPrefix(guid, simulatedPrefix) {
-		return nil, errors.New(texts.AccountOnlySimulated.String())
+		return nil, texts.NewError(texts.AccountOnlySimulated)
 	}
 	raw, err := guidBytes(guid)
 	if err != nil {
@@ -598,7 +597,7 @@ func (d *LDAP) findAccount(conn connection, guid string) (*ldap.Entry, error) {
 func accountControl(entry *ldap.Entry) (int, error) {
 	control, err := strconv.Atoi(entry.GetAttributeValue("userAccountControl"))
 	if err != nil {
-		return 0, errors.New(texts.AccountStateUnreadable.String())
+		return 0, texts.NewError(texts.AccountStateUnreadable)
 	}
 	return control, nil
 }
@@ -660,7 +659,7 @@ func swapGUID(raw []byte) []byte {
 // guidText writes an objectGUID the way PowerShell shows it.
 func guidText(raw []byte) (string, error) {
 	if len(raw) != 16 {
-		return "", errors.New(texts.GUIDUnreadable.String())
+		return "", texts.NewError(texts.GUIDUnreadable)
 	}
 	b := swapGUID(raw)
 	return fmt.Sprintf("%x-%x-%x-%x-%x", b[:4], b[4:6], b[6:8], b[8:10], b[10:]), nil
@@ -669,7 +668,7 @@ func guidText(raw []byte) (string, error) {
 func guidBytes(text string) ([]byte, error) {
 	raw, err := hex.DecodeString(strings.ReplaceAll(text, "-", ""))
 	if err != nil || len(raw) != 16 {
-		return nil, fmt.Errorf(texts.GUIDInvalid.String(), text)
+		return nil, texts.Errorf(texts.GUIDInvalid, text)
 	}
 	return swapGUID(raw), nil
 }

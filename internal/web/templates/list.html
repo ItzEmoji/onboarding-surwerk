@@ -2,13 +2,13 @@
 <div class="admin">
 {{template "adminhead" .Data}}
 <section>
-<header class="pagehead"><div><h1>{{.Data.Title}}</h1>{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}</div><a class="button" href="/admin/{{.Data.Content.Key}}/new">{{t "Add %s" (inline .Data.Content.Singular)}}</a></header>
+<header class="pagehead"><div><h1>{{.Data.Title}}</h1>{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}</div><a class="button" href="/admin/{{.Data.Content.Key}}/new">{{t "common.add"}}</a></header>
 {{with .Data.Content}}{{$section := .}}
-{{if .Filters}}<nav class="switch" aria-label="{{t "Filter"}}"><a href="/admin/{{.Key}}" {{if not .Filter}}aria-current="true"{{end}}>{{t "All"}}</a>{{range .Filters}}<a href="/admin/{{$section.Key}}?type={{.Value}}" {{if eq .Value $section.Filter}}aria-current="true"{{end}}>{{.Label}}</a>{{end}}</nav>{{end}}
+{{if .Filters}}<nav class="switch" aria-label="{{t "common.filter"}}"><a href="/admin/{{.Key}}" {{if not .Filter}}aria-current="true"{{end}}>{{t "common.all"}}</a>{{range .Filters}}<a href="/admin/{{$section.Key}}?type={{.Value}}" {{if eq .Value $section.Filter}}aria-current="true"{{end}}>{{.Label}}</a>{{end}}</nav>{{end}}
 {{if .Rows}}<div class="table"><table>
   <thead><tr>{{range .Columns}}<th>{{.}}</th>{{end}}</tr></thead>
   <tbody>{{range .Rows}}{{$id := .ID}}{{$picture := .Picture}}<tr>{{range $i, $cell := .Cells}}<td>{{if eq $i 0}}{{if eq $section.Key "users"}}<span class="who">{{template "avatar" (avatar $cell $picture)}}{{end}}<a class="rowlink" href="/admin/{{$section.Key}}/{{$id}}">{{$cell}}</a>{{if eq $section.Key "users"}}</span>{{end}}{{else}}{{$cell}}{{end}}</td>{{end}}</tr>{{end}}</tbody>
-</table></div>{{else}}<div class="empty"><h2>{{t "No entries yet"}}</h2><p>{{t "Add the first entry."}}</p></div>{{end}}
+</table></div>{{else}}<div class="empty"><h2>{{t "list.no_entries_yet"}}</h2><p>{{t "list.add_the_first_entry"}}</p></div>{{end}}
 {{end}}
 </section>
 </div>

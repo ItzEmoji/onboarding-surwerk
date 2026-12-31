@@ -20,9 +20,10 @@ import (
 
 const profileBase = "/profile/"
 
+// profileLinks is the navigation of the profile.
 func profileLinks() []adminGroup {
-	return []adminGroup{{Links: []adminLink{{"overview", texts.ProfileOverview.String()}, {"picture", texts.ProfilePicture.String()},
-		{"appearance", texts.Appearance.String()}, {"security", texts.Security.String()}, {"tokens", texts.APITokens.String()}}}}
+	return []adminGroup{{Links: []adminLink{{"overview", texts.ProfileOverview}, {"picture", texts.ProfilePicture},
+		{"appearance", texts.Appearance}, {"security", texts.Security}, {"tokens", texts.APITokens}}}}
 }
 
 func profileRoutes() []pageRoute {
@@ -32,7 +33,8 @@ func profileRoutes() []pageRoute {
 		{"GET /profile/picture", func(r *request) error { return r.profilePicture(http.StatusOK, "") }},
 		{"POST " + uploadPath, (*request).uploadPicture},
 		{"POST /profile/picture/{source}", (*request).choosePicture},
-		{"GET /profile/appearance", func(r *request) error { return r.renderProfile(http.StatusOK, "appearance", nil) }},
+		{"GET /profile/appearance", func(r *request) error { return r.renderProfile(http.StatusOK, "appearance", r.chosen) }},
+		{"POST /profile/language", (*request).chooseLanguage},
 		{"GET /profile/security", (*request).profileSecurity},
 		{"POST /profile/sessions", (*request).endOtherSessions},
 		{"GET " + ownTokensPath, forTokens((*request).tokenPage, false)},
@@ -44,28 +46,37 @@ func profileRoutes() []pageRoute {
 
 // renderProfile shows a page of the profile. Its key is also the name of the template.
 func (r *request) renderProfile(status int, key string, content any) error {
-	title := texts.Profile.String()
+	title := texts.Profile
 	for _, link := range profileLinks()[0].Links {
 		if link.Key == key {
 			title = link.Title
 		}
 	}
-	r.render(status, key, title, adminData{Base: profileBase, Area: texts.Profile.String(), Groups: profileLinks(), Current: key, Title: title, Content: content})
+	r.render(status, key, title.In(r.lang()), adminData{Base: profileBase, Area: texts.Profile, Groups: profileLinks(), Current: key, Title: title.In(r.lang()), Content: content})
 	return nil
+}
+
+func (r *request) chooseLanguage() error {
+	chosen := texts.Language(r.PostFormValue("language"))
+	if err := r.server.Accounts.ChooseLanguage(r.Context(), r.user.ID, chosen); err != nil {
+		return err
+	}
+	r.user.Language = chosen // the message is already in the new language
+	return r.redirect("/profile/appearance", texts.LanguageSaved.In(r.lang()))
 }
 
 type profileFact struct{ Label, Value, Source string }
 
 func (r *request) profileOverview() error {
 	u := r.user
-	source := map[model.AccountType]string{model.AccountDomain: texts.SourceDirectory.String(), model.AccountSSO: texts.SourceSSO.String()}[u.Type]
-	source = cmp.Or(source, texts.SourceLocal.String())
+	source := map[model.AccountType]string{model.AccountDomain: texts.SourceDirectory.In(r.lang()), model.AccountSSO: texts.SourceSSO.In(r.lang())}[u.Type]
+	source = cmp.Or(source, texts.SourceLocal.In(r.lang()))
 	var roles []string
 	for _, role := range u.AllRoles() {
-		roles = append(roles, role.Label())
+		roles = append(roles, role.Label().In(r.lang()))
 	}
-	facts := []profileFact{{"Name", u.Name, source}, {texts.UserName.String(), u.Username, source}, {texts.Email.String(), u.Email, source}, {texts.Department.String(), u.Department, source},
-		{texts.Roles.String(), strings.Join(roles, ", "), texts.SourceRoles.String()}, {texts.AccountTypeLabel.String(), u.Type.Label(), ""}}
+	facts := []profileFact{{texts.Name.In(r.lang()), u.Name, source}, {texts.UserName.In(r.lang()), u.Username, source}, {texts.Email.In(r.lang()), u.Email, source}, {texts.Department.In(r.lang()), u.Department, source},
+		{texts.Roles.In(r.lang()), strings.Join(roles, ", "), texts.SourceRoles.In(r.lang())}, {texts.AccountTypeLabel.In(r.lang()), u.Type.Label().In(r.lang()), ""}}
 	return r.renderProfile(http.StatusOK, "overview", slices.DeleteFunc(facts, func(f profileFact) bool { return f.Value == "" }))
 }
 
@@ -96,13 +107,13 @@ func (r *request) uploadPicture() error {
 	if err := r.ParseMultipartForm(maxUpload); err != nil {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
-			return refuse(texts.PictureTooLarge.String())
+			return refuse(texts.PictureTooLarge.In(r.lang()))
 		}
-		return refuse(texts.PictureFormat.String())
+		return refuse(texts.PictureFormat.In(r.lang()))
 	}
 	upload, _, err := r.FormFile("picture")
 	if err != nil {
-		return refuse(texts.PictureFormat.String())
+		return refuse(texts.PictureFormat.In(r.lang()))
 	}
 	defer func() { _ = upload.Close() }()
 	file, err := io.ReadAll(upload)
@@ -118,29 +129,29 @@ func (r *request) uploadPicture() error {
 	err = r.server.Pictures.Upload(r.Context(), r.user.ID, file, pictures.Crop{Zoom: number("zoom", 100), X: number("x", 50), Y: number("y", 50)})
 	var problem *pictures.Problem
 	if errors.As(err, &problem) {
-		return refuse(problem.Message)
+		return refuse(problem.In(r.lang()))
 	}
 	if err != nil {
 		return err
 	}
-	return r.redirect(uploadPath, texts.PictureSaved.String())
+	return r.redirect(uploadPath, texts.PictureSaved.In(r.lang()))
 }
 
 func (r *request) choosePicture() error {
 	var err error
-	message := texts.PictureInitials.String()
+	message := texts.PictureInitials.In(r.lang())
 	switch r.PathValue("source") {
 	case "initials":
 		err = r.server.Pictures.UseInitials(r.Context(), r.user.ID)
 	case "gravatar":
-		message = texts.PictureRequested.String()
+		message = texts.PictureRequested.In(r.lang())
 		err = r.server.Pictures.UseGravatar(r.Context(), r.user.ID)
 	default:
-		return &tickets.Error{Code: tickets.NotFound, Message: texts.PageUnknown.String()}
+		return &tickets.Error{Code: tickets.NotFound, Message: texts.PageUnknown}
 	}
 	var problem *pictures.Problem
 	if errors.As(err, &problem) {
-		return r.profilePicture(http.StatusUnprocessableEntity, problem.Message)
+		return r.profilePicture(http.StatusUnprocessableEntity, problem.In(r.lang()))
 	}
 	if err != nil {
 		return err
@@ -173,7 +184,7 @@ func (r *request) removePicture() error {
 	if err := r.server.Pictures.RemoveFor(r.Context(), r.user, id); err != nil {
 		return err
 	}
-	return r.redirect("/admin/users/"+r.PathValue("id"), texts.PictureRemoved.String())
+	return r.redirect("/admin/users/"+r.PathValue("id"), texts.PictureRemoved.In(r.lang()))
 }
 
 type sessionRow struct {
@@ -197,12 +208,12 @@ func (r *request) profileSecurity() error {
 
 func (r *request) endOtherSessions() error {
 	r.server.sessions.removeOthers(r.user.ID, r.session)
-	return r.redirect("/profile/security", texts.OthersSignedOut.String())
+	return r.redirect("/profile/security", texts.OthersSignedOut.In(r.lang()))
 }
 
 // device names the browser and the system. It is only a help to recognise a
 // session, because a browser can claim anything.
-func device(agent string) string {
+func device(agent string, l texts.Language) string {
 	first := func(names ...string) string {
 		for i := 0; i < len(names); i += 2 {
 			if strings.Contains(agent, names[i]) {
@@ -215,7 +226,7 @@ func device(agent string) string {
 	browser := first("Edg/", "Edge", "OPR/", "Opera", "Firefox/", "Firefox", "Chrome/", "Chrome", "Safari/", "Safari")
 	system := first("Windows", "Windows", "Android", "Android", "iPhone", "iPhone", "iPad", "iPad", "Mac OS", "macOS", "Linux", "Linux")
 	if browser == "" || system == "" {
-		return cmp.Or(browser, system, texts.UnknownDevice.String())
+		return cmp.Or(browser, system, texts.UnknownDevice.In(l))
 	}
 	return browser + ", " + system
 }

@@ -90,12 +90,12 @@ func TestTemplates_FollowTheLanguageUntilSomebodyChangesThem(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, language := range []texts.Language{texts.German, texts.English} {
+	for _, language := range []texts.Language{"de", texts.English} {
 		texts.Use(language)
 		err := data.View(context.Background(), func(tx *store.Tx) error {
 			values, err := Load(tx)
-			if values[ReminderText] != texts.ReminderDefault.In(language) || values[StatusText] != "My own text" {
-				t.Errorf("%s: templates %q and %q", language, values[ReminderText], values[StatusText])
+			if values.Template(ReminderText, language) != texts.ReminderDefault.In(language) || values.Template(StatusText, language) != "My own text" {
+				t.Errorf("%s: templates %q and %q", language, values.Template(ReminderText, language), values.Template(StatusText, language))
 			}
 			if roles := values.RolesByGroup(); roles["gg_finance"] != model.RoleFinance || roles["gg_it"] != model.RoleIT || roles["gg_hd"] != model.RoleFacility {
 				t.Errorf("%s: roles %v", language, roles)

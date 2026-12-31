@@ -16,7 +16,7 @@ import (
 func (s *Service) EnsureAdmin(ctx context.Context, username string) (string, error) {
 	username = Name(username)
 	if username == "" {
-		return "", errors.New(texts.UserNameMissing.String())
+		return "", texts.NewError(texts.UserNameMissing)
 	}
 	password := directory.NewPassword()
 	hash, err := HashPassword(username, password)
@@ -42,6 +42,6 @@ func (s *Service) EnsureAdmin(ctx context.Context, username string) (string, err
 		if err != nil {
 			return err
 		}
-		return tx.Log.Insert(&model.LogEntry{At: s.Now(), Actor: texts.CommandLine.String(), Text: texts.AdminAccessCreated.String() + username})
+		return tx.Log.Insert(&model.LogEntry{At: s.Now(), Actor: texts.CommandLine.String(), Text: texts.AdminAccessCreated.With(username).String()})
 	})
 }

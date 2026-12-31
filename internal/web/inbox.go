@@ -2,7 +2,6 @@ package web
 
 import (
 	"cmp"
-	"fmt"
 	"net/http"
 	"slices"
 	"time"
@@ -16,7 +15,7 @@ import (
 
 // stage is the place of a ticket in its process: the path and the step in it.
 type stage struct {
-	Path             string
+	Path             texts.Text
 	Position, Length int
 }
 
@@ -54,21 +53,21 @@ func daysUntil(due, now time.Time) int {
 }
 
 // relativeDay says in words how far away a due date is.
-func relativeDay(due, now time.Time) string {
+func relativeDay(due, now time.Time, l texts.Language) string {
 	days := daysUntil(due, now)
 	switch {
 	case due.IsZero():
-		return texts.NoDueDate.String()
+		return texts.NoDueDate.In(l)
 	case days < -1:
-		return fmt.Sprintf(texts.DaysAgo.String(), -days)
+		return texts.DaysAgo.With(-days).In(l)
 	case days == -1:
-		return texts.Yesterday.String()
+		return texts.Yesterday.In(l)
 	case days == 0:
-		return texts.Today.String()
+		return texts.Today.In(l)
 	case days == 1:
-		return texts.Tomorrow.String()
+		return texts.Tomorrow.In(l)
 	default:
-		return fmt.Sprintf(texts.InDays.String(), days)
+		return texts.InDays.With(days).In(l)
 	}
 }
 
@@ -91,21 +90,21 @@ type inboxGroup struct {
 }
 
 // groupByUrgency keeps the order of the rows, the most urgent come first.
-func groupByUrgency(rows []inboxRow, now time.Time) []inboxGroup {
+func groupByUrgency(rows []inboxRow, now time.Time, l texts.Language) []inboxGroup {
 	var groups []inboxGroup
 	for _, row := range rows {
-		title, days := texts.Later.String(), daysUntil(row.DueAt, now)
+		title, days := texts.Later.In(l), daysUntil(row.DueAt, now)
 		switch {
 		case row.Status.Closed():
-			title = texts.Closed.String()
+			title = texts.Closed.In(l)
 		case row.Overdue:
-			title = texts.Overdue.String()
+			title = texts.Overdue.In(l)
 		case row.DueAt.IsZero():
-			title = texts.WithoutDueDate.String()
+			title = texts.WithoutDueDate.In(l)
 		case days <= 7:
-			title = texts.NextDays.String()
+			title = texts.NextDays.In(l)
 		case days <= 21:
-			title = texts.NextWeeks.String()
+			title = texts.NextWeeks.In(l)
 		}
 		if len(groups) == 0 || groups[len(groups)-1].Title != title {
 			groups = append(groups, inboxGroup{Title: title, Late: row.Overdue})
@@ -120,10 +119,10 @@ func groupByUrgency(rows []inboxRow, now time.Time) []inboxGroup {
 const boardLimit = 8
 
 // groupByStatus returns the columns of the board.
-func groupByStatus(rows []inboxRow) []inboxGroup {
+func groupByStatus(rows []inboxRow, l texts.Language) []inboxGroup {
 	var columns []inboxGroup
 	for _, status := range []model.TicketStatus{model.TicketOpen, model.TicketInProgress, model.TicketFailed, model.TicketDone} {
-		column := inboxGroup{Title: status.Label()}
+		column := inboxGroup{Title: status.Label().In(l)}
 		for _, row := range rows {
 			if row.Status == status {
 				column.Rows = append(column.Rows, row)
@@ -131,7 +130,7 @@ func groupByStatus(rows []inboxRow) []inboxGroup {
 		}
 		if status == model.TicketDone {
 			slices.SortStableFunc(column.Rows, func(a, b inboxRow) int { return b.CompletedAt.Compare(a.CompletedAt) })
-			column.Title = texts.RecentlyDone.String()
+			column.Title = texts.RecentlyDone.In(l)
 			column.Rows = column.Rows[:min(len(column.Rows), boardLimit)]
 		}
 		if status == model.TicketFailed && len(column.Rows) == 0 {
@@ -174,7 +173,7 @@ func (r *request) inbox() error {
 	for _, ticket := range found {
 		row := inboxRow{TicketRow: ticket, Stage: stageOf(ticket)}
 		if !ticket.Status.Closed() {
-			row.Due = relativeDay(ticket.DueAt, now)
+			row.Due = relativeDay(ticket.DueAt, now, r.lang())
 		}
 		if ticket.Overdue {
 			data.Overdue++
@@ -185,10 +184,10 @@ func (r *request) inbox() error {
 		rows = append(rows, row)
 	}
 	if data.Board {
-		data.Groups = groupByStatus(rows)
+		data.Groups = groupByStatus(rows, r.lang())
 	} else {
-		data.Groups = groupByUrgency(rows, now)
+		data.Groups = groupByUrgency(rows, now, r.lang())
 	}
-	r.render(http.StatusOK, "tickets", texts.MyTickets.String(), data)
+	r.render(http.StatusOK, "tickets", texts.MyTickets.In(r.lang()), data)
 	return nil
 }

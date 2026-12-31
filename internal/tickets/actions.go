@@ -67,7 +67,7 @@ func (s *Service) Complete(ctx context.Context, actor Actor, number string, inpu
 		if ticket.Status == model.TicketFailed {
 			return w.retry(ticket)
 		}
-		if _, manual := tasks()[ticket.Element]; !manual {
+		if _, manual := tasks(w.lang)[ticket.Element]; !manual {
 			return fail(Conflict, texts.StepRunning)
 		}
 		return w.complete(ticket, input, actor)
@@ -75,7 +75,7 @@ func (s *Service) Complete(ctx context.Context, actor Actor, number string, inpu
 }
 
 func (w *work) complete(ticket model.Ticket, input map[string]string, actor Actor) error {
-	task := tasks()[ticket.Element]
+	task := tasks(w.lang)[ticket.Element]
 	fields, err := task.fields(w)
 	if err != nil {
 		return err
@@ -87,7 +87,11 @@ func (w *work) complete(ticket model.Ticket, input map[string]string, actor Acto
 	// Keep what was shown: devices and profiles can change afterwards.
 	shown := ""
 	if task.details != nil {
+		// What is kept is evidence, so it has the language of the installation.
+		own := w.lang
+		w.lang = texts.Current()
 		details, err := task.details(w)
+		w.lang = own
 		if err != nil {
 			return err
 		}
@@ -291,18 +295,18 @@ func (w *work) closeEverything() error {
 }
 
 // cleanup lists what cancelling does not undo.
-func (w *work) cleanup() (items []string, err error) {
+func (w *work) cleanup() (items []texts.Phrase, err error) {
 	if w.Case.Type == model.Offboarding {
 		record, err := w.audit()
 		if err == nil && !record.DisabledAt.IsZero() {
-			items = append(items, texts.CleanAccountDisabled.String()+record.Login+texts.CleanAccountGroups.String()+orNone(record.RemovedGroups))
+			items = append(items, texts.CleanAccountDisabled.With(record.Login, orNone(record.RemovedGroups, texts.Current())))
 		} else if err != nil && !errors.Is(err, store.ErrNotFound) {
 			return nil, err
 		}
 		return items, nil
 	}
 	if w.employee.ObjectGUID != "" {
-		items = append(items, texts.CleanAccount.String()+w.employee.Login+texts.CleanAccountEnd.String())
+		items = append(items, texts.CleanAccount.With(w.employee.Login))
 	}
 	done, err := w.Tx.Tickets.Find(store.Eq{"case_id": w.Case.ID, "status": model.TicketDone})
 	if err != nil {
@@ -311,13 +315,13 @@ func (w *work) cleanup() (items []string, err error) {
 	for _, ticket := range done {
 		switch ticket.Element {
 		case "T_Badge":
-			items = append(items, texts.CleanBadge.String())
+			items = append(items, texts.CleanBadge)
 		case "T_Kaffee":
-			items = append(items, texts.CleanWorkplace.String()+w.employee.Workplace+"")
+			items = append(items, texts.CleanWorkplace.With(w.employee.Workplace))
 		case "T_Konten":
-			items = append(items, texts.CleanERP.String())
+			items = append(items, texts.CleanERP)
 		case "T_Personal":
-			items = append(items, texts.CleanDevices.String())
+			items = append(items, texts.CleanDevices)
 		}
 	}
 	return items, nil

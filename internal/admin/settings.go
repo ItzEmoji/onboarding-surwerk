@@ -3,7 +3,6 @@ package admin
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/mail"
 	"strings"
 
@@ -19,26 +18,31 @@ import (
 
 // settingFields turns the settings of a group into form fields. A stored
 // secret is never sent to the browser.
-func (s *Service) settingFields(group settings.Group, values settings.Values) (fields []tickets.Field) {
+func (s *Service) settingFields(group settings.Group, values settings.Values, l texts.Language) (fields []tickets.Field) {
 	for _, d := range settings.Definitions() {
 		if d.Group != group {
 			continue
 		}
-		field := tickets.Field{Name: d.Key, Label: d.Label, Help: d.Help, Kind: tickets.FieldKind(d.Kind), Value: values[d.Key],
+		field := tickets.Field{Name: d.Key, Label: d.Label.In(l), Kind: tickets.FieldKind(d.Kind), Value: values[d.Key],
 			Required: d.Kind == settings.Number || d.Kind == settings.Time}
+		if d.Help != nil {
+			field.Help = d.Help.In(l)
+		}
 		switch d.Kind {
+		case settings.Long:
+			field.Value = values.Template(d.Key, l)
 		case settings.Bool:
 			field.Kind = tickets.SwitchField
 		case settings.Choice: // the language is the only one so far
 			field.Required = true
-			field.Options = []tickets.Option{{Value: settings.LanguageFromConfig, Label: fmt.Sprintf(texts.LanguageDefault.String(), s.Language.Name())}}
-			for _, language := range texts.Languages {
-				field.Options = append(field.Options, tickets.Option{Value: string(language.Code), Label: language.Name})
+			field.Options = []tickets.Option{{Value: settings.LanguageFromConfig, Label: texts.LanguageDefault.With(s.Language.Name()).In(l)}}
+			for _, language := range texts.Languages() {
+				field.Options = append(field.Options, tickets.Option{Value: string(language), Label: language.Name()})
 			}
 		case settings.Secret:
-			field.Value, field.Help = "", texts.NotSet.String()
+			field.Value, field.Help = "", texts.NotSet.In(l)
 			if values[d.Key] != "" {
-				field.Help = texts.PasswordSet.String()
+				field.Help = texts.PasswordSet.In(l)
 			}
 		}
 		fields = append(fields, field)
@@ -56,9 +60,9 @@ func (s *Service) Settings(ctx context.Context) (values settings.Values, err err
 }
 
 // SettingsForm returns the form of a group.
-func (s *Service) SettingsForm(ctx context.Context, group settings.Group) ([]tickets.Field, error) {
+func (s *Service) SettingsForm(ctx context.Context, group settings.Group, l texts.Language) ([]tickets.Field, error) {
 	values, err := s.Settings(ctx)
-	return s.settingFields(group, values), err
+	return s.settingFields(group, values, l), err
 }
 
 // SaveSettings checks and stores the settings of a group.
@@ -68,7 +72,7 @@ func (s *Service) SaveSettings(ctx context.Context, actor model.User, group sett
 		if err != nil {
 			return "", err
 		}
-		fields := s.settingFields(group, values)
+		fields := s.settingFields(group, values, texts.Current())
 		entered := map[string]string{}
 		for _, field := range fields {
 			value := strings.TrimSpace(strings.ReplaceAll(input[field.Name], "\r\n", "\n"))
@@ -90,7 +94,7 @@ func (s *Service) SaveSettings(ctx context.Context, actor model.User, group sett
 			}
 		}
 		if err := settings.Validate(values); err != nil {
-			return "", invalid("", err.Error())
+			return "", invalid("", texts.Quote(err))
 		}
 		for _, field := range fields {
 			if err := storeSetting(tx, field.Name, values[field.Name]); err != nil {
@@ -134,15 +138,15 @@ func storeSetting(tx *store.Tx, key, value string) error {
 
 // TestDirectory checks the connection to the directory. The text says what was
 // tested, because the simulation always succeeds.
-func (s *Service) TestDirectory(ctx context.Context) (string, error) {
+func (s *Service) TestDirectory(ctx context.Context) (texts.Text, error) {
 	d, err := s.Directory(ctx)
 	if err != nil {
 		return "", err
 	}
 	if d.Simulated() {
-		return texts.SimulationActive.String(), nil
+		return texts.SimulationActive, nil
 	}
-	return texts.DirectoryOK.String(), d.Check(ctx)
+	return texts.DirectoryOK, d.Check(ctx)
 }
 
 // SearchDirectory looks up people or groups and reports whether the results
@@ -162,21 +166,22 @@ func (s *Service) SearchDirectory(ctx context.Context, text string, groups bool)
 
 // TestMail sends a message with the stored settings.
 func (s *Service) TestMail(ctx context.Context, actor model.User, to string) error {
+	l := texts.Choose(actor.Language, "")
 	if address, err := mail.ParseAddress(to); err != nil || address.Address != to {
-		return invalid("to", texts.AddressInvalid.String())
+		return invalid("to", texts.AddressInvalid)
 	}
 	values, err := s.Settings(ctx)
 	if err != nil {
 		return err
 	}
 	if values[settings.SMTPHost] == "" {
-		return invalid("", texts.SMTPServerFirst.String())
+		return invalid("", texts.SMTPServerFirst)
 	}
-	if err := s.Mail.Send(ctx, values, model.Message{To: []string{to}, Subject: texts.TestSubject.String(),
-		Body: texts.TestBody.String()}); err != nil {
-		return invalid("", texts.SendingFailed.String()+err.Error())
+	if err := s.Mail.Send(ctx, values, model.Message{To: []string{to}, Subject: texts.TestSubject.In(l),
+		Body: texts.TestBody.In(l)}); err != nil {
+		return invalid("", texts.SendingFailed.With(err))
 	}
-	return s.change(ctx, actor, func(*store.Tx) (string, error) { return texts.TestSent.String() + to, nil })
+	return s.change(ctx, actor, func(*store.Tx) (string, error) { return texts.TestSent.With(to).String(), nil })
 }
 
 // Outbox returns the newest messages.
@@ -196,17 +201,17 @@ func (s *Service) Resend(ctx context.Context, actor model.User, id int64) error 
 			return "", err
 		}
 		if !values.Bool(settings.SMTPEnabled) {
-			return "", &tickets.Error{Code: tickets.Conflict, Message: texts.SMTPOnFirst.String()}
+			return "", &tickets.Error{Code: tickets.Conflict, Message: texts.SMTPOnFirst}
 		}
 		message, err := tx.Messages.Lock(id)
 		if err != nil {
 			return "", err
 		}
 		if message.Status != model.MessageStored && message.Status != model.MessageFailed {
-			return "", &tickets.Error{Code: tickets.Conflict, Message: texts.MessageNotOpen.String()}
+			return "", &tickets.Error{Code: tickets.Conflict, Message: texts.MessageNotOpen}
 		}
 		message.Status, message.Attempts, message.Error = model.MessageQueued, 0, ""
-		return texts.MessageQueuedAgain.String() + message.Subject, tx.Messages.Update(message)
+		return texts.MessageQueuedAgain.With(message.Subject).String(), tx.Messages.Update(message)
 	})
 }
 
@@ -252,35 +257,35 @@ type Database struct {
 }
 
 // Form returns the connection as it is in the file.
-func (d *Database) Form() ([]tickets.Field, error) {
+func (d *Database) Form(l texts.Language) ([]tickets.Field, error) {
 	cfg, err := config.Load(d.Path)
 	if err != nil {
 		return nil, err
 	}
-	return databaseFields(cfg.Database), nil
+	return databaseFields(cfg.Database, l), nil
 }
 
-func databaseFields(db config.Database) []tickets.Field {
-	text := func(name, label, value string) tickets.Field {
-		return tickets.Field{Name: name, Label: label, Kind: tickets.TextField, Required: true, MaxLength: 200, Value: value}
+func databaseFields(db config.Database, l texts.Language) []tickets.Field {
+	text := func(name string, label texts.Text, value string) tickets.Field {
+		return tickets.Field{Name: name, Label: label.In(l), Kind: tickets.TextField, Required: true, MaxLength: 200, Value: value}
 	}
-	return []tickets.Field{text("host", "Server", db.Host),
-		{Name: "port", Label: "Port", Kind: tickets.NumberField, Required: true, Max: 65535, Value: itoa(db.Port)},
-		text("name", texts.Database.String(), db.Name), text("user", texts.User.String(), db.User),
-		{Name: "password", Label: texts.Password.String(), Kind: tickets.PasswordField, Help: texts.KeepPassword.String()}}
+	return []tickets.Field{text("host", texts.Server, db.Host),
+		{Name: "port", Label: texts.Port.In(l), Kind: tickets.NumberField, Required: true, Max: 65535, Value: itoa(db.Port)},
+		text("name", texts.Database, db.Name), text("user", texts.User, db.User),
+		{Name: "password", Label: texts.Password.In(l), Kind: tickets.PasswordField, Help: texts.KeepPassword.In(l)}}
 }
 
 // TestDatabase tries the entered connection and, if save is set, writes it
 // into the bootstrap file. It never saves a connection that does not work.
 func (s *Service) TestDatabase(ctx context.Context, actor model.User, d *Database, input map[string]string, save bool) error {
 	if !actor.Has(model.RoleAdmin) {
-		return &tickets.Error{Code: tickets.Forbidden, Message: texts.OnlyAdministratorsChange.String()}
+		return &tickets.Error{Code: tickets.Forbidden, Message: texts.OnlyAdministratorsChange}
 	}
 	cfg, err := config.Load(d.Path)
 	if err != nil {
 		return err
 	}
-	fields := databaseFields(cfg.Database)
+	fields := databaseFields(cfg.Database, texts.Choose(actor.Language, ""))
 	values, err := tickets.Check(fields, input)
 	if err != nil {
 		return err
@@ -295,7 +300,7 @@ func (s *Service) TestDatabase(ctx context.Context, actor model.User, d *Databas
 		err = errors.Join(db.Ping(ctx), db.Close())
 	}
 	if err != nil {
-		return invalid("", texts.ConnectionFailed.String()+err.Error())
+		return invalid("", texts.ConnectionFailed.With(err))
 	}
 	if !save {
 		return nil
@@ -304,6 +309,6 @@ func (s *Service) TestDatabase(ctx context.Context, actor model.User, d *Databas
 		return err
 	}
 	return s.change(ctx, actor, func(*store.Tx) (string, error) {
-		return changes(texts.DatabaseConnection.String(), false, fields, values), nil
+		return changes(texts.DatabaseConnection.String(), false, databaseFields(cfg.Database, texts.Current()), values), nil
 	})
 }

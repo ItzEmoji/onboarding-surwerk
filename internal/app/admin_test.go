@@ -15,6 +15,7 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/secret"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/settings"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
 
 var adminPages = []string{"users", "access", "role-profiles", "departments", "locations", "cost-centres", "devices",
@@ -49,7 +50,7 @@ func TestAdministration_ListsAndLog(t *testing.T) {
 
 func TestAdministration_EveryListEntryCanBeOpened(t *testing.T) {
 	b := open(t, startDemo(t), "admin")
-	for _, section := range admin.Sections() {
+	for _, section := range admin.Sections(texts.English) {
 		b.get("/admin/"+section.Key+"/1", http.StatusOK, "</form>")
 		b.get("/admin/"+section.Key+"/new", http.StatusOK, "</form>")
 	}

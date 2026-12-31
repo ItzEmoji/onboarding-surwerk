@@ -25,13 +25,13 @@ func (r *request) fill(fields []tickets.Field, err *tickets.Error) form {
 	for i := range fields {
 		fields[i].Value = r.PostFormValue(fields[i].Name)
 	}
-	return form{fields, err.Message, err.Field}
+	return form{fields, err.In(r.lang()), err.Field}
 }
 
 // values returns the posted form.
 func (r *request) values() (map[string]string, error) {
 	if err := r.ParseForm(); err != nil {
-		return nil, &tickets.Error{Code: tickets.Invalid, Message: texts.FormUnreadable.String()}
+		return nil, &tickets.Error{Code: tickets.Invalid, Message: texts.FormUnreadable}
 	}
 	values := map[string]string{}
 	for name := range r.PostForm {
@@ -66,7 +66,7 @@ func (r *request) ticket() error {
 
 func (r *request) showTicket(status int, view tickets.TicketView, form form, password string) error {
 	r.render(status, "ticket", view.Title, ticketData{TicketView: view, Form: form, Password: password,
-		Due:        relativeDay(view.DueAt, r.server.Tickets.Now()),
+		Due:        relativeDay(view.DueAt, r.server.Tickets.Now(), r.lang()),
 		CanTake:    view.Own && view.Status == model.TicketOpen && !view.Personal,
 		CanRelease: view.Own && view.Status == model.TicketInProgress && view.AssigneeID == r.user.ID && !view.Personal})
 	return nil
@@ -90,9 +90,9 @@ func (r *request) completeTicket() error {
 		return err
 	}
 	if view.CanRetry {
-		return r.redirect("/tickets/"+number, texts.StepRetried.String())
+		return r.redirect("/tickets/"+number, texts.StepRetried.In(r.lang()))
 	}
-	return r.redirect("/tickets", texts.Ticket.String()+number+texts.TicketDoneEnd.String())
+	return r.redirect("/tickets", texts.TicketDoneEnd.With(number).In(r.lang()))
 }
 
 func (r *request) takeTicket() error {
@@ -100,7 +100,7 @@ func (r *request) takeTicket() error {
 	if err := r.server.Tickets.Take(r.Context(), r.user, number); err != nil {
 		return err
 	}
-	return r.redirect("/tickets/"+number, texts.TicketTaken.String())
+	return r.redirect("/tickets/"+number, texts.TicketTaken.In(r.lang()))
 }
 
 func (r *request) releaseTicket() error {
@@ -108,7 +108,7 @@ func (r *request) releaseTicket() error {
 	if err := r.server.Tickets.Release(r.Context(), r.user, number); err != nil {
 		return err
 	}
-	return r.redirect("/tickets/"+number, texts.TicketReleased.String())
+	return r.redirect("/tickets/"+number, texts.TicketReleased.In(r.lang()))
 }
 
 func (r *request) commentTicket() error {
@@ -116,7 +116,7 @@ func (r *request) commentTicket() error {
 	if err := r.server.Tickets.Comment(r.Context(), r.actor(), number, r.PostFormValue("text")); err != nil {
 		return err
 	}
-	return r.redirect("/tickets/"+number+"#comments", texts.CommentSaved.String())
+	return r.redirect("/tickets/"+number+"#comments", texts.CommentSaved.In(r.lang()))
 }
 
 func (r *request) revealPassword() error {
@@ -144,7 +144,7 @@ func (r *request) caseList() error {
 	if err != nil {
 		return err
 	}
-	r.render(http.StatusOK, "cases", texts.Cases.String(), data)
+	r.render(http.StatusOK, "cases", texts.Cases.In(r.lang()), data)
 	return nil
 }
 
@@ -160,7 +160,7 @@ func (r *request) casePage() error {
 		return err
 	}
 	view.Steps = settle(view)
-	r.render(http.StatusOK, "case", view.Number+" "+view.Employee, caseData{view, process.Sections(view.Type, view.Steps), newGraph(view)})
+	r.render(http.StatusOK, "case", view.Number+" "+view.Employee, caseData{view, process.Sections(view.Type, view.Steps), newGraph(view, r.lang())})
 	return nil
 }
 
@@ -170,9 +170,9 @@ func (r *request) auditPage() error {
 		return err
 	}
 	if view.Audit == nil {
-		return &tickets.Error{Code: tickets.NotFound, Message: texts.NoAuditYet.String()}
+		return &tickets.Error{Code: tickets.NotFound, Message: texts.NoAuditYet}
 	}
-	r.render(http.StatusOK, "audit", texts.AuditRecord.String()+view.Number, view)
+	r.render(http.StatusOK, "audit", texts.AuditRecord.With(view.Number).In(r.lang()), view)
 	return nil
 }
 
@@ -181,19 +181,19 @@ func (r *request) cancelCase() error {
 	if err := r.server.Tickets.Cancel(r.Context(), r.user, number, r.PostFormValue("reason")); err != nil {
 		return err
 	}
-	return r.redirect("/cases/"+number, texts.CaseCancelledNotice.String())
+	return r.redirect("/cases/"+number, texts.CaseCancelledNotice.In(r.lang()))
 }
 
 func (r *request) fireTimer() error {
 	number := r.PathValue("number")
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		return &tickets.Error{Code: tickets.NotFound, Message: texts.TimerUnknown.String()}
+		return &tickets.Error{Code: tickets.NotFound, Message: texts.TimerUnknown}
 	}
 	if err := r.server.Tickets.FireTimer(r.Context(), r.user, number, id); err != nil {
 		return err
 	}
-	return r.redirect("/cases/"+number, texts.TimerTriggered.String())
+	return r.redirect("/cases/"+number, texts.TimerTriggered.In(r.lang()))
 }
 
 type startData struct {
@@ -206,29 +206,29 @@ type startData struct {
 
 func (r *request) mayStart() error {
 	if !startsCases(r.user) {
-		return &tickets.Error{Code: tickets.Forbidden, Message: texts.OnlyHRStarts.String()}
+		return &tickets.Error{Code: tickets.Forbidden, Message: texts.OnlyHRStarts}
 	}
 	return nil
 }
 
-func onboardingStart() startData {
-	return startData{Action: "/new/onboarding", Button: texts.StartOnboarding.String(),
-		Intro: texts.OnboardingIntro.String()}
+func (r *request) onboardingStart() startData {
+	return startData{Action: "/new/onboarding", Button: texts.StartOnboarding.In(r.lang()),
+		Intro: texts.OnboardingIntro.In(r.lang())}
 }
 
-func offboardingStart() startData {
-	return startData{Action: "/new/offboarding", Button: texts.StartOffboarding.String(),
-		Intro: texts.OffboardingIntro.String()}
+func (r *request) offboardingStart() startData {
+	return startData{Action: "/new/offboarding", Button: texts.StartOffboarding.In(r.lang()),
+		Intro: texts.OffboardingIntro.In(r.lang())}
 }
 
 func (r *request) newOnboarding() error {
-	fields, err := r.server.Tickets.OnboardingFields(r.Context())
-	return r.showStart(texts.NewOnboarding.String(), onboardingStart(), fields, err)
+	fields, err := r.server.Tickets.OnboardingFields(r.Context(), r.lang())
+	return r.showStart(texts.NewOnboarding.In(r.lang()), r.onboardingStart(), fields, err)
 }
 
 func (r *request) newOffboarding() error {
-	fields, err := r.server.Tickets.OffboardingFields(r.Context())
-	return r.showStart(texts.NewOffboarding.String(), offboardingStart(), fields, err)
+	fields, err := r.server.Tickets.OffboardingFields(r.Context(), r.lang())
+	return r.showStart(texts.NewOffboarding.In(r.lang()), r.offboardingStart(), fields, err)
 }
 
 func (r *request) showStart(title string, data startData, fields []tickets.Field, err error) error {
@@ -250,8 +250,8 @@ func (r *request) startOnboarding() error {
 	}
 	started, err := r.server.Tickets.StartOnboarding(r.Context(), r.actor(), values)
 	if known, ok := correctable(err); ok {
-		fields, err := r.server.Tickets.OnboardingFields(r.Context())
-		return r.showStartError(texts.NewOnboarding.String(), onboardingStart(), fields, known, err)
+		fields, err := r.server.Tickets.OnboardingFields(r.Context(), r.lang())
+		return r.showStartError(texts.NewOnboarding.In(r.lang()), r.onboardingStart(), fields, known, err)
 	}
 	return r.started(started, err)
 }
@@ -263,8 +263,8 @@ func (r *request) startOffboarding() error {
 	}
 	started, err := r.server.Tickets.StartOffboarding(r.Context(), r.actor(), values)
 	if known, ok := correctable(err); ok {
-		fields, err := r.server.Tickets.OffboardingFields(r.Context())
-		return r.showStartError(texts.NewOffboarding.String(), offboardingStart(), fields, known, err)
+		fields, err := r.server.Tickets.OffboardingFields(r.Context(), r.lang())
+		return r.showStartError(texts.NewOffboarding.In(r.lang()), r.offboardingStart(), fields, known, err)
 	}
 	return r.started(started, err)
 }
@@ -282,9 +282,9 @@ func (r *request) started(started tickets.Started, err error) error {
 	if err != nil {
 		return err
 	}
-	message := texts.CaseWord.String() + started.CaseNumber + texts.StartedEnd.String()
+	message := texts.StartedEnd.With(started.CaseNumber).In(r.lang())
 	for _, warning := range started.Warnings {
-		message += texts.Attention.String() + warning
+		message += " " + texts.Attention.With(warning).In(r.lang())
 	}
 	return r.redirect("/cases/"+started.CaseNumber, message)
 }

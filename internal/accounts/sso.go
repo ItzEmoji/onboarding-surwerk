@@ -120,13 +120,13 @@ func ExternalKey(issuer, externalID string) (string, error) {
 	tenant, entra := settings.EntraTenant(issuer)
 	switch {
 	case issuer == "":
-		return "", errors.New(texts.SSONeedsIssuer.String())
+		return "", texts.NewError(texts.SSONeedsIssuer)
 	case entra && !settings.IsGUID(externalID):
-		return "", errors.New(texts.SCIMNeedsObjectID.String())
+		return "", texts.NewError(texts.SCIMNeedsObjectID)
 	case entra:
 		return EntraKey(tenant, externalID), nil
 	case externalID == "":
-		return "", errors.New(texts.SCIMNeedsExternalID.String())
+		return "", texts.NewError(texts.SCIMNeedsExternalID)
 	}
 	return SSOKey(issuer, externalID), nil
 }
@@ -178,10 +178,10 @@ func ApplyGroups(tx *store.Tx, values settings.Values, now time.Time) error {
 		user.GroupRoles = roles
 		var labels []string
 		for _, role := range roles {
-			labels = append(labels, role.Label())
+			labels = append(labels, role.Label().String())
 		}
 		if err := errors.Join(tx.Users.Update(user), tx.Log.Insert(&model.LogEntry{At: now, Actor: texts.System.String(),
-			Text: texts.LogGroupRoles.String() + user.Username + ": " + cmp.Or(strings.Join(labels, ", "), texts.EmptyValue.String())})); err != nil {
+			Text: texts.LogGroupRoles.With(user.Username, cmp.Or(strings.Join(labels, ", "), texts.EmptyValue.String())).String()})); err != nil {
 			return err
 		}
 	}

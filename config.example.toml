@@ -24,5 +24,5 @@ path = 'C:\ProgramData\SurrwerkTickets\surrwerk.log'
 secret_key = ""
 
 [interface]
-# Language of all pages, messages and emails: en or de. An administrator can choose another one on the page Language.
+# Language of the installation: the code of an installed language such as en or de. People can choose their own in the profile.
 language = "en"

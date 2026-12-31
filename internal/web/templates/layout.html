@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{language}}">
+<html lang="{{language}}" dir="{{direction}}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,34 +12,34 @@
   <link rel="stylesheet" href="/static/app.css">
   <script src="/static/app.js" defer></script>
 </head>
-<body{{if .User.ID}} data-account="{{.User.Username}}"{{end}}>
+<body{{if .User.ID}} data-account="{{.User.Username}}"{{end}} data-copied="{{t "common.copied"}}" data-selected="{{t "common.selected"}}" data-new="{{t "tickets.new_count"}}">
   {{template "icons"}}
-  <a class="skip" href="#content">{{t "Skip to content"}}</a>
+  <a class="skip" href="#content">{{t "layout.skip_to_content"}}</a>
   {{if .User.ID}}
   <header class="topbar">
-    <a class="brand" href="/tickets" aria-label="{{t "Surrwerk Tickets, home page"}}">{{template "bolt"}}<span>Surrwerk Tickets</span></a>
+    <a class="brand" href="/tickets" aria-label="{{t "layout.surrwerk_tickets_home_page"}}">{{template "bolt"}}<span>Surrwerk Tickets</span></a>
     <form class="find" method="get" action="/cases" role="search">
-      <label class="hidden" for="topsearch">{{t "Search cases by number or name"}}</label>{{template "icon" "search"}}
-      <input id="topsearch" name="search" type="search" placeholder="{{t "Search cases"}}"></form>
+      <label class="hidden" for="topsearch">{{t "layout.search_cases_by_number"}}</label>{{template "icon" "search"}}
+      <input id="topsearch" name="search" type="search" placeholder="{{t "layout.search_cases"}}"></form>
     {{template "demo" .}}
-    <details class="menu"><summary aria-label="{{t "Account of %s" .User.Name}}">{{template "avatar" (avatar .User.Name .User.PictureURL)}}<span class="name">{{.User.Name}}</span>{{template "icon" "down"}}</summary>
+    <details class="menu"><summary aria-label="{{t "layout.account_of" .User.Name}}">{{template "avatar" (avatar .User.Name .User.PictureURL)}}<span class="name">{{.User.Name}}</span>{{template "icon" "down"}}</summary>
       <div class="panel">
-        <p><strong>{{.User.Name}}</strong><small>{{range $i, $role := .User.AllRoles}}{{if $i}}, {{end}}{{$role.Label}}{{end}}</small></p>
+        <p><strong>{{.User.Name}}</strong><small>{{range $i, $role := .User.AllRoles}}{{if $i}}, {{end}}{{t $role.Label}}{{end}}</small></p>
         {{template "theme" "theme"}}
-        <p><a href="/profile/overview">{{t "My profile"}}</a></p>
-        <p><a href="/about">{{t "About"}}</a></p>
-        <form method="post" action="/logout"><button class="plain">{{template "icon" "leave"}}{{t "Sign out"}}</button></form>
+        <p><a href="/profile/overview">{{t "profile.profile"}}</a></p>
+        <p><a href="/about">{{t "profile.about"}}</a></p>
+        <form method="post" action="/logout"><button class="plain">{{template "icon" "leave"}}{{t "layout.sign_out"}}</button></form>
       </div></details>
   </header>
   <div class="shell">
-    <nav class="side" aria-label="{{t "Main navigation"}}">
-      <a href="/tickets" {{if under .Path "/tickets"}}aria-current="page"{{end}}>{{template "icon" "inbox"}}<span>{{t "My tickets"}}</span></a>
-      <a href="/cases" {{if under .Path "/cases"}}aria-current="page"{{end}}>{{template "icon" "cases"}}<span>{{t "Cases"}}</span></a>
-      {{if .StartsCases}}<p class="group">{{t "Start"}}</p>
-      <a href="/new/onboarding" {{if eq .Path "/new/onboarding"}}aria-current="page"{{end}}>{{template "icon" "in"}}<span>{{t "New onboarding"}}</span></a>
-      <a href="/new/offboarding" {{if eq .Path "/new/offboarding"}}aria-current="page"{{end}}>{{template "icon" "out"}}<span>{{t "New offboarding"}}</span></a>{{end}}
-      {{if .IsAdmin}}<p class="group">{{t "System"}}</p>
-      <a href="/admin" {{if under .Path "/admin"}}aria-current="page"{{end}}>{{template "icon" "admin"}}<span>{{t "Admini\u00adstration"}}</span></a>{{end}}
+    <nav class="side" aria-label="{{t "layout.main_navigation"}}">
+      <a href="/tickets" {{if under .Path "/tickets"}}aria-current="page"{{end}}>{{template "icon" "inbox"}}<span>{{t "tickets.my_tickets"}}</span></a>
+      <a href="/cases" {{if under .Path "/cases"}}aria-current="page"{{end}}>{{template "icon" "cases"}}<span>{{t "page.cases"}}</span></a>
+      {{if .StartsCases}}<p class="group">{{t "layout.start"}}</p>
+      <a href="/new/onboarding" {{if eq .Path "/new/onboarding"}}aria-current="page"{{end}}>{{template "icon" "in"}}<span>{{t "page.new_onboarding"}}</span></a>
+      <a href="/new/offboarding" {{if eq .Path "/new/offboarding"}}aria-current="page"{{end}}>{{template "icon" "out"}}<span>{{t "page.new_offboarding"}}</span></a>{{end}}
+      {{if .IsAdmin}}<p class="group">{{t "account.system"}}</p>
+      <a href="/admin" {{if under .Path "/admin"}}aria-current="page"{{end}}>{{template "icon" "admin"}}<span>{{t "common.administration"}}</span></a>{{end}}
     </nav>
     <main id="content" tabindex="-1">
       {{if .Flash}}<p class="notice" role="status">{{template "icon" "done"}}<span>{{.Flash}}</span></p>{{end}}
@@ -54,13 +54,13 @@
 </body>
 </html>
 
-{{define "footer"}}<footer class="pagefoot no-print"><a href="/about">{{t "About Surrwerk Tickets"}}</a></footer>{{end}}
+{{define "footer"}}<footer class="pagefoot no-print"><a href="/about">{{t "layout.about_surrwerk_tickets"}}</a></footer>{{end}}
 {{define "bolt"}}<svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.2 2 4.5 13.6h6.1L9.4 22l10.1-12h-6.3z"/></svg>{{end}}
 {{define "icon"}}<svg class="icon" aria-hidden="true"><use href="#i-{{.}}"/></svg>{{end}}
-{{define "demo"}}{{if .Demo}}<p class="demo">{{template "icon" "demo"}}<span>{{t "Demo mode – data is not saved"}}</span></p>{{end}}{{end}}
+{{define "demo"}}{{if .Demo}}<p class="demo">{{template "icon" "demo"}}<span>{{t "layout.demo_mode_data"}}</span></p>{{end}}{{end}}
 
-{{define "theme"}}<fieldset class="theme"><legend>{{t "Appearance"}}</legend>
-  <label><input type="radio" name="{{.}}" value="system" data-theme-choice><span>{{t "System"}}</span></label><label><input type="radio" name="{{.}}" value="light" data-theme-choice><span>{{t "Light"}}</span></label><label><input type="radio" name="{{.}}" value="dark" data-theme-choice><span>{{t "Dark"}}</span></label></fieldset>{{end}}
+{{define "theme"}}<fieldset class="theme"><legend>{{t "profile.appearance"}}</legend>
+  <label><input type="radio" name="{{.}}" value="system" data-theme-choice><span>{{t "account.system"}}</span></label><label><input type="radio" name="{{.}}" value="light" data-theme-choice><span>{{t "layout.light"}}</span></label><label><input type="radio" name="{{.}}" value="dark" data-theme-choice><span>{{t "layout.dark"}}</span></label></fieldset>{{end}}
 
 {{define "icons"}}<svg class="icons" width="0" height="0" aria-hidden="true">
   <symbol id="i-inbox" viewBox="0 0 20 20"><path d="M3 11.5 5.2 4h9.6l2.2 7.5V16H3zM3 11.5h4l1 2h4l1-2h4"/></symbol>
@@ -86,11 +86,11 @@
   <symbol id="i-lock" viewBox="0 0 20 20"><path d="M4.5 9h11v7.5h-11zM7 9V6.5a3 3 0 0 1 6 0V9"/></symbol>
 </svg>{{end}}
 
-{{define "status"}}<span class="status {{.}}">{{.Label}}</span>{{end}}
+{{define "status"}}<span class="status {{.}}">{{t .Label}}</span>{{end}}
 
-{{define "ibanflag"}}<strong class="flag">{{template "icon" "alert"}}{{ibanwarning}}</strong>{{end}}
+{{define "ibanflag"}}<strong class="flag">{{template "icon" "alert"}}{{t ibanwarning}}</strong>{{end}}
 
-{{define "stage"}}{{if .Path}}<span class="stage"><span>{{.Path}} <small>{{.Position}}/{{.Length}}</small></span><span class="cable" aria-hidden="true">{{range .Steps}}<i class="{{.}}"></i>{{end}}</span></span>{{end}}{{end}}
+{{define "stage"}}{{if .Path}}<span class="stage"><span>{{t .Path}} <small>{{.Position}}/{{.Length}}</small></span><span class="cable" aria-hidden="true">{{range .Steps}}<i class="{{.}}"></i>{{end}}</span></span>{{end}}{{end}}
 
 {{define "details"}}
 <dl class="details">
@@ -108,11 +108,11 @@
 <label class="check"><input type="checkbox" name="{{.Name}}" value="true" {{if eq .Value "true"}}checked{{end}} {{if .Required}}required{{end}} {{if $bad}}aria-invalid="true" aria-describedby="form-error"{{end}}><span>{{.Label}}{{if .Help}}<small>{{.Help}}</small>{{end}}</span></label>
 {{else}}
 <div class="field">
-  <label for="f-{{.Name}}">{{.Label}}{{if not .Required}} <span class="optional">{{t "(optional)"}}</span>{{end}}</label>
+  <label for="f-{{.Name}}">{{.Label}}{{if not .Required}} <span class="optional">{{t "layout.optional"}}</span>{{end}}</label>
   {{if eq $kind "select"}}
   {{$value := .Value}}
   <select id="f-{{.Name}}" name="{{.Name}}" {{if .Required}}required{{end}} {{if or .Help $bad}}aria-describedby="{{if $bad}}form-error{{end}} {{if .Help}}h-{{.Name}}{{end}}"{{end}} {{if $bad}}aria-invalid="true"{{end}}>
-    <option value="">{{t "Please choose"}}</option>
+    <option value="">{{t "layout.please_choose"}}</option>
     {{range .Options}}<option value="{{.Value}}" {{if eq .Value $value}}selected{{end}}>{{.Label}}</option>{{end}}
   </select>
   {{else if eq $kind "textarea"}}
@@ -132,33 +132,33 @@
 {{define "password"}}
 {{if .Local}}<form method="post" action="/password" class="stack card">
   {{template "fields" .}}
-  <button class="primary">{{t "Change password"}}</button>
-  <p class="help">{{t "You stay signed in here. All other sessions end."}}</p>
+  <button class="primary">{{t "account.change_password"}}</button>
+  <p class="help">{{t "layout.you_stay_signed"}}</p>
 </form>
-{{else}}<p>{{t "Your account has no password in this application."}} {{if eq .Type "domain"}}{{t "Change your domain password on your computer: press Ctrl+Alt+Delete and choose “Change a password”."}}{{else}}{{t "Change it where you manage your account."}}{{end}}</p>{{end}}
+{{else}}<p>{{t "layout.account_has_no_password"}} {{if eq .Type "domain"}}{{t "layout.change_your_domain_password"}}{{else}}{{t "layout.change_it_where_you_manage"}}{{end}}</p>{{end}}
 {{end}}
 
 {{define "tokens"}}
 {{$list := .}}
-{{if .Secret}}<div class="card stack" role="status"><h2>{{t "New token “%s”" .Name}}</h2>
-  <p>{{t "Copy it now. It is shown only once and cannot be displayed again."}}</p>
-  <div class="example"><pre id="new-token" tabindex="0"><code>{{.Secret}}</code></pre><button type="button" data-copy="new-token" aria-label="{{t "Copy the token"}}">{{t "Copy"}}</button></div></div>{{end}}
-{{if .Tokens}}<div class="table"><table><thead><tr><th>{{t "Name"}}</th>{{if .Admin}}<th>{{t "Kind and owner"}}</th>{{end}}<th>{{t "Permissions"}}</th><th>{{t "Valid until"}}</th><th>{{t "Last use"}}</th><th></th></tr></thead>
-<tbody>{{range .Tokens}}<tr><td>{{.Name}}<small>{{t "Created on"}} {{datetime .CreatedAt}}</small></td>{{if $list.Admin}}<td>{{.Kind.Label}}<small>{{.Owner}}</small></td>{{end}}
-  <td>{{range $i, $p := .Permissions}}{{if $i}}, {{end}}{{$p.Label}}{{end}}{{if .HRConfirmation}}<small>{{t "New cases need the confirmation of HR"}}</small>{{end}}{{if .AllowedFrom}}<small>{{t "Only from"}} {{join .AllowedFrom ", "}}</small>{{end}}</td>
-  <td>{{if .Revoked}}{{t "Revoked"}}{{else if .Expired}}{{t "Expired"}}{{else}}{{datetime .ExpiresAt}}{{end}}</td>
-  <td>{{if .LastUsedAt.IsZero}}{{t "Never"}}{{else}}{{datetime .LastUsedAt}}{{end}}</td>
-  <td>{{if not (or .Revoked .Expired)}}<form method="post" action="{{$list.Path}}/{{.ID}}/revoke"><button class="destructive" aria-label="{{t "Revoke %s" .Name}}">{{t "Revoke"}}</button></form>{{end}}</td></tr>{{end}}</tbody></table></div>
-{{else}}<p>{{t "There are no tokens yet."}}</p>{{end}}
-<h2>{{t "Create a token"}}</h2>
+{{if .Secret}}<div class="card stack" role="status"><h2>{{t "tokens.new" .Name}}</h2>
+  <p>{{t "common.copy_it_now"}}</p>
+  <div class="example"><pre id="new-token" tabindex="0"><code>{{.Secret}}</code></pre><button type="button" data-copy="new-token" aria-label="{{t "common.copy_the_token"}}">{{t "common.copy"}}</button></div></div>{{end}}
+{{if .Tokens}}<div class="table"><table><thead><tr><th>{{t "common.name"}}</th>{{if .Admin}}<th>{{t "layout.kind_and_owner"}}</th>{{end}}<th>{{t "layout.permissions"}}</th><th>{{t "layout.valid_until"}}</th><th>{{t "common.last_use"}}</th><th></th></tr></thead>
+<tbody>{{range .Tokens}}<tr><td>{{.Name}}<small>{{t "tokens.created" (datetime .CreatedAt)}}</small></td>{{if $list.Admin}}<td>{{t .Kind.Label}}<small>{{.Owner}}</small></td>{{end}}
+  <td>{{range $i, $p := .Permissions}}{{if $i}}, {{end}}{{t $p.Label}}{{end}}{{if .HRConfirmation}}<small>{{t "layout.new_cases_need_the_confirmation"}}</small>{{end}}{{if .AllowedFrom}}<small>{{t "tokens.only_from" (join .AllowedFrom ", ")}}</small>{{end}}</td>
+  <td>{{if .Revoked}}{{t "layout.revoked"}}{{else if .Expired}}{{t "layout.expired"}}{{else}}{{datetime .ExpiresAt}}{{end}}</td>
+  <td>{{if .LastUsedAt.IsZero}}{{t "admin.never"}}{{else}}{{datetime .LastUsedAt}}{{end}}</td>
+  <td>{{if not (or .Revoked .Expired)}}<form method="post" action="{{$list.Path}}/{{.ID}}/revoke"><button class="destructive" aria-label="{{t "tokens.revoke_named" .Name}}">{{t "layout.revoke"}}</button></form>{{end}}</td></tr>{{end}}</tbody></table></div>
+{{else}}<p>{{t "layout.there_are_no_tokens_yet"}}</p>{{end}}
+<h2>{{t "layout.create_a_token"}}</h2>
 <form method="post" action="{{.Path}}" class="stack card">
   {{template "fields" .Form}}
-  <button class="primary">{{t "Create token"}}</button>
+  <button class="primary">{{t "layout.create_token"}}</button>
 </form>
-<p class="help">{{t "How to use it:"}} <a href="/api/docs">{{t "API description"}}</a></p>
+<p class="help">{{t "layout.how_to_use"}} <a href="/api/docs">{{t "common.api_description"}}</a></p>
 {{end}}
 
 {{define "adminhead"}}
-<details class="sections" open><summary>{{t "Section:"}} {{.Title}}{{template "icon" "down"}}</summary>
-  <nav aria-label="{{.Area}}">{{$current := .Current}}{{$base := .Base}}{{range .Groups}}{{if .Title}}<p class="group">{{.Title}}</p>{{end}}<ul{{if .Title}} aria-label="{{.Title}}"{{end}}>{{range .Links}}<li><a href="{{$base}}{{.Key}}" {{if eq .Key $current}}aria-current="page"{{end}}>{{.Title}}</a></li>{{end}}</ul>{{end}}</nav></details>
+<details class="sections" open><summary>{{t "layout.section"}} {{.Title}}{{template "icon" "down"}}</summary>
+  <nav aria-label="{{t .Area}}">{{$current := .Current}}{{$base := .Base}}{{range .Groups}}{{if .Title}}<p class="group">{{t .Title}}</p>{{end}}<ul{{if .Title}} aria-label="{{t .Title}}"{{end}}>{{range .Links}}<li><a href="{{$base}}{{.Key}}" {{if eq .Key $current}}aria-current="page"{{end}}>{{t .Title}}</a></li>{{end}}</ul>{{end}}</nav></details>
 {{end}}

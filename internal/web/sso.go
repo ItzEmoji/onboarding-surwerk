@@ -90,7 +90,7 @@ func (s *Server) refuseSSO(w http.ResponseWriter, r *http.Request, err error, ne
 		}
 	}
 	slog.Warn("Single sign-on failed", "address", clientAddress(r), "error", err)
-	s.showLogin(w, r, status, loginData{Error: message.Error(), Next: next}, "")
+	s.showLogin(w, r, status, loginData{Error: texts.Say((&request{Request: r}).lang(), message), Next: next}, "")
 }
 
 // logoutSSO is a link on the sign-in page and no automatic step: the Content
@@ -107,9 +107,9 @@ func (s *Server) logoutSSO(w http.ResponseWriter, r *http.Request) {
 }
 
 func (r *request) testSSO() error {
-	message := texts.SSOReachable.String()
+	message := texts.SSOReachable.In(r.lang())
 	if err := r.server.SSO.Test(r.Context()); err != nil {
-		message = texts.ConnectionTestFailed.String() + err.Error()
+		message = texts.ConnectionTestFailed.With(err).In(r.lang())
 	}
 	return r.redirect("/admin/sso", message)
 }

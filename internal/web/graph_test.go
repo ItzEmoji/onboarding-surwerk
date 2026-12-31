@@ -5,13 +5,14 @@ import (
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/process"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/tickets"
 )
 
 func testGraph(caseType model.CaseType, tokens ...model.Token) graph {
 	view := tickets.CaseView{Steps: process.Progress(process.For(caseType), tokens)}
 	view.Type = caseType
-	return newGraph(view)
+	return newGraph(view, texts.English)
 }
 
 func (g graph) class(t *testing.T, from, to string) string {

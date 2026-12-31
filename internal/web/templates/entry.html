@@ -4,18 +4,18 @@
 <section>
 <header class="pagehead"><div><h1>{{.Data.Title}}</h1>{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}</div></header>
 {{with .Data.Content}}
-<h2>{{if .ID}}{{t "Edit"}}{{else}}{{t "Add"}}{{end}}: {{.Singular}}</h2>
-{{if eq .Key "role-profiles"}}<p class="help">{{t "Find the exact group names in"}} <a href="/admin/directory?kind=groups" target="_blank">{{t "Search in AD"}}</a> {{t "(new tab)."}}</p>
-{{else if and (eq .Key "users") (not .ID)}}<p class="help">{{t "Find existing AD accounts in"}} <a href="/admin/directory">{{t "Search in AD"}}</a>.</p>{{end}}
+<h2>{{if .ID}}{{t "entry.edit"}}{{else}}{{t "common.add"}}{{end}}: {{.Singular}}</h2>
+{{if eq .Key "role-profiles"}}<p class="help"><a href="/admin/directory?kind=groups" target="_blank">{{t "entry.find_groups"}}</a></p>
+{{else if and (eq .Key "users") (not .ID)}}<p class="help"><a href="/admin/directory">{{t "entry.find_accounts"}}</a></p>{{end}}
 {{if .Details}}<div class="card">{{template "details" .Details}}</div>{{end}}
 <form method="post" action="/admin/{{.Key}}/{{if .ID}}{{.ID}}{{else}}new{{end}}" class="stack card">
   {{template "fields" .Form}}
-  <button class="primary">{{t "Save"}}</button>
+  <button class="primary">{{t "common.save"}}</button>
 </form>
-<div class="actions"><a href="/admin/{{.Key}}">{{t "Cancel"}}</a>
-{{if and .ID (eq .Key "users")}}<form method="post" action="/admin/users/{{.ID}}/sessions"><button>{{t "End all sessions"}}</button></form>{{end}}
-{{if .Picture}}<form method="post" action="/admin/users/{{.ID}}/picture"><button>{{t "Remove the picture"}}</button></form>{{end}}
-{{if and .ID .CanDelete}}<form method="post" action="/admin/{{.Key}}/{{.ID}}/delete"><button class="destructive">{{t "Delete"}}</button></form>{{end}}</div>
+<div class="actions"><a href="/admin/{{.Key}}">{{t "entry.cancel"}}</a>
+{{if and .ID (eq .Key "users")}}<form method="post" action="/admin/users/{{.ID}}/sessions"><button>{{t "entry.end_all_sessions"}}</button></form>{{end}}
+{{if .Picture}}<form method="post" action="/admin/users/{{.ID}}/picture"><button>{{t "entry.remove_the_picture"}}</button></form>{{end}}
+{{if and .ID .CanDelete}}<form method="post" action="/admin/{{.Key}}/{{.ID}}/delete"><button class="destructive">{{t "entry.delete"}}</button></form>{{end}}</div>
 {{end}}
 </section>
 </div>

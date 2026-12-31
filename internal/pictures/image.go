@@ -5,7 +5,6 @@ package pictures
 import (
 	"bytes"
 	"encoding/binary"
-	"errors"
 	"image"
 	"image/color"
 	"image/jpeg"
@@ -36,18 +35,18 @@ type Crop struct {
 // fixed size. Only the pixels survive: the location and all other data are gone.
 func Normalize(file []byte, crop Crop) ([]byte, error) {
 	if len(file) > MaxBytes {
-		return nil, errors.New(texts.PictureTooLarge.String())
+		return nil, texts.NewError(texts.PictureTooLarge)
 	}
 	config, format, err := image.DecodeConfig(bytes.NewReader(file))
 	if err != nil || format != "png" && format != "jpeg" {
-		return nil, errors.New(texts.PictureFormat.String())
+		return nil, texts.NewError(texts.PictureFormat)
 	}
 	if config.Width < 1 || config.Height < 1 || config.Width > maxSide || config.Height > maxSide || config.Width*config.Height > maxPixels {
-		return nil, errors.New(texts.PictureDimensions.String())
+		return nil, texts.NewError(texts.PictureDimensions)
 	}
 	decoded, _, err := image.Decode(bytes.NewReader(file))
 	if err != nil {
-		return nil, errors.New(texts.PictureFormat.String())
+		return nil, texts.NewError(texts.PictureFormat)
 	}
 	turn := 1
 	if format == "jpeg" {

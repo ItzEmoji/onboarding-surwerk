@@ -1,50 +1,50 @@
 {{define "content"}}
 {{with .Data}}
-<nav class="crumbs" aria-label="{{t "Breadcrumb"}}" data-opened="{{.Number}}@{{.CreatedAt.Unix}}" data-user="{{$.User.Username}}">{{if .Own}}<a href="/tickets">{{t "My tickets"}}</a>{{else}}<a href="/cases">{{t "Cases"}}</a>{{end}}<a href="/cases/{{.CaseNumber}}">{{t "Case"}} {{.CaseNumber}}</a><span aria-current="page">{{.Number}}</span></nav>
+<nav class="crumbs" aria-label="{{t "common.breadcrumb"}}" data-opened="{{.Number}}@{{.CreatedAt.Unix}}" data-user="{{$.User.Username}}">{{if .Own}}<a href="/tickets">{{t "tickets.my_tickets"}}</a>{{else}}<a href="/cases">{{t "page.cases"}}</a>{{end}}<a href="/cases/{{.CaseNumber}}">{{t "common.case_number" .CaseNumber}}</a><span aria-current="page">{{.Number}}</span></nav>
 <header class="pagehead"><div><h1>{{.Title}}</h1>
-<p class="meta">{{template "status" .Status}}{{if .Overdue}}<strong class="late">{{template "icon" "alert"}}{{t "Overdue"}}, {{.Due}}</strong>{{end}}{{if .IBANFlag}}{{template "ibanflag"}}{{end}}</p>
+<p class="meta">{{template "status" .Status}}{{if .Overdue}}<strong class="late">{{template "icon" "alert"}}{{t "tickets.overdue"}}, {{.Due}}</strong>{{end}}{{if .IBANFlag}}{{template "ibanflag"}}{{end}}</p>
 <p class="origin">BPMN: {{.Element}}{{if ne .ModelLabel .Title}}, <span lang="de">«{{.ModelLabel}}»</span>{{end}}</p></div>
-{{if .CanTake}}<form method="post" action="/tickets/{{.Number}}/take"><button title="{{t "Shows the team that you are working on it."}}">{{t "Take"}}</button></form>{{end}}
-{{if .CanRelease}}<form method="post" action="/tickets/{{.Number}}/release"><button>{{t "Release"}}</button></form>{{end}}</header>
-{{if not .Own}}<p class="notice reading">{{template "icon" "lock"}}<span><strong>{{t "Read only."}}</strong> {{t "You can view this ticket, but not change it."}}</span></p>{{end}}
+{{if .CanTake}}<form method="post" action="/tickets/{{.Number}}/take"><button title="{{t "ticket.shows_the_team_that_you"}}">{{t "common.take"}}</button></form>{{end}}
+{{if .CanRelease}}<form method="post" action="/tickets/{{.Number}}/release"><button>{{t "ticket.release"}}</button></form>{{end}}</header>
+{{if not .Own}}<p class="notice reading">{{template "icon" "lock"}}<span><strong>{{t "ticket.read_only"}}</strong> {{t "ticket.you_can_view_this_ticket"}}</span></p>{{end}}
 <div class="columns">
   <div>
   <section class="card" aria-labelledby="todo">
-    <h2 id="todo">{{t "What needs to be done?"}}</h2>
+    <h2 id="todo">{{t "ticket.what_needs_to_be_done"}}</h2>
     <p>{{.Instruction}}</p>
-    {{if .Error}}<p class="problem">{{template "icon" "alert"}}<span><strong>{{t "Cause:"}}</strong> {{.Error}}</span></p>{{end}}
+    {{if .Error}}<p class="problem">{{template "icon" "alert"}}<span><strong>{{t "ticket.cause"}}</strong> {{.Error}}</span></p>{{end}}
     {{if .Password}}
-    <div class="secret" role="status"><p>{{t "Initial password, shown only this once:"}}</p><kbd>{{.Password}}</kbd>
-      <p>{{t "It must be changed at the first sign-in."}}</p></div>
+    <div class="secret" role="status"><p>{{t "ticket.initial_password_shown_only"}}</p><kbd>{{.Password}}</kbd>
+      <p>{{t "ticket.must_be_changed"}}</p></div>
     {{else if .HasPassword}}
-    <form method="post" action="/tickets/{{.Number}}/password"><button>{{t "Show the initial password once"}}</button></form>
+    <form method="post" action="/tickets/{{.Number}}/password"><button>{{t "ticket.show_the_initial_password_once"}}</button></form>
     {{end}}
     {{if .CanComplete}}
     <form method="post" action="/tickets/{{.Number}}/complete" class="stack">
       {{template "fields" .Form}}
-      <button class="primary">{{t "Complete ticket"}}</button>
+      <button class="primary">{{t "ticket.complete_ticket"}}</button>
     </form>
     {{else if .CanRetry}}
-    <form method="post" action="/tickets/{{.Number}}/complete"><button class="primary">{{t "Try again"}}</button></form>
+    <form method="post" action="/tickets/{{.Number}}/complete"><button class="primary">{{t "ticket.try_again"}}</button></form>
     {{else if .CompletedBy}}
-    <dl class="details">{{range .Fields}}{{if .Value}}<div><dt>{{.Label}}</dt><dd>{{if eq .Value "true"}}{{t "Confirmed"}}{{else}}{{.Value}}{{end}}</dd></div>{{end}}{{end}}</dl>
-    <p class="completed">{{template "icon" "done"}}{{t "Completed by %s on %s." .CompletedBy (datetime .CompletedAt)}}</p>
+    <dl class="details">{{range .Fields}}{{if .Value}}<div><dt>{{.Label}}</dt><dd>{{if eq .Value "true"}}{{t "ticket.confirmed"}}{{else}}{{.Value}}{{end}}</dd></div>{{end}}{{end}}</dl>
+    <p class="completed">{{template "icon" "done"}}{{t "ticket.completed_by" .CompletedBy (datetime .CompletedAt)}}</p>
     {{end}}
   </section>
   <section id="comments" class="card">
-    <h2>{{t "Comments"}}</h2>
+    <h2>{{t "ticket.comments"}}</h2>
     {{range .Comments}}<article class="comment">{{template "avatar" (avatar .Author (index $.Data.Pictures .AuthorID))}}<div><small><strong>{{.Author}}</strong> {{datetime .CreatedAt}}</small><p>{{.Text}}</p></div></article>{{end}}
     {{if .Own}}<form method="post" action="/tickets/{{.Number}}/comment" class="stack">
-      <div class="field"><label for="text">{{t "New comment"}}</label><textarea id="text" name="text" rows="3" maxlength="2000" required></textarea></div>
-      <button>{{t "Save comment"}}</button>
-    </form>{{else if not .Comments}}<p>{{t "No comments."}}</p>{{end}}
+      <div class="field"><label for="text">{{t "ticket.new_comment"}}</label><textarea id="text" name="text" rows="3" maxlength="2000" required></textarea></div>
+      <button>{{t "ticket.save_comment"}}</button>
+    </form>{{else if not .Comments}}<p>{{t "ticket.no_comments"}}</p>{{end}}
   </section>
   </div>
   <aside>
-    <section class="card" aria-labelledby="ticketfacts"><h2 id="ticketfacts">{{t "Ticket"}}</h2>
-      <dl class="details"><div><dt>{{t "Responsible"}}</dt><dd>{{if .Assignee}}{{template "who" .}}{{else}}{{.Role.Label}}{{end}}</dd></div>
-      <div><dt>{{t "Due"}}</dt><dd>{{day .DueAt}}{{if not (or .CompletedBy .DueAt.IsZero)}}<small>{{.Due}}</small>{{end}}</dd></div></dl></section>
-    <section class="card" aria-labelledby="details"><h2 id="details">{{t "Details"}} <small class="readonly">{{template "icon" "lock"}}{{t "read only"}}</small></h2>
+    <section class="card" aria-labelledby="ticketfacts"><h2 id="ticketfacts">{{t "common.ticket"}}</h2>
+      <dl class="details"><div><dt>{{t "common.responsible"}}</dt><dd>{{if .Assignee}}{{template "who" .}}{{else}}{{t .Role.Label}}{{end}}</dd></div>
+      <div><dt>{{t "common.due"}}</dt><dd>{{day .DueAt}}{{if not (or .CompletedBy .DueAt.IsZero)}}<small>{{.Due}}</small>{{end}}</dd></div></dl></section>
+    <section class="card" aria-labelledby="details"><h2 id="details">{{t "ticket.details"}} <small class="readonly">{{template "icon" "lock"}}{{t "common.read_only"}}</small></h2>
     {{template "details" .Details}}</section>
   </aside>
 </div>

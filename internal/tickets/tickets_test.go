@@ -311,7 +311,7 @@ func TestIBAN_InvalidNumberIsFlagged_AndOtherPathsContinue(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(started.Warnings) != 1 || !strings.Contains(started.Warnings[0], tickets.IBANWarning()) {
+	if len(started.Warnings) != 1 || !strings.Contains(started.Warnings[0], tickets.IBANWarning.String()) {
 		t.Errorf("warnings = %v, want the IBAN marker", started.Warnings)
 	}
 	number := started.CaseNumber
@@ -340,9 +340,9 @@ func TestIBAN_InvalidNumberIsFlagged_AndOtherPathsContinue(t *testing.T) {
 func inEveryLanguage(t *testing.T, test func(t *testing.T)) {
 	t.Helper()
 	t.Cleanup(func() { texts.Use(texts.English) })
-	for _, language := range texts.Languages {
-		texts.Use(language.Code)
-		t.Run(language.Name, test)
+	for _, language := range texts.Languages() {
+		texts.Use(language)
+		t.Run(language.Name(), test)
 	}
 }
 
@@ -1059,7 +1059,7 @@ func TestIBAN_RepeatedCheckIsHiddenFromOtherTeams(t *testing.T) {
 			}
 			_, err = f.service.Ticket(f.ctx, f.as(username), first)
 			got := map[string]bool{
-				"answer of the decision": slices.ContainsFunc(view.History, func(e model.LogEntry) bool { return strings.Contains(e.Text, decision.Title()) }),
+				"answer of the decision": slices.ContainsFunc(view.History, func(e model.LogEntry) bool { return strings.Contains(e.Text, decision.Title().String()) }),
 				"repeated request":       slices.ContainsFunc(view.History, func(e model.LogEntry) bool { return e.Element == "T_IBAN" }),
 				"step that has run":      slices.ContainsFunc(view.Steps, func(s process.Step) bool { return s.ID == "T_Test" && s.State == process.StateDone }),
 				"two tickets":            requests == 2,
@@ -1075,4 +1075,38 @@ func TestIBAN_RepeatedCheckIsHiddenFromOtherTeams(t *testing.T) {
 			}
 		}
 	})
+}
+
+// Everybody receives the message in the language of their own profile.
+func TestNotifications_HaveTheLanguageOfTheRecipient(t *testing.T) {
+	f := setup(t, 1)
+	f.update(func(tx *store.Tx) error {
+		users, err := tx.Users.Find(store.Eq{"username": "hans.meier"})
+		if err != nil {
+			return err
+		}
+		users[0].Language = "de"
+		return tx.Users.Update(users[0])
+	})
+	number := f.onboard(demo.Person("Lea", "Müller", "Finance", entry))
+	f.now = time.Date(2027, 1, 25, 8, 0, 0, 0, calendar.Zone) // after the deadline for the reminder
+	if err := f.service.RunDue(f.ctx); err != nil {
+		t.Fatal(err)
+	}
+	german := false
+	f.update(func(tx *store.Tx) error {
+		messages, err := tx.Messages.Find(nil)
+		for _, message := range messages {
+			for _, to := range message.To {
+				if want := map[bool]string{true: "Guten Tag", false: "Hello"}[strings.HasPrefix(to, "hans.meier")]; !strings.Contains(message.Body, want) {
+					t.Errorf("the message to %s does not contain %q: %s", to, want, message.Body)
+				}
+				german = german || strings.HasPrefix(to, "hans.meier")
+			}
+		}
+		return err
+	})
+	if !german {
+		t.Errorf("no message about %s went to the supervisor", number)
+	}
 }

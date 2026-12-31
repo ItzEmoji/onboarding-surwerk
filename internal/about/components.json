@@ -60,6 +60,12 @@
     "url": "https://pkg.go.dev/github.com/google/uuid"
   },
   {
+    "name": "github.com/nicksnyder/go-i18n/v2",
+    "version": "2.7.0",
+    "licence": "MIT",
+    "url": "https://pkg.go.dev/github.com/nicksnyder/go-i18n/v2"
+  },
+  {
     "name": "Go standard library",
     "version": "1.27.5",
     "licence": "BSD-3-Clause",

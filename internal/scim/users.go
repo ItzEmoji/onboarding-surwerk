@@ -272,7 +272,7 @@ func (c *call) createUser() (int, any, error) {
 		if err := c.apply(tx, &u, in); err != nil {
 			return err
 		}
-		if err := c.log(tx, texts.LogSCIMCreated.String()+u.Username); err != nil {
+		if err := c.log(tx, texts.LogSCIMCreated.With(u.Username).String()); err != nil {
 			return err
 		}
 		if u.ID == 0 {
@@ -313,10 +313,10 @@ func (c *call) apply(tx *store.Tx, u *model.User, in userInput) error {
 		if err := accounts.DisableAtSource(tx, u); err != nil {
 			return err
 		}
-		return c.log(tx, texts.LogSCIMDisabled.String()+u.Username)
+		return c.log(tx, texts.LogSCIMDisabled.With(u.Username).String())
 	case in.active && u.DirectoryDisabled:
 		u.DirectoryDisabled = false
-		return c.log(tx, texts.LogSCIMEnabled.String()+u.Username)
+		return c.log(tx, texts.LogSCIMEnabled.With(u.Username).String())
 	}
 	return nil
 }
@@ -402,6 +402,6 @@ func (c *call) deleteUser() (int, any, error) {
 		if err := c.leaveGroups(tx, u.ID); err != nil {
 			return err
 		}
-		return c.log(tx, texts.LogSCIMDeleted.String()+u.Username)
+		return c.log(tx, texts.LogSCIMDeleted.With(u.Username).String())
 	})
 }

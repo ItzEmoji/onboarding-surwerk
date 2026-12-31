@@ -3,13 +3,13 @@
 {{template "adminhead" .Data}}
 <section>
 <header class="pagehead"><div><h1>{{.Data.Title}}</h1>{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}</div></header>
-<h2>{{t "Timers"}}</h2>
-<p>{{t "Trigger waiting timers with “Trigger now” on the page of the case. The history records it every time."}}</p>
-<p><a href="/cases?status=running">{{t "Open running cases"}}</a></p>
-<h2>{{t "Sample data"}}</h2>
-{{if .Data.Content}}<p>{{t "Resets everything to the initial state. Your changes in this demo are lost."}}</p>
-{{else}}<p>{{t "Creates sample cases and users with the publicly known password “demo”. For test systems only, and only while there are no cases."}}</p>{{end}}
-<form method="post" action="/admin/demo/load"><button class="{{if .Data.Content}}destructive{{else}}primary{{end}}">{{if .Data.Content}}{{t "Reset sample data"}}{{else}}{{t "Load sample data"}}{{end}}</button></form>
+<h2>{{t "demo.timers"}}</h2>
+<p>{{t "demo.trigger_waiting_timers_with_trigger"}}</p>
+<p><a href="/cases?status=running">{{t "demo.open_running_cases"}}</a></p>
+<h2>{{t "demo.sample_data"}}</h2>
+{{if .Data.Content}}<p>{{t "demo.resets_everything_to_the_initial"}}</p>
+{{else}}<p>{{t "demo.creates_sample_cases_and_users"}}</p>{{end}}
+<form method="post" action="/admin/demo/load"><button class="{{if .Data.Content}}destructive{{else}}primary{{end}}">{{if .Data.Content}}{{t "demo.reset_sample_data"}}{{else}}{{t "demo.load_sample_data"}}{{end}}</button></form>
 </section>
 </div>
 {{end}}

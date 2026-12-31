@@ -36,13 +36,13 @@ func (d Date) At(hour, minute int, loc *time.Location) time.Time {
 	return time.Date(day.Year(), day.Month(), day.Day(), hour, minute, 0, 0, loc)
 }
 
-// Long returns the date as 1 Feb 2027.
-func (d Date) Long() string {
+// In writes the day in the way of a language. It is empty if there is no day.
+func (d Date) In(l texts.Language) string {
 	day, err := time.Parse(time.DateOnly, string(d))
 	if err != nil {
 		return ""
 	}
-	return texts.Day(day)
+	return l.Day(day)
 }
 
 // Role is a team or function that receives tickets.
@@ -77,27 +77,28 @@ const (
 
 // User is an account of a person who can log in.
 type User struct {
-	ID                 int64         `db:"id"`
-	Type               AccountType   `db:"type"`
-	Key                string        `db:"account_key,null,unique"` // type and permanent identifier, see package accounts
-	LinkedTo           int64         `db:"linked_to"`               // SSO accounts: ID of the domain account of the same person, or 0
-	Username           string        `db:"username"`                // can repeat in another type
-	Name               string        `db:"name"`
-	Email              string        `db:"email"`
-	Department         string        `db:"department"`
-	PasswordHash       string        `db:"password_hash"`        // local accounts only
-	MustChangePassword bool          `db:"must_change_password"` // somebody else knows the password
-	SessionEpoch       int64         `db:"session_epoch"`        // a higher number ends all older sessions
-	Roles              []Role        `db:"roles,json"`           // given by an administrator
-	MappedRoles        []Role        `db:"mapped_roles,json"`
-	GroupRoles         []Role        `db:"group_roles,json"` // from SCIM groups
-	SCIM               SCIMProfile   `db:"scim,json"`
-	AutoCreated        bool          `db:"auto_created"` // by the first login, not by an administrator
-	LastLoginAt        time.Time     `db:"last_login_at,null"`
-	Active             bool          `db:"active"`
-	DirectoryDisabled  bool          `db:"directory_disabled"` // the AD account is disabled or gone, or SCIM has closed the SSO account
-	PictureSource      PictureSource `db:"picture_source"`
-	Picture            string        `db:"picture"` // version of the picture; empty shows the initials
+	ID                 int64          `db:"id"`
+	Type               AccountType    `db:"type"`
+	Key                string         `db:"account_key,null,unique"` // type and permanent identifier, see package accounts
+	LinkedTo           int64          `db:"linked_to"`               // SSO accounts: ID of the domain account of the same person, or 0
+	Username           string         `db:"username"`                // can repeat in another type
+	Name               string         `db:"name"`
+	Email              string         `db:"email"`
+	Department         string         `db:"department"`
+	Language           texts.Language `db:"language"`             // chosen in the profile, or empty
+	PasswordHash       string         `db:"password_hash"`        // local accounts only
+	MustChangePassword bool           `db:"must_change_password"` // somebody else knows the password
+	SessionEpoch       int64          `db:"session_epoch"`        // a higher number ends all older sessions
+	Roles              []Role         `db:"roles,json"`           // given by an administrator
+	MappedRoles        []Role         `db:"mapped_roles,json"`
+	GroupRoles         []Role         `db:"group_roles,json"` // from SCIM groups
+	SCIM               SCIMProfile    `db:"scim,json"`
+	AutoCreated        bool           `db:"auto_created"` // by the first login, not by an administrator
+	LastLoginAt        time.Time      `db:"last_login_at,null"`
+	Active             bool           `db:"active"`
+	DirectoryDisabled  bool           `db:"directory_disabled"` // the AD account is disabled or gone, or SCIM has closed the SSO account
+	PictureSource      PictureSource  `db:"picture_source"`
+	Picture            string         `db:"picture"` // version of the picture; empty shows the initials
 }
 
 // SCIMMeta says when an entry was created and changed through SCIM.

@@ -1,11 +1,19 @@
 {{define "content"}}
 <div class="admin">{{template "adminhead" .Data}}
 <section>
-<header class="pagehead"><div><h1>{{t "Appearance"}}</h1><p class="lead">{{t "These choices are stored in this browser."}}</p></div></header>
+<header class="pagehead"><div><h1>{{t "profile.appearance"}}</h1><p class="lead">{{t "appearance.these_choices_are_stored"}}</p></div></header>
 <div class="card stack">
   {{template "theme" "theme-page"}}
-  <fieldset class="theme"><legend>{{t "Animations in the workflow"}}</legend>
-    <label><input type="radio" name="animation" value="on" checked><span>{{t "On"}}</span></label><label><input type="radio" name="animation" value="off"><span>{{t "Off"}}</span></label></fieldset>
+  <fieldset class="theme"><legend>{{t "appearance.animations_in_the_workflow"}}</legend>
+    <label><input type="radio" name="animation" value="on" checked><span>{{t "appearance.on"}}</span></label><label><input type="radio" name="animation" value="off"><span>{{t "appearance.off"}}</span></label></fieldset>
 </div>
+{{if gt (len languages) 1}}{{$chosen := .Data.Content}}
+<form method="post" action="/profile/language" class="card stack">
+  <p class="field"><label for="language">{{t "interface.language_title"}}</label>
+    <select id="language" name="language" aria-describedby="language-help"><option value="">{{t "appearance.language_browser"}}</option>
+    {{range languages}}<option value="{{.}}" lang="{{.}}"{{if eq . $chosen}} selected{{end}}>{{.Name}}</option>{{end}}</select>
+    <small id="language-help">{{t "appearance.language_help"}}</small></p>
+  <p><button>{{t "common.save"}}</button></p>
+</form>{{end}}
 </section></div>
 {{end}}

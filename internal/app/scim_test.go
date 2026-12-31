@@ -178,7 +178,7 @@ func TestSCIM_TokensAreOnlyValidForTheirOwnPart(t *testing.T) {
 	}
 	program.with(token)
 	program.problem("GET", "/api/v1/cases", nil, http.StatusUnauthorized, "unauthorized", "")
-	if model.SCIMToken.Label() != "SCIM" {
+	if model.SCIMToken.Label().String() != "SCIM" {
 		t.Error("the list of tokens does not name the kind")
 	}
 	admin.get("/admin/tokens", http.StatusOK, "SCIM")

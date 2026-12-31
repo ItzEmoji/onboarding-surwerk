@@ -115,18 +115,18 @@ func (l *lookup) flagged(c model.Case) bool {
 	return l.actor.seesIBAN() && c.Type == model.Onboarding && c.Status == model.CaseRunning && l.employees[c.EmployeeID].IBANInvalid
 }
 
-// titleOf returns the title in the current language. The stored one is in the
-// language of the day on which the ticket was created.
-func titleOf(c model.Case, ticket model.Ticket) string {
+// titleOf returns the title in every language. The stored one is in the language
+// of the installation on the day on which the ticket was created.
+func titleOf(c model.Case, ticket model.Ticket) texts.Phrase {
 	if element, ok := process.For(c.Type).Element(ticket.Element); ok {
 		return element.Title()
 	}
-	return ticket.Title
+	return texts.Text(ticket.Title)
 }
 
 func (l *lookup) ticket(ticket model.Ticket) TicketRow {
 	c := l.cases[ticket.CaseID]
-	ticket.Title = titleOf(c, ticket)
+	ticket.Title = titleOf(c, ticket).In(l.actor.language())
 	return TicketRow{Ticket: ticket, CaseNumber: c.Number, Employee: l.employees[c.EmployeeID].Name(),
 		Assignee: l.users[ticket.AssigneeID].Name, Picture: l.users[ticket.AssigneeID].PictureURL(), IBANFlag: l.flagged(c), Own: l.actor.owns(ticket),
 		Overdue: !ticket.Status.Closed() && !ticket.DueAt.IsZero() && ticket.DueAt.Before(l.now)}
@@ -207,7 +207,7 @@ func (s *Service) Ticket(ctx context.Context, actor Actor, number string) (view 
 		}
 		if ticket.Element == "I_IBAN" && !actor.seesIBAN() {
 			// The instruction and the comments say what is wrong with the account.
-			view.Instruction, view.Comments = texts.FinanceClarifies.String(), nil
+			view.Instruction, view.Comments = texts.FinanceClarifies.In(w.lang), nil
 		}
 		return nil
 	})
@@ -215,9 +215,9 @@ func (s *Service) Ticket(ctx context.Context, actor Actor, number string) (view 
 }
 
 func (w *work) describe(view *TicketView, ticket model.Ticket, actor Actor) error {
-	task, manual := tasks()[ticket.Element]
+	task, manual := tasks(w.lang)[ticket.Element]
 	if !manual {
-		view.Instruction = texts.DoRetry.String()
+		view.Instruction = texts.DoRetry.In(w.lang)
 		view.CanRetry = view.Own && ticket.Status == model.TicketFailed
 		return nil
 	}
@@ -254,40 +254,40 @@ func (w *work) describe(view *TicketView, ticket model.Ticket, actor Actor) erro
 // masterDetails are the data from T_Stamm that every ticket shows read-only.
 func (w *work) masterDetails() ([]Detail, error) {
 	e := w.employee
-	details := []Detail{{"Name", e.Name()}}
-	add := func(label, value string) {
+	details := []Detail{{texts.Name.In(w.lang), e.Name()}}
+	add := func(label texts.Text, value string) {
 		if value != "" {
-			details = append(details, Detail{label, value})
+			details = append(details, Detail{label.In(w.lang), value})
 		}
 	}
-	add(texts.PersonnelNumber.String(), e.PersonnelNo)
-	add(texts.EntryLabel.String(), e.EntryDate.Long())
-	add(texts.ExitLabel.String(), w.Case.ExitDate.Long())
-	add(texts.LastWorkDay.String(), w.Case.LastWorkDay.Long())
-	add(texts.JobFunction.String(), e.Function)
+	add(texts.PersonnelNumber, e.PersonnelNo)
+	add(texts.EntryLabel, e.EntryDate.In(w.lang))
+	add(texts.ExitLabel, w.Case.ExitDate.In(w.lang))
+	add(texts.LastWorkDay, w.Case.LastWorkDay.In(w.lang))
+	add(texts.JobFunction, e.Function)
 	if e.DepartmentID != 0 {
 		department, err := w.Tx.Departments.Get(e.DepartmentID)
 		if err != nil {
 			return nil, err
 		}
-		add(texts.Department.String(), department.Name)
+		add(texts.Department, department.Name)
 	}
 	if e.SupervisorID != 0 {
 		supervisor, err := w.Tx.Users.Get(e.SupervisorID)
 		if err != nil {
 			return nil, err
 		}
-		add(texts.Supervisor.String(), supervisor.Name)
+		add(texts.Supervisor, supervisor.Name)
 	}
 	if e.Workload != 0 {
-		add(texts.Workload.String(), fmt.Sprintf("%d %%", e.Workload))
+		add(texts.Workload, fmt.Sprintf("%d %%", e.Workload))
 	}
 	if e.LocationID != 0 {
 		location, err := w.Tx.Locations.Get(e.LocationID)
 		if err != nil {
 			return nil, err
 		}
-		add(texts.Location.String(), location.Name)
+		add(texts.Location, location.Name)
 	}
 	return details, nil
 }
@@ -359,10 +359,10 @@ func (w *work) describeCase(view *CaseView, actor Actor) (err error) {
 	if profile, chosen, err := w.profile(); err != nil {
 		return err
 	} else if chosen {
-		view.Details = append(view.Details, Detail{texts.RoleProfile.String(), profile.Name})
+		view.Details = append(view.Details, Detail{texts.RoleProfile.In(w.lang), profile.Name})
 	}
 	if w.employee.Login != "" {
-		view.Details = append(view.Details, Detail{texts.LoginName.String(), w.employee.Login})
+		view.Details = append(view.Details, Detail{texts.LoginName.In(w.lang), w.employee.Login})
 	}
 	if actor.seesIBAN() && w.employee.IBAN != "" {
 		view.Details = append(view.Details, Detail{"IBAN", iban.Mask(w.employee.IBAN)})
@@ -391,7 +391,7 @@ func (w *work) describeCase(view *CaseView, actor Actor) (err error) {
 	}
 	for _, timer := range timers {
 		element, _ := definition.Element(timer.Element)
-		view.Timers = append(view.Timers, TimerRow{timer, element.Title()})
+		view.Timers = append(view.Timers, TimerRow{timer, element.Title().In(w.lang)})
 	}
 	record, err := w.audit()
 	if errors.Is(err, store.ErrNotFound) {
@@ -424,9 +424,9 @@ func hideFailedCheck(steps []process.Step) {
 }
 
 // OnboardingFields returns the input fields for a new onboarding.
-func (s *Service) OnboardingFields(ctx context.Context) (fields []Field, err error) {
+func (s *Service) OnboardingFields(ctx context.Context, l texts.Language) (fields []Field, err error) {
 	err = s.Store.View(ctx, func(tx *store.Tx) (err error) {
-		fields, err = masterFields(tx, calendar.Today(s.Now()))
+		fields, err = masterFields(tx, calendar.Today(s.Now()), l)
 		return err
 	})
 	return fields, err
@@ -434,7 +434,7 @@ func (s *Service) OnboardingFields(ctx context.Context) (fields []Field, err err
 
 // OffboardingFields returns the input fields for a new offboarding. The person
 // is chosen from the employees without a running case.
-func (s *Service) OffboardingFields(ctx context.Context) (fields []Field, err error) {
+func (s *Service) OffboardingFields(ctx context.Context, l texts.Language) (fields []Field, err error) {
 	err = s.Store.View(ctx, func(tx *store.Tx) error {
 		employees, err := tx.Employees.Find(store.Eq{"active": true})
 		if err != nil {
@@ -445,11 +445,11 @@ func (s *Service) OffboardingFields(ctx context.Context) (fields []Field, err er
 		for _, c := range running {
 			busy[c.EmployeeID] = true
 		}
-		person := Field{Name: "personnelNumber", Label: texts.Employee.String(), Kind: SelectField, Required: true,
+		person := Field{Name: "personnelNumber", Label: texts.Employee.In(l), Kind: SelectField, Required: true,
 			Options: options(employees, func(e model.Employee) (string, string, bool) {
 				return e.PersonnelNo, e.Name() + " (" + e.PersonnelNo + ")", !busy[e.ID]
 			})}
-		fields = append([]Field{person}, dateFields(calendar.Today(s.Now()))...)
+		fields = append([]Field{person}, dateFields(calendar.Today(s.Now()), l)...)
 		return err
 	})
 	return fields, err

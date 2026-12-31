@@ -1,7 +1,7 @@
 {{define "content"}}
 <div class="admin">{{template "adminhead" .Data}}
 <section>
-<header class="pagehead"><div><h1>{{t "API tokens"}}</h1><p class="lead">{{t "With a token, a script can work in your name. It never has more rights than you have right now."}}</p></div></header>
+<header class="pagehead"><div><h1>{{t "token.api_tokens"}}</h1><p class="lead">{{t "token.personal_tokens_help"}}</p></div></header>
 {{template "tokens" .Data.Content}}
 </section></div>
 {{end}}

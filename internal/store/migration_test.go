@@ -100,7 +100,7 @@ func TestMySQL_GermanValuesBecomeCodes(t *testing.T) {
 		wantRoles := []model.Role{model.RoleHR, model.RoleSupervisor, model.RoleIT, model.RoleFacility, model.RoleFinance, model.RoleDevelopment, model.RoleIntroducer}
 		wantStates := []model.TicketStatus{model.TicketOpen, model.TicketInProgress, model.TicketDone, model.TicketFailed, model.TicketCancelled}
 		for i, got := range tickets {
-			if got.Title != elements[i].Title() || got.Role != wantRoles[i%len(wantRoles)] || got.Status != wantStates[i%len(wantStates)] {
+			if got.Title != elements[i].Title().String() || got.Role != wantRoles[i%len(wantRoles)] || got.Status != wantStates[i%len(wantStates)] {
 				t.Errorf("the ticket for %s became %q, %q, %q", elements[i].ID, got.Title, got.Role, got.Status)
 			}
 			if got.AssigneeID != 1 || got.CompletedBy != "Anna Keller" || got.Data["comment"] != "Offen" {

@@ -1,41 +1,41 @@
 {{define "content"}}{{with .Data}}
-<header class="pagehead"><div><h1>{{t "My tickets"}}</h1>
-  <p class="lead">{{.Total}} {{if eq .Total 1}}{{t "ticket"}}{{else}}{{t "tickets"}}{{end}}{{if .Overdue}}, <strong class="late">{{template "icon" "alert"}}{{.Overdue}} {{t "overdue"}}</strong>{{end}}<span data-new-count></span></p></div>
-  <nav class="switch" aria-label="{{t "View"}}"><a href="/tickets" {{if not .Board}}aria-current="true"{{end}}>{{template "icon" "list"}}{{t "List"}}</a><a href="/tickets?view=board" {{if .Board}}aria-current="true"{{end}}>{{template "icon" "board"}}{{t "Board"}}</a></nav></header>
+<header class="pagehead"><div><h1>{{t "tickets.my_tickets"}}</h1>
+  <p class="lead">{{t "tickets.count" .Total}}{{if .Overdue}}, <strong class="late">{{template "icon" "alert"}}{{t "tickets.overdue_count" .Overdue}}</strong>{{end}}<span data-new-count></span></p></div>
+  <nav class="switch" aria-label="{{t "tickets.view"}}"><a href="/tickets" {{if not .Board}}aria-current="true"{{end}}>{{template "icon" "list"}}{{t "tickets.list"}}</a><a href="/tickets?view=board" {{if .Board}}aria-current="true"{{end}}>{{template "icon" "board"}}{{t "tickets.board"}}</a></nav></header>
 <form method="get" class="filter">
-  <div class="field"><label for="case">{{t "Case"}}</label><input id="case" name="case" type="search" value="{{.Filter.Case}}" placeholder="EIN-2027-0001"></div>
+  <div class="field"><label for="case">{{t "common.case"}}</label><input id="case" name="case" type="search" value="{{.Filter.Case}}" placeholder="EIN-2027-0001"></div>
   {{if .Board}}<input type="hidden" name="view" value="board">{{else}}
-  <div class="field"><label for="status">{{t "Status"}}</label>
+  <div class="field"><label for="status">{{t "common.status"}}</label>
     <select id="status" name="status" data-submit>
-      <option value="">{{t "To do"}}</option>
-      {{range .Statuses}}<option value="{{.}}" {{if eq (printf "%s" .) $.Data.Filter.Status}}selected{{end}}>{{.Label}}</option>{{end}}
-      <option value="all" {{if eq .Filter.Status "all"}}selected{{end}}>{{t "All"}}</option>
+      <option value="">{{t "tickets.to_do"}}</option>
+      {{range .Statuses}}<option value="{{.}}" {{if eq (printf "%s" .) $.Data.Filter.Status}}selected{{end}}>{{t .Label}}</option>{{end}}
+      <option value="all" {{if eq .Filter.Status "all"}}selected{{end}}>{{t "common.all"}}</option>
     </select></div>{{end}}
-  <button>{{t "Filter"}}</button>
+  <button>{{t "common.filter"}}</button>
 </form>
 {{if .Board}}
 <div class="board" data-inbox {{if .Complete}}data-complete{{end}} data-user="{{$.User.Username}}">{{range .Groups}}<section class="column"><h2>{{.Title}} <span>{{len .Rows}}</span></h2>
-  {{if .Rows}}<ul>{{range .Rows}}<li class="ticketcard" {{if not .Closed}}data-ticket="{{.Number}}@{{.CreatedAt.Unix}}"{{end}}><a class="rowlink" href="/tickets/{{.Number}}">{{.Title}}</a> <span class="new" hidden>{{t "New"}}</span>
+  {{if .Rows}}<ul>{{range .Rows}}<li class="ticketcard" {{if not .Closed}}data-ticket="{{.Number}}@{{.CreatedAt.Unix}}"{{end}}><a class="rowlink" href="/tickets/{{.Number}}">{{.Title}}</a> <span class="new" hidden>{{t "tickets.new"}}</span>
     <p>{{.Employee}}<small>{{.Number}}</small></p>{{if .IBANFlag}}{{template "ibanflag"}}{{end}}
-    <p class="foot"><span>{{if .Overdue}}<strong class="late">{{template "icon" "alert"}}{{t "Overdue"}}, {{.Due}}</strong>{{else if .Due}}{{template "icon" "clock"}} {{.Due}}{{end}}</span><span>{{if .Assignee}}{{template "who" .}}{{else if .CompletedBy}}{{.CompletedBy}}{{else}}{{.Role.Label}}{{end}}</span></p>
-    {{if .CanTake}}<form method="post" action="/tickets/{{.Number}}/take"><button aria-label="{{t "Take ticket %s" .Number}}">{{t "Take"}}</button></form>{{end}}</li>{{end}}</ul>
-  {{else}}<p class="none">{{t "No tickets"}}</p>{{end}}</section>{{end}}</div>
+    <p class="foot"><span>{{if .Overdue}}<strong class="late">{{template "icon" "alert"}}{{t "tickets.overdue"}}, {{.Due}}</strong>{{else if .Due}}{{template "icon" "clock"}} {{.Due}}{{end}}</span><span>{{if .Assignee}}{{template "who" .}}{{else if .CompletedBy}}{{.CompletedBy}}{{else}}{{t .Role.Label}}{{end}}</span></p>
+    {{if .CanTake}}<form method="post" action="/tickets/{{.Number}}/take"><button aria-label="{{t "tickets.take_number" .Number}}">{{t "common.take"}}</button></form>{{end}}</li>{{end}}</ul>
+  {{else}}<p class="none">{{t "tickets.no_tickets"}}</p>{{end}}</section>{{end}}</div>
 {{else if .Groups}}
 <div class="table tickets" data-inbox {{if .Complete}}data-complete{{end}} data-user="{{$.User.Username}}"><table>
-  <thead><tr><th>{{t "Task"}}</th><th>{{t "Person"}}</th><th class="wide">{{t "Place in the process"}}</th><th>{{t "Due"}}</th><th>{{t "Status"}}</th><th class="medium">{{t "Responsible"}}</th></tr></thead>
+  <thead><tr><th>{{t "common.task"}}</th><th>{{t "common.person"}}</th><th class="wide">{{t "tickets.place_in_the_process"}}</th><th>{{t "common.due"}}</th><th>{{t "common.status"}}</th><th class="medium">{{t "common.responsible"}}</th></tr></thead>
   {{range .Groups}}<tbody>
   <tr class="group{{if .Late}} late{{end}}"><th colspan="6" scope="rowgroup">{{if .Late}}{{template "icon" "alert"}}{{end}}{{.Title}} <span>{{len .Rows}}</span></th></tr>
   {{range .Rows}}<tr {{if not .Closed}}data-ticket="{{.Number}}@{{.CreatedAt.Unix}}"{{end}}>
-    <td><a class="rowlink" href="/tickets/{{.Number}}">{{.Title}}</a> <span class="new" hidden>{{t "New"}}</span><small>{{.Number}}</small>{{if .IBANFlag}}{{template "ibanflag"}}{{end}}</td>
+    <td><a class="rowlink" href="/tickets/{{.Number}}">{{.Title}}</a> <span class="new" hidden>{{t "tickets.new"}}</span><small>{{.Number}}</small>{{if .IBANFlag}}{{template "ibanflag"}}{{end}}</td>
     <td class="person">{{.Employee}}</td>
     <td class="wide">{{template "stage" .Stage}}</td>
-    <td class="nowrap">{{if .Overdue}}<strong class="late">{{t "Overdue"}}, {{.Due}}</strong><small>{{day .DueAt}}</small>{{else if .Due}}{{.Due}}{{if not .DueAt.IsZero}}<small>{{day .DueAt}}</small>{{end}}{{else}}{{day .DueAt}}{{end}}</td>
+    <td class="nowrap">{{if .Overdue}}<strong class="late">{{t "tickets.overdue"}}, {{.Due}}</strong><small>{{day .DueAt}}</small>{{else if .Due}}{{.Due}}{{if not .DueAt.IsZero}}<small>{{day .DueAt}}</small>{{end}}{{else}}{{day .DueAt}}{{end}}</td>
     <td>{{template "status" .Status}}</td>
-    <td class="medium">{{if .Assignee}}{{template "who" .}}{{else if .CompletedBy}}{{.CompletedBy}}{{else}}{{.Role.Label}}{{end}}</td>
+    <td class="medium">{{if .Assignee}}{{template "who" .}}{{else if .CompletedBy}}{{.CompletedBy}}{{else}}{{t .Role.Label}}{{end}}</td>
   </tr>{{end}}
   </tbody>{{end}}
 </table></div>
 {{else}}
-<div class="empty">{{template "icon" "done"}}<h2>{{t "Nothing to do"}}</h2>
-<p>{{t "Tickets appear here as soon as a case reaches you. The filter “All” also shows completed ones."}}</p></div>
+<div class="empty">{{template "icon" "done"}}<h2>{{t "tickets.nothing_to_do"}}</h2>
+<p>{{t "tickets.tickets_appear_here_as_soon"}}</p></div>
 {{end}}{{end}}{{end}}

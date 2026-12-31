@@ -5,7 +5,6 @@ package app
 import (
 	"cmp"
 	"context"
-	"fmt"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -177,7 +176,7 @@ func FromSettings(data store.Store, box *secret.Box) func(context.Context) (dire
 		}
 		password, err := box.Decrypt(values[settings.LDAPPassword])
 		if err != nil {
-			return nil, fmt.Errorf(texts.ServicePasswordProblem.String(), err)
+			return nil, texts.Errorf(texts.ServicePasswordProblem, err)
 		}
 		return directory.NewLDAP(directory.Config{Host: values[settings.LDAPHost], Port: values.Int(settings.LDAPPort),
 			CAFile: values[settings.LDAPCAFile], BaseDN: values[settings.LDAPBaseDN], TargetOU: values[settings.LDAPTargetOU],
@@ -195,12 +194,12 @@ func (a *App) loadDemo(ctx context.Context) error {
 		return err
 	}
 	if !d.Simulated() {
-		return &tickets.Error{Code: tickets.Conflict, Message: texts.SampleOnlySimulated.String()}
+		return &tickets.Error{Code: tickets.Conflict, Message: texts.SampleOnlySimulated}
 	}
 	err = a.Tickets.Store.View(ctx, func(tx *store.Tx) error {
 		cases, err := tx.Cases.Latest(nil, 1)
 		if len(cases) > 0 {
-			return &tickets.Error{Code: tickets.Conflict, Message: texts.SampleOnlyEmpty.String()}
+			return &tickets.Error{Code: tickets.Conflict, Message: texts.SampleOnlyEmpty}
 		}
 		return err
 	})

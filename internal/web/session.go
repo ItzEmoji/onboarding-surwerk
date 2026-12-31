@@ -81,7 +81,7 @@ func (s *sessions) list(user model.User, current string, limits accounts.Session
 	now := s.now()
 	for id, found := range s.byID {
 		if found.userID == user.ID && found.valid(user, now, limits) {
-			rows = append(rows, sessionRow{device(found.agent), found.address, found.created, found.seen, id == current})
+			rows = append(rows, sessionRow{device(found.agent, user.Language), found.address, found.created, found.seen, id == current})
 		}
 	}
 	slices.SortFunc(rows, func(a, b sessionRow) int { return b.Seen.Compare(a.Seen) })
@@ -140,7 +140,8 @@ func (r *request) authenticate() bool {
 	if err != nil || !r.server.sessions.use(cookie.Value, user, limits) {
 		return false
 	}
-	r.user, r.session = user, cookie.Value
+	r.user, r.session, r.chosen = user, cookie.Value, user.Language
+	r.user.Language = r.lang() // the services speak the same language as the page
 	return true
 }
 
@@ -177,7 +178,7 @@ func (s *Server) showLogin(w http.ResponseWriter, httpRequest *http.Request, sta
 			data.Methods = append(data.Methods, loginMethod{method, method == chosen})
 		}
 	}
-	r.render(status, "login", texts.SignIn.String(), data)
+	r.render(status, "login", texts.SignIn.In(r.lang()), data)
 }
 
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
@@ -191,7 +192,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		if errors.Is(err, accounts.ErrTooManyAttempts) {
 			status = http.StatusTooManyRequests
 		}
-		s.showLogin(w, r, status, loginData{Username: username, Error: err.Error(), Next: r.PostFormValue("next")}, method)
+		s.showLogin(w, r, status, loginData{Username: username, Error: texts.Say((&request{Request: r}).lang(), err), Next: r.PostFormValue("next")}, method)
 		return
 	}
 	s.startSession(w, r, user)

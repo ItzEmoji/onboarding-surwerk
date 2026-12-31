@@ -17,118 +17,119 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/tickets"
 )
 
-func userSection() Section {
+func userSection(l texts.Language) Section {
 	s := describe(
-		Section{Key: "users", Title: texts.UsersTitle.String(), Singular: texts.User.String(), Help: texts.UsersHelp.String(),
-			Columns: []string{"Name", texts.UserName.String(), texts.AccountTypeLabel.String(), texts.Roles.String(), texts.LastSignIn.String(), texts.Active.String()},
-			Filters: accountTypes(model.AccountLocal, model.AccountDomain, model.AccountSSO)},
-		func(tx *store.Tx) store.Table[model.User] { return tx.Users }, userRow, userForm, applyUser)
+		Section{Key: "users", Title: texts.UsersTitle.In(l), Singular: texts.User.In(l), Help: texts.UsersHelp.In(l),
+			Columns: []string{texts.Name.In(l), texts.UserName.In(l), texts.AccountTypeLabel.In(l), texts.Roles.In(l), texts.LastSignIn.In(l), texts.Active.In(l)},
+			Filters: accountTypes(l, model.AccountLocal, model.AccountDomain, model.AccountSSO)},
+		func(tx *store.Tx) store.Table[model.User] { return tx.Users }, func(u model.User) Row { return userRow(u, l) },
+		func(tx *store.Tx, u model.User) ([]tickets.Field, error) { return userForm(tx, u, l) }, applyUser)
 	s.save = saveUser
 	s.details = func(tx *store.Tx, id int64) ([]tickets.Detail, error) {
 		user, err := tx.Users.Get(id)
-		return userDetails(user), err
+		return userDetails(user, l), err
 	}
 	return s
 }
 
-func accountTypes(types ...model.AccountType) (list []tickets.Option) {
+func accountTypes(l texts.Language, types ...model.AccountType) (list []tickets.Option) {
 	for _, accountType := range types {
-		list = append(list, tickets.Option{Value: string(accountType), Label: accountType.Label()})
+		list = append(list, tickets.Option{Value: string(accountType), Label: accountType.Label().In(l)})
 	}
 	return list
 }
 
 // describeRoles names the roles and says which ones come from a mapping.
-func describeRoles(u model.User) string {
+func describeRoles(u model.User, l texts.Language) string {
 	var roles []string
 	for _, role := range u.AllRoles() {
-		label := role.Label()
+		label := role.Label().In(l)
 		if !slices.Contains(u.Roles, role) {
-			label += texts.ByMapping.String()
+			label = texts.ByMapping.With(label).In(l)
 		}
 		roles = append(roles, label)
 	}
 	return strings.Join(roles, ", ")
 }
 
-func lastLogin(u model.User) string {
+func lastLogin(u model.User, l texts.Language) string {
 	if u.LastLoginAt.IsZero() {
-		return texts.Never.String()
+		return texts.Never.In(l)
 	}
-	return texts.Moment(u.LastLoginAt.In(calendar.Zone))
+	return l.Moment(u.LastLoginAt.In(calendar.Zone))
 }
 
 // activity shows why somebody cannot sign in.
-func activity(u model.User) string {
+func activity(u model.User, l texts.Language) string {
 	if u.Active && u.DirectoryDisabled {
 		if u.Type == model.AccountSSO {
-			return texts.DisabledAtProvider.String()
+			return texts.DisabledAtProvider.In(l)
 		}
-		return texts.DisabledInDirectory.String()
+		return texts.DisabledInDirectory.In(l)
 	}
-	return yesNo(u.Active)
+	return yesNo(u.Active, l)
 }
 
-func userRow(u model.User) Row {
+func userRow(u model.User, l texts.Language) Row {
 	return Row{ID: u.ID, Filter: string(u.Type), Picture: u.PictureURL(),
-		Cells: []string{u.Name, u.Username, u.Type.Label(), describeRoles(u), lastLogin(u), activity(u)}}
+		Cells: []string{u.Name, u.Username, u.Type.Label().In(l), describeRoles(u, l), lastLogin(u, l), activity(u, l)}}
 }
 
-func userDetails(u model.User) []tickets.Detail {
-	details := []tickets.Detail{{Label: texts.UserName.String(), Value: u.Username}, {Label: texts.AccountTypeLabel.String(), Value: u.Type.Label()}}
+func userDetails(u model.User, l texts.Language) []tickets.Detail {
+	details := []tickets.Detail{{Label: texts.UserName.In(l), Value: u.Username}, {Label: texts.AccountTypeLabel.In(l), Value: u.Type.Label().In(l)}}
 	if u.Type != model.AccountLocal {
-		details = append(details, tickets.Detail{Label: "Name", Value: u.Name}, tickets.Detail{Label: texts.Email.String(), Value: u.Email},
-			tickets.Detail{Label: texts.Department.String(), Value: u.Department})
+		details = append(details, tickets.Detail{Label: texts.Name.In(l), Value: u.Name}, tickets.Detail{Label: texts.Email.In(l), Value: u.Email},
+			tickets.Detail{Label: texts.Department.In(l), Value: u.Department})
 	}
 	if !u.SCIM.Meta.CreatedAt.IsZero() {
-		details = append(details, tickets.Detail{Label: "SCIM", Value: texts.ManagedBySCIM.String()})
+		details = append(details, tickets.Detail{Label: texts.SCIM.In(l), Value: texts.ManagedBySCIM.In(l)})
 	}
-	details = append(details, tickets.Detail{Label: texts.Roles.String(), Value: describeRoles(u)}, tickets.Detail{Label: texts.LastSignIn.String(), Value: lastLogin(u)})
+	details = append(details, tickets.Detail{Label: texts.Roles.In(l), Value: describeRoles(u, l)}, tickets.Detail{Label: texts.LastSignIn.In(l), Value: lastLogin(u, l)})
 	return slices.DeleteFunc(details, func(d tickets.Detail) bool { return d.Value == "" })
 }
 
 // userForm offers only what the application decides: name, email and password
 // of a domain or SSO account belong to another system.
-func userForm(tx *store.Tx, u model.User) ([]tickets.Field, error) {
+func userForm(tx *store.Tx, u model.User, l texts.Language) ([]tickets.Field, error) {
 	var fields []tickets.Field
 	if u.Type == model.AccountSSO {
-		field, err := linkField(tx, u)
+		field, err := linkField(tx, u, l)
 		if err != nil {
 			return nil, err
 		}
 		fields = append(fields, field)
 	}
 	if u.ID == 0 {
-		fields = append(fields, tickets.Field{Name: "type", Label: texts.AccountTypeLabel.String(), Kind: tickets.SelectField, Required: true,
-			Options: accountTypes(model.AccountLocal, model.AccountDomain), Help: texts.AccountTypeHelp.String()})
+		fields = append(fields, tickets.Field{Name: "type", Label: texts.AccountTypeLabel.In(l), Kind: tickets.SelectField, Required: true,
+			Options: accountTypes(l, model.AccountLocal, model.AccountDomain), Help: texts.AccountTypeHelp.In(l)})
 	}
 	if u.ID == 0 || u.Type == model.AccountLocal {
-		help := texts.PasswordHelp.String()
+		help := texts.PasswordHelp.In(l)
 		if u.PasswordHash != "" {
-			help = texts.PasswordSet.String()
+			help = texts.PasswordSet.In(l)
 		}
 		fields = append(fields,
-			with(tickets.PersonField("name", "Name"), u.Name),
-			tickets.Field{Name: "username", Label: texts.UserName.String(), Kind: tickets.TextField, Required: true, MaxLength: 64, Value: u.Username,
-				Pattern: `[a-z0-9][a-z0-9._\-]*`, Rule: texts.UserNameRule.String()},
-			tickets.Field{Name: "email", Label: texts.Email.String(), Kind: tickets.TextField, Value: u.Email, MaxLength: 200, Help: texts.EmailHelp.String()},
-			tickets.Field{Name: "password", Label: texts.NewPassword.String(), Kind: tickets.PasswordField, Help: help})
+			with(tickets.PersonField("name", texts.Name, l), u.Name),
+			tickets.Field{Name: "username", Label: texts.UserName.In(l), Kind: tickets.TextField, Required: true, MaxLength: 64, Value: u.Username,
+				Pattern: `[a-z0-9][a-z0-9._\-]*`, Rule: texts.UserNameRule.In(l)},
+			tickets.Field{Name: "email", Label: texts.Email.In(l), Kind: tickets.TextField, Value: u.Email, MaxLength: 200, Help: texts.EmailHelp.In(l)},
+			tickets.Field{Name: "password", Label: texts.NewPassword.In(l), Kind: tickets.PasswordField, Help: help})
 	}
 	for _, role := range model.AssignableRoles {
-		field := toggle("role_"+string(role), texts.RolePrefix.String()+role.Label(), slices.Contains(u.Roles, role))
+		field := toggle("role_"+string(role), texts.RolePrefix.With(role.Label()).In(l), slices.Contains(u.Roles, role))
 		if u.Mapped(role) {
-			field.Help = texts.AlsoMapped.String()
+			field.Help = texts.AlsoMapped.In(l)
 		}
 		fields = append(fields, field)
 	}
-	return append(fields, active(u.ID, u.Active)), nil
+	return append(fields, active(u.ID, u.Active, l)), nil
 }
 
 // linkField lets an administrator say which domain account belongs to the same
 // person. The program never does this by itself.
-func linkField(tx *store.Tx, u model.User) (tickets.Field, error) {
-	field := tickets.Field{Name: "linked_to", Label: texts.LinkedAccount.String(), Kind: tickets.SelectField, Help: texts.LinkedAccountHelp.String(),
-		Value: strconv.FormatInt(u.LinkedTo, 10), Options: []tickets.Option{{Value: "0", Label: texts.NotLinked.String()}}}
+func linkField(tx *store.Tx, u model.User, l texts.Language) (tickets.Field, error) {
+	field := tickets.Field{Name: "linked_to", Label: texts.LinkedAccount.In(l), Kind: tickets.SelectField, Help: texts.LinkedAccountHelp.In(l),
+		Value: strconv.FormatInt(u.LinkedTo, 10), Options: []tickets.Option{{Value: "0", Label: texts.NotLinked.In(l)}}}
 	domain, err := accounts.Links(tx)
 	for _, other := range domain {
 		field.Options = append(field.Options, tickets.Option{Value: strconv.FormatInt(other.ID, 10), Label: other.Name + " (" + other.Username + ")"})
@@ -143,21 +144,21 @@ func applyUser(tx *store.Tx, u *model.User, values map[string]string) error {
 	if u.ID == 0 || u.Type == model.AccountLocal {
 		if email := values["email"]; email != "" {
 			if address, err := mail.ParseAddress(email); err != nil || address.Address != email {
-				return invalid("email", texts.EmailInvalid.String())
+				return invalid("email", texts.EmailInvalid)
 			}
 		}
 		u.Name, u.Username, u.Email = values["name"], values["username"], values["email"]
 		if err := applyPassword(u, values["password"]); err != nil {
-			return invalid("password", err.Error())
+			return invalid("password", texts.Quote(err))
 		}
 	}
 	if u.Type == model.AccountSSO {
 		id, err := strconv.ParseInt(cmp.Or(values["linked_to"], "0"), 10, 64)
 		if err != nil {
-			return invalid("linked_to", texts.LinkUnknown.String())
+			return invalid("linked_to", texts.LinkUnknown)
 		}
 		if other, err := tx.Users.Get(id); id != 0 && (err != nil || other.Type != model.AccountDomain) {
-			return invalid("linked_to", texts.LinkUnknown.String())
+			return invalid("linked_to", texts.LinkUnknown)
 		}
 		u.LinkedTo = id
 	}
@@ -178,9 +179,9 @@ func applyUser(tx *store.Tx, u *model.User, values map[string]string) error {
 func applyPassword(u *model.User, password string) error {
 	switch {
 	case u.Type == model.AccountDomain && password != "":
-		return errors.New(texts.NoPasswordForDomain.String())
+		return texts.NewError(texts.NoPasswordForDomain)
 	case u.Type == model.AccountLocal && password == "" && u.PasswordHash == "":
-		return errors.New(texts.PasswordForLocal.String())
+		return texts.NewError(texts.PasswordForLocal)
 	case password == "":
 		return nil
 	}
@@ -210,7 +211,7 @@ func saveUser(tx *store.Tx, id int64, values map[string]string) (err error) {
 		}
 	}
 	if err := accounts.KeepsAdministrator(tx, user); errors.Is(err, accounts.ErrLastAdministrator) {
-		return invalid("active", err.Error())
+		return invalid("active", texts.Quote(err))
 	} else if err != nil {
 		return err
 	}
@@ -225,6 +226,6 @@ func (s *Service) EndSessions(ctx context.Context, actor model.User, id int64) e
 			return "", err
 		}
 		accounts.EndSessions(&user)
-		return texts.LogSessionsEnded.String() + user.Username, tx.Users.Update(user)
+		return texts.LogSessionsEnded.With(user.Username).String(), tx.Users.Update(user)
 	})
 }

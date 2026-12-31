@@ -42,15 +42,19 @@ func onlyLetters(text string) string {
 }
 
 // PasswordError says why a new password is not accepted.
-type PasswordError string
+type PasswordError texts.Text
 
-func (e PasswordError) Error() string { return string(e) }
+// Error returns the message in English, for the server log.
+func (e PasswordError) Error() string { return e.In(texts.English) }
+
+// In returns the message for the user.
+func (e PasswordError) In(l texts.Language) string { return texts.Text(e).In(l) }
 
 // CheckPassword applies the rules for local passwords. There are no rules
 // about special characters, because length protects better.
 func CheckPassword(username, password string) error {
 	if len([]rune(password)) < minPassword || len(password) > maxPassword {
-		return PasswordError(texts.PasswordLength.String())
+		return PasswordError(texts.PasswordLength)
 	}
 	lower := strings.ToLower(password)
 	different := map[rune]bool{}
@@ -62,12 +66,12 @@ func CheckPassword(username, password string) error {
 		// A word that is repeated is still the same word.
 		for _, word := range append([]string{name}, commonWords...) {
 			if letters == word || word != "" && len(letters) > len(word) && strings.ReplaceAll(letters, word, "") == "" {
-				return PasswordError(texts.PasswordCommon.String())
+				return PasswordError(texts.PasswordCommon)
 			}
 		}
 	}
 	if len(different) < 5 {
-		return PasswordError(texts.PasswordCommon.String())
+		return PasswordError(texts.PasswordCommon)
 	}
 	return nil
 }
@@ -95,7 +99,7 @@ func (s *Service) ChangePassword(ctx context.Context, id int64, address, current
 		return user, err
 	}
 	if user.Type != model.AccountLocal {
-		return user, errors.New(texts.NoPasswordHere.String())
+		return user, texts.NewError(texts.NoPasswordHere)
 	}
 	// Somebody at an unlocked computer must not be able to guess either.
 	values, err := s.settings(ctx)
@@ -110,7 +114,7 @@ func (s *Service) ChangePassword(ctx context.Context, id int64, address, current
 		return user, err
 	}
 	if current == next {
-		return user, PasswordError(texts.PasswordUnchanged.String())
+		return user, PasswordError(texts.PasswordUnchanged)
 	}
 	hash, err := HashPassword(user.Username, next)
 	if err != nil {
@@ -171,9 +175,9 @@ func Offboard(tx *store.Tx, guid, login string) (results []string, err error) {
 			if err := errors.Join(err, tx.Users.Update(user)); err != nil {
 				return nil, err
 			}
-			results = append(results, user.Type.Label()+" "+user.Username+texts.AppAccountClosed.String())
+			results = append(results, texts.AppAccountClosed.With(user.Type.Label().String()+" "+user.Username).String())
 		case user.Active && (user.Type == model.AccountLocal && user.Username == login || user.Type == model.AccountSSO && name == login):
-			results = append(results, user.Type.Label()+" "+user.Username+texts.AppAccountToCheck.String())
+			results = append(results, texts.AppAccountToCheck.With(user.Type.Label().String()+" "+user.Username).String())
 		}
 	}
 	if results == nil {

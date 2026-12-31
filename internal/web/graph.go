@@ -41,8 +41,8 @@ var graphPlaces = map[string]place{
 // link connects two steps. Gateways are not drawn, the links pass through them.
 type link struct {
 	from, to string
-	choice   bool   // the link leaves a decision
-	Label    string // the answer to the decision, if it is the only one
+	choice   bool       // the link leaves a decision
+	Label    texts.Text // the answer to the decision, if it is the only one
 	Class    string
 	Live     bool   // the way to a step that is open now
 	Path     string // SVG path data
@@ -78,8 +78,8 @@ type graph struct {
 
 // links returns the connections between the steps of a process.
 func links(definition *process.Definition) (found []link) {
-	var follow func(from, at string, choice bool, label string, seen []string)
-	follow = func(from, at string, choice bool, label string, seen []string) {
+	var follow func(from, at string, choice bool, label texts.Text, seen []string)
+	follow = func(from, at string, choice bool, label texts.Text, seen []string) {
 		for _, flow := range definition.Flows {
 			if flow.From != at || slices.Contains(seen, flow.To) {
 				continue
@@ -113,13 +113,13 @@ func reached(step process.Step) bool {
 	return step.State == process.StateDone || step.State == process.StateActive
 }
 
-func newGraph(view tickets.CaseView) graph {
+func newGraph(view tickets.CaseView, l texts.Language) graph {
 	g := graph{NodeWidth: nodeWidth, NodeHeight: nodeHeight}
 	byID := map[string]process.Step{}
 	for _, step := range view.Steps {
 		byID[step.ID] = step
 		at := graphPlaces[step.ID]
-		n := describeNode(step, view)
+		n := describeNode(step, view, l)
 		n.X = graphMargin + at.column*(nodeWidth+gapX)
 		n.Y = graphMargin + at.row*(nodeHeight+gapY)
 		g.Nodes = append(g.Nodes, n)
@@ -129,10 +129,10 @@ func newGraph(view tickets.CaseView) graph {
 	all := links(process.For(view.Type))
 	labelled := map[string]bool{}
 	for _, l := range all {
-		if labelled[l.from+l.Label] {
+		if labelled[l.from+string(l.Label)] {
 			l.Label = "" // one answer can lead to several parallel steps
 		} else {
-			labelled[l.from+l.Label] = true
+			labelled[l.from+string(l.Label)] = true
 		}
 		l.Class = linkClass(l, all, byID)
 		l.Live = l.Class == "done" && byID[l.to].State == process.StateActive
@@ -227,31 +227,31 @@ func settle(view tickets.CaseView) []process.Step {
 	return steps
 }
 
-func describeNode(step process.Step, view tickets.CaseView) node {
+func describeNode(step process.Step, view tickets.CaseView, l texts.Language) node {
 	n := node{Step: step}
 	automatic := step.Kind == process.ServiceTask || step.Kind == process.SendTask
 	switch step.State {
 	case process.StateDone:
-		n.Class, n.Icon, n.Note = "done", "done", step.State.Label()
+		n.Class, n.Icon, n.Note = "done", "done", step.State.Label().In(l)
 		if automatic {
-			n.Note = texts.DoneAutomatically.String()
+			n.Note = texts.DoneAutomatically.In(l)
 		}
 	case process.StateActive:
-		n.Class, n.Icon, n.Note = "open", "open", model.TicketOpen.Label()+", "+step.Team()
+		n.Class, n.Icon, n.Note = "open", "open", model.TicketOpen.Label().In(l)+", "+step.Team().In(l)
 		if automatic {
-			n.Note = texts.RunningAutomatically.String()
+			n.Note = texts.RunningAutomatically.In(l)
 		}
 	case process.StateSkipped, process.StateCancelled:
-		n.Class, n.Icon, n.Note = "skipped", "skip", step.State.Label()
+		n.Class, n.Icon, n.Note = "skipped", "skip", step.State.Label().In(l)
 	default:
-		n.Class, n.Icon, n.Note = "planned", "planned", step.State.Label()
+		n.Class, n.Icon, n.Note = "planned", "planned", step.State.Label().In(l)
 		if automatic {
-			n.Note = texts.PlannedAutomatic.String()
+			n.Note = texts.PlannedAutomatic.In(l)
 		}
 	}
 	for _, timer := range view.Timers {
 		if timer.Element == step.ID {
-			n.Icon, n.Note = "clock", texts.WaitingUntil.String()+texts.Day(timer.DueAt.In(calendar.Zone))
+			n.Icon, n.Note = "clock", texts.WaitingUntil.With(l.Day(timer.DueAt.In(calendar.Zone))).In(l)
 		}
 	}
 	for _, ticket := range view.Tickets { // the last ticket counts, a loop can create several
@@ -264,9 +264,9 @@ func describeNode(step process.Step, view tickets.CaseView) node {
 		}
 		who := ticket.Assignee
 		if who == "" {
-			who = fmt.Sprintf(texts.TeamOf.String(), ticket.Role.Label())
+			who = texts.TeamOf.With(ticket.Role.Label()).In(l)
 		}
-		n.Note = ticket.Status.Label() + ", " + who
+		n.Note = ticket.Status.Label().In(l) + ", " + who
 		if ticket.Status == model.TicketFailed {
 			n.Class, n.Icon = "failed", "alert"
 		}

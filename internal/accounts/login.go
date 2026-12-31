@@ -147,7 +147,7 @@ func (s *Service) domainLogin(ctx context.Context, values settings.Values, usern
 	}
 	if err != nil {
 		slog.Error("Sign-in through AD failed", "error", err)
-		return model.User{}, errors.New(texts.DirectoryOffline.String())
+		return model.User{}, texts.NewError(texts.DirectoryOffline)
 	}
 	mapped := mappedRoles(values.RolesByGroup(), identity.Groups)
 	var user model.User
@@ -171,7 +171,7 @@ func (s *Service) domainLogin(ctx context.Context, values settings.Values, usern
 		}
 		synchronise(&user, identity, mapped)
 		if !user.MayEnter() {
-			return errors.New(texts.NoAccess.String())
+			return texts.NewError(texts.NoAccess)
 		}
 		user.LastLoginAt = s.Now()
 		if user.ID == 0 {
