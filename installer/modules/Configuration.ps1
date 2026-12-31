@@ -114,14 +114,15 @@ function Repair-Configuration($Setup) { Install-Configuration $Setup }
 
 # Files in the data folder, for each component. What is in no list belongs to somebody else and stays.
 function Get-DataFiles($Setup, [string] $Component) {
-    $data = $Setup.DataFolder
     $patterns = switch ($Component) {
         'Configuration' { 'config.toml', 'setup-code.txt', 'mysql-temporary.cnf' }
         'Files' { 'locales' }
         'Logs' { 'logs', 'surrwerk.log*' }
         'Backups' { 'config.toml*.bak', 'backups' }
     }
-    foreach ($pattern in $patterns) { (Get-ChildItem -Path (Join-Path $data $pattern) -Force -ErrorAction SilentlyContinue -Directory:($pattern -eq 'locales' -or $pattern -eq 'logs' -or $pattern -eq 'backups')).FullName }
+    foreach ($item in Get-ChildItem -LiteralPath $Setup.DataFolder -Force -ErrorAction SilentlyContinue) {
+        if (@($patterns | Where-Object { $item.Name -like $_ })) { $item.FullName }
+    }
 }
 
 function Uninstall-Configuration($Setup, [switch] $Preview) {
