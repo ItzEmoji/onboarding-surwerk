@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.1](https://github.com/ItzEmoji/onboarding-surwerk/compare/v0.5.0...v0.5.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **installer:** start from an archive and check the password first ([dcef216](https://github.com/ItzEmoji/onboarding-surwerk/commit/dcef216a0dcebaa09467af947a4732d6c58f5ff1))
+* **installer:** start from an archive and check the password first ([bb27a81](https://github.com/ItzEmoji/onboarding-surwerk/commit/bb27a81c727238f602dea5cfce627f873f3a29d4))
+
 ## [0.5.0](https://github.com/ItzEmoji/onboarding-surwerk/compare/v0.4.0...v0.5.0) (2026-12-31)
 
 
