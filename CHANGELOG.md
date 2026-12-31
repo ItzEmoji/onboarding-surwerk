@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.6.0](https://github.com/ItzEmoji/onboarding-surwerk/compare/v0.5.1...v0.6.0) (2026-12-31)
+
+
+### Features
+
+* **api:** give every endpoint one permission from a central table ([e6184ce](https://github.com/ItzEmoji/onboarding-surwerk/commit/e6184ce47ec916fe4ac36179458c89375a5c311d))
+* **api:** give every endpoint one permission from a central table ([a6165e0](https://github.com/ItzEmoji/onboarding-surwerk/commit/a6165e072f17a41f1ca0f199dc84107c41a247f2))
+* **api:** restrict tokens to cases, tickets, addresses and times ([8b20a80](https://github.com/ItzEmoji/onboarding-surwerk/commit/8b20a80ad3fce6031c5bcd0b0af542cd36d30476))
+* **api:** restrict tokens to cases, tickets, addresses and times ([574ebdb](https://github.com/ItzEmoji/onboarding-surwerk/commit/574ebdb621cd59b5483c54537b695612bccaa296))
+* **api:** view, change, pause and roll tokens ([07ac7f5](https://github.com/ItzEmoji/onboarding-surwerk/commit/07ac7f50ecbd44790e8a8eb65caa178b23e26cc2))
+* **api:** view, change, pause and roll tokens ([0376cc0](https://github.com/ItzEmoji/onboarding-surwerk/commit/0376cc016cdb86287dbf6e30cd4b0db722a9db71))
+* **installer:** choose what an uninstall removes ([7979bf8](https://github.com/ItzEmoji/onboarding-surwerk/commit/7979bf8623a6e5596d71cf2bfebf950157bcd4e6))
+* **installer:** choose what an uninstall removes ([8c4cd4b](https://github.com/ItzEmoji/onboarding-surwerk/commit/8c4cd4bc544a9aa2b9a2fc2612cff8162dac763f))
+* **installer:** choose what to remove on the pages of the MSI ([88c601d](https://github.com/ItzEmoji/onboarding-surwerk/commit/88c601d97e8d25f257a6747342b552253ca13dbd))
+* **installer:** choose what to remove on the pages of the MSI ([f63269f](https://github.com/ItzEmoji/onboarding-surwerk/commit/f63269f8f95a8feaac0f4412156aa1c17a768cb8))
+* **web:** create, review and manage tokens in steps ([0e60e44](https://github.com/ItzEmoji/onboarding-surwerk/commit/0e60e44f6646b16e21095da3ea11f3164031e05b))
+* **web:** pages for API tokens ([8d555ef](https://github.com/ItzEmoji/onboarding-surwerk/commit/8d555ef706779abed032a8635a5c127e4eedd1a7))
+
+
+### Bug Fixes
+
+* **installer:** let the custom action start .NET Framework 4 ([7aefdcb](https://github.com/ItzEmoji/onboarding-surwerk/commit/7aefdcbd259f8545ada6b2735ec3fcb24bfe78fc))
+* **installer:** name the database on the pages only if it is known ([36782b8](https://github.com/ItzEmoji/onboarding-surwerk/commit/36782b826248b150c2c8bb5fb5cf2a11e5c594fb))
+* **installer:** remove whole folders, not only what is in them ([5e3ec76](https://github.com/ItzEmoji/onboarding-surwerk/commit/5e3ec7603b015728296b546e75b6c4491d557f66))
+* **installer:** restart the service if it ends with an error ([32423c9](https://github.com/ItzEmoji/onboarding-surwerk/commit/32423c92e95085085e228f34f2f6d795d217d617))
+* **installer:** show every line of the result and of the question ([8e0860e](https://github.com/ItzEmoji/onboarding-surwerk/commit/8e0860e49a0a7a61c5c3afc02c88ffe77ebeabcb))
+* **installer:** use each check box property only once ([38deefe](https://github.com/ItzEmoji/onboarding-surwerk/commit/38deefe3866bc1cd06c6151e92717b201e00e692))
+
 ## [0.5.1](https://github.com/ItzEmoji/onboarding-surwerk/compare/v0.5.0...v0.5.1) (2026-12-31)
 
 
