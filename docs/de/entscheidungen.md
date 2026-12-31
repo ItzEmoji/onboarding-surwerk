@@ -71,6 +71,10 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 63 | Jeder Text hat einen Schlüssel wie `ticket.closed` und steht in `locales/en.toml` und `de.toml`. Alle lesen in ihrer Sprache: Profil, Browser, Installation. Verlauf, Änderungsprotokoll und API behalten die Sprache der Installation. | Eine neue Sprache muss ohne Programmieren möglich sein. Der Verlauf ist ein gemeinsamer Beleg, und ein Skript darf nicht wegen eines Profils einen anderen Text erhalten. |
 | 64 | Die Sprachdateien nutzen `go-i18n` für Mehrzahlformen. Eigener Code wählt die Sprache, prüft die Dateien und weicht auf Englisch aus. | Die Mehrzahlregeln vieler Sprachen sind viele Einzelheiten, die andere bereits pflegen. |
 | 65 | Funktionen geben eine `texts.Phrase` statt eines fertigen Texts weiter; übersetzt wird beim Anzeigen oder Speichern. Im Protokoll sind Fehler englisch. | Ein Fehler kann im Dienst entstehen und auf einer Seite, in einer E-Mail oder im Protokoll enden, je in einer anderen Sprache. |
+| 66 | `config.toml` wird von einem eigenen kleinen Editor zeilenweise geändert statt neu geschrieben. | Die TOML-Bibliothek kann Kommentare nicht erhalten. Der Editor liest das Ergebnis nochmals und lehnt es ab, wenn sich mehr als die gewünschten Einträge unterscheidet. |
+| 67 | Das Programm vergleicht Dateien selbst und zeigt das Ergebnis vor dem Speichern, mit verdeckten Geheimnissen. Die Änderung wartet auf dem Server, nicht im Formular. | Git ist auf dem Server nicht installiert. Ein Formular würde das Datenbankpasswort an den Browser zurücksenden. |
+| 68 | Ein neues Passwort hat ein Feld mit «Anzeigen» statt eines zweiten zum Wiederholen. | Wiederholen findet Tippfehler nur durch doppeltes Tippen. Das Passwort zu sehen, hilft besser, und ein erzeugtes lässt sich kopieren. |
+| 69 | Die Passwortregeln stehen in `config.toml`, nicht in der Datenbank. | Wer den Server einrichtet, legt sie vor dem ersten Konto fest, und sie sind ohne Datenbank lesbar. |
 
 ## Möglichkeiten
 

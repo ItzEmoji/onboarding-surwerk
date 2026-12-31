@@ -91,6 +91,7 @@ internal/app connects the parts and runs the background worker
 | `internal/directory` | `Directory` interface with an LDAPS and a simulated version, login names, passwords |
 | `internal/accounts` | Account types, login and its limits, passwords, AD synchronisation, the last administrator |
 | `internal/about` | Author, repository, licence and the generated list of third-party software. Renew it with `go generate ./internal/about` |
+| `internal/password` | Rules for the passwords of local accounts, generating passwords |
 | `internal/sso` | Sign-in at an OpenID Connect provider. The account rules for it are in `internal/accounts/sso.go` |
 | `internal/scim` | SCIM 2.0 server for SSO accounts and groups |
 | `internal/pictures` | Profile pictures: checking, cropping, Gravatar |
@@ -101,7 +102,7 @@ internal/app connects the parts and runs the background worker
 | `internal/web` | Pages, REST API, templates, CSS, JavaScript, `openapi.json`, the workflow graph |
 | `internal/app` | Wiring, demo mode, background work, end-to-end tests over HTTP |
 | `internal/demo` | Sample data for demo mode **and tests** |
-| `internal/calendar`, `iban`, `secret`, `notify`, `config`, `version` | Working days and Swiss time, IBAN check, encryption, outbox and SMTP, `config.toml`, version |
+| `internal/calendar`, `iban`, `secret`, `notify`, `config`, `version` | Working days and Swiss time, IBAN check, encryption, outbox and SMTP, `config.toml` with its line editor and diff, version |
 | `migrations` | SQL files, embedded in the binary |
 | `powershell` | Scripts that call the API, `setup/` for the server, `tests/` |
 | `testdata/ibans.json` | IBAN examples shared by the Go and PowerShell tests |
@@ -267,6 +268,9 @@ in-memory store does not notice a missing migration.
 **Add a setting.** Add a key and a `Definition` in `internal/settings/settings.go`. The administration shows it
 automatically in its group. Check whether it needs its own validation, and describe it in `docs/admin.md`.
 
+**Change `config.toml` from the program.** Only through `config.File`: `Plan` checks the change and returns the diff without secrets, `Apply` makes the backup
+and writes. A new entry needs a field with a `toml` tag, a line in `config.example.toml` and one in `docs/configuration.md`.
+
 **Add a page.** Add the handler and its route in `pageRoutes` (`server.go`) or `adminRoutes` (`admin.go`), and a template
 that defines `content`. Page handlers require a login, admin routes also the administrator role. Link the page.
 
@@ -308,6 +312,7 @@ and to `openapi.json`, with its permission, a summary and an `x-powershell` exam
 | How is it installed and operated? | [`README.md`](README.md), [`docs/admin.md`](docs/admin.md) |
 | How do accounts, sign-in and sessions work? | [`docs/authentication.md`](docs/authentication.md) |
 | How does single sign-on work? | [`docs/entra-id.md`](docs/entra-id.md) |
+| What is in `config.toml`, and how is it changed? | [`docs/configuration.md`](docs/configuration.md) |
 | How is a language added? | [`docs/translations.md`](docs/translations.md) |
 | How does SCIM work? | [`docs/scim.md`](docs/scim.md) |
 | How do Microsoft Forms start a case? | [`docs/power-automate.md`](docs/power-automate.md) |

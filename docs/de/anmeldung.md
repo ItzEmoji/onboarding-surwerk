@@ -23,8 +23,12 @@ E-Mail-Adressen werden nie verglichen, weil sonst jemand ein Konto übernehmen k
 «Domänenkonto» erscheint nur, wenn die Administration es eingeschaltet hat. Den Typ wählt man selbst. Beides nacheinander zu
 versuchen, würde lokale Passwörter an das Active Directory senden.
 
-- **Lokale Passwörter** haben 12 bis 72 Zeichen. Häufige Passwörter und Abwandlungen wie `Password2027!` werden abgelehnt. Es
-  gibt keine Vorschrift zu Sonderzeichen und keinen regelmässigen Wechsel.
+- **Lokale Passwörter** haben mindestens 12 Zeichen. Häufige Passwörter und Abwandlungen wie `Password2027!` werden abgelehnt,
+  ebenso der Benutzername. Sonderzeichen sind nicht vorgeschrieben, einen regelmässigen Wechsel gibt es nicht. Die
+  Administration ändert diese Regeln unter **Administration → Passwortregeln** oder in der
+  [Konfigurationsdatei](konfiguration.md#password_policy). Sie gelten ab der nächsten Änderung.
+- **Ein Feld:** Niemand tippt ein neues Passwort zweimal. «Anzeigen» macht es lesbar, «Passwort erzeugen» erstellt ein
+  zufälliges zum Kopieren, und die Regeln werden beim Tippen abgehakt. Der Server prüft sie immer nochmals.
 - **Einmalpasswort:** Setzt die Administration ein Passwort, muss die Person es bei der nächsten Anmeldung ersetzen. Bis dahin
   öffnet sich keine andere Seite.
 - **Zu viele Versuche:** Nach 4 falschen Passwörtern pausiert ein Konto 30 Minuten. Für eine Adresse (IPv6: ein /64-Netz) gilt

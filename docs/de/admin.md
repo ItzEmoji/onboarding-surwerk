@@ -23,7 +23,8 @@ Die Installation steht im [README](README.md#installation-auf-windows-server-202
 | Benachrichtigungen, Postausgang | SMTP, Vorlagen, Zustand jeder Nachricht |
 | API | ein- und ausschalten, auf bestimmte Adressen beschränken |
 | API-Tokens | alle Tokens, Dienst-Tokens erstellen, widerrufen. Siehe [REST-API und Tokens](api.md). |
-| Datenbank | Verbindung prüfen und ändern, Schema-Version |
+| Passwortregeln | Regeln für die Passwörter lokaler Konten. Zeigt die Änderung der [Konfigurationsdatei](konfiguration.md) vor dem Speichern. |
+| Datenbank | Verbindung prüfen und ändern, Schemaversion. Zeigt die Änderung der Datei vor dem Speichern. |
 | Demo | Beispieldaten laden |
 
 Stammdaten, die ein Vorgang verwendet, werden deaktiviert statt gelöscht. Geänderte Fristen und Feiertage verschieben bereits
