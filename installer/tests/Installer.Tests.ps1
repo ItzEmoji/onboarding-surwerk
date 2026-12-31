@@ -1,0 +1,463 @@
+#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.0.0' }
+
+# Tests without any change to the computer: everything that touches Windows, MySQL or Active Directory is simulated.
+# They run in Windows PowerShell 5.1 and in PowerShell 7. Start: Invoke-Pester installer/tests/Installer.Tests.ps1
+# Test-Installer.ps1 does the real thing on a disposable server.
+
+BeforeDiscovery {
+    $scripts = Get-ChildItem "$PSScriptRoot/.." -Recurse -Filter *.ps1 | ForEach-Object { @{ Name = $_.Name; Path = $_.FullName } }
+    $modules = 'Prerequisites', 'MySql', 'Database', 'Certificate', 'ActiveDirectory', 'Application', 'Configuration', 'Firewall' | ForEach-Object { @{ Module = $_ } }
+}
+
+BeforeAll {
+    . "$PSScriptRoot/../install.ps1"
+    # Commands that exist only on a server, or only with the Active Directory module.
+    foreach ($name in 'Get-ADUser', 'Get-ADGroup', 'Get-ADOrganizationalUnit', 'Get-ADDomain', 'Get-ADObject', 'New-ADUser', 'New-ADGroup', 'New-ADOrganizationalUnit',
+        'Set-ADAccountPassword', 'Set-ADOrganizationalUnit', 'Remove-ADUser', 'Remove-ADGroup', 'Remove-ADOrganizationalUnit') {
+        Set-Item "function:global:$name" { param($Identity, $Filter, $Name, $SamAccountName, $Properties, $SearchBase, $SearchScope, $NewPassword) throw 'not simulated' }
+    }
+
+    function New-TestSetup {
+        $data = Join-Path $TestDrive ([guid]::NewGuid())
+        $null = New-Item -ItemType Directory $data
+        @{
+            Action = 'Install'; Offline = ''; ReleaseFolder = ''; Remove = @(); Version = '0.5.0'; Tool = 'tool.exe'; TempFolder = $data
+            DataFolder = $data; ConfigPath = "$data\config.toml"; StatePath = "$data\install-state.json"; RootFile = "$data\mysql-root.cnf"
+            ProgramFolder = "$data\program"; Program = "$data\program\surrwerk-tickets.exe"
+            Dependencies = Get-Content "$PSScriptRoot/../dependencies.json" -Raw | ConvertFrom-Json
+            State = @{ created = @{}; answers = @{} }
+            Answers = @{
+                database = 'surrwerk'; databaseUser = 'surrwerk_app'; mysql = 'install'; mysqlPort = 3306; access = 'network'; port = 8443; names = @('srv01.surrwerk.local', 'localhost')
+                directory = 'simulation'; ouName = 'Surrwerk'; serviceAccount = 'svc-surrwerk'; createDirectoryObjects = $true; baseDn = 'DC=surrwerk,DC=local'; directoryServer = 'srv01.surrwerk.local'
+            }
+        }
+    }
+    function Get-States($Findings) { @($Findings | ForEach-Object { $_.State }) }
+
+    # Nothing may reach the computer, whatever a test forgets.
+    Mock Invoke-Native { throw "not simulated: $File $Arguments" }
+    Mock Invoke-Setup { throw "not simulated: $File" }
+    Mock Save-WebFile { throw "not simulated: $Url" }
+    Mock Write-Host { }
+}
+
+AfterAll { Get-ChildItem function: | Where-Object { $_.Name -match '^\w+-AD(User|Group|Domain|Object|OrganizationalUnit|AccountPassword)$' } | Remove-Item }
+
+Describe 'Scripts' {
+    It '<Name> contains only ASCII' -TestCases $scripts {
+        [regex]::IsMatch([IO.File]::ReadAllText($Path), '[^\x00-\x7f]') | Should -BeFalse
+    }
+    It '<Name> has no syntax error in this PowerShell' -TestCases $scripts {
+        $errors = $null
+        $null = [Management.Automation.Language.Parser]::ParseFile($Path, [ref] $null, [ref] $errors)
+        $errors | Should -BeNullOrEmpty
+    }
+    It '<Module> has the four functions' -TestCases $modules {
+        foreach ($verb in 'Test', 'Install', 'Repair', 'Uninstall') { Get-Command "$verb-$Module" -CommandType Function | Should -Not -BeNullOrEmpty }
+    }
+    It 'never turns off a security feature' {
+        $text = (Get-ChildItem "$PSScriptRoot/.." -Recurse -Filter *.ps1 | Where-Object Name -NotLike '*.Tests.ps1' | Get-Content -Raw) -join "`n"
+        $text | Should -Not -Match 'SkipCertificateCheck|ServerCertificateValidationCallback|ExecutionPolicy (Bypass|Unrestricted)|Set-MpPreference|-Profile Any'
+    }
+}
+
+Describe 'Downloads' {
+    BeforeEach { $Setup = New-TestSetup }
+    It 'come only from official HTTPS addresses, with a checksum' {
+        foreach ($entry in $Setup.Dependencies.mysql, $Setup.Dependencies.vcredist) {
+            $entry.url | Should -Match '^https://(cdn\.mysql\.com|download\.visualstudio\.microsoft\.com)/'
+            $entry.sha256 | Should -Match '^[0-9a-f]{64}$'
+        }
+    }
+    It 'stops at a wrong checksum and removes the file' {
+        Mock Save-WebFile { Set-Content $Path 'something else' }
+        { Get-Dependency $Setup mysql } | Should -Throw '*checksum*'
+        Join-Path $Setup.TempFolder $Setup.Dependencies.mysql.file | Should -Not -Exist
+    }
+    It 'accepts the right file' {
+        Mock Save-WebFile { Set-Content $Path 'content' -NoNewline }
+        $sum = 'ed7002b439e9ac845f22357d822bac1444730fbdb6016d3ec9432297b9ec9f73'
+        Get-VerifiedFile $Setup 'file.txt' 'https://example.org/file.txt' $sum | Should -Exist
+    }
+    It 'names the missing file and its address with -Offline' {
+        $Setup.Offline = $TestDrive
+        { Get-Dependency $Setup mysql } | Should -Throw '*mysql-*.msi is missing*https://cdn.mysql.com/*'
+        Should -Invoke Save-WebFile -Times 0 -Exactly
+    }
+}
+
+Describe 'Log' {
+    It 'contains no secrets' {
+        Hide-Secret "ALTER USER 'a' IDENTIFIED BY 'geheim'" | Should -Not -Match 'geheim'
+        Hide-Secret 'password = "geheim"' | Should -Not -Match 'geheim'
+        Hide-Secret 'A temporary password is generated for root@localhost: geheim' | Should -Not -Match 'geheim'
+    }
+}
+
+Describe 'MySQL' {
+    BeforeEach {
+        $Setup = New-TestSetup
+        Mock Test-VisualCRuntime { $true }
+        Mock Get-PortOwner { }
+        Mock Test-Path { $false } -ParameterFilter { "$Path" -like '*MySQL Server 8.4*' }
+        Mock Get-NetTCPConnection { }
+    }
+    It 'is planned on a new server' {
+        Mock Get-MySqlServer { }
+        $findings = Test-MySql $Setup
+        Get-States $findings | Select-Object -Unique | Should -Be 'Create'
+        "$($findings.What)" | Should -BeLike '*MySQL Server 8.4.*MySQL84*'
+    }
+    It 'reports a port in use' {
+        Mock Get-MySqlServer { }
+        Mock Get-PortOwner { 'other' }
+        (Test-MySql $Setup).State | Should -Be 'Blocked'
+    }
+    It 'leaves an existing server alone' {
+        Mock Get-MySqlServer { [pscustomobject]@{ Service = 'MySQL80'; Running = $true; Folder = 'C:\MySQL\bin'; Ini = 'C:\MySQL\my.ini'; Port = 3306; Version = '8.0.42' } }
+        Mock Get-NetTCPConnection { [pscustomobject]@{ LocalAddress = '0.0.0.0' } }
+        Get-States (Test-MySql $Setup) | Should -Be 'OK', 'Note'
+        Install-MySql $Setup
+        $Setup.Remove = 'program', 'data', 'mysql'
+        (Uninstall-MySql $Setup).State | Should -Be 'Keep'
+        Should -Invoke Invoke-Native -Times 0 -Exactly
+        Should -Invoke Invoke-Setup -Times 0 -Exactly
+    }
+    It 'does not touch the data folder of an earlier server' {
+        Mock Get-MySqlServer { }
+        Mock Test-Path { $true } -ParameterFilter { "$Path" -like '*MySQL Server 8.4\Data*' }
+        (Test-MySql $Setup).State | Should -Be 'Blocked'
+    }
+    It 'keeps the data if only the service is missing' {
+        $Setup.State.created.mysql = @{ service = 'MySQL84'; data = 'x'; msi = $true; complete = $true }
+        Mock Get-MySqlServer { }
+        Mock Test-Path { $true } -ParameterFilter { "$Path" -like '*MySQL Server 8.4*' }
+        Mock Invoke-Tool { }
+        Mock New-MySqlService { }
+        Mock Remove-Item { }
+        Mock Move-Item { }
+        Mock Copy-Item { }
+        Mock New-Item { }
+        Mock Write-TextFile { }
+        Mock Get-Item { [pscustomobject]@{ Length = 1 } }
+        (Test-MySql $Setup).State | Should -Be 'Change'
+        Install-MySql $Setup
+        Should -Invoke New-MySqlService -Times 1 -Exactly
+        Should -Invoke Remove-Item -Times 0 -Exactly
+        Should -Invoke Invoke-Native -Times 0 -Exactly
+    }
+    It 'is kept if it contains other databases' {
+        $Setup.State.created.mysql = @{ service = 'MySQL84'; data = 'x'; msi = $true; complete = $true }
+        $Setup.Remove = 'program', 'data', 'mysql'
+        Mock Get-MySqlServer { [pscustomobject]@{ Service = 'MySQL84'; Running = $true; Version = '8.4.11' } }
+        Mock Invoke-MySql { 'mysql', 'sys', 'information_schema', 'performance_schema', 'surrwerk', 'shop' }
+        $finding = Uninstall-MySql $Setup
+        $finding.State | Should -Be 'Keep'
+        $finding.Detail | Should -BeLike '*shop*'
+    }
+    It 'passes a password with special characters only in a protected file' {
+        Mock Invoke-Native { }
+        $path = Join-Path $Setup.DataFolder 'options.cnf'
+        Write-MySqlOptions $path 'root' 'a"b\c' 3306
+        Get-Content $path -Raw | Should -BeLike '*password="a\"b\\c"*'
+        Should -Invoke Invoke-Native -Times 1 -Exactly -ParameterFilter { $File -eq 'icacls.exe' -and "$Arguments" -like '*/inheritance:r*' }
+    }
+}
+
+Describe 'Database' {
+    BeforeEach {
+        $Setup = New-TestSetup
+        $sent = New-Object System.Collections.ArrayList
+        Mock Get-MySqlServer { [pscustomobject]@{ Running = $true; Port = 3306 } }
+        Mock Invoke-MySql { $null = $sent.Add($Sql) }
+    }
+    It 'is created with a user that may only use it' {
+        Mock Get-ProgramCheck { }
+        (Test-Database $Setup).State | Should -Be 'Create'
+        Install-Database $Setup
+        "$sent" | Should -Match 'GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES ON `surrwerk`\.\* TO'
+        "$sent" | Should -Not -Match 'ALL PRIVILEGES|DROP|\*\.\*'
+        $Setup.DatabasePassword.Length | Should -BeGreaterThan 30
+        (Read-State $Setup.StatePath).created.database.name | Should -Be 'surrwerk'
+    }
+    It 'is not changed at the second run' {
+        Mock Get-ProgramCheck { [pscustomobject]@{ config = ''; database = ''; pending = 0 } }
+        (Test-Database $Setup).State | Should -Be 'OK'
+        Install-Database $Setup
+        $sent.Count | Should -Be 0
+    }
+    It 'that existed before is not recorded as our own, and stays' {
+        Mock Get-ProgramCheck { }
+        Mock Invoke-MySql { 'surrwerk' }
+        Install-Database $Setup
+        $Setup.State.created.ContainsKey('database') | Should -BeFalse
+        $Setup.Remove = 'program', 'data'
+        (Uninstall-Database $Setup).State | Should -Be 'Keep'
+        Should -Invoke Invoke-MySql -Times 0 -Exactly -ParameterFilter { $Sql -like '*DROP*' }
+    }
+    It 'is only backed up if the file is complete' {
+        Mock Write-AdminFile { }
+        Mock Invoke-Tool { 'secret' }
+        Mock Get-Content { '-- half a fi' }
+        { Backup-Database $Setup $TestDrive } | Should -Throw '*not complete*'
+    }
+}
+
+Describe 'Certificate' {
+    BeforeEach { $Setup = New-TestSetup }
+    It 'is created only if there is none' {
+        (Test-Certificate $Setup).State | Should -Be 'Create'
+        Mock Read-CertificateFile { [pscustomobject]@{ NotAfter = (Get-Date).AddYears(1); Subject = 'CN=a'; Issuer = 'CN=a' } }
+        (Test-Certificate $Setup).State | Should -Be 'OK'
+    }
+    It 'is renewed shortly before its end, but not one of another authority' {
+        Mock Read-CertificateFile { [pscustomobject]@{ NotAfter = (Get-Date).AddDays(10); Subject = 'CN=a'; Issuer = 'CN=a' } }
+        (Test-Certificate $Setup).State | Should -Be 'Change'
+        Mock Read-CertificateFile { [pscustomobject]@{ NotAfter = (Get-Date).AddDays(10); Subject = 'CN=a'; Issuer = 'CN=CA' } }
+        (Test-Certificate $Setup).State | Should -Be 'Note'
+    }
+    It 'for LDAPS of another authority is never touched' {
+        $Setup.Answers.access = 'local'
+        $Setup.Answers.directory = 'yes'
+        Mock Test-Ldaps { '' }
+        Get-States (Test-Certificate $Setup) | Should -Be 'OK'
+        $Setup.Remove = 'program', 'data', 'directory'
+        Uninstall-Certificate $Setup | Should -BeNullOrEmpty
+    }
+}
+
+Describe 'Active Directory' {
+    BeforeEach {
+        $Setup = New-TestSetup
+        $Setup.Answers.directory = 'yes'
+        Mock Test-DirectoryModule { $true }
+        Mock Get-ADUser { }
+        Mock Get-ADGroup { }
+        Mock Get-ADOrganizationalUnit { throw 'not found' }
+        Mock Get-ADDomain { [pscustomobject]@{ NetBIOSName = 'SURRWERK'; DNSRoot = 'surrwerk.local'; UsersContainer = 'CN=Users,DC=surrwerk,DC=local' } }
+        foreach ($name in 'New-ADUser', 'New-ADGroup', 'New-ADOrganizationalUnit', 'Remove-ADUser', 'Remove-ADGroup', 'Remove-ADOrganizationalUnit', 'Set-ADOrganizationalUnit', 'Grant-DirectoryRights') { Mock $name { } }
+    }
+    It 'is not touched with the simulation' {
+        $Setup.Answers.directory = 'simulation'
+        Install-ActiveDirectory $Setup
+        (Test-ActiveDirectory $Setup).State | Should -Be 'Note'
+        Should -Invoke New-ADOrganizationalUnit -Times 0 -Exactly
+    }
+    It 'gets the OU, the groups and a service account, and all of it is recorded' {
+        Get-States (Test-ActiveDirectory $Setup) | Select-Object -Unique | Should -Be 'Create'
+        Install-ActiveDirectory $Setup
+        Should -Invoke New-ADGroup -Times 6 -Exactly
+        Should -Invoke New-ADUser -Times 1 -Exactly
+        $created = (Read-State $Setup.StatePath).created
+        $created.directoryOu.path | Should -Be 'OU=Surrwerk,DC=surrwerk,DC=local'
+        @($created.directoryGroups).Count | Should -Be 6
+        $created.serviceAccount.login | Should -Be 'svc-surrwerk'
+        Get-Content $Setup.StatePath -Raw | Should -Not -Match 'aA1!'
+    }
+    It 'keeps groups with members and an OU with accounts' {
+        $Setup.Remove = 'program', 'data', 'directory'
+        $Setup.State.created = @{ directoryOu = @{ path = 'OU=Surrwerk,DC=surrwerk,DC=local' }; directoryGroups = @('GG_Office', 'GG_Finance'); serviceAccount = @{ login = 'svc-surrwerk' } }
+        Mock Get-ADOrganizationalUnit { 'ou' }
+        Mock Get-ADGroup { [pscustomobject]@{ Name = 'GG_Office'; Members = @('CN=Lea') } } -ParameterFilter { "$Filter" -like '*Office*' }
+        Mock Get-ADGroup { [pscustomobject]@{ Name = 'GG_Finance'; Members = @() } } -ParameterFilter { "$Filter" -like '*Finance*' }
+        Mock Get-ADObject { [pscustomobject]@{ Name = 'Lea'; DistinguishedName = 'CN=Lea,OU=Surrwerk,DC=surrwerk,DC=local' } }
+        $left = Uninstall-ActiveDirectory $Setup
+        "$($left.What)" | Should -Be 'Group GG_Office OU OU=Surrwerk,DC=surrwerk,DC=local'
+        Should -Invoke Remove-ADGroup -Times 1 -Exactly
+        Should -Invoke Remove-ADOrganizationalUnit -Times 0 -Exactly
+        Should -Invoke Remove-ADUser -Times 0 -Exactly -ParameterFilter { $Identity -like '*Lea*' }
+    }
+    It 'is not removed if it was not created here' {
+        $Setup.Remove = 'program', 'data', 'directory'
+        Uninstall-ActiveDirectory $Setup | Should -BeNullOrEmpty
+        Should -Invoke Remove-ADUser -Times 0 -Exactly
+    }
+}
+
+Describe 'Program' {
+    BeforeEach {
+        $Setup = New-TestSetup
+        Mock Test-DataFolder { $true }
+        Mock Get-WindowsService { [pscustomobject]@{ PathName = "`"$($Setup.Program)`" --config `"$($Setup.ConfigPath)`""; StartName = 'NT SERVICE\SurrwerkTickets'; StartMode = 'Auto'; State = 'Running' } }
+        Mock Get-InstalledProgram { [pscustomobject]@{ DisplayVersion = '0.5.0'; PSChildName = '{1}' } }
+        $null = New-Item -ItemType Directory $Setup.ProgramFolder
+        Set-Content $Setup.Program 'program' -NoNewline
+        Set-Content "$($Setup.ProgramFolder)\files.sha256" "$((Get-FileHash $Setup.Program).Hash.ToLower())  surrwerk-tickets.exe"
+        Mock Get-ProgramMsi { 'C:\x.msi' }
+        Mock Invoke-Setup { }
+        Mock Stop-Service { }
+    }
+    It 'is in order at the second run' {
+        Get-States (Test-Application $Setup) | Select-Object -Unique | Should -Be 'OK'
+        Install-Application $Setup
+        Should -Invoke Invoke-Setup -Times 0 -Exactly
+    }
+    It 'is repaired with the same version if a file is damaged' {
+        Set-Content $Setup.Program 'changed'
+        (Test-Application $Setup)[0].State | Should -Be 'Change'
+        Repair-Application $Setup
+        Should -Invoke Invoke-Setup -Times 1 -Exactly -ParameterFilter { $Arguments -like '/fa*' }
+    }
+    It 'reports a service with another account' {
+        Mock Get-WindowsService { [pscustomobject]@{ PathName = "`"$($Setup.Program)`" --config `"$($Setup.ConfigPath)`""; StartName = 'LocalSystem'; StartMode = 'Auto'; State = 'Running' } }
+        (Test-Application $Setup)[1].Detail | Should -BeLike '*LocalSystem*'
+    }
+}
+
+Describe 'Firewall' {
+    BeforeEach {
+        $Setup = New-TestSetup
+        Mock New-NetFirewallRule { }
+        Mock Get-NetFirewallRule { }
+    }
+    It 'opens the port only in the domain network' {
+        (Test-Firewall $Setup).State | Should -Be 'Create'
+        Install-Firewall $Setup
+        Should -Invoke New-NetFirewallRule -Times 1 -Exactly -ParameterFilter { "$Profile" -eq 'Domain' -and "$LocalPort" -eq '8443' }
+    }
+    It 'stays closed if only this server uses the program' {
+        $Setup.Answers.access = 'local'
+        Test-Firewall $Setup | Should -BeNullOrEmpty
+        Install-Firewall $Setup
+        Should -Invoke New-NetFirewallRule -Times 0 -Exactly
+    }
+}
+
+Describe 'Configuration' {
+    BeforeEach {
+        $Setup = New-TestSetup
+        Mock Get-MySqlServer { [pscustomobject]@{ Port = 3307 } }
+    }
+    It 'takes over everything that is known in a new file' {
+        $Setup.DatabasePassword = 'secret'
+        $changes = Get-ConfigurationChanges $Setup
+        $changes['server.listen'] | Should -Be ':8443'
+        $changes['database.port'] | Should -Be '3307'
+        $changes['database.password'] | Should -Be '-'
+        "$($changes.Values)" | Should -Not -Match 'secret'
+    }
+    It 'does not change a working file' {
+        Set-Content $Setup.ConfigPath 'x'
+        Set-Content (Join-Path $Setup.DataFolder 'web.pem') 'x'
+        Mock Get-ProgramCheck { [pscustomobject]@{ config = '' } }
+        Mock Invoke-Tool { if ("$Arguments" -like '*tls_cert') { Join-Path $Setup.DataFolder 'web.pem' } else { 'other' } }
+        (Get-ConfigurationChanges $Setup).Count | Should -Be 0
+    }
+    It 'reports a damaged file and leaves it alone' {
+        Set-Content $Setup.ConfigPath 'x'
+        Mock Get-ProgramCheck { [pscustomobject]@{ config = 'line 3 is wrong' } }
+        Mock Invoke-Tool { throw 'must not run' }
+        (Test-Configuration $Setup)[0].State | Should -Be 'Blocked'
+    }
+    It 'sends a password with umlauts as ASCII' {
+        $password = "p$([char]0xe4)ss"
+        $json = ConvertTo-AsciiJson @{ a = $password }
+        $json | Should -Not -Match '[^\x00-\x7f]'
+        ($json | ConvertFrom-Json).a | Should -Be $password
+    }
+}
+
+Describe 'install.ps1' {
+    BeforeEach {
+        $Setup = New-TestSetup
+        $GivenAnswers = @{}
+        $Unattended = $true
+        $WhatIf = $false
+        foreach ($module in $Modules) {
+            Mock "Install-$module" { }
+            Mock "Repair-$module" { }
+            Mock "Uninstall-$module" { }
+            Mock "Test-$module" { }
+        }
+        Mock Test-Firewall { New-Finding Firewall Create 'Firewall port 8443' }
+        Mock Show-ConfigurationDiff { }
+        Mock Initialize-DataFolder { }
+        Mock Get-Service { [pscustomobject]@{ Status = 'Running' } }
+        Mock Get-WebAddress { 'https://localhost:8443' }
+        Mock Wait-WebServer { }
+        Mock Restart-Service { }
+    }
+    It 'changes nothing with -WhatIf' {
+        $WhatIf = $true
+        Invoke-Changes $Setup 'Install' | Should -BeFalse
+        Should -Invoke Install-Firewall -Times 0 -Exactly
+        Get-ChildItem $Setup.DataFolder | Should -BeNullOrEmpty
+    }
+    It 'does nothing if everything is in order' {
+        Mock Test-Firewall { New-Finding Firewall OK 'Firewall port 8443' }
+        Invoke-Changes $Setup 'Install' | Should -BeTrue
+        Should -Invoke Install-Firewall -Times 0 -Exactly
+    }
+    It 'stops before the first change if something is not possible' {
+        Mock Test-MySql { New-Finding MySql Blocked 'Port 3306' 'used by other' }
+        { Invoke-Changes $Setup 'Install' } | Should -Throw '*Port 3306*used by other*'
+        Should -Invoke Install-Firewall -Times 0 -Exactly
+    }
+    It 'continues after an interruption and forgets nothing' {
+        Mock Install-Certificate { Add-Created $Setup webCertificate @{ thumbprint = 'AB' }; throw 'power failure' }
+        { Invoke-Changes $Setup 'Install' } | Should -Throw 'power failure'
+        $Setup.State = Read-State $Setup.StatePath
+        $Setup.State.created.webCertificate.thumbprint | Should -Be 'AB'
+        $Setup.State.answers.port | Should -Be 8443
+        Mock Install-Certificate { }
+        Invoke-Changes $Setup 'Install' | Should -BeTrue
+        Should -Invoke Install-Firewall -Times 1 -Exactly
+    }
+    It 'keeps passwords out of the state' {
+        $Setup.Answers.mysqlRootPassword = ConvertTo-SecureString 'geheim' -AsPlainText -Force
+        Save-Answers $Setup
+        Get-Content $Setup.StatePath -Raw | Should -Not -Match 'mysqlRootPassword|geheim'
+    }
+    It 'refuses an answer that is not possible' {
+        $GivenAnswers = @{ access = 'everybody' }
+        { Read-Answer access 'Who?' 'network' @('network', 'local') } | Should -Throw '*everybody*'
+    }
+}
+
+Describe 'Uninstalling' {
+    BeforeEach {
+        $Setup = New-TestSetup
+        $Setup.State.created = @{ database = @{ name = 'surrwerk'; user = 'surrwerk_app' }; mysql = @{ complete = $true }; directoryOu = @{ path = 'OU=Surrwerk' } }
+        Set-Content $Setup.RootFile 'x'
+        $Unattended = $true
+        $WhatIf = $false
+        $GivenAnswers = @{}
+        foreach ($module in $Modules) { Mock "Uninstall-$module" { } }
+        Mock Backup-Database { $file = Join-Path $TestDrive 'backup.sql'; Set-Content $file 'x'; $file }
+        Set-Content $Setup.ConfigPath 'x'
+    }
+    It 'keeps the data by default' {
+        Invoke-Uninstall $Setup
+        $Setup.Remove | Should -Be 'program'
+        $Setup.ConfigPath | Should -Exist
+    }
+    It 'removes the data only after the name of the database was typed' {
+        $GivenAnswers = @{ remove = 'everything'; confirmDatabase = 'Surrwerk' }
+        Invoke-Uninstall $Setup
+        Should -Invoke Uninstall-Database -Times 0 -Exactly -ParameterFilter { -not $Preview }
+        $Setup.ConfigPath | Should -Exist
+        $GivenAnswers.confirmDatabase = 'surrwerk'
+        Invoke-Uninstall $Setup
+        Should -Invoke Uninstall-Database -Times 1 -Exactly -ParameterFilter { -not $Preview }
+        $Setup.DataFolder | Should -Not -Exist
+        Should -Invoke Backup-Database -Times 2 -Exactly
+    }
+    It 'asks separately about Active Directory' {
+        $GivenAnswers = @{ remove = 'everything'; confirmDatabase = 'surrwerk' }
+        Invoke-Uninstall $Setup
+        $Setup.Remove | Should -Not -Contain 'directory'
+    }
+    It 'changes nothing with -WhatIf' {
+        $WhatIf = $true
+        $GivenAnswers = @{ remove = 'everything'; confirmDatabase = 'surrwerk' }
+        Invoke-Uninstall $Setup
+        Should -Invoke Backup-Database -Times 0 -Exactly
+        $Setup.DataFolder | Should -Exist
+    }
+    It 'does nothing if the backup fails' {
+        Mock Backup-Database { throw 'disk full' }
+        $GivenAnswers = @{ remove = 'everything'; confirmDatabase = 'surrwerk' }
+        { Invoke-Uninstall $Setup } | Should -Throw 'disk full'
+        $Setup.ConfigPath | Should -Exist
+    }
+}

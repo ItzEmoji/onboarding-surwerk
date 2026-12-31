@@ -38,24 +38,37 @@ jobs:
       - name: Build Windows binary
         run: make build
 
-  msi:
+  # The computers of these jobs are thrown away afterwards, so the MSI and the installer can really run.
+  installer:
     runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [simulated, msi, server]
+    name: installer (${{ matrix.test }})
     steps:
       - uses: actions/checkout@v7
+      - name: Simulated tests in Windows PowerShell 5.1
+        if: matrix.test == 'simulated'
+        shell: powershell
+        run: Invoke-Pester installer/tests -Output Detailed -CI
+      - name: Simulated tests in PowerShell 7
+        if: matrix.test == 'simulated' && !cancelled()
+        shell: pwsh
+        run: Invoke-Pester installer/tests, powershell/tests -CI
       - uses: actions/setup-go@v7
+        if: matrix.test != 'simulated'
         with:
           go-version-file: go.mod
-      - name: Build two versions of the MSI
+      - name: Build two versions of a release
+        if: matrix.test != 'simulated'
         shell: pwsh
-        run: |
-          $PSNativeCommandUseErrorActionPreference = $true
-          New-Item -ItemType Directory msi | Out-Null
-          foreach ($version in '0.0.1', '0.0.2') {
-              $env:SURRWERK_VERSION = "v$version"
-              go run ./tools/dist
-              dotnet build installer/msi -c Release "-p:MsiVersion=$version"
-              Move-Item out/*.msi msi
-          }
-      - name: Install, repair, upgrade and uninstall
+        run: installer/tests/Build-TestReleases.ps1
+      - name: Install, repair, upgrade and uninstall the MSI
+        if: matrix.test == 'msi'
         shell: powershell
-        run: installer/tests/Test-Msi.ps1 -Old msi/SurrwerkTickets-0.0.1.msi -New msi/SurrwerkTickets-0.0.2.msi
+        run: installer/tests/Test-Msi.ps1 -Old releases/0.0.1/SurrwerkTickets-0.0.1.msi -New releases/0.0.2/SurrwerkTickets-0.0.2.msi
+      - name: Run install.ps1 on this server
+        if: matrix.test == 'server'
+        shell: powershell
+        run: installer/tests/Test-Installer.ps1

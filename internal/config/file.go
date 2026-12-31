@@ -179,6 +179,20 @@ func ParseChange(key, text string) (Change, error) {
 	return Change{key, value}, nil
 }
 
+// Get returns the value of an entry, such as "server.listen", as a text.
+func (c Config) Get(key string) (string, bool) {
+	table, name, _ := strings.Cut(key, ".")
+	value := reflect.ValueOf(c)
+	for _, part := range []string{table, name} {
+		at := slices.IndexFunc(reflect.VisibleFields(value.Type()), func(field reflect.StructField) bool { return field.Tag.Get("toml") == part })
+		if at < 0 {
+			return "", false
+		}
+		value = value.Field(at)
+	}
+	return fmt.Sprint(value.Interface()), true
+}
+
 // entryType finds the type of an entry by the names in the struct tags.
 func entryType(key string) (reflect.Type, bool) {
 	table, name, _ := strings.Cut(key, ".")

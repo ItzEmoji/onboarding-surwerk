@@ -1,28 +1,43 @@
 package main
 
 import (
+	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/config"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
 )
 
-var errConfigUsage = errors.New("use: config set KEY VALUE [--dry-run], or: config diff OLD-FILE NEW-FILE. A VALUE of - is read from the standard input")
+var errConfigUsage = errors.New(`use: config set KEY VALUE [KEY VALUE ...] [--dry-run], config get KEY, config check, or config diff OLD-FILE NEW-FILE. A VALUE of - is read from the standard input`)
 
 // configCommand changes config.toml and shows the difference. The installer
 // uses it too, also to compare the my.ini of MySQL.
 func configCommand(input io.Reader, output io.Writer, arguments []string, file *config.File, coloured bool) error {
 	dryRun := slices.Contains(arguments, "--dry-run")
 	arguments = slices.DeleteFunc(slices.Clone(arguments), func(a string) bool { return a == "--dry-run" })
-	if len(arguments) != 3 {
-		return errConfigUsage
-	}
-	switch arguments[0] {
-	case "diff":
+	command := strings.Join(arguments[:min(1, len(arguments))], "")
+	switch {
+	case command == "check" && len(arguments) == 1:
+		return checkConfig(output, file)
+	case command == "get" && len(arguments) == 2:
+		cfg, err := file.Load()
+		if err != nil {
+			return err
+		}
+		value, ok := cfg.Get(arguments[1])
+		if !ok {
+			return errConfigUsage
+		}
+		_, err = fmt.Fprintln(output, value)
+		return err
+	case command == "diff" && len(arguments) == 3:
 		before, err := os.ReadFile(arguments[1])
 		if err != nil {
 			return err
@@ -32,25 +47,57 @@ func configCommand(input io.Reader, output io.Writer, arguments []string, file *
 			return err
 		}
 		return printDiff(output, config.Diff(arguments[1], arguments[1]+" (new)", before, after), coloured)
-	case "set":
-		return setConfig(input, output, file, arguments[1], arguments[2], dryRun, coloured)
+	case command == "set" && len(arguments) > 1 && len(arguments)%2 == 1:
+		return setConfig(input, output, file, arguments[1:], dryRun, coloured)
 	}
 	return errConfigUsage
 }
 
-func setConfig(input io.Reader, output io.Writer, file *config.File, key, value string, dryRun, coloured bool) error {
-	if value == "-" { // other programs can read the command line, so a password is better sent this way
-		content, err := io.ReadAll(input)
+// checkResult is for the installer. An empty text means that all is well.
+type checkResult struct {
+	Config   string `json:"config"`
+	Database string `json:"database"`
+	Pending  int    `json:"pending"` // migrations that the next start applies
+}
+
+func checkConfig(output io.Writer, file *config.File) error {
+	var result checkResult
+	cfg, err := file.Load()
+	if err != nil {
+		result.Config = err.Error()
+	} else {
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer cancel()
+		db, err := store.OpenMySQL(ctx, cfg.Database.MySQL())
+		if err == nil {
+			result.Pending, err = db.Pending(ctx)
+			err = errors.Join(err, db.Close())
+		}
+		if err != nil {
+			result.Database = err.Error()
+		}
+	}
+	return json.NewEncoder(output).Encode(result)
+}
+
+func setConfig(input io.Reader, output io.Writer, file *config.File, pairs []string, dryRun, coloured bool) error {
+	var changes []config.Change
+	for pair := range slices.Chunk(pairs, 2) {
+		value := pair[1]
+		if value == "-" { // other programs can read the command line, so a password is better sent this way
+			content, err := io.ReadAll(input)
+			if err != nil {
+				return err
+			}
+			value = strings.TrimRight(trimMark(string(content)), "\r\n")
+		}
+		change, err := config.ParseChange(pair[0], value)
 		if err != nil {
 			return err
 		}
-		value = strings.TrimRight(string(content), "\r\n")
+		changes = append(changes, change)
 	}
-	change, err := config.ParseChange(key, value)
-	if err != nil {
-		return err
-	}
-	plan, err := file.Plan(change)
+	plan, err := file.Plan(changes...)
 	if err != nil {
 		return err
 	}

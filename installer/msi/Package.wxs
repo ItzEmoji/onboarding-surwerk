@@ -14,6 +14,18 @@
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/ItzEmoji/onboarding-surwerk" />
     <Property Id="ARPCOMMENTS" Value="Uninstalling keeps the data. The file README.txt in ProgramData\SurrwerkTickets says how to remove it." />
 
+    <!-- install.ps1 finds the program here, also in a folder that somebody has chosen. -->
+    <SetProperty Id="ARPINSTALLLOCATION" Value="[INSTALLFOLDER]" After="CostFinalize" Sequence="execute" />
+
+    <!-- The last page starts install.ps1, which asks for administrator rights itself. -->
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Continue setup: MySQL, database, certificate and first users" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <CustomAction Id="ContinueSetup" Directory="INSTALLFOLDER" Return="asyncNoWait"
+                  ExeCommand="&quot;[WindowsFolder]System32\WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -ExecutionPolicy RemoteSigned -File &quot;[INSTALLFOLDER]install.ps1&quot; -Action Install" />
+    <UI>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="ContinueSetup" Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
+    </UI>
+
     <WixVariable Id="WixUILicenseRtf" Value="$(Licence)" />
     <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
 
@@ -39,6 +51,15 @@
     <Files Include="$(Program)\**" Directory="INSTALLFOLDER">
       <Exclude Files="$(Program)\surrwerk-tickets.exe" />
     </Files>
+
+    <StandardDirectory Id="ProgramMenuFolder" />
+    <Component Id="StartMenu" Directory="ProgramMenuFolder" Guid="5d0a2c1e-7f0b-4c5e-8a86-2f3f5f1f9b60">
+      <Shortcut Id="InstallerShortcut" Name="Surrwerk Tickets setup and repair" WorkingDirectory="INSTALLFOLDER"
+                Description="Set up, check, repair, update or remove Surrwerk Tickets"
+                Target="[WindowsFolder]System32\WindowsPowerShell\v1.0\powershell.exe"
+                Arguments="-NoProfile -ExecutionPolicy RemoteSigned -File &quot;[INSTALLFOLDER]install.ps1&quot; -KeepOpen" />
+      <RegistryValue Root="HKLM" Key="Software\SurrwerkTickets" Name="StartMenu" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
 
     <StandardDirectory Id="CommonAppDataFolder">
       <Directory Id="DATAFOLDER" Name="SurrwerkTickets" />

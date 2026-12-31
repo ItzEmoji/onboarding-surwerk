@@ -27,6 +27,9 @@ func openTestMySQL(t *testing.T) *MySQL {
 	if err := db.Migrate(context.Background()); err != nil {
 		t.Fatal(err)
 	}
+	if pending, err := db.Pending(context.Background()); err != nil || pending != 0 {
+		t.Fatalf("%d migrations are still pending, %v", pending, err)
+	}
 	return db
 }
 

@@ -56,6 +56,8 @@ func main() {
 		command = func() error {
 			return settingsCommand(context.Background(), os.Stdin, os.Stdout, flag.Args()[1:], *configPath)
 		}
+	case "certificate":
+		command = func() error { return certificateCommand(os.Stdout, flag.Args()[1:], time.Now()) }
 	case "config":
 		command = func() error {
 			return configCommand(os.Stdin, os.Stdout, flag.Args()[1:], &config.File{Path: *configPath}, colours(os.Stdout))
