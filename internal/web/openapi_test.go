@@ -88,7 +88,7 @@ func TestOpenAPI_PermissionsComeFromTheCentralTable(t *testing.T) {
 		routes[route.path+" "+strings.ToLower(route.method)] = route
 	}
 	var result []string
-	path, method, skip := "", "", ""
+	path, skip := "", ""
 	for _, line := range strings.Split(strings.ReplaceAll(string(openAPI), "\r\n", "\n"), "\n") {
 		if skip != "" { // inside an old description, until its end
 			if strings.HasPrefix(line, skip) {
@@ -97,9 +97,9 @@ func TestOpenAPI_PermissionsComeFromTheCentralTable(t *testing.T) {
 			continue
 		}
 		if name, found := strings.CutPrefix(line, `    "/api/`); found {
-			path, method = "/api/"+strings.TrimSuffix(name, `": {`), ""
+			path = "/api/" + strings.TrimSuffix(name, `": {`)
 		} else if name, found := strings.CutPrefix(line, `      "`); found && strings.HasSuffix(name, `": {`) && path != "" {
-			method = strings.TrimSuffix(name, `": {`)
+			method := strings.TrimSuffix(name, `": {`)
 			result = append(result, line)
 			if route, known := routes[path+" "+method]; known {
 				result = append(result, permissionLines(route)+",")
