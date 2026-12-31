@@ -14,7 +14,7 @@ The administrators choose English or German for everybody. German titles of tick
 2. Select **Take** if you want to. The team then sees that you are working on it. **Release** undoes this.
 3. Do the work, fill in the fields and select **Complete ticket**. The case continues automatically.
 
-Questions and notes belong into the **comments**. Completed tickets cannot be changed any more.
+Questions and notes belong into the **comments**, on a ticket or on the whole case. Everybody who can read it may comment, also from another team. Completed tickets cannot be changed any more.
 
 A task only appears as a ticket when it is its turn. Until then, the case shows it as "Planned".
 

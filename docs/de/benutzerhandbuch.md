@@ -30,7 +30,7 @@ Die deutschen Titel der Tickets sind die Bezeichnungen aus dem BPMN-Modell. In d
 2. Bei Bedarf **Übernehmen** wählen. Das Team sieht dann, dass Sie daran arbeiten. **Freigeben** macht es rückgängig.
 3. Die Arbeit ausführen, Felder ausfüllen und **Ticket erledigen** wählen. Der Vorgang geht automatisch weiter.
 
-Fragen und Hinweise gehören in die **Kommentare**. Erledigte Tickets lassen sich nicht mehr ändern.
+Fragen und Hinweise gehören in die **Kommentare**, zu einem Ticket oder zum ganzen Vorgang. Kommentieren dürfen alle, die ihn lesen können, auch aus einem anderen Team. Erledigte Tickets lassen sich nicht mehr ändern.
 
 Eine Aufgabe erscheint erst als Ticket, wenn sie an der Reihe ist. Vorher steht sie beim Vorgang als «Geplant».
 

@@ -73,6 +73,14 @@ Decisions with short reasons, the newest at the end. Later decisions can replace
 | 67 | The program compares files itself and shows the result before saving, with hidden secrets. A confirmed change waits on the server, not in the form. | Git is not installed on the server. A form would send the database password back to the browser. |
 | 68 | A new password has one field with “Show” instead of a second one to repeat it. | Repeating catches typing mistakes only by typing twice. Seeing the password does it better, and a generated one can be copied. |
 | 69 | The password rules are in `config.toml`, not in the database. | Whoever sets up the server decides them before the first account exists, and they can be read without the database. |
+| 70 | Comments are open to everybody who may read the ticket or the case, but not on the ticket about a wrong IBAN. | A question or a hint often comes from another team. Changing or deleting an own comment leaves a line in the history. |
+| 71 | The API uses the fields and checks of the forms in the administration. `docs/api-coverage.md` lists every action, and a test compares it with the routes. | One set of rules cannot drift apart, and nobody can add a form and forget the API. |
+| 72 | The version of an entry (`ETag`) is a hash of its values, compared inside the transaction. A change without `If-Match` is refused. | No extra column in seven tables. Asking for the header is the only way to notice that a script ignores the changes of others. |
+| 73 | Answers for an `Idempotency-Key` are stored encrypted for one day, and only if the request succeeded. | The answer can contain a new token. A refused request changed nothing, so the caller can correct it and use the key again. |
+| 74 | Errors follow RFC 9457 and also contain the object `error` of earlier versions. | Existing scripts and the connector for Power Automate keep working. |
+| 75 | The limit of requests counts in memory, per token and minute. | It protects against a script that runs wild, not against attackers. A restart may forget it. |
+| 76 | The initial password is the one thing that the API cannot show. | It is shown once to a person who hands it over. A script would write it into a log or a file. |
+| 77 | Metrics about cases and tickets are calculated from the database at every request. | They are right after a restart, and no part of the process has to remember to count. |
 
 ## Possibilities
 

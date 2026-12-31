@@ -27,18 +27,57 @@ Die Liste zeigt die letzte Verwendung auf etwa eine Minute genau.
 
 | Berechtigung | Erlaubt |
 |---|---|
-| `cases:create` | Eintritte und Austritte starten |
-| `cases:read` | Vorgänge mit Verlauf auflisten und anzeigen |
+| `cases:create` | Eintritte und Austritte starten, die Felder dafür anzeigen |
+| `cases:read` | Vorgänge mit Verlauf, Kommentaren und Nachweis auflisten und anzeigen |
+| `cases:manage` | Vorgänge abbrechen, Zeitereignisse anzeigen und auslösen (Administration) |
 | `tickets:read` | Tickets auflisten und anzeigen |
-| `tickets:complete` | Tickets abschliessen und kommentieren |
+| `tickets:complete` | Tickets abschliessen, übernehmen, zurückgeben und zuweisen, fehlgeschlagene Schritte wiederholen |
+| `comments:write` | Alles kommentieren, was die Besitzerin oder der Besitzer sieht, eigene Kommentare ändern und löschen. Bei neuen persönlichen Tokens angekreuzt |
+| `iban:read` | Die ganze IBAN dort zeigen, wo die Oberfläche sie zeigt (nur für HR, Finanzen und Administration) |
 | `role-profiles:read` | Rollenprofile auflisten |
+| `profile:read`, `profile:write` | Eigenes Profil, Bild, Sitzungen und Passwort (persönliche Tokens) |
+| `tokens:write` | Tokens erstellen und widerrufen. Ein neues Token hat nie mehr Rechte, andere Netze oder eine längere Gültigkeit als das erstellende |
+| `master-data:read`, `master-data:write` | Abteilungen, Standorte, Kostenstellen, Rollenprofile, Geräte, Feiertage (Administration) |
+| `users:read`, `users:write` | Konten, Rollen, fremde Sitzungen, Suche im Verzeichnis, Liste der Tokens (Administration) |
+| `settings:read`, `settings:write` | Einstellungen, Vorschau, Verbindungstests (Administration) |
+| `operations:read`, `operations:write` | Änderungsprotokoll und Postausgang, nochmals senden, Beispieldaten (Administration) |
+| `metrics:read` | `GET /metrics` (Administration) |
 
 Fehlt eine Berechtigung, lautet die Antwort `403` und nennt sie. Nur wählen, was das Skript braucht.
 
-Mit `tickets:complete`, aber ohne `tickets:read`, ist die Antwort auf eine Änderung leer (`204`).
+`users:write` und `tokens:write` sind mächtig: Wer Benutzer ändern kann, kann auch eine Administratorin erstellen.
 
-Ein Dienst-Token erfährt nur mit `tickets:complete`, ob eine IBAN falsch ist, weil es dann auch für die Finanzen arbeitet.
-IBANs sind immer maskiert. Ein Initialpasswort gibt die API nie aus.
+Ohne die passende Leseberechtigung, etwa `tickets:read`, ist die Antwort auf eine Änderung leer (`204`). Tokens aus früheren
+Versionen mit `tickets:complete` können über `/api/v1/tickets/{ticketNumber}/comments` weiterhin kommentieren.
+
+Ein Dienst-Token erfährt nur mit `tickets:complete` oder `iban:read`, ob eine IBAN falsch ist, weil es dann auch für die Finanzen
+arbeitet. Überall sonst sind IBANs maskiert. Geheimnisse wie das LDAP-Passwort lassen sich setzen, aber nie lesen, und ein
+Initialpasswort gibt die API nie aus.
+
+## Regeln für alle Endpunkte
+
+Alles, was in der Oberfläche geht, geht auch hier; [die Tabelle](../api-coverage.md) (englisch) zeigt, wo.
+
+| Thema | Regel |
+|---|---|
+| Listen | `page` und `pageSize` (höchstens 500), `sort` (`-name` kehrt um), `search` und Filter wie `status=open`. Die Antwort enthält `total` |
+| Fehler | `application/problem+json` nach RFC 9457, mit `code` für Programme, `detail` für Menschen und dem betroffenen `field`. Das Objekt `error` früherer Versionen ist weiterhin dabei |
+| Nichts doppelt erstellen | Einen beliebigen eindeutigen Text im Header `Idempotency-Key` senden. Dieselbe Anfrage mit demselben Schlüssel erhält 24 Stunden lang die erste Antwort |
+| Gleichzeitige Änderungen | Benutzer, Einstellungen und Stammdaten haben eine Version im Header `ETag`. Sie gehört bei der Änderung in `If-Match`. War jemand schneller, lautet die Antwort `412`, ohne den Header `428` |
+| Begrenzung | 600 Anfragen pro Minute und Token (Administration → API). Danach lautet die Antwort `429`, und `Retry-After` nennt die Wartezeit in Sekunden |
+
+## Kommentare
+
+```http
+POST /api/v1/comments/add
+
+{ "ticket": "EIN-2027-0001-03", "text": "Der Laptop ist bereit." }
+```
+
+Statt `ticket` geht auch `"case": "EIN-2027-0001"`. Autor ist immer, wem das Token gehört. Alle können ihre eigenen Kommentare
+ändern und löschen; der Verlauf des Vorgangs hält das fest.
+
+Metriken für Prometheus haben eine [eigene Seite](metriken.md).
 
 ## Bestätigung durch HR für neue Vorgänge
 
