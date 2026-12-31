@@ -17,7 +17,7 @@ Die Installation steht im [README](README.md#installation-auf-windows-server-202
 | Profilbilder | Gravatar erlauben, Adresse des Dienstes |
 | Prozess | Erinnerungsfrist, Badge-Zeitfenster, Uhrzeiten beim Austritt, Fälligkeiten |
 | Feiertage | gelten nicht als Arbeitstage. Jedes Jahr ergänzen. |
-| Sprache | Deutsch oder Englisch für alle, siehe [Sprache](#sprache) |
+| Sprache | Sprache der Installation, siehe [Sprache](#sprache) |
 | Active Directory | Verbindung, Ziel-OU, Muster für Anmeldenamen, Simulationsmodus |
 | Suche im AD | Benutzer und Gruppen nachschlagen, ändert nichts |
 | Benachrichtigungen, Postausgang | SMTP, Vorlagen, Zustand jeder Nachricht |
@@ -33,7 +33,10 @@ laufende Zeitereignisse nicht.
 
 ## Sprache
 
-Die Oberfläche gibt es auf Englisch und Deutsch, immer in einer Sprache für alle. Es gibt zwei Orte dafür:
+Englisch und Deutsch gehören zum Programm. Weitere Sprachen brauchen keinen Neubau: [Eine Sprache hinzufügen](uebersetzungen.md).
+
+Die Sprache einer Seite ergibt sich in dieser Reihenfolge: Wahl im Profil, Sprache des Browsers, Sprache der Installation. Eine E-Mail hat die
+Sprache aus dem Profil der Empfängerin oder des Empfängers, sonst die der Installation. Die Sprache der Installation steht an zwei Orten:
 
 1. **`config.toml`** legt die Sprache der Installation fest. Nach einer Änderung den Dienst neu starten. Ohne Eintrag gilt Englisch.
 
@@ -44,7 +47,7 @@ Die Oberfläche gibt es auf Englisch und Deutsch, immer in einer Sprache für al
 
 2. **Administration → Sprache** wirkt sofort und hat Vorrang. «Sprache der Installation» übergibt die Wahl wieder an `config.toml`.
 
-Die Sprache gilt für Seiten, Meldungen der API, neue Nachrichten und neue Einträge im Verlauf. Bereits Geschriebenes bleibt, wie es ist.
+Meldungen der API, das Änderungsprotokoll und neue Einträge im Verlauf haben immer die Sprache der Installation. Bereits Geschriebenes bleibt, wie es ist.
 Selbst angepasste E-Mail-Vorlagen und Stammdaten übersetzt das Programm nicht. Immer englisch sind die Protokolldatei,
 die PowerShell-Skripte und die Beschreibung der API.
 

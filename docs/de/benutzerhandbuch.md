@@ -10,7 +10,7 @@ Nach der Anmeldung zeigt **Meine Tickets** die offenen Aufgaben Ihres Teams, die
 
 ## Wörter der Oberfläche
 
-Die Administration stellt die Oberfläche für alle auf Deutsch oder Englisch. So heissen die wichtigsten Wörter in beiden Sprachen:
+Ihre Sprache wählen Sie im Profil unter «Darstellung»; sonst gilt die des Browsers. So heissen die wichtigsten Wörter in beiden Sprachen:
 
 | Englisch | Deutsch |
 |---|---|
@@ -50,7 +50,7 @@ Wählen Sie oben rechts Ihren Namen. Dort wechseln Sie zwischen **Hell**, **Dunk
 
 - **Übersicht:** Ihre Daten und woher sie stammen.
 - **Bild:** Ihre Initialen, eine eigene PNG- oder JPEG-Datei oder Gravatar, falls die Administration es erlaubt. Den Ausschnitt wählen Sie mit den drei Reglern.
-- **Darstellung:** hell oder dunkel sowie die Animationen im Ablauf. Beides gilt für diesen Browser.
+- **Darstellung:** hell oder dunkel sowie die Animationen im Ablauf. Beides gilt für diesen Browser. Die Sprache Ihrer Seiten und E-Mails gilt für Ihr Konto.
 - **Sicherheit:** Passwort eines lokalen Kontos ändern, aktive Sitzungen ansehen, alle anderen Sitzungen abmelden.
 - **API-Tokens:** für eigene Skripte, siehe [REST-API und Tokens](api.md).
 

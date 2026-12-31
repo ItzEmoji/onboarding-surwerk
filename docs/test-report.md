@@ -46,6 +46,7 @@ domain), Go 1.27.5, PowerShell 7.7.1. MySQL: 8.4.13 for the results of 25 Dec 20
 | 16 | Pages for sign-in, About, single sign-on and SCIM in demo mode | Complete and readable | As expected | 30 Dec 2026 |
 | 17 | German pages in demo mode: language, users, case and ticket in light, ticket list and board in dark, sign-in | German, nothing cut off | As expected | 30 Dec 2026 |
 | 18 | Program with MySQL and `config.toml`: `language` is `de`, missing, `fr`; then `en` with German chosen in the database | German, English, refused with a reason; German | As expected | 30 Dec 2026 |
+| 19 | Demo with an added artificial language whose texts are about half as long again, 1280 and 768 px; `locale new` and `locale check` | Nothing cut off or overlapping; empty file: every text missing, none faulty | The task column of a case was too narrow, corrected; otherwise as expected | 31 Dec 2026 |
 
 ## Still open
 

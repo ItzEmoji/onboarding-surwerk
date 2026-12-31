@@ -111,8 +111,8 @@ off. The program changes nothing outside the target OU. [docs/admin.md](docs/adm
 `C:\ProgramData\SurrwerkTickets\config.toml` only contains what the program needs to start: address, database, log,
 key and language. The template is [config.example.toml](config.example.toml). Everything else is in the administration.
 
-The interface is in English or German: set `language` under `[interface]` in this file, or choose it under Administration →
-Language. The choice in the administration comes first. [More](docs/admin.md#language)
+Pages appear in the language of the browser, English or German, or as chosen in the profile. You can
+[add a language](docs/translations.md) without programming. [More](docs/admin.md#language)
 
 | Option | Effect |
 |---|---|

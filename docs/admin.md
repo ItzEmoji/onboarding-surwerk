@@ -15,7 +15,7 @@ Changes apply at once, except for the database connection. Every change is in th
 | Departments, Locations, Cost centres, Devices | Master data and inventory |
 | Process | Reminder, badge time window, times on the last working day, due dates |
 | Public holidays | Do not count as working days. Add them every year. |
-| Language | English or German for everybody, see [Language](#language) |
+| Language | Language of the installation, see [Language](#language) |
 | Active Directory | Connection, target OU, pattern for login names, simulation mode |
 | Search in AD | Look up users and groups, changes nothing |
 | Notifications, Outbox | SMTP, templates, state of every message |
@@ -31,18 +31,21 @@ already running.
 
 ## Language
 
-The interface exists in English and German, always in one language for everybody. There are two places to set it:
+English and German come with the program. You can add more without rebuilding it: [Add a language](translations.md).
+
+The language of a page is chosen in this order: the choice in the profile, the language of the browser, the language of the installation. An email
+has the language of its recipient’s profile, otherwise the one of the installation. There are two places to set the language of the installation:
 
 1. **`config.toml`** holds the language of the installation. Restart the service after a change. Without an entry it is English.
 
    ```toml
    [interface]
-   language = "de" # en or de
+   language = "de" # the code of an installed language
    ```
 
 2. **Administration → Language** takes effect at once and comes first. “Language of the installation” hands the choice back to `config.toml`.
 
-The language applies to pages, messages of the API, new notifications and new lines in the history. What is already written stays as
+Messages of the API, the audit log and new lines in the history always have the language of the installation. What is already written stays as
 it is. The program does not translate email templates that you changed, or master data. The log file, the PowerShell scripts
 and the description of the API are always English.
 

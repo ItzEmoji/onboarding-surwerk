@@ -18,7 +18,8 @@ All licences are compatible with GPLv3.
 | golang.org/x/oauth2 | 0.38.0 | BSD-3-Clause | Single sign-on: authorization code flow |
 | golang.org/x/crypto | 0.62.0 | BSD-3-Clause | bcrypt for passwords |
 | golang.org/x/sys | 0.51.0 | BSD-3-Clause | Windows service |
-| golang.org/x/text | 0.45.0 | BSD-3-Clause | Umlauts and accents in login names |
+| golang.org/x/text | 0.45.0 | BSD-3-Clause | Umlauts and accents in login names, language tags and numbers |
+| github.com/nicksnyder/go-i18n/v2 | 2.7.0 | MIT | Language files with plural forms |
 
 The font [Barlow](https://github.com/jpt/barlow) in `internal/web/static/fonts` has the SIL Open Font License 1.1
 ([OFL.txt](../internal/web/static/fonts/OFL.txt)). The icons were drawn for this project.

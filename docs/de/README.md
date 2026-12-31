@@ -113,8 +113,8 @@ ausschalten. Ausserhalb der Ziel-OU ändert das Programm nichts. Mehr dazu in [a
 `C:\ProgramData\SurrwerkTickets\config.toml` enthält nur, was das Programm zum Start braucht: Adresse, Datenbank,
 Protokoll, Schlüssel und Sprache. Vorlage ist [config.example.toml](../../config.example.toml). Alles andere steht in der Administration.
 
-Die Oberfläche ist englisch oder deutsch: `language` unter `[interface]` in dieser Datei setzen oder in der Administration unter
-«Sprache» wählen. Die Wahl in der Administration hat Vorrang. [Mehr](admin.md#sprache)
+Seiten erscheinen in der Sprache des Browsers, deutsch oder englisch, oder wie im Profil gewählt. [Weitere Sprachen](uebersetzungen.md)
+brauchen keine Programmierung. [Mehr](admin.md#sprache)
 
 | Option | Wirkung |
 |---|---|

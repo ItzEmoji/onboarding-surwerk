@@ -48,6 +48,7 @@ Welcher Test welches Element abdeckt, steht in [prozess.md](prozess.md).
 | 16 | Seiten für Anmeldung, About, Single Sign-on und SCIM im Demo-Modus | vollständig und lesbar | wie erwartet | 30.12.2026 |
 | 17 | Deutsche Seiten im Demo-Modus: Sprache, Benutzer, Vorgang und Ticket hell, Ticketliste und Board dunkel, Anmeldung | deutsch, nichts abgeschnitten | wie erwartet | 30.12.2026 |
 | 18 | Programm mit MySQL und `config.toml`: `language` ist `de`, fehlt, `fr`; danach `en` mit Deutsch als Wahl in der Datenbank | deutsch, englisch, mit Begründung abgelehnt; deutsch | wie erwartet | 30.12.2026 |
+| 19 | Demo mit einer künstlichen Zusatzsprache, deren Texte etwa um die Hälfte länger sind, 1280 und 768 px; `locale new` und `locale check` | nichts abgeschnitten oder überlagert; leere Datei: alle Texte fehlen, keiner fehlerhaft | Aufgabenspalte im Vorgang war zu schmal, korrigiert; sonst wie erwartet | 31.12.2026 |
 
 ## Noch offen
 
