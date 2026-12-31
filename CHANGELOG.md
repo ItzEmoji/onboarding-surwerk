@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.5.0](https://github.com/ItzEmoji/onboarding-surwerk/compare/v0.4.0...v0.5.0) (2026-12-31)
+
+
+### Features
+
+* **api:** make every action of the interface possible through the API ([c39a33f](https://github.com/ItzEmoji/onboarding-surwerk/commit/c39a33fe022c91e35ed813ad127ac80ac7da1e81))
+* **api:** make every action of the interface possible through the API ([17b1d6a](https://github.com/ItzEmoji/onboarding-surwerk/commit/17b1d6af3036beceecf13f8a37ca304cfb5a286b))
+* **config:** preview changes and move password rules to config.toml ([2518bb4](https://github.com/ItzEmoji/onboarding-surwerk/commit/2518bb43639ce78aaaaeea897fca45ca0148e690))
+* **config:** preview changes and move password rules to config.toml ([fe9341e](https://github.com/ItzEmoji/onboarding-surwerk/commit/fe9341ee6260ca5f85ebc4d45d5ac26c470cf010))
+* **installer:** install everything with one script ([8bb3eb8](https://github.com/ItzEmoji/onboarding-surwerk/commit/8bb3eb83e39c7195c06d516f796bce5b9373f9b2))
+* **installer:** install everything with one script ([1b7b8a8](https://github.com/ItzEmoji/onboarding-surwerk/commit/1b7b8a81d16a3d8605022c66460b30a7647a352d))
+* **installer:** keep the manual installation ([3bd78e4](https://github.com/ItzEmoji/onboarding-surwerk/commit/3bd78e498849135d7dd24fc0b7f7efdbee5bd0da))
+* **installer:** replace the setup scripts and publish the MSI ([20b565b](https://github.com/ItzEmoji/onboarding-surwerk/commit/20b565bbfac7f3bba18a8a749175488269ca8af5))
+* **metrics:** count what the program does for Prometheus ([c8d8071](https://github.com/ItzEmoji/onboarding-surwerk/commit/c8d8071cc45e6f05a08fed2edb5a1ba1ac03231c))
+* **ps:** point to the first-run setup after the installation ([5a9ce15](https://github.com/ItzEmoji/onboarding-surwerk/commit/5a9ce15fddc6030389144c24a3be476cd80f38e2))
+* **texts:** move every text into language files ([1efa602](https://github.com/ItzEmoji/onboarding-surwerk/commit/1efa602a6438391c4a13296f1001ee8d300b06d0))
+* **texts:** move every text into language files ([24af4ca](https://github.com/ItzEmoji/onboarding-surwerk/commit/24af4ca768273b3e10a2de2d72780d19cc86d4bf))
+* **web:** first-run setup in the browser ([b504524](https://github.com/ItzEmoji/onboarding-surwerk/commit/b504524e8160cfc1817ec61af420d0d7c35a93a6))
+* **web:** open About in a window above the page ([6efd0d5](https://github.com/ItzEmoji/onboarding-surwerk/commit/6efd0d57410bb01fb46455c6caf6a2f5636d8241))
+* **web:** open About in a window above the page ([ef7bc36](https://github.com/ItzEmoji/onboarding-surwerk/commit/ef7bc369fef95109bcefdb179cfe59258128f8d5))
+* **web:** set up a new installation in the browser ([010eb17](https://github.com/ItzEmoji/onboarding-surwerk/commit/010eb17a889f129106b7fde7f27616665be983e5))
+* **web:** try out the API at /api/docs ([b8f5e91](https://github.com/ItzEmoji/onboarding-surwerk/commit/b8f5e91d7fe6b2a28d335a41b65e826ac5609af6))
+* **web:** try out the API at /api/docs ([fb6ee5b](https://github.com/ItzEmoji/onboarding-surwerk/commit/fb6ee5bc963b42a44c60ebf1dbe6d8dbf530b631))
+
+
+### Bug Fixes
+
+* **installer:** protect the data folder before the service exists ([b90a550](https://github.com/ItzEmoji/onboarding-surwerk/commit/b90a55052ca089b8fc3becc1dfa31c14c8ca771a))
+
 ## [0.4.0](https://github.com/ItzEmoji/onboarding-surwerk/compare/v0.3.0...v0.4.0) (2026-12-30)
 
 
