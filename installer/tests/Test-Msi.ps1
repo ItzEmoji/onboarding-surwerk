@@ -54,10 +54,13 @@ $access = (Get-Acl $data).Access.IdentityReference.Value
 Assert-That "only administrators, SYSTEM and the service have access: $($access -join ', ')" (
     $access.Count -eq 3 -and $access -contains 'BUILTIN\Administrators' -and $access -contains 'NT SERVICE\SurrwerkTickets')
 
-'Repair'
+'Repair, with the file in another folder than before'
+$moved = Join-Path (New-Item -ItemType Directory (Join-Path $env:RUNNER_TEMP 'moved')) (Split-Path $Old -Leaf)
+Move-Item $Old $moved
+$Old = $moved
 Stop-Service SurrwerkTickets
 Remove-Item $program
-Invoke-Msi "/fa `"$Old`""
+Invoke-Msi "/fav `"$Old`""
 Assert-That 'the program is back' (Test-Path $program)
 Assert-Running '0.0.1'
 

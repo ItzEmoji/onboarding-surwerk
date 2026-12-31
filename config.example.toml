@@ -4,7 +4,7 @@
 [server]
 listen = "127.0.0.1:8080"
 # To let other computers in, set both files and listen = ":8443". Without HTTPS, only this computer has access.
-# New-WebCertificate.ps1 does all of this.
+# "surrwerk-tickets.exe certificate FOLDER NAME" creates both files.
 tls_cert = ""
 tls_key = ""
 

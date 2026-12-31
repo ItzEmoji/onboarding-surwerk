@@ -2,7 +2,7 @@
 
 > Deutsche Fassung. Verbindlich ist die [englische Fassung](../admin.md). Beschriftungen stehen so da, wie sie die deutsche Oberfläche zeigt. Die Bilder zeigen die englische Oberfläche.
 
-Die Installation steht im [README](README.md#installation-auf-windows-server-2025).
+Die Installation steht in [installation.md](installation.md).
 
 ## Einstellungen
 
@@ -77,7 +77,9 @@ zum Beispiel `https://seccdn.libravatar.org/avatar/`. Nach dem Ausschalten versc
 
 ## Active Directory
 
-1. `Initialize-LabDirectory.ps1` richtet OU, Gruppen und Dienstkonto ein und zeigt die Werte für die Einstellungen.
+Das Installationsprogramm kann alles einrichten und trägt die Werte selbst ein. Von Hand:
+
+1. OU, Gruppen der Rollenprofile und ein Dienstkonto mit Rechten nur auf dieser OU erstellen.
 2. Werte eintragen, bei einem selbst signierten Zertifikat auch die CA-Datei. **Verbindung testen** prüft Anmeldung und Rechte, ohne etwas zu ändern.
 3. Simulationsmodus ausschalten.
 
@@ -108,24 +110,20 @@ neu. Offene Vorgänge und Wartezeiten stehen in der Datenbank und laufen nach ei
 Ereignisanzeige unter «Anwendung». Die Protokolldatei wächst; bei gestopptem Dienst darf sie gelöscht werden. IBANs und
 Passwörter stehen nie darin.
 
-> **Von 0.2 oder älter:** Mit `listen = ":8080"` und ohne Zertifikat startet das Programm nicht mehr. Zuerst
-> `New-WebCertificate.ps1` ausführen. Die neue Adresse ist `https://<server>:8443`.
-
-**Aktualisieren:** Datenbank sichern, dann `Install-TicketService.ps1 -Source <neue surrwerk-tickets.exe>`. Tabellen passt das
-Programm beim Start an. Die vorherige Version bleibt als `surrwerk-tickets.alt.exe` liegen.
-
-**Entfernen:** `Uninstall-TicketService.ps1`. Datenbank und Konfiguration bleiben erhalten.
+**Aktualisieren, reparieren und entfernen:** siehe [installation.md](installation.md#aktualisieren). Rollenprofile einer früheren Version mit
+deutschen Gruppennamen wie `GG_Buero` bleiben gültig: Das Programm benennt nie Gruppen um.
 
 ## HTTPS
 
 Das Programm bietet HTTPS selbst an. Ohne Zertifikat nimmt es nur Verbindungen vom Server selbst an; bei jeder anderen
 Adresse startet es nicht und nennt die Lösung.
 
-- **Labor:** `New-WebCertificate.ps1` erstellt ein selbst signiertes Zertifikat und passt `config.toml` an. Browser warnen, bis
-  `web.pem` auf den Computern ein vertrauenswürdiges Stammzertifikat ist, zum Beispiel über eine Gruppenrichtlinie.
+- **Vom Installationsprogramm:** ein selbst signiertes Zertifikat für zwei Jahre. Browser warnen, bis `web.pem` auf den Computern ein
+  vertrauenswürdiges Stammzertifikat ist, zum Beispiel über eine Gruppenrichtlinie. **Repair** erneuert es, wenn weniger als 30 Tage bleiben.
+- **Selbst signiert, von Hand:** `surrwerk-tickets.exe certificate C:\ProgramData\SurrwerkTickets srv01.surrwerk.local` schreibt `web.pem` und `web.key`.
 - **Eigene Zertifizierungsstelle:** `tls_cert` und `tls_key` auf PEM-Dateien setzen, die das Dienstkonto lesen darf, und `listen = ":8443"`.
 
-Nach einer Änderung den Dienst neu starten. Ein Zertifikat erneuert sich nicht selbst: `New-WebCertificate.ps1 -Force` erstellt ein neues.
+Nach einer Änderung den Dienst neu starten. Ein Zertifikat einer anderen Stelle ersetzt das Installationsprogramm nie; es meldet nur, wenn es abläuft.
 
 ## Sicherung
 
@@ -153,5 +151,5 @@ Copy-Item E:\Schluessel\config.toml C:\ProgramData\SurrwerkTickets\
 Start-Service SurrwerkTickets
 ```
 
-Auf einem neuen Server zuerst `config.toml` zurückkopieren und dann `Initialize-Database.ps1` ausführen: Das Skript übernimmt
-das Passwort aus der Datei. Zeitereignisse, deren Termin inzwischen vorbei ist, lösen nach dem Start sofort aus.
+Auf einem neuen Server zuerst [installieren](installation.md). Dann die Datenbank wiederherstellen und nur `secret_key` aus der alten `config.toml` in die neue
+übernehmen, weil die neue Datenbank ein anderes Passwort hat. Zeitereignisse, deren Termin inzwischen vorbei ist, lösen nach dem Start sofort aus.

@@ -18,6 +18,29 @@ Deutsche Dokumentation: [docs/de/README.md](docs/de/README.md)
 |---|---|
 | ![Ticket list, light](docs/images/my-tickets.png) | ![Ticket list, dark](docs/images/my-tickets-dark.png) |
 
+## Installation
+
+On a Windows Server 2025. **Create a snapshot of the VM first.** Everything else, such as MySQL and the certificate, is installed for you.
+
+**With the script**
+
+1. Download `install.ps1` from the [latest release](https://github.com/ItzEmoji/onboarding-surwerk/releases/latest).
+2. Open PowerShell in that folder and run `Unblock-File .\install.ps1`, then `.\install.ps1`.
+3. Choose **Install** and answer the questions. Enter takes the suggestion.
+4. Read the plan and confirm it.
+5. The browser opens. Follow the [first-run setup](docs/first-run-setup.md).
+
+**With the MSI**
+
+1. Download `SurrwerkTickets-<version>.msi` from the [latest release](https://github.com/ItzEmoji/onboarding-surwerk/releases/latest) and [compare its checksum](docs/installation.md#is-the-file-genuine).
+2. Double-click it and follow the pages. Leave **Continue setup** selected at the end.
+3. Continue with step 3 above.
+
+**By hand:** the archive contains a script for every step, see [Manual installation](docs/installation.md#manual-installation).
+
+The installer also checks, repairs, updates and uninstalls. [docs/installation.md](docs/installation.md) describes every question, the
+installation without internet or without questions, and what is created where.
+
 ## Try it in one minute
 
 Demo mode needs neither MySQL nor Active Directory nor a configuration:
@@ -26,7 +49,7 @@ Demo mode needs neither MySQL nor Active Directory nor a configuration:
 ./surrwerk-tickets.exe --demo
 ```
 
-Then open <http://127.0.0.1:8080> and sign in as `admin` with the password `demo`. The program prints the users of the
+The program is in the `.zip` of the release. Then open <http://127.0.0.1:8080> and sign in as `admin` with the password `demo`. The program prints the users of the
 other teams when it starts. All data is lost when it stops. [docs/demo.md](docs/demo.md) is the script for a presentation.
 
 ## Features
@@ -62,48 +85,6 @@ flowchart LR
 ```
 
 [docs/plan.md](docs/plan.md) describes the folders, [docs/decisions.md](docs/decisions.md) the important decisions.
-
-## Installation on Windows Server 2025
-
-**Requirements:** MySQL 8.4 LTS, PowerShell 7.0 or later, and for Active Directory a domain controller with LDAPS.
-Microsoft no longer updates PowerShell 7.0 itself; the scripts also run on later versions.
-
-> **Create a snapshot of the VM first.** The scripts in `powershell/setup` change the server. `Get-Help <script> -Full`
-> describes what each one changes, and `-WhatIf` shows it without doing anything. All of them can run several times, and
-> none deletes data or AD objects.
-
-Unpack the release archive and open PowerShell 7 as administrator in the unpacked folder:
-
-```powershell
-Get-ChildItem -Recurse *.ps1 | Unblock-File
-
-# 1. Check what is missing. Changes nothing.
-./powershell/setup/Test-Prerequisites.ps1 | Format-Table -Wrap
-
-# 2. Database, user and config.toml with random passwords
-./powershell/setup/Initialize-Database.ps1
-
-# 3. HTTPS: certificate, key and the entries in config.toml
-./powershell/setup/New-WebCertificate.ps1
-
-# 4. Service, permissions and firewall rule
-./powershell/setup/Install-TicketService.ps1
-
-```
-
-Then open `https://<server>:8443` in a browser **on the server**. The [first-run setup](docs/first-run-setup.md) asks for the
-code in `C:\ProgramData\SurrwerkTickets\setup-code.txt` and creates the administrator, departments and first users.
-For practice, Administration → Demo creates sample data.
-
-**Connect Active Directory** (optional, on the domain controller):
-
-```powershell
-./powershell/setup/Initialize-LdapsCertificate.ps1   # only if LDAPS is missing
-./powershell/setup/Initialize-LabDirectory.ps1       # OU, groups and service account with rights on this OU only
-```
-
-Enter the printed values in Administration → Active Directory, select **Test connection**, then switch simulation mode
-off. The program changes nothing outside the target OU. [docs/admin.md](docs/admin.md) has the details.
 
 ## Configuration
 
@@ -162,7 +143,7 @@ You only need Go in the version from [go.mod](go.mod).
 | Check the API description | `make check-api` | `go test -count=1 -run TestOpenAPI ./internal/web` |
 | Build the program | `make build` | `go build -o out/surrwerk-tickets.exe ./cmd/surrwerk-tickets` |
 | Build the release archive | `make dist-all` | `go run ./tools/dist` |
-| Check the scripts | | `Invoke-Pester powershell/tests` (Pester 5) |
+| Check the scripts and the installer | | `Invoke-Pester powershell/tests, installer/tests` (Pester 5) |
 
 `make test` also looks for data races. That needs a C compiler and therefore mostly runs in CI. Two groups of tests are
 off without environment variables:
@@ -172,7 +153,8 @@ off without environment variables:
 
 **Workflow:** one branch per subtask, signed commits after [Conventional Commits](https://www.conventionalcommits.org/),
 a pull request, and a merge commit after green checks. From these, release-please maintains a pull request with the
-version and the changelog. Merging it creates the release with the archive and its checksum.
+version and the changelog. Merging it creates the release with MSI, `install.ps1`, archive and checksums.
+The checks install the program for real on a throwaway Windows Server of GitHub, with MySQL but without Active Directory.
 
 - In the repository settings, Actions → General → "Allow GitHub Actions to create and approve pull requests" must be on.
 - The workflow uses the built-in `GITHUB_TOKEN`. The checks may therefore not start by themselves on the release pull request.
@@ -182,7 +164,7 @@ version and the changelog. Merging it creates the release with the archive and i
 | Problem | Solution |
 |---|---|
 | The service does not start | Event Viewer → Windows Logs → Application, source `SurrwerkTickets`; then `surrwerk.log`. Often MySQL is not running yet; Windows tries again. |
-| `… reachable from the network without HTTPS` | Run `New-WebCertificate.ps1`, or set `listen = "127.0.0.1:8080"` to use it on the server only. |
+| `… reachable from the network without HTTPS` | Create a certificate with `surrwerk-tickets.exe certificate <folder> <name>` and enter both files in `config.toml`, or set `listen = "127.0.0.1:8080"` to use it on the server only. |
 | `port … is in use` | Demo: `--port 8090`. Service: change `listen` in `config.toml` and restart the service. |
 | A script is blocked | `Get-ChildItem -Recurse *.ps1 \| Unblock-File` |
 | A script reports 403 | Call from another computer: allow the address in Administration → API. |
@@ -202,6 +184,7 @@ version and the changelog. Merging it creates the release with the archive and i
 
 | Document | Content |
 |---|---|
+| [installation.md](docs/installation.md) | Install, update, repair, uninstall, troubleshooting |
 | [process.md](docs/process.md) | Every BPMN element with its German label, English title, implementation and test |
 | [user-guide.md](docs/user-guide.md) | Guide for every role |
 | [api.md](docs/api.md) | API tokens, permissions, use from scripts |

@@ -1,6 +1,6 @@
 # Administration guide
 
-The [README](../README.md#installation-on-windows-server-2025) describes the installation.
+[installation.md](installation.md) describes the installation.
 
 ## Settings
 
@@ -74,7 +74,9 @@ If you switch it off, the pictures disappear within ten minutes.
 
 ## Active Directory
 
-1. `Initialize-LabDirectory.ps1` sets up the OU, groups and service account and prints the values for the settings.
+The installer can set all of this up and enters the values itself. By hand:
+
+1. Create an OU, the groups of the role profiles and a service account with rights on this OU only.
 2. Enter the values, and the CA file for a self-signed certificate. **Test connection** checks the sign-in and the rights without changing anything.
 3. Switch simulation mode off.
 
@@ -105,25 +107,20 @@ failure. Open cases and timers are in the database and continue after a restart.
 Viewer under "Application". The log file grows; you may delete it while the service is stopped. It never contains IBANs or
 passwords.
 
-> **Updating from 0.2 or earlier:** the program no longer starts with `listen = ":8080"` and without a certificate. Run
-> `New-WebCertificate.ps1` first. The address changes to `https://<server>:8443`.
-
-**Update:** back up the database, then run `Install-TicketService.ps1 -Source <new surrwerk-tickets.exe>`. The program
-adapts the tables when it starts. The previous version stays as `surrwerk-tickets.alt.exe`. If role profiles from an
-earlier version use German group names such as `GG_Buero`, they stay valid: the program never renames groups.
-
-**Remove:** `Uninstall-TicketService.ps1`. The database and the configuration are kept.
+**Update, repair and remove:** see [installation.md](installation.md#update). If role profiles from an earlier version use German group
+names such as `GG_Buero`, they stay valid: the program never renames groups.
 
 ## HTTPS
 
 The program serves HTTPS itself. Without a certificate, it only accepts connections from the server itself; with any other
 address, it refuses to start and names the solution.
 
-- **Lab:** `New-WebCertificate.ps1` creates a self-signed certificate and changes `config.toml`. Browsers warn until
-  `web.pem` is a trusted root certificate on the computers, for example through a group policy.
+- **From the installer:** a self-signed certificate for two years. Browsers warn until `web.pem` is a trusted root certificate on the
+  computers, for example through a group policy. **Repair** renews it when less than 30 days are left.
+- **Self-signed, by hand:** `surrwerk-tickets.exe certificate C:\ProgramData\SurrwerkTickets srv01.surrwerk.local` writes `web.pem` and `web.key`.
 - **Own certification authority:** set `tls_cert` and `tls_key` to PEM files that the service account may read, and `listen = ":8443"`.
 
-Restart the service after a change. A certificate does not renew itself: `New-WebCertificate.ps1 -Force` creates a new one.
+Restart the service after a change. The installer never replaces a certificate of another authority; it only reports when it ends.
 
 ## Backup
 
@@ -151,5 +148,5 @@ Copy-Item E:\Keys\config.toml C:\ProgramData\SurrwerkTickets\
 Start-Service SurrwerkTickets
 ```
 
-On a new server, copy `config.toml` back first and then run `Initialize-Database.ps1`: the script takes the password from
-the file. Timers whose time has passed trigger at once after the start.
+On a new server, [install](installation.md) first. Then restore the database and copy only `secret_key` from the old `config.toml` into the new one,
+because the new database has another password. Timers whose time has passed trigger at once after the start.

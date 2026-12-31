@@ -9,7 +9,7 @@ import (
 	"golang.org/x/sys/windows/svc/eventlog"
 )
 
-// serviceName is also used in powershell/setup/Install-TicketService.ps1.
+// serviceName is also used in installer/msi/Package.wxs and installer/modules/Common.ps1.
 const serviceName = "SurrwerkTickets"
 
 // runAsService runs start under the control of Windows if the service manager

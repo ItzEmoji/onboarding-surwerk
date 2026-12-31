@@ -18,6 +18,29 @@ Active Directory, und jeder Austritt endet mit einem Nachweis.
 |---|---|
 | ![Ticketliste, hell](../images/my-tickets.png) | ![Ticketliste, dunkel](../images/my-tickets-dark.png) |
 
+## Installation
+
+Auf einem Windows Server 2025. **Vorher einen Snapshot der VM erstellen.** Alles andere, etwa MySQL und das Zertifikat, wird installiert.
+
+**Mit dem Skript**
+
+1. `install.ps1` vom [neusten Release](https://github.com/ItzEmoji/onboarding-surwerk/releases/latest) herunterladen.
+2. PowerShell in diesem Ordner öffnen und `Unblock-File .\install.ps1`, dann `.\install.ps1` ausführen.
+3. **Install** wählen und die Fragen beantworten. Enter übernimmt den Vorschlag.
+4. Den Plan lesen und bestätigen.
+5. Der Browser öffnet sich. Der [Ersteinrichtung](ersteinrichtung.md) folgen.
+
+**Mit dem MSI**
+
+1. `SurrwerkTickets-<Version>.msi` vom [neusten Release](https://github.com/ItzEmoji/onboarding-surwerk/releases/latest) herunterladen und [die Prüfsumme vergleichen](installation.md#ist-die-datei-echt).
+2. Doppelklicken und den Seiten folgen. Am Ende **Continue setup** ausgewählt lassen.
+3. Oben bei Schritt 3 weiterfahren.
+
+**Von Hand:** Das Archiv enthält ein Skript für jeden Schritt, siehe [Manuelle Installation](installation.md#manuelle-installation).
+
+Das Installationsprogramm prüft, repariert, aktualisiert und deinstalliert. [installation.md](installation.md) beschreibt jede Frage, die
+Installation ohne Internet oder ohne Fragen und was wo entsteht.
+
 ## In einer Minute ausprobieren
 
 Der Demo-Modus braucht weder MySQL noch Active Directory noch eine Konfiguration:
@@ -64,48 +87,6 @@ flowchart LR
 
 Die Ordner sind in [plan.md](plan.md) beschrieben, die wichtigen Entscheidungen in
 [entscheidungen.md](entscheidungen.md).
-
-## Installation auf Windows Server 2025
-
-**Voraussetzungen:** MySQL 8.4 LTS, PowerShell 7.0 oder neuer, für das Active Directory ein Domänencontroller mit LDAPS.
-PowerShell 7.0 selbst erhält von Microsoft keine Updates mehr; die Skripte laufen auch auf neueren Versionen.
-
-> **Vorher einen Snapshot der VM erstellen.** Die Skripte in `powershell/setup` ändern den Server. Jedes beschreibt mit
-> `Get-Help <Skript> -Full`, was es ändert, und zeigt es mit `-WhatIf`, ohne etwas zu tun. Alle können mehrmals laufen,
-> keines löscht Daten oder AD-Objekte.
-
-Das Release-Archiv entpacken, PowerShell 7 als Administrator im entpackten Ordner öffnen:
-
-```powershell
-Get-ChildItem -Recurse *.ps1 | Unblock-File
-
-# 1. Prüfen, was fehlt. Ändert nichts.
-./powershell/setup/Test-Prerequisites.ps1 | Format-Table -Wrap
-
-# 2. Datenbank, Benutzer und config.toml mit zufälligen Passwörtern
-./powershell/setup/Initialize-Database.ps1
-
-# 3. HTTPS: Zertifikat, Schlüssel und Einträge in config.toml
-./powershell/setup/New-WebCertificate.ps1
-
-# 4. Dienst, Rechte und Firewall-Regel
-./powershell/setup/Install-TicketService.ps1
-
-```
-
-Danach `https://<server>:8443` in einem Browser **auf dem Server** öffnen. Die [Ersteinrichtung](ersteinrichtung.md) fragt nach
-dem Code in `C:\ProgramData\SurrwerkTickets\setup-code.txt` und legt Administrator, Abteilungen und erste Benutzer an. Zum
-Üben legt Administration → Demo Beispieldaten an.
-
-**Active Directory anbinden** (freiwillig, auf dem Domänencontroller):
-
-```powershell
-./powershell/setup/Initialize-LdapsCertificate.ps1   # nur, falls LDAPS noch fehlt
-./powershell/setup/Initialize-LabDirectory.ps1       # OU, Gruppen und Dienstkonto mit Rechten nur auf dieser OU
-```
-
-Die ausgegebenen Werte unter Administration → Active Directory eintragen, **Verbindung testen**, dann den Simulationsmodus
-ausschalten. Ausserhalb der Ziel-OU ändert das Programm nichts. Mehr dazu in [admin.md](admin.md).
 
 ## Konfiguration
 
@@ -165,7 +146,7 @@ Es braucht nur Go in der Version aus [go.mod](../../go.mod).
 | API-Beschreibung prüfen | `make check-api` | `go test -count=1 -run TestOpenAPI ./internal/web` |
 | Programm bauen | `make build` | `go build -o out/surrwerk-tickets.exe ./cmd/surrwerk-tickets` |
 | Release-Archiv bauen | `make dist-all` | `go run ./tools/dist` |
-| Skripte prüfen | | `Invoke-Pester powershell/tests` (Pester 5) |
+| Skripte und Installationsprogramm prüfen | | `Invoke-Pester powershell/tests, installer/tests` (Pester 5) |
 
 `make test` sucht zusätzlich nach gleichzeitigen Zugriffen. Das braucht einen C-Compiler und läuft deshalb vor allem in CI.
 Zwei Gruppen von Tests sind ohne Umgebungsvariablen ausgeschaltet:
@@ -175,7 +156,8 @@ Zwei Gruppen von Tests sind ohne Umgebungsvariablen ausgeschaltet:
 
 **Ablauf:** ein Branch pro Teilaufgabe, signierte Commits nach [Conventional Commits](https://www.conventionalcommits.org/de/),
 Pull Request, Merge-Commit nach grünen Prüfungen. Daraus pflegt release-please einen Pull Request mit Version und
-Änderungsliste. Wird er gemergt, entsteht das Release mit Archiv und Prüfsumme.
+Änderungsliste. Wird er gemergt, entsteht das Release mit MSI, `install.ps1`, Archiv und Prüfsummen.
+Die Prüfungen installieren das Programm wirklich, auf einem Wegwerf-Server von GitHub mit MySQL, aber ohne Active Directory.
 
 - In den Einstellungen des Repositorys muss unter Actions → General «Allow GitHub Actions to create and approve pull requests» eingeschaltet sein.
 - Der Workflow verwendet das eingebaute `GITHUB_TOKEN`. Auf dem Release-Pull-Request starten die Prüfungen deshalb möglicherweise nicht von selbst.
@@ -185,7 +167,7 @@ Pull Request, Merge-Commit nach grünen Prüfungen. Daraus pflegt release-please
 | Problem | Lösung |
 |---|---|
 | Dienst startet nicht | Ereignisanzeige → Windows-Protokolle → Anwendung, Quelle `SurrwerkTickets`; danach `surrwerk.log`. Oft läuft MySQL noch nicht; Windows versucht es erneut. |
-| `… reachable from the network without HTTPS` | `New-WebCertificate.ps1` ausführen, oder mit `listen = "127.0.0.1:8080"` nur auf dem Server verwenden. |
+| `… reachable from the network without HTTPS` | Mit `surrwerk-tickets.exe certificate <Ordner> <Name>` ein Zertifikat erstellen und beide Dateien in `config.toml` eintragen, oder mit `listen = "127.0.0.1:8080"` nur auf dem Server verwenden. |
 | `port … is in use` | Demo: `--port 8090`. Dienst: `listen` in `config.toml` ändern und Dienst neu starten. |
 | Skript ist blockiert | `Get-ChildItem -Recurse *.ps1 \| Unblock-File` |
 | Skript meldet 403 | Aufruf von einem anderen Computer: Adresse unter Administration → API freigeben. |
@@ -205,6 +187,7 @@ Pull Request, Merge-Commit nach grünen Prüfungen. Daraus pflegt release-please
 
 | Dokument | Inhalt |
 |---|---|
+| [installation.md](installation.md) | Installieren, aktualisieren, reparieren, deinstallieren, Fehlerbehebung |
 | [prozess.md](prozess.md) | jedes BPMN-Element mit Umsetzung und Test, Vereinfachungen |
 | [benutzerhandbuch.md](benutzerhandbuch.md) | Anleitung für jede Rolle |
 | [api.md](api.md) | API-Tokens, Berechtigungen, Verwendung in Skripten |

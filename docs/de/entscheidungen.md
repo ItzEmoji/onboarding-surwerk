@@ -89,6 +89,14 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 81 | Die Einrichtung bewahrt ihre Antworten als einen verschlüsselten Entwurf auf. Erst der letzte Schritt wendet sie an: zuerst `config.toml`, dann alles andere in einer Transaktion. | Ein Neustart verliert nichts, und eine abgebrochene Einrichtung hinterlässt nichts. Lässt sich die Datei nicht schreiben, wurde nichts geändert. |
 | 82 | Die Einrichtung ist nur vom Server aus erreichbar und verlangt einen Einmalcode aus einer geschützten Datei. Eine Markierung in der Datenbank schliesst sie endgültig. | Sonst könnte der erste Besucher im Netzwerk Administrator werden. Der Code beweist den Zugriff auf den Server ohne ein Passwort, das jemand vorher wählen müsste. |
 | 83 | Das Installationsprogramm übergibt den Code hinter `#` in der Adresse. | Diesen Teil senden Browser nie an einen Server, er steht also in keinem Protokoll. |
+| 84 | Das MSI installiert nur Programm und Dienst. PowerShell-Module machen alles andere, und beide Wege verwenden dasselbe `install.ps1`. | So kennt Windows das Programm für Reparatur, Aktualisierung und Deinstallation. Ein Fehler mit MySQL oder Active Directory in einem MSI wäre schwer zu verstehen und rückgängig zu machen. |
+| 85 | Die `Test`-Funktion eines Moduls beschreibt, was nicht stimmt. Plan, Status und Reparatur entstehen aus dieser einen Liste. | Was der Plan zeigt und was geschieht, kann nicht abweichen, und ein zweiter Lauf findet nichts zu tun. |
+| 86 | `install-state.json` hält fest, was das Installationsprogramm erstellt hat. | Die Deinstallation entfernt nur das. Eine Datenbank oder ein Zertifikat, das schon da war, bleibt. |
+| 87 | Der Dienst läuft mit seinem virtuellen Konto `NT SERVICE\SurrwerkTickets`. | Windows verwaltet es ohne Passwort, und es hat ausserhalb seines Ordners keine Rechte. Das Konto für das Active Directory ist ein anderes und steht verschlüsselt in den Einstellungen. |
+| 88 | MySQL wird mit fester Version und Prüfsumme heruntergeladen und ist nicht im MSI enthalten. | Der Release bleibt klein, und die Datei kommt aus der offiziellen Quelle. Eine neue Version von MySQL ist eine Änderung, die geprüft wird. |
+| 89 | Go erstellt das Webzertifikat, nicht PowerShell. | Windows PowerShell 5.1 kann keinen privaten Schlüssel als PEM-Datei schreiben. |
+| 90 | About ist ein natives `<dialog>`, das seinen Inhalt von der Seite `/about` nimmt. | Fokus und Escape übernimmt der Browser. Der Inhalt existiert einmal, und die Seite funktioniert ohne JavaScript. |
+| 91 | Die einzelnen Skripte in `powershell/setup` bleiben neben dem Installationsprogramm. | Wer jeden Schritt selbst machen oder verstehen will, kann weiterhin von Hand installieren. |
 
 ## Möglichkeiten
 

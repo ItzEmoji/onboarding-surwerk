@@ -87,6 +87,14 @@ Decisions with short reasons, the newest at the end. Later decisions can replace
 | 81 | The setup keeps its answers as one encrypted draft. Only the last step applies them: first `config.toml`, then everything else in one transaction. | A restart loses nothing, and an abandoned setup leaves nothing behind. If the file cannot be written, nothing was changed. |
 | 82 | The setup is reachable only from the server and needs a one-time code from a protected file. A marker in the database closes it for good. | Otherwise the first visitor in the network could become administrator. The code proves access to the server without a password that must be chosen before. |
 | 83 | The installer passes the code behind `#` in the address. | Browsers never send this part to a server, so it is in no log. |
+| 84 | The MSI installs only the program and its service. PowerShell modules do everything else, and both ways use the same `install.ps1`. | Windows then knows the program for repair, upgrade and uninstalling. An error with MySQL or Active Directory inside an MSI would be hard to understand and to undo. |
+| 85 | The `Test` function of a module describes what is wrong. Plan, status and repair are made from this one list. | What the plan shows and what happens cannot differ, and a second run finds nothing to do. |
+| 86 | `install-state.json` records what the installer has created. | Uninstalling removes only that. A database or certificate that was there before stays. |
+| 87 | The service runs with its virtual account `NT SERVICE\SurrwerkTickets`. | Windows manages it without a password, and it has no rights outside its folder. The account for Active Directory is another one, stored encrypted in the settings. |
+| 88 | MySQL is downloaded with a pinned version and checksum and not included in the MSI. | The release stays small, and the file comes from its official source. An update of MySQL is a change that is reviewed. |
+| 89 | Go creates the web certificate, not PowerShell. | Windows PowerShell 5.1 cannot write a private key as a PEM file. |
+| 90 | About is a native `<dialog>` that takes its content from the page `/about`. | The browser handles focus and Escape. The content exists once, and the page works without JavaScript. |
+| 91 | The single scripts in `powershell/setup` stay beside the installer. | Whoever wants to do or understand every step alone can still install by hand. |
 
 ## Possibilities
 

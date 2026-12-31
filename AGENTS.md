@@ -48,7 +48,8 @@ so use the plain commands.
 | Renew the licence list after a changed dependency | `go generate ./internal/about` |
 | Renew the file for Power Automate after a change of `openapi.json` | `go run ./tools/connector` |
 | Release archive | `go run ./tools/dist` (**deletes the whole `out/` folder first**) |
-| PowerShell tests | `Invoke-Pester powershell/tests` (needs Pester 5) |
+| PowerShell tests | `Invoke-Pester powershell/tests, installer/tests` (needs Pester 5) |
+| Checksums of `out/` again, after the MSI was added | `go run ./tools/dist checksums` |
 
 **Demo mode** needs no database, AD or configuration. It listens on <http://127.0.0.1:8080> (`--port` changes that) and
 keeps its data in memory. The password of every user is `demo`:
@@ -106,7 +107,8 @@ internal/app connects the parts and runs the background worker
 | `internal/demo` | Sample data for demo mode **and tests** |
 | `internal/calendar`, `iban`, `secret`, `notify`, `config`, `version` | Working days and Swiss time, IBAN check, encryption, outbox and SMTP, `config.toml` with its line editor and diff, version |
 | `migrations` | SQL files, embedded in the binary |
-| `powershell` | Scripts that call the API, `setup/` for the server, `tests/` |
+| `powershell` | Scripts that call the API, `setup/` for the manual installation, `tests/` |
+| `installer` | `install.ps1`, one file per module with `Test`, `Install`, `Repair` and `Uninstall`, `dependencies.json`, `msi/` for WiX, `tests/` |
 | `testdata/ibans.json` | IBAN examples shared by the Go and PowerShell tests |
 | `tools/connector` | Converts `openapi.json` into `docs/connector.swagger.json` for Power Automate; a test compares them |
 | `tools/dist` | Builds the release archive |
@@ -220,8 +222,9 @@ Read [`PRODUCT.md`](PRODUCT.md) and [`DESIGN.md`](DESIGN.md) before you change h
 ### PowerShell
 
 Scripts must run on PowerShell 7.0: no features from later versions. Every script has `#Requires -Version 7.0`,
-comment-based help and, if it changes something, `-WhatIf`. Scripts in `powershell/setup` change a real server. Never run
-them without explicit permission.
+comment-based help and, if it changes something, `-WhatIf`. `installer/` must also run in
+Windows PowerShell 5.1 and contains only ASCII. `install.ps1`, `powershell/setup` and `installer/tests/Test-*.ps1` change a real server. Never run them
+without explicit permission; the job `installer` in CI does it on a throwaway server.
 
 ### Tests
 
@@ -276,6 +279,9 @@ automatically in its group. Check whether it needs its own validation, and descr
 **Change `config.toml` from the program.** Only through `config.File`: `Plan` checks the change and returns the diff without secrets, `Apply` makes the backup
 and writes. A new entry needs a field with a `toml` tag, a line in `config.example.toml` and one in `docs/configuration.md`.
 
+**Change the installer.** Say in `Test-X` what is wrong; plan, status and repair follow from it. Record what `Install-X` creates with `Add-Created`, and remove only that
+in `Uninstall-X`. Modules never ask. Add a simulated test to `installer/tests/Installer.Tests.ps1` and a real check to `Test-Installer.ps1`.
+
 **Add a page.** Add the handler and its route in `pageRoutes` (`server.go`) or `adminRoutes` (`admin.go`), and a template
 that defines `content`. Page handlers require a login, admin routes also the administrator role. Link the page.
 
@@ -315,7 +321,8 @@ and a row in `docs/api-coverage.md`. Tests compare the three. Lists use `writeLi
 | Why was it built this way? | [`docs/decisions.md`](docs/decisions.md): read it before you "fix" something that looks odd |
 | Who are the users, and what matters to them? | [`PRODUCT.md`](PRODUCT.md) |
 | How should it look? | [`DESIGN.md`](DESIGN.md) |
-| How is it installed and operated? | [`README.md`](README.md), [`docs/admin.md`](docs/admin.md) |
+| How is it installed, updated and repaired? | [`docs/installation.md`](docs/installation.md) |
+| How is it operated? | [`docs/admin.md`](docs/admin.md) |
 | How does the first-run setup work? | [`docs/first-run-setup.md`](docs/first-run-setup.md) |
 | How do accounts, sign-in and sessions work? | [`docs/authentication.md`](docs/authentication.md) |
 | How does single sign-on work? | [`docs/entra-id.md`](docs/entra-id.md) |

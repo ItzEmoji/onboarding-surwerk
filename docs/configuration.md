@@ -37,7 +37,7 @@ The first two show what will change before they save, in the way of `git diff`:
 - A value that the program could not start with is refused.
 
 ```powershell
-cd 'C:\Program Files\Surrwerk Tickets'
+cd 'C:\Program Files\SurrwerkTickets'
 .\surrwerk-tickets.exe config set log.level debug --dry-run    # only shows the change
 .\surrwerk-tickets.exe config set log.level debug
 Read-Host 'Password' -MaskInput | .\surrwerk-tickets.exe config set database.password -
@@ -49,6 +49,9 @@ needs PowerShell 7.1; in older versions use the page in the administration.
 
 `settings import` reads settings of the database as a JSON object from the standard input, such as `{"ldap.simulation": "true"}`.
 The installer uses it to pass on its answers.
+
+`config set` takes several pairs of key and value at once. `config get KEY` prints an entry, but no passwords or keys. `config check` tells as JSON whether
+the file is valid, the database answers and tables are outdated.
 
 `config diff OLD-FILE NEW-FILE` compares two files in the same way, also the `my.ini` of MySQL.
 

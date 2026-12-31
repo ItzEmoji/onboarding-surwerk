@@ -1,13 +1,13 @@
 // Command dist puts all files of a release into build/program and packs them
 // into the archive in out/. The MSI is built from the same folder. It is written
-// in Go so that the same command works on Linux and Windows.
+// in Go so that the same command works on Linux and Windows. "dist checksums"
+// only writes the checksums of out/ again.
 package main
 
 import (
 	"archive/zip"
 	"crypto/sha256"
 	"fmt"
-	"io"
 	"io/fs"
 	"log"
 	"os"
@@ -20,6 +20,12 @@ import (
 const program = "build/program" // the content of the later program folder
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "checksums" {
+		if err := writeChecksums("out", "SHA256SUMS"); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	version := os.Getenv("SURRWERK_VERSION")
 	if version == "" {
 		version = "dev"
@@ -58,6 +64,9 @@ func run(version string) error {
 	if err := copyFiles(); err != nil {
 		return err
 	}
+	if err := writeChecksums(program, "files.sha256"); err != nil {
+		return err
+	}
 	if err := writeLicence("LICENSE.md", "build/licence.rtf"); err != nil {
 		return fmt.Errorf("licence for the MSI: %w", err)
 	}
@@ -65,7 +74,11 @@ func run(version string) error {
 	if err := writeArchive(filepath.Join("out", name)); err != nil {
 		return fmt.Errorf("archive: %w", err)
 	}
-	return writeChecksum(filepath.Join("out", name), name)
+	// The release workflow adds the MSI and writes the checksums again.
+	if err := copyFile("installer/install.ps1", "out/install.ps1"); err != nil {
+		return err
+	}
+	return writeChecksums("out", "SHA256SUMS")
 }
 
 // copyFiles adds everything that is delivered beside the program itself.
@@ -75,12 +88,23 @@ func copyFiles() error {
 			return err
 		}
 	}
-	return filepath.WalkDir("powershell", func(path string, entry fs.DirEntry, err error) error {
-		if err != nil || entry.IsDir() || strings.HasSuffix(path, ".Tests.ps1") {
+	for source, target := range map[string]string{"installer/install.ps1": "install.ps1", "installer/dependencies.json": "dependencies.json"} {
+		if err := copyFile(source, filepath.Join(program, target)); err != nil {
 			return err
 		}
-		return copyFile(path, filepath.Join(program, path))
-	})
+	}
+	for source, target := range map[string]string{"installer/modules": "modules", "powershell": "powershell"} {
+		err := fs.WalkDir(os.DirFS(source), ".", func(path string, entry fs.DirEntry, err error) error {
+			if err != nil || entry.IsDir() || strings.HasSuffix(path, ".Tests.ps1") {
+				return err
+			}
+			return copyFile(filepath.Join(source, path), filepath.Join(program, target, path))
+		})
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func copyFile(source, target string) error {
@@ -136,16 +160,22 @@ func writeLicence(source, target string) error {
 	return os.WriteFile(target, []byte(b.String()), 0o644)
 }
 
-func writeChecksum(path, name string) error {
-	file, err := os.Open(path)
+// writeChecksums lists all files of a folder in the format of sha256sum.
+func writeChecksums(folder, list string) error {
+	var b strings.Builder
+	err := fs.WalkDir(os.DirFS(folder), ".", func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() || path == list {
+			return err
+		}
+		data, err := os.ReadFile(filepath.Join(folder, path))
+		if err != nil {
+			return err
+		}
+		_, err = fmt.Fprintf(&b, "%x  %s\n", sha256.Sum256(data), path)
+		return err
+	})
 	if err != nil {
 		return err
 	}
-	defer func() { _ = file.Close() }()
-	hash := sha256.New()
-	if _, err := io.Copy(hash, file); err != nil {
-		return err
-	}
-	line := fmt.Sprintf("%x  %s\n", hash.Sum(nil), name)
-	return os.WriteFile(path+".sha256", []byte(line), 0o644)
+	return os.WriteFile(filepath.Join(folder, list), []byte(b.String()), 0o644)
 }

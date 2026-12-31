@@ -75,3 +75,31 @@ func TestConfigDiff_HidesSecretsOfMySQL(t *testing.T) {
 		t.Errorf("shown:\n%q", shown)
 	}
 }
+
+func TestConfigCommand_ForTheInstaller(t *testing.T) {
+	file := &config.File{Path: filepath.Join(t.TempDir(), "config.toml")}
+	run := func(input string, arguments ...string) string {
+		t.Helper()
+		var output strings.Builder
+		if err := configCommand(strings.NewReader(input), &output, arguments, file, false); err != nil {
+			t.Fatal(err)
+		}
+		return output.String()
+	}
+	if result := run("", "check"); !strings.Contains(result, `"config":"`) || strings.Contains(result, `"config":""`) {
+		t.Errorf("a missing file is not reported: %s", result)
+	}
+	// Windows PowerShell can add a byte order mark and a line break.
+	shown := run("\ufeffs3cret\r\n", "set", "database.password", "-", "database.port", "3307", "log.path", `C:\logs\a.log`)
+	if strings.Contains(shown, "s3cret") {
+		t.Error("the password is visible")
+	}
+	for key, want := range map[string]string{"database.password": "s3cret", "database.port": "3307", "log.path": `C:\logs\a.log`} {
+		if got := strings.TrimSpace(run("", "get", key)); got != want {
+			t.Errorf("%s = %q, want %q", key, got, want)
+		}
+	}
+	if configCommand(nil, &strings.Builder{}, []string{"get", "database.unknown"}, file, false) == nil {
+		t.Error("an unknown entry was accepted")
+	}
+}

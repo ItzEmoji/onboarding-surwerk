@@ -39,6 +39,22 @@ func (m *MySQL) Migrate(ctx context.Context) error {
 	return nil
 }
 
+// Pending returns how many migrations are still missing, without applying them.
+func (m *MySQL) Pending(ctx context.Context) (int, error) {
+	names, err := fs.Glob(migrations.Files, "*.sql")
+	if err != nil {
+		return 0, err
+	}
+	var exists bool
+	if err := m.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM information_schema.tables
+		WHERE table_schema = DATABASE() AND table_name = 'schema_migrations')`).Scan(&exists); err != nil || !exists {
+		return len(names), err
+	}
+	var done int
+	err = m.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM schema_migrations").Scan(&done)
+	return max(0, len(names)-done), err
+}
+
 // apply runs one file. MySQL commits every CREATE TABLE at once, so a failed
 // file cannot be rolled back. The files use IF NOT EXISTS to be repeatable.
 func (m *MySQL) apply(ctx context.Context, name string) error {

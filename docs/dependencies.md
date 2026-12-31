@@ -50,6 +50,20 @@ how to update it.
 `tools/dist` runs [goversioninfo](https://github.com/josephspurrier/goversioninfo) 1.7.0 (MIT) for the file properties of the `.exe`.
 It is not part of the program and not in `go.mod`.
 
+[WiX Toolset](https://wixtoolset.org) 7.0.1 (MS-RL) builds the MSI. Its releases need the acceptance of the Open Source Maintenance Fee agreement, which the
+project file states with `AcceptEula`. The owner accepted it on 31 December 2026; the project has no revenue, so no fee is due.
+
+## Downloaded by the installer
+
+They are not in the release. `installer/dependencies.json` has the version, the official address and the checksum of each file.
+
+| Program | Version | Licence | Purpose |
+|---|---|---|---|
+| [MySQL Community Server](https://dev.mysql.com/downloads/mysql/8.4.html) | 8.4.11 (LTS) | GPL-2.0 | Database |
+| Microsoft Visual C++ Redistributable | 14.52.37029 | Microsoft Software License Terms | Needed by MySQL |
+
+For a new version, change all fields of the entry. The job `installer (server)` downloads both files and checks the checksum and the signature.
+
 ## After a changed dependency
 
 Run `go generate ./internal/about`. It collects the modules of the program with their licence texts for the About page and the
