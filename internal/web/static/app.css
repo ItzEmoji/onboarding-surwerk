@@ -351,6 +351,25 @@ td form { margin-top: .5rem; }
 .example { display: grid; gap: .5rem; justify-items: start; max-width: 60rem; }
 .example pre { width: 100%; margin: 0; padding: 1rem; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); line-height: 1.5; }
 
+/* A new password and its rules */
+.passwordline { display: flex; gap: .5rem; }
+.passwordline input { flex: 1; min-width: 0; }
+.newpassword { display: grid; gap: .6rem; }
+.newpassword .actions { margin-top: 0; }
+.newpassword .actions:not(:has(button:not([hidden]))) { display: none; }
+.rules { list-style: none; margin: .25rem 0 0; padding: 0; }
+.rules li { display: flex; gap: .4rem; }
+.rules .icon { visibility: hidden; color: var(--good-line); }
+.rules .met { color: var(--text); }
+.rules .met .icon { visibility: visible; }
+
+/* Difference of a configuration file */
+.diff { max-width: 60rem; margin: 0; padding: 1rem 0; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); line-height: 1.5; }
+.diff span { display: block; min-width: max-content; padding: 0 1rem; min-height: 1.5em; }
+.diff .added { background: var(--good); color: var(--on-good); }
+.diff .removed { background: var(--bad); color: var(--on-bad); }
+.diff .place, .diff .file { color: var(--text-soft); }
+
 /* Projector */
 @media (min-width: 112rem) { html { font-size: 112.5%; } }
 @media (max-width: 80rem) {

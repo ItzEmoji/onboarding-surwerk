@@ -1,4 +1,4 @@
-// Package onboarding only makes the licence in the root of the repository
+// Package onboarding only makes files in the root of the repository
 // available to the program. A package cannot embed files from a parent folder.
 package onboarding
 
@@ -8,3 +8,8 @@ import _ "embed"
 //
 //go:embed LICENSE.md
 var Licence string
+
+// ConfigExample is the template for a new configuration file.
+//
+//go:embed config.example.toml
+var ConfigExample string

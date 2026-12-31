@@ -5,83 +5,21 @@ import (
 	"errors"
 	"slices"
 	"strings"
-	"unicode"
 
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/password"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
 
-const (
-	minPassword = 12 // characters
-	maxPassword = 72 // bytes, the limit of bcrypt
-)
-
-// commonWords are what remains of the most popular passwords without digits
-// and symbols. "Password2027!" is as easy to guess as "password".
-var commonWords = []string{"", "password", "passwort", "passwd", "kennwort", "motdepasse", "contrasena", "geheim", "secret", "welcome",
-	"willkommen", "bienvenue", "letmein", "iloveyou", "ichliebedich", "admin", "administrator", "root", "user", "guest", "login", "changeme",
-	"default", "test", "testtest", "qwerty", "qwertz", "qwertyuiop", "qwertzuiop", "qwertyuiopasdfghjkl", "asdfgh", "asdfghjkl", "yxcvbnm",
-	"zxcvbnm", "qazwsx", "qazwsxedc", "abc", "abcd", "abcdef", "abcdefgh", "abcdefghijkl", "monkey", "dragon", "football", "baseball",
-	"superman", "batman", "sunshine", "princess", "master", "shadow", "michael", "trustno", "starwars", "whatever", "correcthorsebatterystaple",
-	"sommer", "winter", "fruehling", "herbst", "summer", "spring", "autumn", "schweiz", "switzerland", "zuerich", "surrwerk", "surrwerkag",
-	"surrwerktickets", "onboarding", "offboarding"}
-
-// asLetters undoes the usual replacements: "P4$$w0rd" is "password".
-var asLetters = strings.NewReplacer("0", "o", "1", "i", "3", "e", "4", "a", "5", "s", "7", "t", "@", "a", "$", "s", "!", "i")
-
-func onlyLetters(text string) string {
-	return strings.Map(func(char rune) rune {
-		if unicode.IsLetter(char) {
-			return char
-		}
-		return -1
-	}, text)
-}
-
-// PasswordError says why a new password is not accepted.
-type PasswordError texts.Text
-
-// Error returns the message in English, for the server log.
-func (e PasswordError) Error() string { return e.In(texts.English) }
-
-// In returns the message for the user.
-func (e PasswordError) In(l texts.Language) string { return texts.Text(e).In(l) }
-
-// CheckPassword applies the rules for local passwords. There are no rules
-// about special characters, because length protects better.
-func CheckPassword(username, password string) error {
-	if len([]rune(password)) < minPassword || len(password) > maxPassword {
-		return PasswordError(texts.PasswordLength)
-	}
-	lower := strings.ToLower(password)
-	different := map[rune]bool{}
-	for _, char := range lower {
-		different[char] = true
-	}
-	name := onlyLetters(Name(username))
-	for _, letters := range []string{onlyLetters(lower), onlyLetters(asLetters.Replace(lower)), onlyLetters(asLetters.Replace(strings.TrimRight(lower, "0123456789!?.$*#-_ ")))} {
-		// A word that is repeated is still the same word.
-		for _, word := range append([]string{name}, commonWords...) {
-			if letters == word || word != "" && len(letters) > len(word) && strings.ReplaceAll(letters, word, "") == "" {
-				return PasswordError(texts.PasswordCommon)
-			}
-		}
-	}
-	if len(different) < 5 {
-		return PasswordError(texts.PasswordCommon)
-	}
-	return nil
-}
-
 // HashPassword checks a password and returns its bcrypt hash.
-func HashPassword(username, password string) (string, error) {
-	if err := CheckPassword(username, password); err != nil {
+func HashPassword(username, next string) (string, error) {
+	if err := password.Current().Check(username, next); err != nil {
 		return "", err
 	}
-	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	hash, err := bcrypt.GenerateFromPassword([]byte(next), bcrypt.DefaultCost)
 	return string(hash), err
 }
 
@@ -114,7 +52,7 @@ func (s *Service) ChangePassword(ctx context.Context, id int64, address, current
 		return user, err
 	}
 	if current == next {
-		return user, PasswordError(texts.PasswordUnchanged)
+		return user, password.Error{Phrase: texts.PasswordUnchanged}
 	}
 	hash, err := HashPassword(user.Username, next)
 	if err != nil {

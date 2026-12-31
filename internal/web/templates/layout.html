@@ -117,6 +117,7 @@
   </select>
   {{else if eq $kind "textarea"}}
   <textarea id="f-{{.Name}}" name="{{.Name}}" rows="5" {{if .MaxLength}}maxlength="{{.MaxLength}}"{{end}} {{if .Required}}required{{end}} {{if or .Help $bad}}aria-describedby="{{if $bad}}form-error{{end}} {{if .Help}}h-{{.Name}}{{end}}"{{end}} {{if $bad}}aria-invalid="true"{{end}}>{{.Value}}</textarea>
+  {{else if eq $kind "new-password"}}{{template "newpassword" (newpassword . $bad)}}
   {{else}}
   <input id="f-{{.Name}}" name="{{.Name}}" type="{{$kind}}" value="{{.Value}}" {{if eq .Name "current"}}autocomplete="current-password"{{else if eq $kind "password"}}autocomplete="new-password"{{else}}autocomplete="off"{{end}} {{if .Max}}min="1" max="{{.Max}}"{{end}} {{if .Pattern}}pattern="{{.Pattern}}" title="{{.Rule}}"{{end}} {{if .MinLength}}minlength="{{.MinLength}}"{{end}} {{if .MaxLength}}maxlength="{{.MaxLength}}"{{end}} {{if .Earliest}}min="{{.Earliest}}"{{end}} {{if .Latest}}max="{{.Latest}}"{{end}} {{if .Required}}required{{end}} {{if or .Help $bad}}aria-describedby="{{if $bad}}form-error{{end}} {{if .Help}}h-{{.Name}}{{end}}"{{end}} {{if $bad}}aria-invalid="true"{{end}}>
   {{end}}
@@ -126,16 +127,30 @@
 {{end}}
 {{end}}
 
+{{define "newpassword"}}
+  <div class="newpassword" data-new-password>
+    <div class="passwordline"><input id="f-{{.Field.Name}}" name="{{.Field.Name}}" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="none" {{if .Field.Required}}required{{end}} aria-describedby="{{if .Bad}}form-error {{end}}r-{{.Field.Name}}" {{if .Bad}}aria-invalid="true"{{end}}>
+      <button type="button" data-show data-hide="{{t "password.hide"}}" aria-controls="f-{{.Field.Name}}" hidden>{{t "password.show"}}</button></div>
+    <div class="actions"><button type="button" data-generate hidden>{{t "password.generate"}}</button><button type="button" data-copy-password hidden>{{t "common.copy"}}</button></div>
+    <div id="r-{{.Field.Name}}" class="help">{{t "password.rules_label"}}
+      <ul class="rules" data-met="{{t "password.met"}}" data-unmet="{{t "password.not_met"}}">{{range passwordrules}}<li data-rule="{{.Name}}" {{if eq .Name "length"}}data-min="{{shortest}}"{{end}}>{{template "icon" "done"}}<span>{{t .Text}}{{if eq .Name "common"}} {{t "password.checked_when_saving"}}{{end}}</span> <span class="state hidden"></span></li>{{end}}</ul></div>
+  </div>
+{{end}}
+
+{{define "diff"}}<pre class="diff" tabindex="0" aria-label="{{t "database.diff_label"}}">{{range .}}<span class="{{.Class}}">{{.Text}}
+</span>{{end}}</pre>{{end}}
+
 {{define "avatar"}}{{if .URL}}<img class="avatar" src="{{.URL}}" alt="" width="32" height="32">{{else}}<span class="avatar" aria-hidden="true">{{initials .Name}}</span>{{end}}{{end}}
 {{define "who"}}<span class="who">{{template "avatar" (avatar .Assignee .Picture)}}{{.Assignee}}</span>{{end}}
 
 {{define "password"}}
 {{if .Local}}<form method="post" action="/password" class="stack card">
+  <input type="text" name="username" value="{{.Username}}" autocomplete="username" hidden>
   {{template "fields" .}}
   <button class="primary">{{t "account.change_password"}}</button>
   <p class="help">{{t "layout.you_stay_signed"}}</p>
 </form>
-{{else}}<p>{{t "layout.account_has_no_password"}} {{if eq .Type "domain"}}{{t "layout.change_your_domain_password"}}{{else}}{{t "layout.change_it_where_you_manage"}}{{end}}</p>{{end}}
+{{else}}<p>{{t "layout.account_has_no_password"}} {{if eq .Type "domain"}}{{t "layout.change_your_domain_password"}} {{t "password.domain_rules"}}{{else}}{{t "layout.change_it_where_you_manage"}}{{end}}</p>{{end}}
 {{end}}
 
 {{define "tokens"}}

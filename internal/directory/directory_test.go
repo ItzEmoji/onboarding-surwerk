@@ -44,7 +44,7 @@ func TestLoginName(t *testing.T) {
 
 func TestNewPassword_ContainsEveryClassAndDiffers(t *testing.T) {
 	first := NewPassword()
-	for _, set := range passwordSets {
+	for _, set := range []string{"ABCDEFGHJKLMNPQRSTUVWXYZ", "abcdefghijkmnpqrstuvwxyz", "23456789", "!?+-=%"} {
 		if !strings.ContainsAny(first, set) {
 			t.Errorf("password has no character from %q", set)
 		}

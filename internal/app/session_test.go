@@ -69,17 +69,16 @@ func TestOneTimePassword_MustBeChangedFirst(t *testing.T) {
 	b := open(t, server, "")
 	b.post("/login", url.Values{"username": {"mia.new"}, "password": {"quiet-river-lantern"}}, http.StatusOK, "Somebody else set your current password")
 	b.get("/cases", http.StatusOK, "Somebody else set your current password")
-	change := func(current, next, repeat string, status int, contains string) {
+	change := func(current, next string, status int, contains string) {
 		t.Helper()
-		b.post("/password", url.Values{"current": {current}, "new": {next}, "repeat": {repeat}}, status, contains)
+		b.post("/password", url.Values{"current": {current}, "new": {next}}, status, contains)
 	}
 	const next = "seven green bicycles"
-	change("wrong", next, next, http.StatusUnprocessableEntity, "The current password is wrong")
-	change("quiet-river-lantern", next, "something else", http.StatusUnprocessableEntity, "are different")
-	change("quiet-river-lantern", "Password2027!", "Password2027!", http.StatusUnprocessableEntity, "too easy to guess")
+	change("wrong", next, http.StatusUnprocessableEntity, "The current password is wrong")
+	change("quiet-river-lantern", "Password2027!", http.StatusUnprocessableEntity, "not easy to guess")
 	other := open(t, server, "")
 	other.post("/login", url.Values{"username": {"mia.new"}, "password": {"quiet-river-lantern"}}, http.StatusOK, "")
-	change("quiet-river-lantern", next, next, http.StatusOK, "Your password is changed")
+	change("quiet-river-lantern", next, http.StatusOK, "Your password is changed")
 	b.get("/cases", http.StatusOK, "<h1>Cases</h1>")
 	other.get("/password", http.StatusOK, signInPage)
 }

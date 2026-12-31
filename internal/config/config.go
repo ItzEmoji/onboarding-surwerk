@@ -4,17 +4,18 @@
 package config
 
 import (
-	"bytes"
 	"fmt"
 	"log/slog"
 	"net"
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 
 	"github.com/BurntSushi/toml"
 	"github.com/go-sql-driver/mysql"
 
+	"github.com/ItzEmoji/onboarding-surwerk/internal/password"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/secret"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
@@ -29,6 +30,8 @@ type Config struct {
 	Log       Log       `toml:"log"`
 	Security  Security  `toml:"security"`
 	Interface Interface `toml:"interface"`
+
+	Passwords password.Policy `toml:"password_policy"`
 }
 
 // Server contains the settings of the web server.
@@ -66,24 +69,34 @@ type Interface struct {
 
 // Load reads and checks the file.
 func Load(path string) (Config, error) {
+	content, err := os.ReadFile(path)
+	if err != nil {
+		return Config{}, fmt.Errorf("configuration: %w", err)
+	}
+	cfg, err := parse(content)
+	if err != nil {
+		return cfg, fmt.Errorf("configuration %s: %w", path, err)
+	}
+	return cfg, nil
+}
+
+func parse(content []byte) (Config, error) {
 	cfg := Config{
 		Server:    Server{Listen: "127.0.0.1:8080"},
 		Database:  Database{Host: "127.0.0.1", Port: 3306, Name: "surrwerk"},
 		Log:       Log{Level: "info"},
 		Interface: Interface{Language: texts.English},
+		Passwords: password.Default(),
 	}
-	meta, err := toml.DecodeFile(path, &cfg)
+	meta, err := toml.Decode(strings.TrimPrefix(string(content), "\ufeff"), &cfg)
 	if err != nil {
-		return cfg, fmt.Errorf("configuration %s: %w", path, err)
+		return cfg, err
 	}
 	// A misspelled name would otherwise be ignored without a word.
 	if unknown := meta.Undecoded(); len(unknown) > 0 {
-		return cfg, fmt.Errorf("configuration %s: unknown entry %q", path, unknown[0].String())
+		return cfg, fmt.Errorf("unknown entry %q", unknown[0].String())
 	}
-	if err := cfg.Validate(); err != nil {
-		return cfg, fmt.Errorf("configuration %s: %w", path, err)
-	}
-	return cfg, nil
+	return cfg, cfg.Validate()
 }
 
 // Validate checks the values without connecting to anything.
@@ -102,6 +115,9 @@ func (c Config) Validate() error {
 	}
 	if _, err := secret.NewBox(c.Security.SecretKey); err != nil {
 		return fmt.Errorf("security.%w", err)
+	}
+	if err := c.Passwords.Validate(); err != nil {
+		return err
 	}
 	return c.Database.Validate()
 }
@@ -155,22 +171,3 @@ func (l Log) SlogLevel() (slog.Level, error) {
 // LocaleFolder is where an administrator puts additional language files: next to
 // the configuration file.
 func LocaleFolder(path string) string { return filepath.Join(filepath.Dir(path), "locales") }
-
-// Save replaces the file. It writes a new file first, so that a failure never
-// leaves a half-written configuration behind.
-func Save(path string, cfg Config) error {
-	if err := cfg.Validate(); err != nil {
-		return err
-	}
-	var buffer bytes.Buffer
-	if err := toml.NewEncoder(&buffer).Encode(cfg); err != nil {
-		return err
-	}
-	// Truncating the existing file would keep its permissions but risks data
-	// loss; a new file in the same protected folder inherits the folder's.
-	temporary := filepath.Join(filepath.Dir(path), filepath.Base(path)+".neu")
-	if err := os.WriteFile(temporary, buffer.Bytes(), 0o600); err != nil {
-		return err
-	}
-	return os.Rename(temporary, path)
-}

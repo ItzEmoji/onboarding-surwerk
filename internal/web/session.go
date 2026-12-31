@@ -31,6 +31,7 @@ type session struct {
 	created, seen  time.Time
 	agent, address string
 	flash          string // message for the next page
+	pending        *pendingConfig
 }
 
 func newSessions(now func() time.Time) *sessions {
@@ -244,3 +245,26 @@ func (s *Server) setCookie(w http.ResponseWriter, r *http.Request, value string,
 func isAdmin(user model.User) bool { return user.Has(model.RoleAdmin) }
 
 func startsCases(user model.User) bool { return user.Has(model.RoleHR) || isAdmin(user) }
+
+func (s *sessions) setPending(id string, change *pendingConfig) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if found, ok := s.byID[id]; ok {
+		found.pending = change
+		s.byID[id] = found
+	}
+}
+
+// takePending returns the change once, so that a second click does nothing.
+func (s *sessions) takePending(id string) *pendingConfig {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	found := s.byID[id]
+	if found.pending == nil {
+		return nil
+	}
+	pending := found.pending
+	found.pending = nil
+	s.byID[id] = found
+	return pending
+}

@@ -208,6 +208,7 @@ Pull Request, Merge-Commit nach grünen Prüfungen. Daraus pflegt release-please
 | [prozess.md](prozess.md) | jedes BPMN-Element mit Umsetzung und Test, Vereinfachungen |
 | [benutzerhandbuch.md](benutzerhandbuch.md) | Anleitung für jede Rolle |
 | [api.md](api.md) | API-Tokens, Berechtigungen, Verwendung in Skripten |
+| [konfiguration.md](konfiguration.md) | Jeder Eintrag von `config.toml`, Ändern mit Vorschau |
 | [anmeldung.md](anmeldung.md) | Kontotypen, Passwortregeln, Sitzungen, Notzugang |
 | [entra-id.md](entra-id.md) | Single Sign-on mit Microsoft Entra ID oder einem anderen Anbieter |
 | [scim.md](scim.md) | SSO-Konten und Gruppen aus einem Identitätssystem |

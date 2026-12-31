@@ -19,7 +19,7 @@ import (
 )
 
 var adminPages = []string{"users", "access", "role-profiles", "departments", "locations", "cost-centres", "devices",
-	"process", "holidays", "ldap", "directory", "mail", "outbox", "api", "database", "demo", "log"}
+	"process", "holidays", "ldap", "directory", "mail", "outbox", "api", "passwords", "database", "demo", "log"}
 
 func TestAdministrationIsForAdministratorsOnly(t *testing.T) {
 	server := startDemo(t)
@@ -78,7 +78,7 @@ func TestAdministration_LastAdministratorStays(t *testing.T) {
 	b.post("/admin/users/1", url.Values{"name": {"Alex Admin"}, "username": {"admin"}, "active": {"true"}},
 		http.StatusUnprocessableEntity, "At least one active local account")
 	b.post("/admin/users/new", url.Values{"type": {"local"}, "name": {"Mia New"}, "username": {"mia.new"}, "password": {"short"}, "active": {"true"}},
-		http.StatusUnprocessableEntity, "Several unrelated words")
+		http.StatusUnprocessableEntity, "at least 12 characters")
 	b.post("/admin/users/new", url.Values{"type": {"local"}, "name": {"Mia New"}, "username": {"mia.new"}, "password": {"quiet-river-lantern"},
 		"role_hr": {"true"}, "active": {"true"}}, http.StatusOK, "Mia New")
 }

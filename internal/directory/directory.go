@@ -5,14 +5,13 @@ package directory
 
 import (
 	"context"
-	"crypto/rand"
-	"math/big"
 	"strconv"
 	"strings"
 	"unicode"
 
 	"golang.org/x/text/unicode/norm"
 
+	"github.com/ItzEmoji/onboarding-surwerk/internal/password"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
 
@@ -122,33 +121,6 @@ func plain(name string) string {
 	return result.String()
 }
 
-// passwordSets are the character classes of an initial password. Characters
-// that look alike are left out, because people type the password by hand.
-var passwordSets = []string{"ABCDEFGHJKLMNPQRSTUVWXYZ", "abcdefghijkmnpqrstuvwxyz", "23456789", "!?+-=%"}
-
-// NewPassword returns a random password that contains every character class.
-func NewPassword() string {
-	const length = 16
-	all := strings.Join(passwordSets, "")
-	password := make([]byte, length)
-	for i := range password {
-		set := all
-		if i < len(passwordSets) {
-			set = passwordSets[i]
-		}
-		password[i] = set[random(len(set))]
-	}
-	for i := length - 1; i > 0; i-- { // shuffle, so that the classes have no fixed place
-		j := random(i + 1)
-		password[i], password[j] = password[j], password[i]
-	}
-	return string(password)
-}
-
-func random(limit int) int {
-	number, err := rand.Int(rand.Reader, big.NewInt(int64(limit)))
-	if err != nil {
-		panic(err) // crypto/rand does not fail on supported systems
-	}
-	return int(number.Int64())
-}
+// NewPassword returns a random initial password that contains every character
+// class, as the usual rules of a domain ask for.
+func NewPassword() string { return password.Default().Generate() }

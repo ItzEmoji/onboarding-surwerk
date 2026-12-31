@@ -38,6 +38,76 @@ document.querySelectorAll("[data-copy]").forEach((button) => {
   });
 });
 
+// One field for a new password: it can be shown, generated and copied, and the
+// rules are ticked off while typing. The server checks all of them again.
+document.querySelectorAll("[data-new-password]").forEach((box) => {
+  const input = box.querySelector("[autocomplete=new-password]");
+  const show = box.querySelector("[data-show]");
+  const [showWord, hideWord] = [show.textContent, show.dataset.hide];
+  const rules = box.querySelector(".rules");
+  const reveal = (visible) => {
+    input.type = visible ? "text" : "password";
+    show.textContent = visible ? hideWord : showWord;
+  };
+  const checks = {
+    length: (text, rule) => [...text].length >= Number(rule.dataset.min),
+    upper: (text) => /\p{Lu}/u.test(text),
+    lower: (text) => /\p{Ll}/u.test(text),
+    digit: (text) => /\p{Nd}/u.test(text),
+    symbol: (text) => /[^\p{L}\p{Nd}]/u.test(text),
+    username: (text) => {
+      const name = input.form.elements.username.value.trim().toLowerCase();
+      return text !== "" && (name.length < 3 || !text.toLowerCase().includes(name));
+    },
+  };
+  const check = () => rules.querySelectorAll("[data-rule]").forEach((rule) => {
+    const test = checks[rule.dataset.rule];
+    if (!test) { return; } // only the server knows the easy passwords
+    const met = test(input.value, rule);
+    rule.classList.toggle("met", met);
+    rule.querySelector(".state").textContent = met ? rules.dataset.met : rules.dataset.unmet;
+  });
+  const random = (limit) => { // without the small preference of a plain remainder
+    const number = new Uint32Array(1);
+    do { crypto.getRandomValues(number); } while (number[0] >= Math.floor(2 ** 32 / limit) * limit);
+    return number[0] % limit;
+  };
+  const generate = () => {
+    const sets = ["ABCDEFGHJKLMNPQRSTUVWXYZ", "abcdefghijkmnpqrstuvwxyz", "23456789", "!?+-=%"];
+    const length = Math.max(16, Number(rules.querySelector("[data-min]").dataset.min));
+    const letters = Array.from({ length }, (_, i) => { const set = sets[i] || sets.join(""); return set[random(set.length)]; });
+    for (let i = length - 1; i > 0; i--) {
+      const j = random(i + 1);
+      [letters[i], letters[j]] = [letters[j], letters[i]];
+    }
+    return letters.join("");
+  };
+  const copy = box.querySelector("[data-copy-password]");
+  const copyWord = copy.textContent;
+  show.addEventListener("click", () => reveal(input.type === "password"));
+  box.querySelector("[data-generate]").addEventListener("click", () => {
+    input.value = generate();
+    reveal(true);
+    copy.hidden = false;
+    check();
+  });
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(input.value);
+      copy.textContent = words.copied;
+    } catch {
+      input.select();
+      copy.textContent = words.selected;
+    }
+    setTimeout(() => { copy.textContent = copyWord; }, 3000);
+  });
+  input.addEventListener("input", check);
+  input.form.elements.username.addEventListener("input", check);
+  input.form.addEventListener("submit", () => reveal(false)); // browsers save only hidden passwords
+  show.hidden = box.querySelector("[data-generate]").hidden = false;
+  check();
+});
+
 // After a rejected form the first wrong field gets the focus.
 document.querySelector("[aria-invalid=true]")?.focus();
 

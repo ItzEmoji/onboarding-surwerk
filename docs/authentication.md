@@ -21,8 +21,11 @@ Email addresses are never compared, because somebody could take over an account 
 The page offers “Domain account” only if an administrator has switched it on. People choose the type themselves. Trying one
 after the other would send local passwords to Active Directory.
 
-- **Local passwords** have 12 to 72 characters. Common ones and variations such as `Password2027!` are refused. There are no
-  rules about special characters and no regular change.
+- **Local passwords** have at least 12 characters. Common ones and variations such as `Password2027!` are refused, and so is the
+  user name. Special characters are not required, and there is no regular change. Administrators change these rules under
+  **Administration → Password rules** or in the [configuration file](configuration.md#password_policy). They apply to the next change.
+- **One field:** nobody types a new password twice. “Show” makes it readable, “Generate password” creates a random one to copy,
+  and the rules are ticked off while typing. The server always checks them again.
 - **One-time password:** if an administrator sets a password, the person must replace it at the next sign-in. Until then, no
   other page opens.
 - **Too many attempts:** after 4 wrong passwords, an account pauses for 30 minutes. For one address (IPv6: one /64 network) the

@@ -13,6 +13,7 @@ import (
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/accounts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/admin"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/config"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/demo"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/directory"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
@@ -50,6 +51,7 @@ type Options struct {
 	Directory func(ctx context.Context) (directory.Directory, error)
 	ResetDemo func(ctx context.Context) error // demo mode only
 	Database  *admin.Database                 // not in demo mode
+	File      *config.File                    // config.toml, or its stand-in in memory
 	Language  texts.Language                  // from config.toml, English if it is empty
 	Assets    fs.FS                           // demo mode only, see web.Options
 }
@@ -70,7 +72,7 @@ func New(options Options) (*App, error) {
 		loadDemo = options.ResetDemo
 	}
 	a.admin = &admin.Service{Store: options.Store, Secrets: options.Secrets, Directory: options.Directory,
-		Mail: a.mail, Now: options.Now, Language: cmp.Or(options.Language, texts.English)}
+		Mail: a.mail, Now: options.Now, File: options.File, Language: cmp.Or(options.Language, texts.English)}
 	server, err := web.New(web.Options{
 		SSO:      &sso.Service{Store: options.Store, Secrets: options.Secrets, Now: options.Now},
 		SCIM:     (&scim.Service{Store: options.Store, Accounts: a.accounts, Now: options.Now}).Handler(),
@@ -119,7 +121,7 @@ func NewDemo(ctx context.Context, now func() time.Time, assets fs.FS) (*App, err
 	if err := reset(ctx); err != nil {
 		return nil, err
 	}
-	program, err := New(Options{Store: data, Secrets: box, Now: now, Directory: simulated(data), ResetDemo: reset, Assets: assets})
+	program, err := New(Options{Store: data, Secrets: box, Now: now, Directory: simulated(data), ResetDemo: reset, Assets: assets, File: config.NewDemoFile()})
 	if err != nil {
 		return nil, err
 	}

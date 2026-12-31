@@ -26,3 +26,13 @@ secret_key = ""
 [interface]
 # Language of the installation: the code of an installed language such as en or de. People can choose their own in the profile.
 language = "en"
+
+[password_policy]
+# For the passwords of local accounts, from the next change on. At least 8 characters, 64 at most.
+min_length = 12
+require_uppercase = false
+require_lowercase = false
+require_digit = false
+require_symbol = false
+block_common = true
+block_username = true

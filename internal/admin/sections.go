@@ -391,7 +391,7 @@ func changes(subject string, created bool, fields []tickets.Field, values map[st
 	for _, field := range fields {
 		before, after := show(field, field.Value), show(field, values[field.Name])
 		switch {
-		case field.Kind == tickets.PasswordField:
+		case field.Kind == tickets.PasswordField, field.Kind == tickets.NewPasswordField:
 			if values[field.Name] != "" {
 				list = append(list, texts.ChangedHidden.With(field.Label).String())
 			}

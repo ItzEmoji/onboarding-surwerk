@@ -11,6 +11,7 @@ import (
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/directory"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/password"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
 )
 
@@ -77,20 +78,6 @@ func TestLogin_OneAddressCannotTryManyAccounts(t *testing.T) {
 	}
 }
 
-func TestCheckPassword(t *testing.T) {
-	for _, password := range []string{"too-short", "", strings.Repeat("ab", 40), "Password2027!", "P@ssw0rd12345", "passwordpassword", "123456789012",
-		"aaaaaaaaaaaaaa", "abababababab", "qwertzuiop12", "Mia.New-2027!!", "Surrwerk-2027"} {
-		if CheckPassword("mia.new", password) == nil {
-			t.Errorf("%q is accepted", password)
-		}
-	}
-	for _, password := range []string{"quiet-river-lantern", "vier alte Fahrräder", "x7Kp-29ab-QQ3z", "passwords are hard to choose"} {
-		if err := CheckPassword("mia.new", password); err != nil {
-			t.Errorf("%q: %v", password, err)
-		}
-	}
-}
-
 func TestChangePassword(t *testing.T) {
 	ctx := context.Background()
 	s, _ := setup(t)
@@ -98,7 +85,7 @@ func TestChangePassword(t *testing.T) {
 	user.MustChangePassword = true
 	s.update(t, func(tx *store.Tx) error { return tx.Users.Update(user) })
 	const next = "seven green bicycles"
-	var rule PasswordError
+	var rule password.Error
 	if _, err := s.ChangePassword(ctx, user.ID, "192.0.2.1", "wrong", next); !errors.Is(err, ErrCurrentPassword) {
 		t.Errorf("wrong current password: got error %v", err)
 	}

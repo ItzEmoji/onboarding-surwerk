@@ -6,6 +6,7 @@ import (
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/accounts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/password"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/tickets"
 )
@@ -16,14 +17,14 @@ const passwordPath = "/password"
 type passwordData struct {
 	form
 	Type        model.AccountType
+	Username    string
 	Local, Once bool
 }
 
 func (r *request) passwordData() passwordData {
-	return passwordData{Type: r.user.Type, Local: r.user.Type == model.AccountLocal, Once: r.user.MustChangePassword, form: form{Fields: []tickets.Field{
+	return passwordData{Username: r.user.Username, Type: r.user.Type, Local: r.user.Type == model.AccountLocal, Once: r.user.MustChangePassword, form: form{Fields: []tickets.Field{
 		{Name: "current", Label: texts.CurrentPassword.In(r.lang()), Kind: tickets.PasswordField, Required: true},
-		{Name: "new", Label: texts.NewPassword.In(r.lang()), Kind: tickets.PasswordField, Required: true, MinLength: 12, Help: texts.PasswordLength.In(r.lang())},
-		{Name: "repeat", Label: texts.RepeatPassword.In(r.lang()), Kind: tickets.PasswordField, Required: true},
+		{Name: "new", Label: texts.NewPassword.In(r.lang()), Kind: tickets.NewPasswordField, Required: true},
 	}}}
 }
 
@@ -39,12 +40,8 @@ func (r *request) changePassword() error {
 		r.render(http.StatusUnprocessableEntity, "password", texts.ChangePassword.In(r.lang()), data)
 		return nil
 	}
-	next := r.PostFormValue("new")
-	if next != r.PostFormValue("repeat") {
-		return refuse("repeat", texts.PasswordsDiffer.In(r.lang()))
-	}
-	user, err := r.server.Accounts.ChangePassword(r.Context(), r.user.ID, clientAddress(r.Request), r.PostFormValue("current"), next)
-	var rule accounts.PasswordError
+	user, err := r.server.Accounts.ChangePassword(r.Context(), r.user.ID, clientAddress(r.Request), r.PostFormValue("current"), r.PostFormValue("new"))
+	var rule password.Error
 	switch {
 	case errors.Is(err, accounts.ErrCurrentPassword), errors.Is(err, accounts.ErrTooManyAttempts):
 		return refuse("current", texts.Say(r.lang(), err))

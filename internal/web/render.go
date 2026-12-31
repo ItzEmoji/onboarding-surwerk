@@ -12,6 +12,7 @@ import (
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/calendar"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/password"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/tickets"
 )
@@ -34,14 +35,17 @@ func functions(l texts.Language) template.FuncMap {
 			}
 			return l.Day(t.In(calendar.Zone))
 		},
-		"machine":   func(t time.Time) string { return t.UTC().Format(time.RFC3339) },
-		"join":      strings.Join,
-		"under":     strings.HasPrefix,
-		"t":         func(text any, values ...any) string { return say(l, text, values) },
-		"language":  func() texts.Language { return l },
-		"direction": l.Direction,
-		"languages": texts.Languages,
-		"avatar":    func(name, url string) avatar { return avatar{name, url} },
+		"machine":       func(t time.Time) string { return t.UTC().Format(time.RFC3339) },
+		"join":          strings.Join,
+		"under":         strings.HasPrefix,
+		"t":             func(text any, values ...any) string { return say(l, text, values) },
+		"language":      func() texts.Language { return l },
+		"direction":     l.Direction,
+		"passwordrules": func() []password.Rule { return password.Current().Rules() },
+		"shortest":      func() int { return password.Current().MinLength },
+		"languages":     texts.Languages,
+		"newpassword":   func(f tickets.Field, bad any) newPassword { return newPassword{f, bad} },
+		"avatar":        func(name, url string) avatar { return avatar{name, url} },
 		"initials": func(name string) string {
 			letters := ""
 			for _, part := range strings.Fields(name) {
@@ -63,6 +67,12 @@ func say(l texts.Language, text any, values []any) string {
 		return text.In(l)
 	}
 	return ""
+}
+
+// newPassword is the data of the template with the same name.
+type newPassword struct {
+	Field tickets.Field
+	Bad   any // true or false for a template: "" also means no
 }
 
 // avatar is the data of the template with the same name.

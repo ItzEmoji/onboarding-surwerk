@@ -205,6 +205,7 @@ version and the changelog. Merging it creates the release with the archive and i
 | [process.md](docs/process.md) | Every BPMN element with its German label, English title, implementation and test |
 | [user-guide.md](docs/user-guide.md) | Guide for every role |
 | [api.md](docs/api.md) | API tokens, permissions, use from scripts |
+| [configuration.md](docs/configuration.md) | Every entry of `config.toml`, changing it with a preview |
 | [authentication.md](docs/authentication.md) | Account types, password rules, sessions, emergency access |
 | [entra-id.md](docs/entra-id.md) | Single sign-on with Microsoft Entra ID or another provider |
 | [scim.md](docs/scim.md) | SSO accounts and groups from an identity system |

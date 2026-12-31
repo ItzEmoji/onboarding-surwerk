@@ -29,7 +29,7 @@ type adminGroup struct {
 // adminLinks is the navigation of the administration.
 func adminLinks() []adminGroup {
 	return []adminGroup{
-		{texts.People, []adminLink{{"users", texts.UsersTitle}, {"role-profiles", texts.RoleProfiles}, {"access", texts.ADLogin}, {"sso", texts.SSOTitle}, {"scim", texts.SCIM}, {"pictures", texts.ProfilePictures}}},
+		{texts.People, []adminLink{{"users", texts.UsersTitle}, {"role-profiles", texts.RoleProfiles}, {"access", texts.ADLogin}, {"passwords", texts.PasswordRules}, {"sso", texts.SSOTitle}, {"scim", texts.SCIM}, {"pictures", texts.ProfilePictures}}},
 		{texts.MasterData, []adminLink{{"departments", texts.Departments}, {"locations", texts.Locations}, {"cost-centres", texts.CostCentres},
 			{"devices", texts.Devices}, {"holidays", texts.Holidays}}},
 		{texts.Workflow, []adminLink{{"process", texts.Process}, {"mail", texts.Notifications}, {"outbox", texts.Outbox}}},
@@ -78,6 +78,9 @@ func adminRoutes() []pageRoute {
 		{"POST /admin/mail/test", (*request).testMail},
 		{"GET /admin/outbox", (*request).outbox},
 		{"POST /admin/outbox/{id}/send", (*request).resend},
+		{"GET /admin/passwords", (*request).passwordRules},
+		{"POST /admin/passwords", (*request).planPasswordRules},
+		{"POST /admin/config/apply", (*request).applyConfig},
 		{"GET /admin/database", (*request).database},
 		{"POST /admin/database", (*request).saveDatabase},
 		{"GET /admin/demo", (*request).demoPage},
@@ -190,7 +193,7 @@ func (r *request) adminSection() error {
 func (r *request) refill(fields []tickets.Field, problem *tickets.Error) form {
 	filled := r.fill(fields, problem)
 	for i := range filled.Fields {
-		if filled.Fields[i].Kind == tickets.PasswordField {
+		if kind := filled.Fields[i].Kind; kind == tickets.PasswordField || kind == tickets.NewPasswordField {
 			filled.Fields[i].Value = ""
 		}
 	}
@@ -379,11 +382,11 @@ func (r *request) databaseData() (data databaseData, err error) {
 	if db == nil {
 		return data, nil
 	}
-	data.Path = db.Path
+	data.Path = r.server.Admin.File.Path
 	if data.Version, err = db.Version(r.Context()); err != nil {
 		return data, err
 	}
-	data.Form.Fields, err = db.Form(r.lang())
+	data.Form.Fields, err = r.server.Admin.DatabaseForm(r.lang())
 	return data, err
 }
 
@@ -405,7 +408,7 @@ func (r *request) saveDatabase() error {
 	}
 	save := values["action"] == "save"
 	delete(values, "action")
-	err = r.server.Admin.TestDatabase(r.Context(), r.user, r.server.Database, values, save)
+	change, err := r.server.Admin.PlanDatabase(r.Context(), r.user, values)
 	if problem, ok := correctable(err); ok {
 		data, err := r.databaseData()
 		if err != nil {
@@ -418,7 +421,7 @@ func (r *request) saveDatabase() error {
 		return err
 	}
 	if save {
-		return r.redirect("/admin/database", texts.DatabaseSaved.In(r.lang()))
+		return r.reviewConfig("database", change)
 	}
 	return r.redirect("/admin/database", texts.DatabaseWorks.In(r.lang()))
 }

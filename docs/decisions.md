@@ -69,6 +69,10 @@ Decisions with short reasons, the newest at the end. Later decisions can replace
 | 63 | Every text has a key such as `ticket.closed` and stands in `locales/en.toml` and `de.toml`. Everybody reads in their own language: profile, browser, installation. History, audit log and API keep the language of the installation. | A new language must work without programming. The history is one shared record, and a script must not get another text because of a person’s profile. |
 | 64 | The language files use `go-i18n` for plural forms. Our own code around it chooses the language, checks the files and falls back to English. | Plural rules of many languages are a lot of detail that others maintain already. |
 | 65 | Functions pass a `texts.Phrase` instead of a finished text; it is translated when it is shown or stored. Errors are English in the log. | An error can start in the service and end on a page, in an email or in the log, each in another language. |
+| 66 | `config.toml` is changed line by line by our own small editor instead of being written anew. | The TOML library cannot keep comments. The editor reads the result again and refuses it if anything but the wanted entries differs. |
+| 67 | The program compares files itself and shows the result before saving, with hidden secrets. A confirmed change waits on the server, not in the form. | Git is not installed on the server. A form would send the database password back to the browser. |
+| 68 | A new password has one field with “Show” instead of a second one to repeat it. | Repeating catches typing mistakes only by typing twice. Seeing the password does it better, and a generated one can be copied. |
+| 69 | The password rules are in `config.toml`, not in the database. | Whoever sets up the server decides them before the first account exists, and they can be read without the database. |
 
 ## Possibilities
 
