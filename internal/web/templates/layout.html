@@ -51,9 +51,22 @@
   <header class="topbar guest"><a class="brand" href="/login">{{template "bolt"}}<span>Surrwerk Tickets</span></a>{{template "demo" .}}{{template "theme" "theme"}}</header>
   <main id="content" tabindex="-1" class="guest">{{template "content" .}}{{template "footer"}}</main>
   {{end}}
+  {{template "aboutwindow"}}
 </body>
 </html>
 
+{{/* app.js fills it with the content of /about. Without JavaScript, the links open that page. */}}
+{{define "aboutwindow"}}<dialog id="about-window" class="window" aria-labelledby="about-title">
+  <header><span class="mark">{{template "bolt"}}</span><h2 id="about-title">Surrwerk Tickets</h2><button type="button" class="plain close" data-close aria-label="{{t "about.close"}}"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+  <div class="tabs" role="tablist" aria-label="{{t "layout.about_surrwerk_tickets"}}">
+    <button type="button" role="tab" id="about-tab-program" aria-controls="about-program" aria-selected="true">{{t "about.program"}}</button>
+    <button type="button" role="tab" id="about-tab-licence" aria-controls="about-licence" aria-selected="false" tabindex="-1">{{t "about.licence"}}</button>
+    <button type="button" role="tab" id="about-tab-software" aria-controls="about-software" aria-selected="false" tabindex="-1">{{t "about.third_party_software"}}</button>
+  </div>
+  <div role="tabpanel" id="about-program" aria-labelledby="about-tab-program" tabindex="0"></div>
+  <div role="tabpanel" id="about-licence" aria-labelledby="about-tab-licence" tabindex="0" hidden></div>
+  <div role="tabpanel" id="about-software" aria-labelledby="about-tab-software" tabindex="0" hidden></div>
+</dialog>{{end}}
 {{define "footer"}}<footer class="pagefoot no-print"><a href="/about">{{t "layout.about_surrwerk_tickets"}}</a></footer>{{end}}
 {{define "bolt"}}<svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.2 2 4.5 13.6h6.1L9.4 22l10.1-12h-6.3z"/></svg>{{end}}
 {{define "icon"}}<svg class="icon" aria-hidden="true"><use href="#i-{{.}}"/></svg>{{end}}
@@ -81,6 +94,7 @@
   <symbol id="i-open" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><circle class="dot" cx="10" cy="10" r="2.5"/></symbol>
   <symbol id="i-planned" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/></symbol>
   <symbol id="i-skip" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M7 10h6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></symbol>
   <symbol id="i-minus" viewBox="0 0 20 20"><path d="M4.5 10h11"/></symbol>
   <symbol id="i-plus" viewBox="0 0 20 20"><path d="M4.5 10h11M10 4.5v11"/></symbol>
   <symbol id="i-lock" viewBox="0 0 20 20"><path d="M4.5 9h11v7.5h-11zM7 9V6.5a3 3 0 0 1 6 0V9"/></symbol>

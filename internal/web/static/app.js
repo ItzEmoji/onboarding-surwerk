@@ -175,17 +175,18 @@ if (crop) {
   crop.addEventListener("input", show);
 }
 
-// Menus close with Escape and with a click next to them.
+// Menus close with Escape and with a click next to them, but not with one in the
+// About window: closing that leads back to the open menu.
 document.addEventListener("keydown", (event) => {
   const menu = document.querySelector("details.menu[open]");
-  if (event.key === "Escape" && menu) {
+  if (event.key === "Escape" && menu && !aboutWindow.open) {
     menu.open = false;
     menu.querySelector("summary").focus();
   }
 });
 document.addEventListener("click", (event) => {
   document.querySelectorAll("details.menu[open]").forEach((menu) => {
-    if (!menu.contains(event.target)) { menu.open = false; }
+    if (!menu.contains(event.target) && !aboutWindow.contains(event.target)) { menu.open = false; }
   });
 });
 
@@ -385,3 +386,88 @@ if (setupCode && location.hash.length > 1) {
   history.replaceState(null, "", location.pathname);
   setupCode.form.submit();
 }
+
+// The About page opens as a window above the current page. Opening it in a new
+// tab, or without JavaScript, still shows the page /about.
+const aboutWindow = document.getElementById("about-window");
+const aboutTabs = [...aboutWindow.querySelectorAll("[role=tab]")];
+const aboutPanel = (tab) => document.getElementById(tab.getAttribute("aria-controls"));
+
+async function fetchText(address) {
+  const response = await fetch(address);
+  if (!response.ok) throw new Error(address + ": " + response.status);
+  return response.text();
+}
+
+async function textOf(address) {
+  const text = document.createElement("pre");
+  text.className = "text";
+  text.textContent = await fetchText(address);
+  return text;
+}
+
+function selectAboutTab(selected) {
+  for (const tab of aboutTabs) {
+    tab.setAttribute("aria-selected", tab === selected);
+    tab.tabIndex = tab === selected ? 0 : -1;
+    aboutPanel(tab).hidden = tab !== selected;
+  }
+  if (selected.id === "about-tab-licence" && !aboutPanel(selected).firstChild) {
+    textOf("/about/license").then((text) => aboutPanel(selected).replaceChildren(text)).catch(() => { location.href = "/about/license"; });
+  }
+}
+
+async function openAbout() {
+  const [program, , software] = aboutTabs.map(aboutPanel);
+  if (!program.firstChild) {
+    const page = new DOMParser().parseFromString(await fetchText("/about"), "text/html");
+    const article = page.querySelector("article.about");
+    const list = article.querySelector("#software");
+    list.querySelector("h2").remove();
+    const lead = article.querySelector(".lead");
+    article.querySelector(".pagehead").replaceWith(lead);
+    software.append(...list.childNodes);
+    list.remove();
+    program.append(...article.childNodes);
+  }
+  selectAboutTab(aboutTabs[0]);
+  aboutWindow.showModal();
+}
+
+document.addEventListener("click", (event) => {
+  const link = event.target.closest("a[href^='/about']");
+  if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const address = link.getAttribute("href");
+  if (address === "/about" && location.pathname !== "/about") {
+    event.preventDefault();
+    openAbout().catch(() => { location.href = address; });
+  } else if (aboutWindow.contains(link)) {
+    event.preventDefault();
+    if (address === "/about/license") {
+      selectAboutTab(aboutTabs[1]);
+      aboutTabs[1].focus();
+    } else {
+      textOf(address).then((text) => {
+        link.closest("p").replaceWith(text);
+        text.tabIndex = -1;
+        text.focus();
+      }).catch(() => { location.href = address; });
+    }
+  }
+});
+
+aboutWindow.addEventListener("click", (event) => {
+  const tab = event.target.closest("[role=tab]");
+  if (tab) selectAboutTab(tab);
+  // The window has no padding, so a click on the element itself is beside it.
+  else if (event.target === aboutWindow || event.target.closest("[data-close]")) aboutWindow.close();
+});
+
+aboutWindow.addEventListener("keydown", (event) => {
+  const at = aboutTabs.indexOf(event.target);
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+  if (at < 0 || !step) return;
+  const next = aboutTabs[(at + step + aboutTabs.length) % aboutTabs.length];
+  selectAboutTab(next);
+  next.focus();
+});
