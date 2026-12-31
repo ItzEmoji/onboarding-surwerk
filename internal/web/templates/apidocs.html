@@ -1,25 +1,68 @@
 {{define "content"}}
+{{$swagger := "/static/swagger-ui-5.36.0"}}
+<link rel="stylesheet" href="{{$swagger}}/swagger-ui.css">
+<link rel="stylesheet" href="/static/apidocs.css">
 <header class="pagehead"><h1>{{t "api.rest_api"}}</h1></header>
 <p class="lead">{{t "apidocs.whole_process"}}</p>
+<details class="card rules-of-api"><summary>{{t "apidocs.rules"}}</summary>
 <ul>
   <li>{{t "apidocs.every_request_needs_a_token"}} <code>Authorization: Bearer &lt;token&gt;</code>. {{t "apidocs.administrators_create_service_tokens"}} <a href="/profile/tokens">{{t "apidocs.create_token"}}</a></li>
   <li>{{t "apidocs.token_has_permissions_if"}}</li>
   <li>{{t "apidocs.content_type"}} {{t "apidocs.without_the_character_set_powershell"}}</li>
+  <li>{{t "apidocs.lists"}}</li>
+  <li>{{t "apidocs.versions"}}</li>
+  <li>{{t "apidocs.repeat"}}</li>
   <li>{{t "apidocs.history_shows_the_name"}}</li>
   <li>{{t "apidocs.errors"}} <code>{"status": 422, "code": "invalid", "detail": "…", "field": "…"}</code>.</li>
   <li>{{t "apidocs.ibans_are_masked_only"}}</li>
-</ul>
+</ul></details>
 <p><a href="/api/openapi.json">{{t "apidocs.openapi_file"}}</a></p>
+
+<section id="try" class="card" aria-labelledby="try-title">
+  <h2 id="try-title">{{t "apidocs.try"}}</h2>
+  {{if .Data.SignedIn}}
+  <p class="notice real">{{template "icon" "alert"}}<span>{{t "apidocs.real"}}{{if .Demo}} {{t "apidocs.demo_safe"}}{{end}}</span></p>
+  <noscript><p>{{t "apidocs.needs_script"}}</p></noscript>
+  <div id="test-token" hidden>
+    <p>{{t "apidocs.test_token_help"}}</p>
+    <p><button type="button" class="primary" data-create>{{t "apidocs.test_token"}}</button></p>
+    <div data-active hidden>
+      <div class="secret"><code id="test-token-value"></code><button type="button" data-copy="test-token-value">{{t "common.copy"}}</button><button type="button" data-seen>{{t "apidocs.hide"}}</button></div>
+      <p data-state></p>
+      <button type="button" data-revoke>{{t "apidocs.revoke"}}</button>
+    </div>
+    <p role="status" data-message></p>
+  </div>
+  {{else}}<p><a class="button primary" href="/login">{{t "apidocs.sign_in"}}</a></p>{{end}}
+</section>
+
+<div id="swagger" lang="en" dir="ltr"
+  data-signed-in="{{.Data.SignedIn}}" data-send="{{t "apidocs.send"}}" data-permission="{{t "apidocs.permission"}}" data-any="{{t "apidocs.any_token"}}"
+  data-copy-word="{{t "common.copy"}}" data-no-token="{{t "apidocs.token_first"}}" data-active="{{t "apidocs.token_active"}}" data-ended="{{t "apidocs.token_ended"}}"
+  data-revoked="{{t "token.revoked_notice"}}" data-failed="{{t "apidocs.token_failed"}}"></div>
+
+<dialog id="confirm-request" aria-labelledby="confirm-title">
+  <h2 id="confirm-title">{{t "apidocs.confirm"}}</h2>
+  <p><code data-request></code></p>
+  <p>{{t "apidocs.confirm_help"}}{{if .Demo}} {{t "apidocs.demo_safe"}}{{end}}</p>
+  <form method="dialog"><button value="send" class="destructive">{{t "apidocs.send"}}</button> <button value="cancel" autofocus>{{t "entry.cancel"}}</button></form>
+</dialog>
+
+<div id="endpoints">
 <section class="endpoint">
   <h2>{{t "apidocs.enter_the_token"}}</h2>
-  <p>{{t "apidocs.token_variable"}} {{t "apidocs.page_does_not_know"}}</p>
+  <p>{{t "apidocs.token_variable"}}</p>
   <div class="example"><pre id="b-token" tabindex="0"><code>$token = Read-Host 'API token' -AsSecureString</code></pre><button type="button" data-copy="b-token" aria-label="{{t "apidocs.copy_the_example_for_entering"}}">{{t "common.copy"}}</button></div>
 </section>
-{{range $i, $doc := .Data}}
-<section class="endpoint">
+{{range $i, $doc := .Data.Endpoints}}
+<section class="endpoint" data-endpoint="{{.Method}} {{.Path}}">
   <h2><span class="method">{{.Method}}</span> <code>{{.Path}}</code></h2>
-  <p><span lang="en">{{.Summary}}.{{if .Description}} {{.Description}}{{end}}</span> {{if .Permission}}{{t "apidocs.permission"}} <code>{{.Permission}}</code>.{{end}}</p>
+  <p><span lang="en">{{.Summary}}. {{.Description}}</span> {{if .Permission}}{{t "apidocs.permission"}} <code>{{.Permission}}</code>.{{end}}</p>
   <div class="example"><pre id="b-{{$i}}" tabindex="0"><code>{{.Example}}</code></pre><button type="button" data-copy="b-{{$i}}" aria-label="{{t "apidocs.copy_example" .Path}}">{{t "common.copy"}}</button></div>
+  <div class="example"><pre id="c-{{$i}}" tabindex="0"><code>{{.Curl}}</code></pre><button type="button" data-copy="c-{{$i}}" aria-label="{{t "apidocs.copy_example" .Path}}">{{t "common.copy"}}</button></div>
 </section>
 {{end}}
+</div>
+<script src="{{$swagger}}/swagger-ui-bundle.js" defer></script>
+<script src="/static/apidocs.js" defer></script>
 {{end}}

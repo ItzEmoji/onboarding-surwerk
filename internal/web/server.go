@@ -76,6 +76,7 @@ func New(options Options) (*Server, error) {
 	mux := http.NewServeMux()
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
 	mux.Handle("GET /static/fonts/", http.StripPrefix("/static/", cached(http.FileServerFS(static))))
+	mux.Handle("GET /static/swagger-ui-5.36.0/", http.StripPrefix("/static/", cached(http.FileServerFS(static))))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		_, _ = w.Write([]byte("ok\n"))
@@ -142,7 +143,7 @@ func secure(next http.Handler) http.Handler {
 }
 
 // cached lets browsers keep the fonts, so that text does not flicker on every
-// page. Everything else is loaded again each time.
+// page, and Swagger UI, because it is large. Everything else is loaded again each time.
 func cached(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "public, max-age=604800")
@@ -177,6 +178,8 @@ func (s *Server) pageRoutes() []pageRoute {
 		{"POST /tickets/{number}/release", (*request).releaseTicket},
 		{"POST /tickets/{number}/comment", (*request).commentTicket},
 		{"POST /tickets/{number}/password", (*request).revealPassword},
+		{"POST /api/docs/token", (*request).createTestToken},
+		{"POST /api/docs/token/{id}/revoke", (*request).revokeTestToken},
 		{"GET /cases", (*request).caseList},
 		{"GET /cases/{number}", (*request).casePage},
 		{"GET /cases/{number}/audit", (*request).auditPage},

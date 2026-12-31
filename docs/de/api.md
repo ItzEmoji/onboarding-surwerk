@@ -1,7 +1,19 @@
 # REST-API und Tokens
 
-Alle Endpunkte mit kopierbaren Beispielen zeigt das Programm unter `/api/docs`. Die OpenAPI-Datei steht unter
+Alle Endpunkte mit Beispielen für PowerShell und `curl` zeigt das Programm unter `/api/docs`. Die OpenAPI-Datei steht unter
 `/api/openapi.json`. Verbindlich ist die [englische Fassung](../api.md).
+
+## Ausprobieren
+
+Lesen können `/api/docs` alle. Wer angemeldet ist, kann dort auch Anfragen senden:
+
+1. **Test-Token erstellen** wählen. Die Seite verwendet das Token sofort und zeigt es ein einziges Mal, mit einer Schaltfläche zum Kopieren.
+2. Einen Endpunkt öffnen, **Try it out** wählen, die Felder ausfüllen und **Anfrage senden** wählen. Die Antwort erscheint mit Status und Dauer.
+3. Am Schluss **Test-Token widerrufen** wählen. Sonst endet es nach einer Stunde.
+
+Die Anfragen sind echt und ändern echte Daten. Vor jeder Anfrage, die nicht nur liest, fragt die Seite nach. Im Demo-Modus kann nichts
+kaputtgehen. Ein Test-Token hat die Rechte seines Besitzers, aber nicht `iban:read`. Nur die offene Seite kennt es: Nach dem Neuladen
+braucht es ein neues. Wie jedes andere Token steht es unter **API-Tokens**.
 
 ## Jede Anfrage braucht ein Token
 

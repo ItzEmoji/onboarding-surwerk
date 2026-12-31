@@ -81,6 +81,8 @@ Decisions with short reasons, the newest at the end. Later decisions can replace
 | 75 | The limit of requests counts in memory, per token and minute. | It protects against a script that runs wild, not against attackers. A restart may forget it. |
 | 76 | The initial password is the one thing that the API cannot show. | It is shown once to a person who hands it over. A script would write it into a log or a file. |
 | 77 | Metrics about cases and tickets are calculated from the database at every request. | They are right after a restart, and no part of the process has to remember to count. |
+| 78 | `/api/docs` uses Swagger UI, stored in the repository, with a small plugin of our own for the token, the question before a change and the examples. | It is maintained, reads the existing file, needs no internet access and works with the strict Content Security Policy. Without JavaScript, the page still shows the list of all endpoints. |
+| 79 | The test token of `/api/docs` is an ordinary personal token for one hour, without `iban:read`. | It follows the same rules and appears in the same lists as every other token. Trying out the API needs no whole IBAN. |
 
 ## Possibilities
 

@@ -1,6 +1,18 @@
 # REST API and tokens
 
-The program describes all endpoints with examples to copy at `/api/docs`. The OpenAPI file is at `/api/openapi.json`.
+The program describes all endpoints with examples for PowerShell and `curl` at `/api/docs`. The OpenAPI file is at `/api/openapi.json`.
+
+## Try it out
+
+Everybody can read `/api/docs`. After signing in, you can also send requests there:
+
+1. Choose **Create test token**. The page uses the token at once and shows it a single time, with a button to copy it.
+2. Open an endpoint, choose **Try it out**, fill in the fields and choose **Send request**. The answer appears with its status and duration.
+3. Choose **Revoke test token** when you are done. Otherwise it ends after one hour.
+
+The requests are real and change real data. The page asks before every request that is not only reading. In demo mode nothing can break.
+A test token has the rights of its owner, but not `iban:read`. Only the open page knows it: after a reload, create a new one. Its owner
+finds it under **API tokens**, like every other token.
 
 ## Every request needs a token
 

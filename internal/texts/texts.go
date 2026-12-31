@@ -790,4 +790,6 @@ const (
 	TokenMoreRights            Text = "token.more_rights"
 	TokenLivesLonger           Text = "token.lives_longer"
 	TokenSameNetworks          Text = "token.same_networks"
+	TestTokenName              Text = "token.test_name"
+	LogTestToken               Text = "history.test_token"
 )

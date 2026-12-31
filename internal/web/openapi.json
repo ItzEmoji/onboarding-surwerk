@@ -30,6 +30,17 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/Onboarding"
+              },
+              "example": {
+                "firstName": "Lea",
+                "lastName": "Müller",
+                "entryDate": "2027-02-01",
+                "function": "Administrative assistant",
+                "department": "Finance",
+                "supervisor": "hans.meier",
+                "workload": 80,
+                "location": "Headquarters",
+                "iban": "CH9300762011623852957"
               }
             }
           }
@@ -82,6 +93,9 @@
             },
             "description": "Any unique text. A repeated request with the same key gets the first answer for 24 hours and creates nothing twice."
           }
+        ],
+        "tags": [
+          "Cases"
         ]
       }
     },
@@ -97,6 +111,11 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/Offboarding"
+              },
+              "example": {
+                "login": "lea.mueller",
+                "exitDate": "2027-06-30",
+                "lastWorkDay": "2027-06-25"
               }
             }
           }
@@ -152,6 +171,9 @@
             },
             "description": "Any unique text. A repeated request with the same key gets the first answer for 24 hours and creates nothing twice."
           }
+        ],
+        "tags": [
+          "Cases"
         ]
       }
     },
@@ -293,7 +315,11 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "x-permission": "cases:read"
+        "x-permission": "cases:read",
+        "description": "Newest first. search also finds names and numbers.",
+        "tags": [
+          "Cases"
+        ]
       }
     },
     "/api/v1/cases/{caseNumber}": {
@@ -338,7 +364,11 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "x-permission": "cases:read"
+        "x-permission": "cases:read",
+        "description": "With its tickets, steps, waiting timers, comments and history.",
+        "tags": [
+          "Cases"
+        ]
       }
     },
     "/api/v1/tickets": {
@@ -517,7 +547,10 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "x-permission": "tickets:read"
+        "x-permission": "tickets:read",
+        "tags": [
+          "Tickets"
+        ]
       }
     },
     "/api/v1/tickets/{ticketNumber}": {
@@ -562,7 +595,11 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "x-permission": "tickets:read"
+        "x-permission": "tickets:read",
+        "description": "With its instructions, fields and comments.",
+        "tags": [
+          "Tickets"
+        ]
       }
     },
     "/api/v1/tickets/{ticketNumber}/complete": {
@@ -587,6 +624,11 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/Completion"
+              },
+              "example": {
+                "fields": {
+                  "roleProfile": "Office Standard"
+                }
               }
             }
           }
@@ -633,7 +675,10 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "x-permission": "tickets:complete"
+        "x-permission": "tickets:complete",
+        "tags": [
+          "Tickets"
+        ]
       }
     },
     "/api/v1/tickets/{ticketNumber}/comments": {
@@ -717,7 +762,10 @@
           }
         },
         "x-permission": "comments:write",
-        "description": "The same as POST /api/v1/comments/add, but the answer is the whole ticket. Tokens from earlier versions can also use it with tickets:complete."
+        "description": "The same as POST /api/v1/comments/add, but the answer is the whole ticket. Tokens from earlier versions can also use it with tickets:complete.",
+        "tags": [
+          "Tickets"
+        ]
       },
       "get": {
         "operationId": "listTicketComments",
@@ -845,7 +893,11 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "Oldest first.",
+        "tags": [
+          "Tickets"
+        ]
       }
     },
     "/api/v1/role-profiles": {
@@ -973,7 +1025,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Master data"
+        ]
       },
       "post": {
         "operationId": "createRoleProfile",
@@ -1098,7 +1153,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Master data"
+        ]
       }
     },
     "/api/v1/onboardings/fields": {
@@ -1143,7 +1201,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Cases"
+        ]
       }
     },
     "/api/v1/offboardings/fields": {
@@ -1187,7 +1248,11 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "The same fields as in the web form.",
+        "tags": [
+          "Cases"
+        ]
       }
     },
     "/api/v1/cases/{caseNumber}/audit": {
@@ -1234,7 +1299,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Cases"
+        ]
       }
     },
     "/api/v1/cases/{caseNumber}/cancel": {
@@ -1318,7 +1386,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Cases"
+        ]
       }
     },
     "/api/v1/cases/{caseNumber}/comments": {
@@ -1448,7 +1519,11 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "Oldest first. Comments on single tickets are not included.",
+        "tags": [
+          "Cases"
+        ]
       },
       "post": {
         "operationId": "commentCase",
@@ -1527,7 +1602,11 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "The same as POST /api/v1/comments/add with case.",
+        "tags": [
+          "Cases"
+        ]
       }
     },
     "/api/v1/timers": {
@@ -1648,7 +1727,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Cases"
+        ]
       }
     },
     "/api/v1/cases/{caseNumber}/timers/{id}/fire": {
@@ -1713,7 +1795,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Cases"
+        ]
       }
     },
     "/api/v1/tickets/{ticketNumber}/retry": {
@@ -1769,7 +1854,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Tickets"
+        ]
       }
     },
     "/api/v1/tickets/{ticketNumber}/take": {
@@ -1825,7 +1913,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Tickets"
+        ]
       }
     },
     "/api/v1/tickets/{ticketNumber}/release": {
@@ -1880,7 +1971,11 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "Only the person who has it, or an administrator, can give it back.",
+        "tags": [
+          "Tickets"
+        ]
       }
     },
     "/api/v1/tickets/{ticketNumber}/assign": {
@@ -1964,7 +2059,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Tickets"
+        ]
       }
     },
     "/api/v1/comments/add": {
@@ -2056,7 +2154,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Comments"
+        ]
       }
     },
     "/api/v1/comments/{id}": {
@@ -2125,7 +2226,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Comments"
+        ]
       },
       "delete": {
         "operationId": "deleteComment",
@@ -2166,7 +2270,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Comments"
+        ]
       }
     },
     "/api/v1/profile": {
@@ -2199,7 +2306,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Own profile"
+        ]
       },
       "patch": {
         "operationId": "changeProfile",
@@ -2265,7 +2375,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Own profile"
+        ]
       }
     },
     "/api/v1/profile/picture": {
@@ -2356,7 +2469,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Own profile"
+        ]
       }
     },
     "/api/v1/pictures/{id}": {
@@ -2404,7 +2520,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Own profile"
+        ]
       }
     },
     "/api/v1/profile/password": {
@@ -2468,7 +2587,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Own profile"
+        ]
       }
     },
     "/api/v1/profile/sessions": {
@@ -2603,7 +2725,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Own profile"
+        ]
       },
       "delete": {
         "operationId": "endOwnSessions",
@@ -2630,7 +2755,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Own profile"
+        ]
       }
     },
     "/api/v1/profile/tokens": {
@@ -2766,7 +2894,11 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "Without the tokens themselves: they are shown only once.",
+        "tags": [
+          "Own profile"
+        ]
       },
       "post": {
         "operationId": "createOwnToken",
@@ -2891,7 +3023,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Own profile"
+        ]
       }
     },
     "/api/v1/profile/tokens/{id}": {
@@ -2933,7 +3068,11 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "It stops working at once. A token can also revoke itself.",
+        "tags": [
+          "Own profile"
+        ]
       }
     },
     "/api/v1/users": {
@@ -3099,7 +3238,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Users"
+        ]
       },
       "post": {
         "operationId": "createUser",
@@ -3231,7 +3373,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Users"
+        ]
       }
     },
     "/api/v1/users/{id}": {
@@ -3285,7 +3430,11 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "The ETag of the answer is needed for a change.",
+        "tags": [
+          "Users"
+        ]
       },
       "patch": {
         "operationId": "changeUser",
@@ -3420,7 +3569,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Users"
+        ]
       }
     },
     "/api/v1/users/{id}/sessions": {
@@ -3462,7 +3614,11 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "The user is signed out in all browsers. Tokens stay valid.",
+        "tags": [
+          "Users"
+        ]
       }
     },
     "/api/v1/users/{id}/picture": {
@@ -3505,7 +3661,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Users"
+        ]
       }
     },
     "/api/v1/directory": {
@@ -3595,7 +3754,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Users"
+        ]
       }
     },
     "/api/v1/settings": {
@@ -3639,7 +3801,11 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "These names are used in the addresses below.",
+        "tags": [
+          "Settings"
+        ]
       }
     },
     "/api/v1/settings/{group}": {
@@ -3707,7 +3873,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Settings"
+        ]
       },
       "patch": {
         "operationId": "changeSettings",
@@ -3836,7 +4005,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Settings"
+        ]
       }
     },
     "/api/v1/settings/{group}/preview": {
@@ -3951,7 +4123,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Settings"
+        ]
       }
     },
     "/api/v1/settings/{group}/test": {
@@ -4056,7 +4231,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Settings"
+        ]
       }
     },
     "/api/v1/tokens": {
@@ -4192,7 +4370,11 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "The tokens of all people and services, without the tokens themselves. Only for administrators.",
+        "tags": [
+          "Tokens"
+        ]
       },
       "post": {
         "operationId": "createServiceToken",
@@ -4323,7 +4505,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Tokens"
+        ]
       }
     },
     "/api/v1/tokens/{id}": {
@@ -4366,7 +4551,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Tokens"
+        ]
       }
     },
     "/api/v1/tokens/scim": {
@@ -4429,7 +4617,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Tokens"
+        ]
       }
     },
     "/api/v1/log": {
@@ -4561,7 +4752,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Operation"
+        ]
       }
     },
     "/api/v1/outbox": {
@@ -4691,7 +4885,11 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "Newest first. While sending is switched off, messages have the status stored. Only for administrators.",
+        "tags": [
+          "Operation"
+        ]
       }
     },
     "/api/v1/outbox/{id}/send": {
@@ -4737,7 +4935,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Operation"
+        ]
       }
     },
     "/api/v1/demo/load": {
@@ -4769,7 +4970,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Operation"
+        ]
       }
     },
     "/api/v1/status": {
@@ -4802,7 +5006,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Operation"
+        ]
       }
     },
     "/api/v1/departments": {
@@ -4930,7 +5137,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Master data"
+        ]
       },
       "post": {
         "operationId": "createDepartment",
@@ -5023,7 +5233,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Master data"
+        ]
       }
     },
     "/api/v1/departments/{id}": {
@@ -5077,7 +5290,11 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "The ETag of the answer is needed for a change. Only for administrators.",
+        "tags": [
+          "Master data"
+        ]
       },
       "patch": {
         "operationId": "changeDepartment",
@@ -5184,7 +5401,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Master data"
+        ]
       }
     },
     "/api/v1/locations": {
@@ -5303,7 +5523,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Master data"
+        ]
       },
       "post": {
         "operationId": "createLocation",
@@ -5392,7 +5615,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Master data"
+        ]
       }
     },
     "/api/v1/locations/{id}": {
@@ -5446,7 +5672,11 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "The ETag of the answer is needed for a change. Only for administrators.",
+        "tags": [
+          "Master data"
+        ]
       },
       "patch": {
         "operationId": "changeLocation",
@@ -5549,7 +5779,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Master data"
+        ]
       }
     },
     "/api/v1/cost-centres": {
@@ -5670,7 +5903,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Master data"
+        ]
       },
       "post": {
         "operationId": "createCostCentre",
@@ -5765,7 +6001,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Master data"
+        ]
       }
     },
     "/api/v1/cost-centres/{id}": {
@@ -5819,7 +6058,11 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "The ETag of the answer is needed for a change. Only for administrators.",
+        "tags": [
+          "Master data"
+        ]
       },
       "patch": {
         "operationId": "changeCostCentre",
@@ -5926,7 +6169,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Master data"
+        ]
       }
     },
     "/api/v1/role-profiles/{id}": {
@@ -5980,7 +6226,11 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "The ETag of the answer is needed for a change. Only for administrators.",
+        "tags": [
+          "Master data"
+        ]
       },
       "patch": {
         "operationId": "changeRoleProfile",
@@ -6113,7 +6363,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Master data"
+        ]
       }
     },
     "/api/v1/devices": {
@@ -6257,7 +6510,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Master data"
+        ]
       },
       "post": {
         "operationId": "createDevice",
@@ -6366,7 +6622,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Master data"
+        ]
       }
     },
     "/api/v1/devices/{id}": {
@@ -6420,7 +6679,11 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "The ETag of the answer is needed for a change. Only for administrators.",
+        "tags": [
+          "Master data"
+        ]
       },
       "patch": {
         "operationId": "changeDevice",
@@ -6539,7 +6802,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Master data"
+        ]
       }
     },
     "/api/v1/holidays": {
@@ -6651,7 +6917,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Master data"
+        ]
       },
       "post": {
         "operationId": "createHoliday",
@@ -6742,7 +7011,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Master data"
+        ]
       }
     },
     "/api/v1/holidays/{id}": {
@@ -6796,7 +7068,11 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "The ETag of the answer is needed for a change. Only for administrators.",
+        "tags": [
+          "Master data"
+        ]
       },
       "patch": {
         "operationId": "changeHoliday",
@@ -6899,7 +7175,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Master data"
+        ]
       },
       "delete": {
         "operationId": "deleteHoliday",
@@ -6958,7 +7237,10 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "tags": [
+          "Master data"
+        ]
       }
     }
   },
@@ -8626,6 +8908,35 @@
   "security": [
     {
       "token": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Cases"
+    },
+    {
+      "name": "Tickets"
+    },
+    {
+      "name": "Comments"
+    },
+    {
+      "name": "Master data"
+    },
+    {
+      "name": "Users"
+    },
+    {
+      "name": "Own profile"
+    },
+    {
+      "name": "Tokens"
+    },
+    {
+      "name": "Settings"
+    },
+    {
+      "name": "Operation"
     }
   ]
 }

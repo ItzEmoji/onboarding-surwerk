@@ -60,7 +60,9 @@ func collect() (list, texts []byte, err error) {
 		part{about.Component{Name: "Go standard library", Version: goVersion, URL: "https://go.dev"}, filepath.Join(goRoot, "LICENSE")},
 		// The version is in the name table of the font files.
 		part{about.Component{Name: "Barlow (font)", Version: "1.408", URL: "https://github.com/jpt/barlow"},
-			filepath.Join(root, "internal", "web", "static", "fonts", "OFL.txt")})
+			filepath.Join(root, "internal", "web", "static", "fonts", "OFL.txt")},
+		part{about.Component{Name: "Swagger UI", Version: "5.36.0", URL: "https://github.com/swagger-api/swagger-ui"},
+			filepath.Join(root, "internal", "web", "static", "swagger-ui-5.36.0", "LICENSE")})
 	slices.SortFunc(parts, func(a, b part) int { return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)) })
 
 	var components []about.Component

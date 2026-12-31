@@ -33,6 +33,10 @@ Alle Lizenzen sind mit GPLv3 vereinbar.
 Dazu kommt die Schrift [Barlow](https://github.com/jpt/barlow) in `internal/web/static/fonts`, Lizenz SIL Open Font License 1.1
 ([OFL.txt](../../internal/web/static/fonts/OFL.txt)). Die Symbole sind selbst gezeichnet.
 
+[Swagger UI](https://github.com/swagger-api/swagger-ui) 5.36.0 in `internal/web/static/swagger-ui-5.36.0` zeigt `/api/docs`. Die Lizenz
+Apache License 2.0 passt zur GPLv3. Das [README](../../internal/web/static/swagger-ui-5.36.0/README.md) dort beschreibt, was geändert
+wurde und wie man es aktualisiert.
+
 ## Nur für Tests
 
 | Modul | Version | Lizenz | Zweck |

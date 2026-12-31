@@ -488,9 +488,9 @@ func TestAPI_AcceptsOnlyJSON(t *testing.T) {
 			t.Errorf("%s %s: got status %d", request[0], request[1], status)
 		}
 	}
-	examples := 1 // for the token
+	examples := 1 // for the token, then PowerShell and curl
 	for _, item := range c.doc.Paths.Map() {
-		examples += len(item.Operations())
+		examples += 2 * len(item.Operations())
 	}
 	if status, page := c.raw("GET", "/api/docs", "", ""); status != http.StatusOK || strings.Count(page, `class="example"`) != examples || strings.Contains(page, "https://") {
 		t.Errorf("the description has status %d, or an example is missing, or it needs the internet", status)
