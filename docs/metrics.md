@@ -1,7 +1,7 @@
 # Metrics for Prometheus
 
 `GET /metrics` answers in the text format of [Prometheus](https://prometheus.io/). As everywhere, a token is required. It needs
-only the permission `metrics:read`, which administrators can give to a service token under **Administration → API tokens**.
+only the permission `metrics:view`, which administrators can give to a service token under **Administration → API tokens**.
 The settings of the API apply here too: if the API is off or limited to some addresses, so are the metrics.
 
 No metric contains names, email addresses, numbers of cases or other personal data. Every label has only a few fixed values.

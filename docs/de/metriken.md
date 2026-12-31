@@ -1,7 +1,7 @@
 # Metriken für Prometheus
 
 `GET /metrics` antwortet im Textformat von [Prometheus](https://prometheus.io/). Wie überall braucht es ein Token, hier nur mit
-der Berechtigung `metrics:read`. Die Administration vergibt sie einem Dienst-Token unter **Administration → API-Tokens**.
+der Berechtigung `metrics:view`. Die Administration vergibt sie einem Dienst-Token unter **Administration → API-Tokens**.
 Die Einstellungen der API gelten auch hier: Ist sie ausgeschaltet oder auf Adressen beschränkt, gilt das auch für die Metriken.
 
 Keine Metrik enthält Namen, E-Mail-Adressen, Vorgangsnummern oder andere Personendaten. Jedes Label hat nur wenige feste Werte.
