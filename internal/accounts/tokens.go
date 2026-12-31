@@ -246,11 +246,14 @@ func (s *Service) CreateTokenWith(ctx context.Context, parent model.APIToken, ow
 // testTokenHours is the life of a token for trying out the API.
 const testTokenHours = 1
 
-// CreateTestToken creates a short-lived personal token with everything that the
-// owner may do. Only the whole IBAN is left out: it needs a token made for it.
-func (s *Service) CreateTestToken(ctx context.Context, owner model.User) (secret string, token model.APIToken, err error) {
+// CreateTestToken creates a short-lived personal token with these permissions, as
+// far as the owner has them.
+func (s *Service) CreateTestToken(ctx context.Context, owner model.User, permissions []model.Permission) (secret string, token model.APIToken, err error) {
 	token = model.APIToken{Kind: model.PersonalToken, Name: texts.TestTokenName.String(), ExpiresAt: s.Now().Add(testTokenHours * time.Hour),
-		Permissions: slices.DeleteFunc(model.PermissionsOf(owner), func(p model.Permission) bool { return p == model.ReadIBAN })}
+		Permissions: slices.DeleteFunc(slices.Clone(permissions), func(p model.Permission) bool { return !owner.May(p) })}
+	if len(token.Permissions) == 0 {
+		return "", token, &TokenError{"", texts.TestTokenEmpty}
+	}
 	secret, err = s.saveToken(ctx, owner, &token, func(*store.Tx) (texts.Phrase, error) { return texts.LogTestToken, nil })
 	return secret, token, err
 }

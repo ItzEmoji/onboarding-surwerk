@@ -31,10 +31,22 @@ The addresses of the API start with `/api/v1/`. There is only this English versi
 | `POST /password` | Change the own password | `POST profile/password` | `profile:change-password` |
 | `POST /profile/tokens` | Create a personal token | `POST profile/tokens` | `tokens:create` |
 | `POST /profile/tokens/{id}/revoke` | Revoke an own token | `DELETE profile/tokens/{id}` | `tokens:revoke` |
+| `POST /profile/tokens/create` | Go back from the summary to the form | Only in the interface | The summary is a step of the form and changes nothing |
+| `POST /profile/tokens/review` | Show the summary of a token | Only in the interface | It only shows what the form contains. A script sees the same after creating with `GET tokens/{id}` |
+| `POST /profile/tokens/{id}` | Change a token | `PATCH tokens/{id}` | `tokens:update` |
+| `POST /profile/tokens/{id}/pause` | Pause a token | `PATCH tokens/{id}` | `tokens:update` |
+| `POST /profile/tokens/{id}/resume` | Let a token work again | `PATCH tokens/{id}` | `tokens:update` |
+| `POST /profile/tokens/{id}/roll` | Give a token a new value | `POST tokens/{id}/roll` | `tokens:roll` |
 | `POST /api/docs/token` | Create a test token for one hour | `POST profile/tokens` | `tokens:create` |
 | `POST /api/docs/token/{id}/revoke` | Revoke the test token | `DELETE profile/tokens/{id}` | `tokens:revoke` |
 | `POST /admin/tokens` | Create a service token | `POST tokens` | `tokens:manage-others` |
 | `POST /admin/tokens/{id}/revoke` | Revoke any token | `DELETE tokens/{id}` | `tokens:manage-others` |
+| `POST /admin/tokens/create` | Go back from the summary to the form | Only in the interface | The summary is a step of the form and changes nothing |
+| `POST /admin/tokens/review` | Show the summary of a token | Only in the interface | It only shows what the form contains. A script sees the same after creating with `GET tokens/{id}` |
+| `POST /admin/tokens/{id}` | Change a token | `PATCH tokens/{id}` | `tokens:update` |
+| `POST /admin/tokens/{id}/pause` | Pause a token | `PATCH tokens/{id}` | `tokens:update` |
+| `POST /admin/tokens/{id}/resume` | Let a token work again | `PATCH tokens/{id}` | `tokens:update` |
+| `POST /admin/tokens/{id}/roll` | Give a token a new value | `POST tokens/{id}/roll` | `tokens:roll` |
 | `POST /admin/scim/token` | Create the SCIM token | `POST tokens/scim` | `tokens:create-scim` |
 | `POST /admin/{section}` | Change settings | `PATCH settings/{group}` | `by group` |
 | `POST /admin/passwords` | Preview the password rules | `POST settings/{group}/preview` | `by group` |
@@ -87,6 +99,10 @@ Two actions have no endpoint of their own because the process does them:
 | `GET /profile/appearance` | `GET profile` | `profile:view` |
 | `GET /profile/security` | `GET profile/sessions` | `sessions:list` |
 | `GET /profile/tokens` | `GET profile/tokens` | `tokens:list` |
+| `GET /profile/tokens/new` | `GET tokens/templates` | `tokens:list` |
+| `GET /profile/tokens/create` | `GET tokens/permissions` | `tokens:list` |
+| `GET /profile/tokens/{id}` | `GET tokens/{id}` | `tokens:view` |
+| `GET /profile/tokens/{id}/edit` | `GET tokens/{id}` | `tokens:view` |
 | `GET /pictures/{id}` | `GET pictures/{id}` | `profile:view-pictures` |
 | `GET /admin/{section}` | `GET users` | `users:list` |
 | `GET /admin/{section}` | `GET settings/{group}` | `by group` |
@@ -99,6 +115,10 @@ Two actions have no endpoint of their own because the process does them:
 | `GET /admin/{section}/{id}` | `GET users/{id}` | `users:view` |
 | `GET /admin/directory` | `GET directory` | `users:search-directory` |
 | `GET /admin/tokens` | `GET tokens` | `tokens:list-all` |
+| `GET /admin/tokens/new` | `GET tokens/templates` | `tokens:list` |
+| `GET /admin/tokens/create` | `GET tokens/permissions` | `tokens:list` |
+| `GET /admin/tokens/{id}` | `GET tokens/{id}` | `tokens:view` |
+| `GET /admin/tokens/{id}/edit` | `GET tokens/{id}` | `tokens:view` |
 | `GET /admin/passwords` | `GET settings/{group}` | `by group` |
 | `GET /admin/database` | `GET settings/{group}` | `by group` |
 | `GET /admin/outbox` | `GET outbox` | `notifications:list-outbox` |

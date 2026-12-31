@@ -84,7 +84,7 @@ func inSection(action string) func(*request) model.Permission {
 }
 
 func adminRoutes() []pageRoute {
-	return []pageRoute{
+	return append(serviceTokens.routes(), []pageRoute{
 		{"GET /admin", allowed(model.ListUsers, func(r *request) error { return r.redirect("/admin/users", "") })},
 		{"GET /admin/setup", allowed(model.ListSettings, func(r *request) error { return r.redirect(setupPath, "") })},
 		{"GET /admin/{section}", allowedFor(inSection("view"), (*request).adminSection)},
@@ -97,9 +97,6 @@ func adminRoutes() []pageRoute {
 		{"POST /admin/ldap/test", allowed(model.TestSignInSettings, (*request).testDirectory)},
 		{"POST /admin/sso/test", allowed(model.TestSignInSettings, (*request).testSSO)},
 		{"POST /admin/scim/token", allowed(model.CreateSCIMTokens, (*request).createSCIMToken)},
-		{"GET " + serviceTokensPath, allowed(model.ListAllTokens, forTokens((*request).tokenPage, true))},
-		{"POST " + serviceTokensPath, allowed(model.ManageOtherTokens, forTokens((*request).createToken, true))},
-		{"POST " + serviceTokensPath + "/{id}/revoke", allowed(model.ManageOtherTokens, forTokens((*request).revokeToken, true))},
 		{"GET /admin/directory", allowed(model.SearchDirectory, (*request).searchDirectory)},
 		{"POST /admin/mail/test", allowed(model.TestNotifications, (*request).testMail)},
 		{"GET /admin/outbox", allowed(model.ListOutbox, (*request).outbox)},
@@ -112,7 +109,7 @@ func adminRoutes() []pageRoute {
 		{"GET /admin/demo", allowed(model.LoadSamples, (*request).demoPage)},
 		{"POST /admin/demo/load", allowed(model.LoadSamples, (*request).loadDemo)},
 		{"GET /admin/log", allowed(model.ListLog, (*request).auditLog)},
-	}
+	}...)
 }
 
 func (r *request) renderAdmin(status int, page, key string, help texts.Text, content any) error {

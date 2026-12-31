@@ -11,27 +11,44 @@
   // The token stays in this variable: never in the storage of the browser and
   // never in an address. Leaving the page forgets it.
   let token = null;
+  let prepare = null; // only for people who are signed in
 
   const box = document.getElementById("test-token");
   if (box) {
     const [create, active, value, state, message] = ["[data-create]", "[data-active]", "code", "[data-state]", "[data-message]"].map((name) => box.querySelector(name));
     const secret = box.querySelector(".secret");
+    const choose = box.querySelector("[data-choose]");
+    const scope = () => box.querySelector("[name=scope]:checked").value;
+    const showScope = () => {
+      box.querySelector("[data-for=endpoint]").hidden = scope() !== "endpoint";
+      box.querySelector("[data-for=other]").hidden = scope() === "endpoint";
+    };
+    box.querySelectorAll("[name=scope]").forEach((option) => option.addEventListener("change", showScope));
+    const wishes = () => {
+      const form = new URLSearchParams({ scope: scope() });
+      if (scope() === "endpoint") {
+        form.set("endpoint", document.getElementById("test-endpoint").value);
+      } else {
+        box.querySelectorAll("[data-level]:checked").forEach((action) => form.append("sensitive", action.name.replace("permission_", "")));
+      }
+      return form;
+    };
     let timer = 0;
     const show = (text) => {
-      create.hidden = token !== null;
+      choose.hidden = token !== null;
       active.hidden = token === null;
       if (token === null) value.textContent = "";
       message.textContent = text;
     };
-    const send = async (path) => {
-      const answer = await fetch(path, { method: "POST", redirect: "error" });
+    const send = async (path, body) => {
+      const answer = await fetch(path, { method: "POST", redirect: "error", body });
       if (!answer.ok) throw new Error(String(answer.status));
       return answer;
     };
     create.addEventListener("click", async () => {
       create.disabled = true;
       try {
-        token = await (await send("/api/docs/token")).json();
+        token = await (await send("/api/docs/token", wishes())).json();
         value.textContent = token.token;
         secret.hidden = false;
         const end = new Date(token.expiresAt);
@@ -60,6 +77,15 @@
         show(words.failed);
       }
     });
+    // The button at an endpoint chooses it and leads to the token.
+    prepare = async (endpoint) => {
+      if (token !== null) box.querySelector("[data-revoke]").click();
+      box.querySelector("[name=scope][value=endpoint]").checked = true;
+      document.getElementById("test-endpoint").value = endpoint;
+      showScope();
+      box.scrollIntoView({ block: "center" });
+      create.focus();
+    };
     box.hidden = false;
   }
 
@@ -106,9 +132,11 @@
           const one = props.operation.get("x-permission");
           const groups = props.operation.get("x-permission-by-group");
           const all = one ? [one] : groups ? groups.valueSeq().toArray() : []; // none: every valid token may ask
-          const names = [...new Set(all.map((permission) => permission.get("name")))];
+          const levels = { read: words.levelRead, write: words.levelWrite, sensitive: words.levelSensitive };
+          const names = [...new Set(all.map((permission) => `${permission.get("name")} (${levels[permission.get("level")]})`))];
           return h(React.Fragment, null,
             h("p", { className: "permission" }, words.permission, names.length ? names.flatMap((name) => [" ", h("code", { key: name }, name)]) : ` ${words.every}`),
+            prepare && h("p", null, h("button", { type: "button", onClick: () => prepare(`${method.toUpperCase()} ${path}`) }, words.forThis)),
             h(Examples, { endpoint: `${method.toUpperCase()} ${path}` }),
             h(Original, props));
         },

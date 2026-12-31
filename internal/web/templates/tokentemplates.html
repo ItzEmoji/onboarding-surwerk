@@ -1,0 +1,12 @@
+{{define "content"}}
+<div class="admin">{{template "adminhead" .Data}}
+<section class="tokens">
+{{$path := .Data.Content.Path}}
+<nav class="crumbs"><a href="{{$path}}">{{t "token.api_tokens"}}</a><span>{{t "layout.create_token"}}</span></nav>
+<header class="pagehead"><div><h1>{{t "tokens.start"}}</h1><p class="lead">{{t "tokens.start_help"}}</p></div></header>
+<ul class="templates">{{range .Data.Content.Templates}}
+  <li><a href="{{$path}}/create?template={{.Key}}"><strong>{{t .Name}}</strong><span>{{t .Help}}</span></a></li>{{end}}
+  <li><a href="{{$path}}/create"><strong>{{t "tokens.custom"}}</strong><span>{{t "tokens.custom_help"}}</span></a></li>
+</ul>
+</section></div>
+{{end}}

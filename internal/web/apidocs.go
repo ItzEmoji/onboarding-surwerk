@@ -75,6 +75,7 @@ func curlExample(route apiRoute, body map[string]any, needsVersion bool) string 
 type apiDocsData struct {
 	Endpoints []endpointDoc
 	SignedIn  bool
+	Sensitive []permissionChoice
 }
 
 // apiDocs shows the description to everybody: it contains no data. Only people
@@ -82,29 +83,54 @@ type apiDocsData struct {
 func (s *Server) apiDocs(w http.ResponseWriter, httpRequest *http.Request) {
 	r := &request{Request: httpRequest, w: w, server: s}
 	r.authenticate()
-	base := (&apiRequest{Request: httpRequest}).base()
-	docs := make([]endpointDoc, len(s.endpoints))
-	for i, doc := range s.endpoints {
-		doc.Example = strings.ReplaceAll(doc.Example, "http://localhost:8080", base)
-		doc.Curl = strings.ReplaceAll(doc.Curl, "http://localhost:8080", base)
-		if httpRequest.TLS != nil {
-			doc.Example = strings.ReplaceAll(doc.Example, " -AllowUnencryptedAuthentication", "")
-		}
-		docs[i] = doc
+	data := apiDocsData{Endpoints: s.docsFor(httpRequest), SignedIn: r.user.ID != 0}
+	if data.SignedIn {
+		_, data.Sensitive = r.permissionTable(ownTokens, nil)
 	}
-	r.render(http.StatusOK, "apidocs", texts.RESTAPI.In(r.lang()), apiDocsData{docs, r.user.ID != 0})
+	r.render(http.StatusOK, "apidocs", texts.RESTAPI.In(r.lang()), data)
 }
 
 // createTestToken answers the script of the page. The answer is the only place
 // where the token appears. As with every form, the browser says where the
 // request comes from, so another website cannot create a token.
 func (r *request) createTestToken() error {
-	secret, token, err := r.server.Accounts.CreateTestToken(r.Context(), r.user)
+	permissions, err := r.testPermissions()
 	if err != nil {
 		return err
 	}
+	secret, token, err := r.server.Accounts.CreateTestToken(r.Context(), r.user, permissions)
+	if err != nil {
+		return tokenProblem(err)
+	}
 	writeJSON(r.w, http.StatusCreated, map[string]any{"id": token.ID, "token": secret, "expiresAt": moment(token.ExpiresAt)})
 	return nil
+}
+
+// testPermissions follows the choice on the page: one endpoint, reading, or
+// everything that the person may do. Except for the one endpoint, sensitive
+// permissions must be ticked one by one.
+func (r *request) testPermissions() (permissions []model.Permission, err error) {
+	scope := r.PostFormValue("scope")
+	if scope == "endpoint" {
+		for _, doc := range r.server.endpoints {
+			if doc.Method+" "+doc.Path == r.PostFormValue("endpoint") {
+				if len(doc.Permissions) == 0 { // every token may call it, but each one needs a permission
+					return []model.Permission{model.ViewProfile}, nil
+				}
+				return doc.Permissions, nil
+			}
+		}
+		return nil, &tickets.Error{Code: tickets.NotFound, Message: texts.EntryUnknown}
+	}
+	for _, resource := range model.Resources {
+		for _, action := range resource.Actions {
+			ticked := slices.Contains(r.PostForm["sensitive"], string(action.Permission))
+			if ticked || action.Level == model.LevelRead || action.Level == model.LevelWrite && scope != "read" {
+				permissions = append(permissions, action.Permission)
+			}
+		}
+	}
+	return permissions, nil
 }
 
 func (r *request) revokeTestToken() error {

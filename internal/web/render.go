@@ -39,6 +39,7 @@ func functions(l texts.Language) template.FuncMap {
 		"join":          strings.Join,
 		"under":         strings.HasPrefix,
 		"t":             func(text any, values ...any) string { return say(l, text, values) },
+		"rich":          rich,
 		"language":      func() texts.Language { return l },
 		"direction":     l.Direction,
 		"next":          func(i int) int { return i + 1 },
@@ -166,4 +167,16 @@ func (r *request) redirect(target, message string) error {
 	}
 	http.Redirect(r.w, r.Request, target, http.StatusSeeOther)
 	return nil
+}
+
+// rich writes the parts of a text between two pairs of asterisks in bold.
+func rich(text string) template.HTML {
+	var html strings.Builder
+	for i, part := range strings.Split(text, "**") {
+		if part = template.HTMLEscapeString(part); i%2 == 1 {
+			part = "<strong>" + part + "</strong>"
+		}
+		html.WriteString(part)
+	}
+	return template.HTML(html.String()) //nolint:gosec // every part is escaped above
 }

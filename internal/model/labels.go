@@ -73,3 +73,6 @@ func (r Resource) Label() texts.Text { return label("resource", r.Key) }
 
 // GroupLabel returns the name of the group for people.
 func (r Resource) GroupLabel() texts.Text { return label("resource_group", r.Group) }
+
+// Label returns the name of the level for people.
+func (l Level) Label() texts.Text { return label("permission_level", string(l)) }

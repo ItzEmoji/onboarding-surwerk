@@ -38,9 +38,9 @@ func (k Keeper) keeps(token model.APIToken) bool {
 	return k.All || token.Kind == model.PersonalToken && token.OwnerID == k.User.ID && (k.With == nil || k.With.Kind == model.PersonalToken)
 }
 
-// owns reports whether the keeper may decide what the token can do. A personal
+// Owns reports whether the keeper may decide what the token can do. A personal
 // token acts in the name of its owner, so an administrator can only stop it.
-func (k Keeper) owns(token model.APIToken) bool {
+func (k Keeper) Owns(token model.APIToken) bool {
 	return token.Kind == model.ServiceToken && k.All || token.Kind == model.PersonalToken && token.OwnerID == k.User.ID && (k.With == nil || k.With.Kind == model.PersonalToken)
 }
 
@@ -213,7 +213,7 @@ func (s *Service) checkChange(tx *store.Tx, keeper Keeper, before model.APIToken
 		return texts.LogTokenPaused.With(after.Name), nil
 	case was == now && !renamed:
 		return texts.LogTokenResumed.With(after.Name), keeper.coversAsIs(tx, *after)
-	case !keeper.owns(before):
+	case !keeper.Owns(before):
 		return nil, &TokenError{"", texts.TokenOfOthers}
 	}
 	if was != now || before.Paused && !after.Paused {
@@ -262,7 +262,7 @@ func (s *Service) RollToken(ctx context.Context, keeper Keeper, id int64, overla
 		if !keeper.keeps(token) {
 			return store.ErrNotFound
 		}
-		if !keeper.owns(token) {
+		if !keeper.Owns(token) {
 			return &TokenError{"", texts.TokenOfOthers}
 		}
 		if status := s.StatusOf(token); status == TokenRevoked || status == TokenExpired {
@@ -344,4 +344,49 @@ func (s *Service) WarnBeforeExpiry(ctx context.Context) error {
 
 func (s *Service) mustWarn(token model.APIToken) bool {
 	return token.WarnedAt.IsZero() && s.EndsSoon(token) && token.ExpiresAt.Sub(token.CreatedAt) > warnBefore
+}
+
+// CheckToken says what is wrong with a new token, or with a change of an existing
+// one, without saving anything.
+func (s *Service) CheckToken(ctx context.Context, keeper Keeper, before, token model.APIToken) error {
+	return s.Store.View(ctx, func(tx *store.Tx) error {
+		if before.ID != 0 {
+			_, err := s.checkChange(tx, keeper, before, &token)
+			return err
+		}
+		values, err := settings.Load(tx)
+		if err != nil {
+			return err
+		}
+		token.Name = strings.TrimSpace(token.Name)
+		if err := s.checkTimes(token, values); err != nil {
+			return err
+		}
+		return s.checkToken(keeper.User, token, values)
+	})
+}
+
+// TokenOptions is what the installation offers for restrictions.
+type TokenOptions struct {
+	Departments []string // the active ones
+	PerMinute   int      // the highest number of requests
+	Endless     bool     // tokens without an end are allowed
+}
+
+// TokenOptions reads what the form for a token offers.
+func (s *Service) TokenOptions(ctx context.Context) (options TokenOptions, err error) {
+	err = s.Store.View(ctx, func(tx *store.Tx) error {
+		departments, err := tx.Departments.Find(store.Eq{"active": true})
+		if err != nil {
+			return err
+		}
+		options.Departments = nil
+		for _, department := range departments {
+			options.Departments = append(options.Departments, department.Name)
+		}
+		values, err := settings.Load(tx)
+		options.PerMinute, options.Endless = values.Int(settings.APILimit), values.Bool(settings.APIEndless)
+		return err
+	})
+	return options, err
 }

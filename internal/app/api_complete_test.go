@@ -9,6 +9,7 @@ import (
 	"image/png"
 	"net/http"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -205,9 +206,10 @@ func TestIBAN_NeedsThePermissionAndTheRole(t *testing.T) {
 			t.Errorf("%s with %v sees the IBAN: %v, want %v", test.user, test.permissions, got, test.want)
 		}
 	}
-	// The page does not offer the permission to others, and it has no effect for them.
+	// The page shows the permission to others, but they cannot choose it, and it has no effect for them.
 	reto := c.browser("reto.frei")
-	if strings.Contains(reto.get("/profile/tokens", http.StatusOK, "cases:list"), "iban:view") {
+	page := reto.get("/profile/tokens/create", http.StatusOK, "cases:list")
+	if !regexp.MustCompile(`name="permission_iban:view"[^>]*disabled`).MatchString(page) {
 		t.Error("the page offers iban:view to IT")
 	}
 	c.with(reto.newToken("/profile/tokens", options(oldReadTickets, oldReadIBAN)))

@@ -175,27 +175,16 @@
 {{else}}<p>{{t "layout.account_has_no_password"}} {{if eq .Type "domain"}}{{t "layout.change_your_domain_password"}} {{t "password.domain_rules"}}{{else}}{{t "layout.change_it_where_you_manage"}}{{end}}</p>{{end}}
 {{end}}
 
-{{define "tokens"}}
-{{$list := .}}
-{{if .Secret}}<div class="card stack" role="status"><h2>{{t "tokens.new" .Name}}</h2>
-  <p>{{t "common.copy_it_now"}}</p>
-  <div class="example"><pre id="new-token" tabindex="0"><code>{{.Secret}}</code></pre><button type="button" data-copy="new-token" aria-label="{{t "common.copy_the_token"}}">{{t "common.copy"}}</button></div></div>{{end}}
-{{if .Tokens}}<div class="table"><table><thead><tr><th>{{t "common.name"}}</th>{{if .Admin}}<th>{{t "layout.kind_and_owner"}}</th>{{end}}<th>{{t "layout.permissions"}}</th><th>{{t "layout.valid_until"}}</th><th>{{t "common.last_use"}}</th><th></th></tr></thead>
-<tbody>{{range .Tokens}}<tr><td>{{.Name}}<small>{{t "tokens.created" (datetime .CreatedAt)}}</small></td>{{if $list.Admin}}<td>{{t .Kind.Label}}<small>{{.Owner}}</small></td>{{end}}
-  <td>{{if gt (len .Permissions) 5}}<details><summary>{{t "tokens.permission_count" (len .Permissions)}}</summary><p>{{range $i, $p := .Permissions}}{{if $i}}, {{end}}{{t $p.Label}}{{end}}</p></details>{{else}}{{range $i, $p := .Permissions}}{{if $i}}, {{end}}{{t $p.Label}}{{end}}{{end}}{{if .HRConfirmation}}<small>{{t "layout.new_cases_need_the_confirmation"}}</small>{{end}}{{if .AllowedFrom}}<small>{{t "tokens.only_from" (join .AllowedFrom ", ")}}</small>{{end}}</td>
-  <td>{{if .Revoked}}{{t "layout.revoked"}}{{else if .Expired}}{{t "layout.expired"}}{{else if .ExpiresAt.IsZero}}{{t "layout.no_end"}}{{else}}{{datetime .ExpiresAt}}{{end}}</td>
-  <td>{{if .LastUsedAt.IsZero}}{{t "admin.never"}}{{else}}{{datetime .LastUsedAt}}{{end}}</td>
-  <td>{{if not (or .Revoked .Expired)}}<form method="post" action="{{$list.Path}}/{{.ID}}/revoke"><button class="destructive" aria-label="{{t "tokens.revoke_named" .Name}}">{{t "layout.revoke"}}</button></form>{{end}}</td></tr>{{end}}</tbody></table></div>
-{{else}}<p>{{t "layout.there_are_no_tokens_yet"}}</p>{{end}}
-<h2>{{t "layout.create_a_token"}}</h2>
-<form method="post" action="{{.Path}}" class="stack card">
-  {{template "fields" .Form}}
-  <button class="primary">{{t "layout.create_token"}}</button>
-</form>
-<p class="help">{{t "layout.how_to_use"}} <a href="/api/docs">{{t "common.api_description"}}</a></p>
-{{end}}
+{{define "tokenstatus"}}<span class="status {{.Status}}">{{t .Status.Label}}</span>{{if .EndsSoon}} <strong class="flag">{{template "icon" "clock"}}{{t "tokens.ends_soon"}}</strong>{{end}}<small>{{if .ExpiresAt.IsZero}}{{t "layout.no_end"}}{{else}}{{t "tokens.until" (datetime .ExpiresAt)}}{{end}}</small>{{end}}
+
+{{define "tokensummary"}}<div class="card summary"><ul>{{range .Can}}<li>{{rich .}}</li>{{end}}</ul><ul>{{range .Where}}<li>{{rich .}}</li>{{end}}</ul></div>
+{{range .Risks}}<p class="problem simulated">{{template "icon" "alert"}}<span>{{t .}}</span></p>{{end}}{{end}}
+
+{{define "tokenendpoints"}}<details class="card"><summary>{{t "tokens.endpoints" (len .)}}</summary><ul class="endpoints">{{range .}}<li><span class="method">{{.Method}}</span> <code>{{.Path}}</code>{{range .Permissions}} <span>{{t .Label}}</span>{{end}}</li>{{end}}</ul></details>{{end}}
 
 {{define "adminhead"}}
 <details class="sections" open><summary>{{t "layout.section"}} {{.Title}}{{template "icon" "down"}}</summary>
   <nav aria-label="{{t .Area}}">{{$current := .Current}}{{$base := .Base}}{{range .Groups}}{{if .Title}}<p class="group">{{t .Title}}</p>{{end}}<ul{{if .Title}} aria-label="{{t .Title}}"{{end}}>{{range .Links}}<li><a href="{{$base}}{{.Key}}" {{if eq .Key $current}}aria-current="page"{{end}}>{{t .Title}}</a></li>{{end}}</ul>{{end}}</nav></details>
 {{end}}
+
+{{define "permission"}}<label class="check{{if .Reason}} off{{end}}"><input type="checkbox" name="permission_{{.Permission}}" value="true" data-level="{{.Level}}" {{if .Chosen}}checked{{end}} {{if .Reason}}disabled{{end}}><span>{{t .Label}} <small><code>{{.Permission}}</code>{{if .Reason}} {{template "icon" "lock"}} {{.Reason}}{{end}}</small></span></label>{{end}}

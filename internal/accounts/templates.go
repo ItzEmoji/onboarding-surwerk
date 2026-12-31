@@ -24,20 +24,20 @@ func (t TokenTemplate) Help() texts.Text { return texts.Text("token_template_hel
 
 // TokenTemplates returns the templates in display order.
 func TokenTemplates() []TokenTemplate {
-	reading := func(keys ...string) (list []model.Permission) {
+	reading := func(group string, keys ...string) (list []model.Permission) {
 		for _, resource := range model.Resources {
-			if slices.Contains(keys, resource.Key) || slices.Contains(keys, resource.Group) {
+			if resource.Group == group || slices.Contains(keys, resource.Key) {
 				list = append(list, resource.Offers(model.LevelRead, model.Permissions)...)
 			}
 		}
 		return list
 	}
 	return []TokenTemplate{
-		{Key: "read_only", Permissions: reading("cases", "case-history", "audit-records", "tickets", "comments", "master_data")},
+		{Key: "read_only", Permissions: reading("master_data", "cases", "case-history", "audit-records", "tickets", "comments")},
 		{Key: "forms", Permissions: []model.Permission{model.CreateCases}, HRConfirmation: true},
-		{Key: "powershell", Permissions: append([]model.Permission{model.CreateCases}, reading("cases", "case-history", "role-profiles", "departments")...)},
-		{Key: "comment_bot", Permissions: append(reading("tickets"), model.CreateComments)},
+		{Key: "powershell", Permissions: append([]model.Permission{model.CreateCases}, reading("", "cases", "case-history", "role-profiles", "departments")...)},
+		{Key: "comment_bot", Permissions: append(reading("", "tickets"), model.CreateComments)},
 		{Key: "monitoring", Permissions: []model.Permission{model.ViewMetrics, model.ViewStatus}},
-		{Key: "finance", Permissions: append(reading("tickets"), model.CompleteTickets), Lanes: []model.Role{model.RoleFinance}},
+		{Key: "finance", Permissions: append(reading("", "tickets"), model.CompleteTickets), Lanes: []model.Role{model.RoleFinance}},
 	}
 }
