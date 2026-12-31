@@ -16,56 +16,76 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/tickets"
 )
 
-type pages map[string]*template.Template
+// pages contains the templates by language and name.
+type pages map[texts.Language]map[string]*template.Template
 
-var functions = template.FuncMap{
-	"datetime": func(t time.Time) string {
-		if t.IsZero() {
-			return ""
-		}
-		return texts.Moment(t.In(calendar.Zone))
-	},
-	"day": func(t time.Time) string {
-		if t.IsZero() {
-			return texts.NoDueDate.String()
-		}
-		return texts.Day(t.In(calendar.Zone))
-	},
-	"machine":  func(t time.Time) string { return t.UTC().Format(time.RFC3339) },
-	"join":     strings.Join,
-	"under":    strings.HasPrefix,
-	"inline":   texts.Inline,
-	"t":        texts.T,
-	"language": texts.Current,
-	"avatar":   func(name, url string) avatar { return avatar{name, url} },
-	"initials": func(name string) string {
-		letters := ""
-		for _, part := range strings.Fields(name) {
-			letters += string([]rune(part)[:1])
-		}
-		return letters
-	},
-	"ibanwarning": tickets.IBANWarning,
+// functions returns what templates can call, for one language.
+func functions(l texts.Language) template.FuncMap {
+	return template.FuncMap{
+		"datetime": func(t time.Time) string {
+			if t.IsZero() {
+				return ""
+			}
+			return l.Moment(t.In(calendar.Zone))
+		},
+		"day": func(t time.Time) string {
+			if t.IsZero() {
+				return texts.NoDueDate.In(l)
+			}
+			return l.Day(t.In(calendar.Zone))
+		},
+		"machine":   func(t time.Time) string { return t.UTC().Format(time.RFC3339) },
+		"join":      strings.Join,
+		"under":     strings.HasPrefix,
+		"t":         func(text any, values ...any) string { return say(l, text, values) },
+		"language":  func() texts.Language { return l },
+		"direction": l.Direction,
+		"languages": texts.Languages,
+		"avatar":    func(name, url string) avatar { return avatar{name, url} },
+		"initials": func(name string) string {
+			letters := ""
+			for _, part := range strings.Fields(name) {
+				letters += string([]rune(part)[:1])
+			}
+			return letters
+		},
+		"ibanwarning": func() texts.Text { return tickets.IBANWarning },
+	}
+}
+
+// say returns a text of a page: a key in quotation marks, or a phrase such as
+// the label of a status.
+func say(l texts.Language, text any, values []any) string {
+	switch text := text.(type) {
+	case string:
+		return texts.Text(text).With(values...).In(l)
+	case texts.Phrase:
+		return text.In(l)
+	}
+	return ""
 }
 
 // avatar is the data of the template with the same name.
 type avatar struct{ Name, URL string }
 
-// parsePages combines every page with the layout and the shared parts.
+// parsePages combines every page with the layout and the shared parts, once per language.
 func parsePages(files fs.FS) (pages, error) {
 	parsed := pages{}
 	names, err := fs.Glob(files, "templates/*.html")
 	if err != nil {
 		return nil, err
 	}
-	for _, name := range names {
-		key := strings.TrimSuffix(path.Base(name), ".html")
-		if key == "layout" {
-			continue
-		}
-		parsed[key], err = template.New("layout.html").Funcs(functions).ParseFS(files, "templates/layout.html", name)
-		if err != nil {
-			return nil, err
+	for _, l := range texts.Languages() {
+		parsed[l] = map[string]*template.Template{}
+		for _, name := range names {
+			key := strings.TrimSuffix(path.Base(name), ".html")
+			if key == "layout" {
+				continue
+			}
+			parsed[l][key], err = template.New("layout.html").Funcs(functions(l)).ParseFS(files, "templates/layout.html", name)
+			if err != nil {
+				return nil, err
+			}
 		}
 	}
 	return parsed, nil
@@ -102,14 +122,19 @@ func (r *request) render(status int, page, title string, data any) {
 	}
 	// Render first and send afterwards, so that an error does not leave half a page.
 	var buffer bytes.Buffer
-	if err := templates[page].Execute(&buffer, f); err != nil {
+	if err := templates[r.lang()][page].Execute(&buffer, f); err != nil {
 		slog.Error("Page cannot be rendered", "page", page, "error", err)
-		http.Error(r.w, texts.InternalErrorShort.String(), http.StatusInternalServerError)
+		http.Error(r.w, texts.InternalErrorShort.In(r.lang()), http.StatusInternalServerError)
 		return
 	}
 	r.w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	r.w.WriteHeader(status)
 	_, _ = buffer.WriteTo(r.w) // the browser may have closed the connection
+}
+
+// lang is the language of the person: their choice, then the browser, then the installation.
+func (r *request) lang() texts.Language {
+	return texts.Choose(r.user.Language, r.Header.Get("Accept-Language"))
 }
 
 // redirect sends the browser to another page, which shows the message.

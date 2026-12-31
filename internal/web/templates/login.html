@@ -1,20 +1,20 @@
 {{define "content"}}
 <section class="login card">
-  <h1>{{t "Sign in"}}</h1>
-  <p>{{t "Onboarding and offboarding at Surrwerk AG"}}</p>
-  {{if .Data.SignedOut}}<p class="help">{{t "You are signed out here."}} {{if .Data.Provider}}<a href="/login/sso/logout">{{t "Also sign out at %s" .Data.Provider}}</a>{{end}}</p>{{end}}
+  <h1>{{t "login.sign_in"}}</h1>
+  <p>{{t "login.onboarding_and_offboarding_at_surrwerk"}}</p>
+  {{if .Data.SignedOut}}<p class="help">{{t "login.you_are_signed_out"}} {{if .Data.Provider}}<a href="/login/sso/logout">{{t "login.sign_out_provider" .Data.Provider}}</a>{{end}}</p>{{end}}
   <form method="post" action="/login">
     <input type="hidden" name="next" value="{{.Data.Next}}">
     {{if .Data.Error}}<p class="problem" role="alert">{{template "icon" "alert"}}<span>{{.Data.Error}}</span></p>{{end}}
-    {{if .Data.Methods}}<fieldset class="theme"><legend>{{t "Account"}}</legend>{{range .Data.Methods}}
-      <label><input type="radio" name="method" value="{{.Type}}" required {{if .Chosen}}checked{{end}}><span>{{.Type.Label}}</span></label>{{end}}</fieldset>{{end}}
-    <div class="field"><label for="username">{{t "User name"}}</label>
+    {{if .Data.Methods}}<fieldset class="theme"><legend>{{t "login.account"}}</legend>{{range .Data.Methods}}
+      <label><input type="radio" name="method" value="{{.Type}}" required {{if .Chosen}}checked{{end}}><span>{{t .Type.Label}}</span></label>{{end}}</fieldset>{{end}}
+    <div class="field"><label for="username">{{t "admin.user_name"}}</label>
       <input id="username" name="username" value="{{.Data.Username}}" autocomplete="username" autocapitalize="none" required autofocus></div>
-    <div class="field"><label for="password">{{t "Password"}}</label>
+    <div class="field"><label for="password">{{t "admin.password"}}</label>
       <input id="password" name="password" type="password" autocomplete="current-password" required></div>
-    <button class="primary">{{t "Sign in"}}</button>
+    <button class="primary">{{t "login.sign_in"}}</button>
   </form>
-  {{if .Data.Provider}}<p class="provider"><a class="button secondary" href="/login/sso?next={{.Data.Next}}">{{t "Sign in with %s" .Data.Provider}}</a></p>{{end}}
-  {{if .Demo}}<p class="help">{{t "Demo: for example"}} <kbd>anna.keller</kbd> {{t "(HR) or"}} <kbd>admin</kbd>, {{t "password"}} <kbd>demo</kbd></p>{{end}}
+  {{if .Data.Provider}}<p class="provider"><a class="button secondary" href="/login/sso?next={{.Data.Next}}">{{t "login.sign_in_provider" .Data.Provider}}</a></p>{{end}}
+  {{if .Demo}}<p class="help">{{t "login.demo"}}</p>{{end}}
 </section>
 {{end}}

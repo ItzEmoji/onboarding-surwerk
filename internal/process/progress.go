@@ -1,8 +1,6 @@
 package process
 
 import (
-	"cmp"
-
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
@@ -21,10 +19,7 @@ const (
 )
 
 // Label returns the state for people.
-func (s State) Label() string {
-	return cmp.Or(map[State]texts.Text{StateDone: "Done", StateActive: "Running", StatePlanned: "Planned", StateSkipped: "Not needed",
-		StateCancelled: "Cancelled"}[s].String(), string(s))
-}
+func (s State) Label() texts.Text { return texts.Text("step_status." + string(s)) }
 
 // Step is a task or event of a process with its current state.
 type Step struct {
@@ -78,7 +73,7 @@ func Progress(definition *Definition, tokens []model.Token) []Step {
 // Section is a part of a process on the case page. Parallel sections run side
 // by side, as they do in the model.
 type Section struct {
-	Title    string
+	Title    texts.Text
 	Parallel bool
 	Steps    []Step
 }
@@ -90,20 +85,20 @@ type sectionPlan struct {
 }
 
 var onboardingSections = []sectionPlan{
-	{"Start", false, []string{"S_Start", "T_Stamm", "T_Nr", "T_Dossier"}},
-	{"Role and access", true, []string{"T_Rolle", "B_Frist", "T_Mahnen", "E_Gemahnt", "T_Einf", "T_NDA", "T_HV",
+	{"section.start", false, []string{"S_Start", "T_Stamm", "T_Nr", "T_Dossier"}},
+	{"section.role_and_access", true, []string{"T_Rolle", "B_Frist", "T_Mahnen", "E_Gemahnt", "T_Einf", "T_NDA", "T_HV",
 		"T_AD", "T_Rechte", "I_Fenster", "T_Badge", "T_Kaffee"}},
-	{"Finance and salary account", true, []string{"T_KST", "T_IBAN", "I_IBAN", "T_Test", "T_Konten"}},
-	{"Devices", true, []string{"T_Lager", "T_Budget", "T_Bestellen", "I_Lieferung", "T_Aufsetzen"}},
-	{"Completion", false, []string{"T_Personal", "T_Status", "I_Tag1", "T_Begr", "E_Ende"}},
+	{"section.finance_and_salary_account", true, []string{"T_KST", "T_IBAN", "I_IBAN", "T_Test", "T_Konten"}},
+	{"section.devices", true, []string{"T_Lager", "T_Budget", "T_Bestellen", "I_Lieferung", "T_Aufsetzen"}},
+	{"section.completion", false, []string{"T_Personal", "T_Status", "I_Tag1", "T_Begr", "E_Ende"}},
 }
 
 var offboardingSections = []sectionPlan{
-	{"Start", false, []string{"S2_Start", "T2_Datum", "T2_Verteilen"}},
-	{"Finance", true, []string{"T2_Fin"}},
-	{"Badge and workplace", true, []string{"T2_Ablauf", "I2_HD", "T2_Einzug"}},
-	{"Account and devices", true, []string{"I2_IT", "T2_Sperren", "T2_Geraete"}},
-	{"Completion", false, []string{"T2_Audit", "E2_Ende"}},
+	{"section.start", false, []string{"S2_Start", "T2_Datum", "T2_Verteilen"}},
+	{"section.finance", true, []string{"T2_Fin"}},
+	{"section.badge_and_workplace", true, []string{"T2_Ablauf", "I2_HD", "T2_Einzug"}},
+	{"section.account_and_devices", true, []string{"I2_IT", "T2_Sperren", "T2_Geraete"}},
+	{"section.completion", false, []string{"T2_Audit", "E2_Ende"}},
 }
 
 // Sections groups the steps of a case for display.
@@ -118,7 +113,7 @@ func Sections(caseType model.CaseType, steps []Step) []Section {
 	}
 	var sections []Section
 	for _, plan := range plans {
-		section := Section{Title: plan.title.String(), Parallel: plan.parallel}
+		section := Section{Title: plan.title, Parallel: plan.parallel}
 		for _, id := range plan.elements {
 			section.Steps = append(section.Steps, byID[id])
 		}

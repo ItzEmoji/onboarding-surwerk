@@ -1,7 +1,6 @@
 package tickets
 
 import (
-	"fmt"
 	"regexp"
 	"strconv"
 	"strings"
@@ -70,22 +69,26 @@ const (
 )
 
 // PersonField accepts the name of a person.
-func PersonField(name, label string) Field {
-	return Field{Name: name, Label: label, Kind: TextField, Required: true, Pattern: namePattern, MaxLength: 100,
-		Rule: texts.PersonRule.String()}
+func PersonField(name string, label texts.Phrase, l texts.Language) Field {
+	return Field{Name: name, Label: label.In(l), Kind: TextField, Required: true, Pattern: namePattern, MaxLength: 100,
+		Rule: texts.PersonRule.In(l)}
 }
 
 // ShortField accepts a short text with at least two letters or digits.
-func ShortField(name, label, help string) Field {
-	return Field{Name: name, Label: label, Kind: TextField, Required: true, Pattern: textPattern, MinLength: 2, MaxLength: 100, Help: help,
-		Rule: texts.TextRule.String()}
+func ShortField(name string, label, help texts.Phrase, l texts.Language) Field {
+	field := Field{Name: name, Label: label.In(l), Kind: TextField, Required: true, Pattern: textPattern, MinLength: 2, MaxLength: 100,
+		Rule: texts.TextRule.In(l)}
+	if help != nil {
+		field.Help = help.In(l)
+	}
+	return field
 }
 
 // SerialField accepts the serial number of a device.
-func SerialField(name, label string) Field {
-	return Field{Name: name, Label: label, Kind: TextField, Required: true, Pattern: serialPattern, MinLength: 5, MaxLength: 30,
-		Rule: texts.SerialRule.String(),
-		Help: texts.SerialHelp.String(), upper: true}
+func SerialField(name string, label texts.Phrase, l texts.Language) Field {
+	return Field{Name: name, Label: label.In(l), Kind: TextField, Required: true, Pattern: serialPattern, MinLength: 5, MaxLength: 30,
+		Rule: texts.SerialRule.In(l),
+		Help: texts.SerialHelp.In(l), upper: true}
 }
 
 // around limits a contract date to one year back and two years ahead, which
@@ -105,40 +108,41 @@ func addYears(day model.Date, years int) model.Date {
 }
 
 // checkText returns what is wrong with the content of a text field.
-func (f Field) checkText(value string) string {
+func (f Field) checkText(value string) texts.Phrase {
 	length := utf8.RuneCountInString(value)
 	switch {
 	case length < f.MinLength:
-		return fmt.Sprintf(texts.TooShort.String(), f.Label, f.MinLength)
+		return texts.TooShort.With(f.Label, f.MinLength)
 	case f.MaxLength > 0 && length > f.MaxLength:
-		return fmt.Sprintf(texts.TooLong.String(), f.Label, f.MaxLength)
+		return texts.TooLong.With(f.Label, f.MaxLength)
 	case f.Pattern != "" && !regexp.MustCompile("^(?:"+f.Pattern+")$").MatchString(value):
-		return f.Label + ": " + f.Rule
+		return texts.DetailedProblem.With(f.Label, f.Rule)
 	}
-	return ""
+	return nil
 }
 
-func (f Field) checkDate(value string) string {
+func (f Field) checkDate(value string) texts.Phrase {
 	day, err := model.ParseDate(value)
 	switch {
 	case err != nil:
-		return f.Label + texts.DateFormat.String()
+		return texts.DateFormat.With(f.Label)
 	case f.Earliest != "" && day < f.Earliest:
-		return f.Label + texts.DateTooEarly.String() + f.Earliest.Long()
+		return texts.DateTooEarly.With(f.Label, f.Earliest)
 	case f.Latest != "" && day > f.Latest:
-		return f.Label + texts.DateTooLate.String() + f.Latest.Long()
+		return texts.DateTooLate.With(f.Label, f.Latest)
 	}
-	return ""
+	return nil
 }
 
 // problem says what is wrong with one value. An incomplete value is missing or
 // names something unknown; any other problem is a mistake in the format.
 type problem struct {
-	field, message string
-	incomplete     bool
+	field      string
+	message    texts.Phrase
+	incomplete bool
 }
 
-func (p problem) err() error { return invalidField(p.field, "%s", p.message) }
+func (p problem) err() error { return &Error{Code: Invalid, Field: p.field, Message: p.message} }
 
 // Check cleans the values of a form and returns the first problem.
 func Check(fields []Field, input map[string]string) (map[string]string, error) {
@@ -156,19 +160,20 @@ func check(fields []Field, input map[string]string) (values map[string]string, p
 	for _, field := range fields {
 		known[field.Name] = true
 		value := strings.TrimSpace(input[field.Name])
-		message, incomplete := "", false
+		var message texts.Phrase
+		incomplete := false
 		switch {
 		case field.Kind == SwitchField:
 			value = strconv.FormatBool(value == "true")
 		case value == "" || field.Kind == ConfirmField && value != "true":
 			if field.Required {
-				message, incomplete = field.Label+texts.PleaseFillIn.String(), true
+				message, incomplete = texts.PleaseFillIn.With(field.Label), true
 			}
 			if field.Kind == ConfirmField {
-				message = field.Label + texts.PleaseConfirm.String()
+				message = texts.PleaseConfirm.With(field.Label)
 			}
 		case utf8.RuneCountInString(value) > max(maxText, field.MaxLength):
-			message = field.Label + texts.TextTooLong.String()
+			message = texts.TextTooLong.With(field.Label)
 		case field.Kind == DateField:
 			message = field.checkDate(value)
 		case field.Kind == TextField:
@@ -178,25 +183,25 @@ func check(fields []Field, input map[string]string) (values map[string]string, p
 			message = field.checkText(value)
 		case field.Kind == NumberField:
 			if number, err := strconv.Atoi(value); err != nil || number < 1 || number > field.Max {
-				message = field.Label + texts.NumberRange.String() + strconv.Itoa(field.Max)
+				message = texts.NumberRange.With(field.Label, field.Max)
 			}
 		case field.Kind == SelectField:
-			message, incomplete = fmt.Sprintf(texts.UnknownValue.String(), field.Label, value), true
+			message, incomplete = texts.UnknownValue.With(field.Label, value), true
 			for _, option := range field.Options {
 				if strings.EqualFold(option.Value, value) {
-					value, message, incomplete = option.Value, "", false
+					value, message, incomplete = option.Value, nil, false
 					break
 				}
 			}
 		}
 		values[field.Name] = value
-		if message != "" {
+		if message != nil {
 			problems = append(problems, problem{field.Name, message, incomplete})
 		}
 	}
 	for name := range input {
 		if !known[name] {
-			problems = append(problems, problem{name, fmt.Sprintf(texts.FieldUnknown.String(), name), false})
+			problems = append(problems, problem{name, texts.FieldUnknown.With(name), false})
 		}
 	}
 	return values, problems
@@ -216,7 +221,7 @@ func options[T any](rows []T, option func(T) (value, label string, ok bool)) (li
 }
 
 // masterFields are the fields of T_Stamm. Starting a case uses the same ones.
-func masterFields(tx *store.Tx, today model.Date) ([]Field, error) {
+func masterFields(tx *store.Tx, today model.Date, l texts.Language) ([]Field, error) {
 	departments, err := tx.Departments.Find(store.Eq{"active": true})
 	if err != nil {
 		return nil, err
@@ -225,27 +230,27 @@ func masterFields(tx *store.Tx, today model.Date) ([]Field, error) {
 	if err != nil {
 		return nil, err
 	}
-	supervisors, err := userOptions(tx, model.RoleSupervisor)
+	supervisors, err := userOptions(tx, model.RoleSupervisor, l)
 	return []Field{
-		PersonField("firstName", texts.FirstName.String()),
-		PersonField("lastName", texts.LastName.String()),
-		around(Field{Name: "entryDate", Label: texts.StartDate.String(), Kind: DateField, Required: true}, today),
-		ShortField("function", texts.JobFunction.String(), ""),
-		{Name: "department", Label: texts.Department.String(), Kind: SelectField, Required: true,
+		PersonField("firstName", texts.FirstName, l),
+		PersonField("lastName", texts.LastName, l),
+		around(Field{Name: "entryDate", Label: texts.StartDate.In(l), Kind: DateField, Required: true}, today),
+		ShortField("function", texts.JobFunction, nil, l),
+		{Name: "department", Label: texts.Department.In(l), Kind: SelectField, Required: true,
 			Options: options(departments, func(d model.Department) (string, string, bool) { return d.Name, d.Name, true })},
-		{Name: "supervisor", Label: texts.Supervisor.String(), Kind: SelectField, Required: true, Options: supervisors},
-		{Name: "workload", Label: texts.WorkloadPercent.String(), Kind: NumberField, Required: true, Max: 100},
-		{Name: "location", Label: texts.Location.String(), Kind: SelectField, Required: true,
+		{Name: "supervisor", Label: texts.Supervisor.In(l), Kind: SelectField, Required: true, Options: supervisors},
+		{Name: "workload", Label: texts.WorkloadPercent.In(l), Kind: NumberField, Required: true, Max: 100},
+		{Name: "location", Label: texts.Location.In(l), Kind: SelectField, Required: true,
 			Options: options(locations, func(l model.Location) (string, string, bool) { return l.Name, l.Name, true })},
-		{Name: "iban", Label: texts.SalaryIBAN.String(), Kind: TextField,
-			Help: texts.SalaryIBANHelp.String()},
+		{Name: "iban", Label: texts.SalaryIBAN.In(l), Kind: TextField,
+			Help: texts.SalaryIBANHelp.In(l)},
 	}, err
 }
 
-func dateFields(today model.Date) []Field {
+func dateFields(today model.Date, l texts.Language) []Field {
 	return []Field{
-		around(Field{Name: "exitDate", Label: texts.ExitDate.String(), Kind: DateField, Required: true, Help: texts.ExitDateHelp.String()}, today),
-		around(Field{Name: "lastWorkDay", Label: texts.LastWorkDay.String(), Kind: DateField, Required: true,
-			Help: texts.LastWorkDayHelp.String()}, today),
+		around(Field{Name: "exitDate", Label: texts.ExitDate.In(l), Kind: DateField, Required: true, Help: texts.ExitDateHelp.In(l)}, today),
+		around(Field{Name: "lastWorkDay", Label: texts.LastWorkDay.In(l), Kind: DateField, Required: true,
+			Help: texts.LastWorkDayHelp.In(l)}, today),
 	}
 }

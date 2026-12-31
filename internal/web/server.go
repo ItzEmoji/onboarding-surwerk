@@ -102,10 +102,10 @@ func New(options Options) (*Server, error) {
 	mux.HandleFunc("GET /api/docs", s.apiDocs)
 	mux.HandleFunc("GET /api/openapi.json", openAPIFile)
 	mux.HandleFunc("/api/", s.api("", func(*apiRequest) error {
-		return apiProblem(tickets.NotFound, texts.EndpointUnknown.String())
+		return apiProblem(tickets.NotFound, texts.EndpointUnknown)
 	}))
 	mux.HandleFunc("/", s.page(func(*request) error {
-		return &tickets.Error{Code: tickets.NotFound, Message: texts.PageUnknown.String()}
+		return &tickets.Error{Code: tickets.NotFound, Message: texts.PageUnknown}
 	}))
 	// Browsers say where a request comes from. A form on another website can
 	// therefore not send anything in the name of a logged-in user.
@@ -148,6 +148,7 @@ type request struct {
 	server  *Server
 	session string
 	user    model.User
+	chosen  texts.Language // in the profile; user.Language is the one in use
 }
 
 type pageRoute struct {
@@ -203,15 +204,15 @@ func (s *Server) page(handler func(*request) error) http.HandlerFunc {
 
 func (r *request) showError(err error) {
 	var known *tickets.Error
-	status, message := http.StatusInternalServerError, texts.InternalError.String()
+	status, message := http.StatusInternalServerError, texts.InternalError.In(r.lang())
 	if errors.As(err, &known) {
-		status, message = statusOf(known.Code), known.Message
+		status, message = statusOf(known.Code), known.In(r.lang())
 	} else if errors.Is(err, store.ErrNotFound) {
-		status, message = http.StatusNotFound, texts.EntryUnknown.String()
+		status, message = http.StatusNotFound, texts.EntryUnknown.In(r.lang())
 	} else {
 		slog.Error("Request failed", "path", r.URL.Path, "error", err)
 	}
-	r.render(status, "error", texts.ErrorTitle.String(), message)
+	r.render(status, "error", texts.ErrorTitle.In(r.lang()), message)
 }
 
 func statusOf(code tickets.Code) int {

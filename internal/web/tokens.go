@@ -35,7 +35,7 @@ const (
 )
 
 func (r *request) tokenData(admin bool) (tokenData, error) {
-	data := tokenData{Path: ownTokensPath, Admin: admin, Form: form{Fields: tokenFields(admin)}}
+	data := tokenData{Path: ownTokensPath, Admin: admin, Form: form{Fields: tokenFields(admin, r.lang())}}
 	ownerID := r.user.ID
 	if admin {
 		data.Path, ownerID = serviceTokensPath, 0
@@ -47,24 +47,24 @@ func (r *request) tokenData(admin bool) (tokenData, error) {
 	return data, err
 }
 
-func tokenFields(admin bool) []tickets.Field {
+func tokenFields(admin bool, l texts.Language) []tickets.Field {
 	fields := []tickets.Field{
-		{Name: "name", Label: texts.TokenNameLabel.String(), Kind: tickets.TextField, Required: true, MaxLength: 60, Help: texts.TokenNameHelp.String()},
-		{Name: "days", Label: texts.TokenDaysLabel.String(), Kind: tickets.NumberField, Required: true, Max: 365, Value: strconv.Itoa(accounts.DefaultTokenDays), Help: texts.TokenDaysHelp.String()},
+		{Name: "name", Label: texts.TokenNameLabel.In(l), Kind: tickets.TextField, Required: true, MaxLength: 60, Help: texts.TokenNameHelp.In(l)},
+		{Name: "days", Label: texts.TokenDaysLabel.In(l), Kind: tickets.NumberField, Required: true, Max: 365, Value: strconv.Itoa(accounts.DefaultTokenDays), Help: texts.TokenDaysHelp.In(l)},
 	}
 	for _, permission := range model.Permissions {
-		fields = append(fields, tickets.Field{Name: permissionField + string(permission), Label: texts.PermissionPrefix.String() + permission.Label(),
+		fields = append(fields, tickets.Field{Name: permissionField + string(permission), Label: texts.PermissionPrefix.With(permission.Label()).In(l),
 			Kind: tickets.SwitchField, Help: string(permission)})
 	}
 	if admin {
-		fields = append(fields, tickets.Field{Name: "hrConfirmation", Label: texts.TokenConfirmLabel.String(), Kind: tickets.SwitchField, Help: texts.TokenConfirmHelp.String()})
+		fields = append(fields, tickets.Field{Name: "hrConfirmation", Label: texts.TokenConfirmLabel.In(l), Kind: tickets.SwitchField, Help: texts.TokenConfirmHelp.In(l)})
 	}
-	return append(fields, tickets.Field{Name: "allowedFrom", Label: texts.TokenFromLabel.String(), Kind: tickets.LongField, Help: texts.TokenFromHelp.String()})
+	return append(fields, tickets.Field{Name: "allowedFrom", Label: texts.TokenFromLabel.In(l), Kind: tickets.LongField, Help: texts.TokenFromHelp.In(l)})
 }
 
 func (r *request) showTokens(status int, data tokenData) error {
 	if data.Admin {
-		return r.renderAdmin(status, "admintokens", "tokens", texts.ServiceTokensHelp.String(), data)
+		return r.renderAdmin(status, "admintokens", "tokens", texts.ServiceTokensHelp, data)
 	}
 	return r.renderProfile(status, "tokens", data)
 }
@@ -111,15 +111,15 @@ func (r *request) createToken(admin bool) error {
 func (r *request) revokeToken(admin bool) error {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		return &tickets.Error{Code: tickets.NotFound, Message: texts.EntryUnknown.String()}
+		return &tickets.Error{Code: tickets.NotFound, Message: texts.EntryUnknown}
 	}
 	if err := r.server.Accounts.RevokeToken(r.Context(), r.user, id); err != nil {
 		return err
 	}
 	if admin {
-		return r.redirect(serviceTokensPath, texts.TokenRevoked.String())
+		return r.redirect(serviceTokensPath, texts.TokenRevoked.In(r.lang()))
 	}
-	return r.redirect(ownTokensPath, texts.TokenRevoked.String())
+	return r.redirect(ownTokensPath, texts.TokenRevoked.In(r.lang()))
 }
 
 // forTokens binds a handler to the personal tokens or to all tokens.

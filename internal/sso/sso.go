@@ -218,7 +218,7 @@ func (s *Service) Test(ctx context.Context) error {
 		return err
 	}
 	if values[settings.SSOIssuer] == "" {
-		return errors.New(texts.SSONeedsIssuer.String())
+		return texts.NewError(texts.SSONeedsIssuer)
 	}
 	_, err = oidc.NewProvider(client(ctx), values[settings.SSOIssuer])
 	return err

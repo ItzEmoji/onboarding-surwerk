@@ -5,13 +5,14 @@ import (
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
 
 // userOptions lists the active users with the role, or everybody if it is empty.
 // The value is the user name. If two accounts of different types share it, the
 // type stands in front, e.g. domain:hans.meier.
-func userOptions(tx *store.Tx, role model.Role) ([]Option, error) {
-	people, err := people(tx)
+func userOptions(tx *store.Tx, role model.Role, l texts.Language) ([]Option, error) {
+	people, err := people(tx, l)
 	var list []Option
 	for _, person := range people {
 		if role == "" || person.user.Has(role) {
@@ -23,7 +24,7 @@ func userOptions(tx *store.Tx, role model.Role) ([]Option, error) {
 
 // findUser returns the person behind a value from userOptions.
 func findUser(tx *store.Tx, value string) (model.User, error) {
-	people, err := people(tx)
+	people, err := people(tx, texts.Current())
 	if err != nil {
 		return model.User{}, err
 	}
@@ -40,7 +41,7 @@ type person struct {
 	user model.User
 }
 
-func people(tx *store.Tx) (list []person, err error) {
+func people(tx *store.Tx, l texts.Language) (list []person, err error) {
 	users, err := tx.Users.Find(nil)
 	users = slices.DeleteFunc(users, func(user model.User) bool { return !user.MayEnter() || user.LinkedTo != 0 }) // the domain account stands for the person
 	count := map[string]int{}
@@ -50,7 +51,7 @@ func people(tx *store.Tx) (list []person, err error) {
 	for _, user := range users {
 		option := Option{user.Username, user.Name}
 		if count[user.Username] > 1 {
-			option = Option{string(user.Type) + ":" + user.Username, user.Name + " (" + user.Type.Label() + ")"}
+			option = Option{string(user.Type) + ":" + user.Username, user.Name + " (" + user.Type.Label().In(l) + ")"}
 		}
 		list = append(list, person{option, user})
 	}

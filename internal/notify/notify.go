@@ -64,9 +64,9 @@ func (s *Service) SendDue(ctx context.Context) error {
 		case sendErr == nil:
 			message.Status, message.SentAt = model.MessageSent, s.Now()
 		case message.Attempts >= maxAttempts:
-			message.Status, message.Error = model.MessageFailed, sendErr.Error()
+			message.Status, message.Error = model.MessageFailed, texts.Say(texts.Current(), sendErr)
 		default:
-			message.Error = sendErr.Error()
+			message.Error = texts.Say(texts.Current(), sendErr)
 		}
 		if err := s.Store.Update(ctx, func(tx *store.Tx) error { return tx.Messages.Update(message) }); err != nil {
 			return err
@@ -79,11 +79,11 @@ func (s *Service) SendDue(ctx context.Context) error {
 func (s *Service) Send(ctx context.Context, values settings.Values, message model.Message) (err error) {
 	recipients := append(append([]string{}, message.To...), message.Cc...)
 	if len(recipients) == 0 {
-		return errors.New(texts.NoRecipientAddress.String())
+		return texts.NewError(texts.NoRecipientAddress)
 	}
 	sender, err := mail.ParseAddress(values[settings.SMTPSender])
 	if err != nil {
-		return fmt.Errorf(texts.SenderProblem.String(), err)
+		return texts.Errorf(texts.SenderProblem, err)
 	}
 	password := ""
 	if stored := values[settings.SMTPPassword]; stored != "" {
@@ -96,7 +96,7 @@ func (s *Service) Send(ctx context.Context, values settings.Values, message mode
 	defer cancel()
 	connection, err := (&net.Dialer{}).DialContext(ctx, "tcp", net.JoinHostPort(host, values[settings.SMTPPort]))
 	if err != nil {
-		return fmt.Errorf(texts.SMTPOffline.String(), err)
+		return texts.Errorf(texts.SMTPOffline, err)
 	}
 	deadline, _ := ctx.Deadline()
 	if err := connection.SetDeadline(deadline); err != nil {
@@ -115,7 +115,7 @@ func (s *Service) Send(ctx context.Context, values settings.Values, message mode
 	if user := values[settings.SMTPUser]; user != "" {
 		// PlainAuth refuses to send the password over an unencrypted connection.
 		if err := client.Auth(smtp.PlainAuth("", user, password, host)); err != nil {
-			return fmt.Errorf(texts.SMTPLoginProblem.String(), err)
+			return texts.Errorf(texts.SMTPLoginProblem, err)
 		}
 	}
 	if err := client.Mail(sender.Address); err != nil {
@@ -123,7 +123,7 @@ func (s *Service) Send(ctx context.Context, values settings.Values, message mode
 	}
 	for _, recipient := range recipients {
 		if err := client.Rcpt(recipient); err != nil {
-			return fmt.Errorf(texts.RecipientProblem.String(), recipient, err)
+			return texts.Errorf(texts.RecipientProblem, recipient, err)
 		}
 	}
 	writer, err := client.Data()

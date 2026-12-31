@@ -58,7 +58,7 @@ func (s *Service) Upload(ctx context.Context, userID int64, file []byte, crop Cr
 	picture, err := Normalize(file, crop)
 	s.busy.Unlock()
 	if err != nil {
-		return &Problem{err.Error()}
+		return &Problem{texts.Quote(err)}
 	}
 	return s.change(ctx, userID, func(tx *store.Tx, user *model.User) error {
 		user.PictureSource = model.OwnPicture
@@ -67,9 +67,13 @@ func (s *Service) Upload(ctx context.Context, userID int64, file []byte, crop Cr
 }
 
 // Problem is something that the user can solve.
-type Problem struct{ Message string }
+type Problem struct{ Message texts.Phrase }
 
-func (p *Problem) Error() string { return p.Message }
+// Error returns the message in English, for the server log.
+func (e *Problem) Error() string { return e.Message.In(texts.English) }
+
+// In returns the message for the user.
+func (e *Problem) In(l texts.Language) string { return e.Message.In(l) }
 
 // UseInitials removes the picture.
 func (s *Service) UseInitials(ctx context.Context, userID int64) error {
@@ -83,7 +87,7 @@ func (s *Service) UseInitials(ctx context.Context, userID int64) error {
 func (s *Service) RemoveFor(ctx context.Context, actor model.User, userID int64) error {
 	return s.change(ctx, userID, func(tx *store.Tx, user *model.User) error {
 		user.PictureSource = model.Initials
-		return tx.Log.Insert(&model.LogEntry{At: s.Now(), Actor: actor.Name, Text: texts.LogPictureRemoved.String() + user.Username})
+		return tx.Log.Insert(&model.LogEntry{At: s.Now(), Actor: actor.Name, Text: texts.LogPictureRemoved.With(user.Username).String()})
 	})
 }
 
@@ -95,10 +99,10 @@ func (s *Service) UseGravatar(ctx context.Context, userID int64) error {
 			return err
 		}
 		if !values.Bool(settings.Gravatar) {
-			return &Problem{ErrGravatarOff.Error()}
+			return &Problem{texts.GravatarOff}
 		}
 		if strings.TrimSpace(user.Email) == "" {
-			return &Problem{texts.GravatarNeedsEmail.String()}
+			return &Problem{texts.GravatarNeedsEmail}
 		}
 		user.PictureSource = model.Gravatar
 		return nil

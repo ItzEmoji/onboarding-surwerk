@@ -96,7 +96,8 @@ internal/app connects the parts and runs the background worker
 | `internal/pictures` | Profile pictures: checking, cropping, Gravatar |
 | `internal/admin` | Users, master data, saving settings |
 | `internal/settings` | Definition, default and validation of every setting |
-| `internal/texts` | Every text for people in English (`texts.go`) and German (`german.go`), the current language |
+| `internal/texts` | The key of every text (`texts.go`), choosing the language, reading and checking the language files |
+| `locales` | Every text for people, one file per language. English is the reference |
 | `internal/web` | Pages, REST API, templates, CSS, JavaScript, `openapi.json`, the workflow graph |
 | `internal/app` | Wiring, demo mode, background work, end-to-end tests over HTTP |
 | `internal/demo` | Sample data for demo mode **and tests** |
@@ -175,16 +176,17 @@ badge interfaces, a general workflow engine or process editor. Write other ideas
 
 | What | Language |
 |---|---|
-| Interface texts, error messages, history, notifications | English and German. Write English in the code: a constant in `internal/texts/texts.go`, or `{{t "…"}}` in a template. Its German text goes into `internal/texts/german.go`. Quote with “ ” in English and « » in German |
+| Interface texts, error messages, history, notifications | In `locales/en.toml` and `locales/de.toml`, never in the code. The code uses the key: a constant in `internal/texts/texts.go`, or `{{t "area.key"}}` in a template. Quote with “ ” in English and « » in German |
 | Log file, scripts, `openapi.json` | English |
 | Documentation, code, comments, tests, commits, pull requests | English |
 | `docs/de/` | German version of the documents, Swiss spelling. Update it in the same branch as the English one, which is binding |
 | BPMN file and the labels taken from it | German, unchanged |
 
-One language applies to everybody (`texts.Current`). Never keep a translated text in a package variable or compare with one,
-because the language can change while the program runs. German uses Swiss spelling and “Sie”.
+Everybody reads in their own language (`request.lang`, `Actor.Language`). History, audit log and API use the one of the installation (`texts.Current`).
+Pass a `texts.Phrase` around and call `In(language)` where it is shown; `texts.Say` does this for errors. Never build a sentence from fragments, use
+placeholders. German uses Swiss spelling and “Sie”.
 
-Dates look like `1 Feb 2027` or `01.02.2027` (`texts.Day`). The German labels of the BPMN model stay in the process definition. Old German addresses redirect
+Dates look like `1 Feb 2027` or `01.02.2027` (`Language.Day`). The German labels of the BPMN model stay in the process definition. Old German addresses redirect
 (`internal/web/redirects.go`).
 
 ### Go
@@ -250,11 +252,11 @@ API both use it. Then update the tests, `openapi.json` if an example changes, an
 
 Tests fail if an element, its behaviour, its section or its place in the graph is missing.
 
-**Add a status, role or kind.** Store a code such as `in_progress`, never a text for people. Its English text belongs into
-`internal/model/labels.go`, the German one into `internal/texts/german.go`.
+**Add a status, role or kind.** Store a code such as `in_progress`, never a text for people. Its texts belong into the
+language files, in the table of its kind, such as `ticket_status`.
 
-**Add or change a text.** Write it in English where it is used and translate it in `internal/texts/german.go`. The English text
-is the key, so a changed text needs its key changed too. `TestGerman_TranslatesEveryText` finds what is missing.
+**Add or change a text.** Add a key with a descriptive name to `locales/en.toml` and `locales/de.toml`, with a comment if a translator needs context, and
+a constant in `internal/texts/texts.go` if Go code uses it. The tests in `internal/texts` find what is missing, unused or has other placeholders.
 
 **Add a column.** Add the field with its `db` tag in `internal/model/model.go`, and a new file such as
 `migrations/0002_short_name.sql`. Statements are separated by a semicolon at the end of a line. MySQL cannot roll back
@@ -306,6 +308,7 @@ and to `openapi.json`, with its permission, a summary and an `x-powershell` exam
 | How is it installed and operated? | [`README.md`](README.md), [`docs/admin.md`](docs/admin.md) |
 | How do accounts, sign-in and sessions work? | [`docs/authentication.md`](docs/authentication.md) |
 | How does single sign-on work? | [`docs/entra-id.md`](docs/entra-id.md) |
+| How is a language added? | [`docs/translations.md`](docs/translations.md) |
 | How does SCIM work? | [`docs/scim.md`](docs/scim.md) |
 | How do Microsoft Forms start a case? | [`docs/power-automate.md`](docs/power-automate.md) |
 | How do API tokens work? | [`docs/api.md`](docs/api.md) |

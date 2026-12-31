@@ -1,31 +1,31 @@
 {{define "content"}}
 <div class="admin">{{template "adminhead" .Data}}
 <section>
-<header class="pagehead">{{template "avatar" (avatar .User.Name .User.PictureURL)}}<div><h1>{{t "Picture"}}</h1>
-<p class="lead">{{if eq .User.PictureSource "upload"}}{{t "You use your own picture."}}{{else if eq .User.PictureSource "gravatar"}}{{t "You use Gravatar."}}{{if not .User.Picture}} {{t "There is no picture yet, so your initials are shown."}}{{end}}{{else}}{{t "Your initials are shown."}}{{end}} {{t "Everybody who is signed in can see it."}}</p></div></header>
+<header class="pagehead">{{template "avatar" (avatar .User.Name .User.PictureURL)}}<div><h1>{{t "profile.picture"}}</h1>
+<p class="lead">{{if eq .User.PictureSource "upload"}}{{t "picture.you_use_your_own_picture"}}{{else if eq .User.PictureSource "gravatar"}}{{t "picture.you_use_gravatar"}}{{if not .User.Picture}} {{t "picture.there_is_no_picture_yet"}}{{end}}{{else}}{{t "profile.picture_initials"}}{{end}} {{t "picture.everybody_who_is_signed"}}</p></div></header>
 {{if .Data.Content.Error}}<p class="problem" role="alert">{{template "icon" "alert"}}<span>{{.Data.Content.Error}}</span></p>{{end}}
 <form method="post" action="/profile/picture" enctype="multipart/form-data" class="stack card" data-crop>
-  <h2>{{t "Own picture"}}</h2>
-  <div class="field"><label for="picture">{{t "PNG or JPEG file"}}</label><input id="picture" name="picture" type="file" accept="image/png,image/jpeg" required aria-describedby="h-picture">
-    <p class="help" id="h-picture">{{t "At most 5 MB. Only a small square is stored, without the location and other data of the photo."}}</p></div>
+  <h2>{{t "picture.own_picture"}}</h2>
+  <div class="field"><label for="picture">{{t "picture.png_or_jpeg_file"}}</label><input id="picture" name="picture" type="file" accept="image/png,image/jpeg" required aria-describedby="h-picture">
+    <p class="help" id="h-picture">{{t "picture.most_5_mb_only"}}</p></div>
   <div class="crop" hidden>
-    <canvas width="256" height="256" role="img" aria-label="{{t "Preview of the picture"}}"></canvas>
+    <canvas width="256" height="256" role="img" aria-label="{{t "picture.preview_of_the_picture"}}"></canvas>
     <div class="stack">
-      <div class="field"><label for="zoom">{{t "Zoom"}}</label><input id="zoom" name="zoom" type="range" min="100" max="400" value="100"></div>
-      <div class="field"><label for="x">{{t "Left to right"}}</label><input id="x" name="x" type="range" min="0" max="100" value="50"></div>
-      <div class="field"><label for="y">{{t "Top to bottom"}}</label><input id="y" name="y" type="range" min="0" max="100" value="50"></div>
+      <div class="field"><label for="zoom">{{t "picture.zoom"}}</label><input id="zoom" name="zoom" type="range" min="100" max="400" value="100"></div>
+      <div class="field"><label for="x">{{t "picture.left_to_right"}}</label><input id="x" name="x" type="range" min="0" max="100" value="50"></div>
+      <div class="field"><label for="y">{{t "picture.top_to_bottom"}}</label><input id="y" name="y" type="range" min="0" max="100" value="50"></div>
     </div>
   </div>
-  <button class="primary">{{t "Save picture"}}</button>
+  <button class="primary">{{t "picture.save_picture"}}</button>
 </form>
 {{if .Data.Content.Service}}<form method="post" action="/profile/picture/gravatar" class="stack card">
   <h2>Gravatar</h2>
-  <p>{{if .User.Email}}{{t "Shows the picture that belongs to %s at a public service." .User.Email}}{{else}}{{t "Shows the picture that belongs to your email address at a public service."}}{{end}} {{t "For this, our server sends a hash of the address to %s. Somebody who already knows your address can recognise the hash. Your browser never contacts the service." .Data.Content.Service}}</p>
-  <button>{{if eq .User.PictureSource "gravatar"}}{{t "Load again"}}{{else}}{{t "Use Gravatar"}}{{end}}</button>
+  <p>{{if .User.Email}}{{t "picture.gravatar_of" .User.Email}}{{else}}{{t "picture.shows_the_picture_that_belongs"}}{{end}} {{t "picture.gravatar_privacy" .Data.Content.Service}}</p>
+  <button>{{if eq .User.PictureSource "gravatar"}}{{t "picture.load_again"}}{{else}}{{t "picture.use_gravatar"}}{{end}}</button>
 </form>{{end}}
 {{if .User.PictureSource}}<form method="post" action="/profile/picture/initials" class="stack card">
-  <h2>{{t "Initials"}}</h2><p>{{t "Removes the picture."}}</p>
-  <button>{{t "Use initials"}}</button>
+  <h2>{{t "picture.initials"}}</h2><p>{{t "picture.removes_the_picture"}}</p>
+  <button>{{t "picture.use_initials"}}</button>
 </form>{{end}}
 </section></div>
 {{end}}

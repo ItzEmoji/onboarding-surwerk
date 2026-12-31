@@ -33,7 +33,7 @@ Select your name at the top right. There you can switch between **Light**, **Dar
 
 - **Overview:** your data and where it comes from.
 - **Picture:** your initials, your own PNG or JPEG file, or Gravatar if an administrator allows it. Zoom and move your own picture with the three sliders.
-- **Appearance:** light or dark, and the animations of the workflow. Both apply to this browser.
+- **Appearance:** light or dark, and the animations of the workflow. Both apply to this browser. The language of your pages and emails applies to your account.
 - **Security:** change the password of a local account, see where you are signed in, and sign out all other sessions.
 - **API tokens:** for your own scripts, see [REST API and tokens](api.md).
 

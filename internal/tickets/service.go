@@ -6,7 +6,6 @@ package tickets
 import (
 	"context"
 	"errors"
-	"fmt"
 	"time"
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/calendar"
@@ -45,19 +44,23 @@ const (
 // Error is a problem that the user can understand and solve.
 type Error struct {
 	Code       Code
-	Message    string // German, shown to the user
+	Message    texts.Phrase
 	Field      string // the input field, if there is one
 	CaseNumber string // the existing case of a conflict, if there is one
 }
 
-func (e *Error) Error() string { return e.Message }
+// Error returns the message in English, for the server log.
+func (e *Error) Error() string { return e.Message.In(texts.English) }
 
-func fail(code Code, text texts.Text, args ...any) error {
-	return &Error{Code: code, Message: fmt.Sprintf(text.String(), args...)}
+// In returns the message for the user.
+func (e *Error) In(l texts.Language) string { return e.Message.In(l) }
+
+func fail(code Code, text texts.Text, values ...any) error {
+	return &Error{Code: code, Message: text.With(values...)}
 }
 
-func invalidField(field string, text texts.Text, args ...any) error {
-	return &Error{Code: Invalid, Field: field, Message: fmt.Sprintf(text.String(), args...)}
+func invalidField(field string, text texts.Text, values ...any) error {
+	return &Error{Code: Invalid, Field: field, Message: text.With(values...)}
 }
 
 // errTraining is the rule "no high-voltage access without training". Nobody
@@ -66,19 +69,20 @@ func errTraining() error { return fail(Invalid, texts.TrainingMissing) }
 
 // Actor is whoever causes a change.
 type Actor struct {
-	user  *model.User
-	token *model.APIToken // if the request came through the API
-	name  string
+	Language texts.Language // for everything that only the actor reads
+	user     *model.User
+	token    *model.APIToken // if the request came through the API
+	name     string
 }
 
 // As returns the actor for a logged-in user.
-func As(user model.User) Actor { return Actor{user: &user, name: user.Name} }
+func As(user model.User) Actor { return Actor{Language: user.Language, user: &user, name: user.Name} }
 
 // ViaToken returns the actor for a request to the REST API. A personal token has
 // the rights of its owner. A service token works for all teams, limited by its
 // permissions, which the API checks. The history names the token and its owner.
 func ViaToken(token model.APIToken, owner model.User) Actor {
-	actor := Actor{token: &token, name: fmt.Sprintf(texts.ViaToken.String(), owner.Name, token.Name)}
+	actor := Actor{token: &token, name: texts.ViaToken.With(owner.Name, token.Name).String()}
 	if token.Kind != model.ServiceToken {
 		actor.user = &owner
 	}
@@ -94,6 +98,9 @@ func (a Actor) userID() int64 {
 }
 
 func (a Actor) isService() bool { return a.token != nil && a.user == nil }
+
+// language is the one of the installation if the actor has not chosen one.
+func (a Actor) language() texts.Language { return texts.Choose(a.Language, "") }
 
 var system = Actor{name: "System"}
 
@@ -128,6 +135,7 @@ type work struct {
 	values   settings.Values
 	calendar calendar.Calendar
 	employee model.Employee
+	lang     texts.Language // of the actor. The history always has the language of the installation.
 }
 
 func (w *work) engine() *process.Engine { return &process.Engine{Behaviour: w} }
@@ -141,7 +149,7 @@ func (s *Service) newWork(tx *store.Tx, c *model.Case, actor Actor) (*work, erro
 	if err != nil {
 		return nil, err
 	}
-	w := &work{Run: process.Run{Tx: tx, Case: c, Now: s.Now(), Actor: actor.name}, service: s, values: values,
+	w := &work{Run: process.Run{Tx: tx, Case: c, Now: s.Now(), Actor: actor.name}, service: s, values: values, lang: actor.language(),
 		calendar: calendar.Calendar{Holidays: map[model.Date]bool{}}}
 	for _, holiday := range holidays {
 		w.calendar.Holidays[holiday.Day] = true

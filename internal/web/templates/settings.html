@@ -3,26 +3,26 @@
 {{template "adminhead" .Data}}
 <section>
 <header class="pagehead"><div><h1>{{.Data.Title}}</h1>{{if .Data.Help}}<p class="lead">{{.Data.Help}}</p>{{end}}</div></header>
-{{if and (eq .Data.Current "scim") .Data.Content.Secret}}<div class="card stack" role="status"><h2>{{t "New SCIM token"}}</h2>
-  <p>{{t "Copy it now. It is shown only once and cannot be displayed again."}}</p>
-  <div class="example"><pre id="new-token" tabindex="0"><code>{{.Data.Content.Secret}}</code></pre><button type="button" data-copy="new-token" aria-label="{{t "Copy the token"}}">{{t "Copy"}}</button></div></div>{{end}}
+{{if and (eq .Data.Current "scim") .Data.Content.Secret}}<div class="card stack" role="status"><h2>{{t "settings.new_scim_token"}}</h2>
+  <p>{{t "common.copy_it_now"}}</p>
+  <div class="example"><pre id="new-token" tabindex="0"><code>{{.Data.Content.Secret}}</code></pre><button type="button" data-copy="new-token" aria-label="{{t "common.copy_the_token"}}">{{t "common.copy"}}</button></div></div>{{end}}
 <form method="post" action="/admin/{{.Data.Current}}" class="stack card">
   {{template "fields" .Data.Content}}
-  <button class="primary">{{t "Save"}}</button>
+  <button class="primary">{{t "common.save"}}</button>
 </form>
-{{if eq .Data.Current "ldap"}}<h2>{{t "Test the connection"}}</h2><p>{{t "The test uses the saved settings."}}</p>
-<form method="post" action="/admin/ldap/test"><button>{{t "Test connection"}}</button></form>{{end}}
-{{if eq .Data.Current "sso"}}<h2>{{t "Redirect address"}}</h2><p>{{t "Register exactly this address at the provider. It depends on the address with which you have opened this page."}}</p>
-<div class="example"><pre id="redirect" tabindex="0">{{.Data.Content.Redirect}}</pre><button type="button" data-copy="redirect" aria-label="{{t "Copy the redirect address"}}">{{t "Copy"}}</button></div>
-<h2>{{t "Test the connection"}}</h2><p>{{t "The test uses the saved settings."}}</p>
-<form method="post" action="/admin/sso/test"><button>{{t "Test connection"}}</button></form>{{end}}
-{{if eq .Data.Current "scim"}}<h2>{{t "Address"}}</h2><p>{{t "Enter it as tenant URL in the identity system."}}</p>
-<div class="example"><pre id="scim" tabindex="0">{{.Data.Content.SCIM}}</pre><button type="button" data-copy="scim" aria-label="{{t "Copy the SCIM address"}}">{{t "Copy"}}</button></div>
-<h2>{{t "Token"}}</h2><p>{{t "It is valid for one year and only for SCIM. You can revoke it under"}} <a href="/admin/tokens">{{t "API tokens"}}</a>; {{t "a new token does not end the old one."}}</p>
-<form method="post" action="/admin/scim/token"><button>{{t "Create SCIM token"}}</button></form>{{end}}
-{{if eq .Data.Current "api"}}<h2>{{t "Description"}}</h2><p>{{t "All endpoints with examples for PowerShell:"}} <a href="/api/docs">{{t "API description"}}</a></p>{{end}}
-{{if eq .Data.Current "mail"}}<h2>{{t "Test message"}}</h2><p>{{t "The test uses the saved settings."}}</p>
-<form method="post" action="/admin/mail/test" class="actions"><div class="field"><label for="to">{{t "Recipient"}}</label><input id="to" name="to" type="email" required></div><button>{{t "Send test message"}}</button></form>{{end}}
+{{if eq .Data.Current "ldap"}}<h2>{{t "settings.test_the_connection"}}</h2><p>{{t "settings.test_uses_the_saved"}}</p>
+<form method="post" action="/admin/ldap/test"><button>{{t "settings.test_connection"}}</button></form>{{end}}
+{{if eq .Data.Current "sso"}}<h2>{{t "settings.redirect_address"}}</h2><p>{{t "settings.register_exactly_this_address"}}</p>
+<div class="example"><pre id="redirect" tabindex="0">{{.Data.Content.Redirect}}</pre><button type="button" data-copy="redirect" aria-label="{{t "settings.copy_the_redirect_address"}}">{{t "common.copy"}}</button></div>
+<h2>{{t "settings.test_the_connection"}}</h2><p>{{t "settings.test_uses_the_saved"}}</p>
+<form method="post" action="/admin/sso/test"><button>{{t "settings.test_connection"}}</button></form>{{end}}
+{{if eq .Data.Current "scim"}}<h2>{{t "common.address"}}</h2><p>{{t "settings.enter_it_as_tenant_url"}}</p>
+<div class="example"><pre id="scim" tabindex="0">{{.Data.Content.SCIM}}</pre><button type="button" data-copy="scim" aria-label="{{t "settings.copy_the_scim_address"}}">{{t "common.copy"}}</button></div>
+<h2>{{t "settings.token"}}</h2><p>{{t "settings.scim_token"}} <a href="/admin/tokens">{{t "token.api_tokens"}}</a></p>
+<form method="post" action="/admin/scim/token"><button>{{t "settings.create_scim_token"}}</button></form>{{end}}
+{{if eq .Data.Current "api"}}<h2>{{t "settings.description"}}</h2><p>{{t "settings.all_endpoints_with_examples"}} <a href="/api/docs">{{t "common.api_description"}}</a></p>{{end}}
+{{if eq .Data.Current "mail"}}<h2>{{t "settings.test_message"}}</h2><p>{{t "settings.test_uses_the_saved"}}</p>
+<form method="post" action="/admin/mail/test" class="actions"><div class="field"><label for="to">{{t "settings.recipient"}}</label><input id="to" name="to" type="email" required></div><button>{{t "settings.send_test_message"}}</button></form>{{end}}
 </section>
 </div>
 {{end}}

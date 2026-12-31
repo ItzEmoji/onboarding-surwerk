@@ -22,6 +22,7 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/demo"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/secret"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/store"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/version"
 )
 
@@ -41,9 +42,16 @@ func main() {
 		fmt.Fprintln(os.Stderr, "Error: --assets is only allowed together with --demo")
 		os.Exit(2)
 	}
+	if flag.Arg(0) == "locale" {
+		if err := localeCommand(os.Stdout, flag.Args()[1:], config.LocaleFolder(*configPath)); err != nil {
+			fmt.Fprintln(os.Stderr, "Error:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	start := func(ctx context.Context) error { return run(ctx, *configPath, *newAdmin) }
 	if *demoMode {
-		start = func(ctx context.Context) error { return runDemo(ctx, *port, *assets) }
+		start = func(ctx context.Context) error { return runDemo(ctx, *port, *assets, config.LocaleFolder(*configPath)) }
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
@@ -60,7 +68,8 @@ func main() {
 
 // runDemo needs no configuration, no rights and no other service. It listens
 // on this computer only.
-func runDemo(ctx context.Context, port int, assets string) error {
+func runDemo(ctx context.Context, port int, assets, locales string) error {
+	texts.Load(locales)
 	var files fs.FS
 	if assets != "" {
 		files = os.DirFS(assets)
@@ -77,7 +86,7 @@ func runDemo(ctx context.Context, port int, assets string) error {
 	for _, user := range demo.Users {
 		roles := "no team, can be an onboarding buddy"
 		if len(user.Roles) > 0 {
-			roles = user.Roles[0].Label()
+			roles = user.Roles[0].Label().In(texts.English)
 		}
 		fmt.Printf("  %-12s  %s (%s)\n", user.Username, user.Name, roles)
 	}
@@ -86,6 +95,7 @@ func runDemo(ctx context.Context, port int, assets string) error {
 }
 
 func run(ctx context.Context, configPath, newAdmin string) (err error) {
+	texts.Load(config.LocaleFolder(configPath)) // first, because the configuration names a language
 	cfg, err := config.Load(configPath)
 	if err != nil {
 		return err

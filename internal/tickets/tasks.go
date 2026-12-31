@@ -1,7 +1,6 @@
 package tickets
 
 import (
-	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -36,31 +35,31 @@ func only(fields ...Field) func(*work) ([]Field, error) {
 
 // tasks contains every step that people do, with the BPMN ID as key.
 //
-// It is a function, as all definitions with texts, so that they follow the
-// language of the interface.
-func tasks() map[string]task {
+// It is a function, as all definitions with texts, because every person can use
+// another language.
+func tasks(l texts.Language) map[string]task {
 	return map[string]task{
 		"T_Stamm": {role: model.RoleHR,
-			instruction: texts.DoMasterData.String(),
-			fields:      func(w *work) ([]Field, error) { return masterFields(w.Tx, w.today()) }, apply: (*work).applyMaster},
+			instruction: texts.DoMasterData.In(l),
+			fields:      func(w *work) ([]Field, error) { return masterFields(w.Tx, w.today(), l) }, apply: (*work).applyMaster},
 		"T_Rolle": {role: model.RoleSupervisor,
-			instruction: texts.DoRoleProfile.String(),
+			instruction: texts.DoRoleProfile.In(l),
 			fields: func(w *work) ([]Field, error) {
 				profiles, err := w.Tx.RoleProfiles.Find(store.Eq{"active": true})
-				return []Field{{Name: "roleProfile", Label: texts.RoleProfile.String(), Kind: SelectField, Required: true,
+				return []Field{{Name: "roleProfile", Label: texts.RoleProfile.In(l), Kind: SelectField, Required: true,
 					Options: options(profiles, func(p model.RoleProfile) (string, string, bool) {
 						label := p.Name
 						if p.NeedsTraining() {
-							label += texts.ProfileOnlyDevelopment.String()
+							label = texts.ProfileOnlyDevelopment.With(p.Name).In(l)
 						}
 						return p.Name, label, true
 					})}}, err
 			}, apply: (*work).applyProfile},
 		"T_Einf": {role: model.RoleSupervisor,
-			instruction: texts.DoBuddy.String(),
+			instruction: texts.DoBuddy.In(l),
 			fields: func(w *work) ([]Field, error) {
-				users, err := userOptions(w.Tx, "")
-				return []Field{{Name: "introducer", Label: texts.OnboardingBuddy.String(), Kind: SelectField, Required: true, Options: users}}, err
+				users, err := userOptions(w.Tx, "", l)
+				return []Field{{Name: "introducer", Label: texts.OnboardingBuddy.In(l), Kind: SelectField, Required: true, Options: users}}, err
 			},
 			apply: func(w *work, values map[string]string) error {
 				user, err := findUser(w.Tx, values["introducer"])
@@ -68,19 +67,19 @@ func tasks() map[string]task {
 				return err
 			}},
 		"T_NDA": {role: model.RoleDevelopment,
-			instruction: texts.DoNDA.String(),
+			instruction: texts.DoNDA.In(l),
 			fields: func(w *work) ([]Field, error) {
-				return []Field{pastField("ndaDate", texts.SignedOn.String(), w.today())}, nil
+				return []Field{pastField("ndaDate", texts.SignedOn.In(l), w.today())}, nil
 			},
 			apply: func(w *work, values map[string]string) error {
 				w.employee.NDADate = model.Date(values["ndaDate"])
 				return nil
 			}},
 		"T_HV": {role: model.RoleDevelopment,
-			instruction: texts.DoTraining.String(),
+			instruction: texts.DoTraining.In(l),
 			fields: func(w *work) ([]Field, error) {
-				return []Field{pastField("trainingDate", texts.TrainedOn.String(), w.today()),
-					PersonField("trainingBy", texts.TrainedBy.String())}, nil
+				return []Field{pastField("trainingDate", texts.TrainedOn.In(l), w.today()),
+					PersonField("trainingBy", texts.TrainedBy, l)}, nil
 			},
 			apply: func(w *work, values map[string]string) error {
 				w.employee.TrainingDate = model.Date(values["trainingDate"])
@@ -88,34 +87,34 @@ func tasks() map[string]task {
 				return nil
 			}},
 		"T_Badge": {role: model.RoleFacility,
-			instruction: texts.DoBadge.String(),
-			fields:      only(confirm(texts.BadgeDone.String())), details: (*work).badgeDetails},
+			instruction: texts.DoBadge.In(l),
+			fields:      only(confirm(texts.BadgeDone.In(l))), details: (*work).badgeDetails},
 		"T_Kaffee": {role: model.RoleFacility,
-			instruction: texts.DoCoffee.String(),
-			fields: only(ShortField("workplace", texts.Workplace.String(), texts.WorkplaceHelp.String()),
-				confirm(texts.CoffeeDone.String())),
+			instruction: texts.DoCoffee.In(l),
+			fields: only(ShortField("workplace", texts.Workplace, texts.WorkplaceHelp, l),
+				confirm(texts.CoffeeDone.In(l))),
 			apply: func(w *work, values map[string]string) error {
 				w.employee.Workplace = values["workplace"]
 				return nil
 			}},
 		"T_Budget": {role: model.RoleFinance,
-			instruction: texts.DoBudget.String(),
-			fields:      only(Field{Name: "amount", Label: texts.AmountCHF.String(), Kind: NumberField, Required: true, Max: 100000}),
+			instruction: texts.DoBudget.In(l),
+			fields:      only(Field{Name: "amount", Label: texts.AmountCHF.In(l), Kind: NumberField, Required: true, Max: 100000}),
 			details: func(w *work) ([]Detail, error) {
 				missing, err := w.missingDevices()
-				return []Detail{{texts.ToOrder.String(), joinKinds(missing)}}, err
+				return []Detail{{texts.ToOrder.In(l), joinKinds(missing, l)}}, err
 			}},
 		"I_Lieferung": {role: model.RoleIT,
-			instruction: texts.DoDelivery.String(),
+			instruction: texts.DoDelivery.In(l),
 			fields:      (*work).deliveryFields, apply: (*work).applyDelivery},
 		"T_Aufsetzen": {role: model.RoleIT,
-			instruction: texts.DoSetUp.String(),
-			fields:      only(confirm(texts.SetUpDone.String())), details: (*work).setupDetails},
+			instruction: texts.DoSetUp.In(l),
+			fields:      only(confirm(texts.SetUpDone.In(l))), details: (*work).setupDetails},
 		"T_KST": {role: model.RoleFinance,
-			instruction: texts.DoCostCentre.String(),
+			instruction: texts.DoCostCentre.In(l),
 			fields: func(w *work) ([]Field, error) {
 				centers, err := w.Tx.CostCenters.Find(store.Eq{"active": true})
-				return []Field{{Name: "costCenter", Label: texts.CostCentre.String(), Kind: SelectField, Required: true,
+				return []Field{{Name: "costCenter", Label: texts.CostCentre.In(l), Kind: SelectField, Required: true,
 					Options: options(centers, func(c model.CostCenter) (string, string, bool) { return c.Number, c.Number + " " + c.Name, true })}}, err
 			},
 			apply: func(w *work, values map[string]string) error {
@@ -124,54 +123,54 @@ func tasks() map[string]task {
 				return err
 			}},
 		"I_IBAN": {role: model.RoleFinance,
-			instruction: texts.DoIBAN.String(),
-			fields:      only(Field{Name: "iban", Label: texts.SalaryIBAN.String(), Kind: TextField, Required: true}),
+			instruction: texts.DoIBAN.In(l),
+			fields:      only(Field{Name: "iban", Label: texts.SalaryIBAN.In(l), Kind: TextField, Required: true}),
 			apply: func(w *work, values map[string]string) error {
 				w.employee.IBAN = iban.Normalize(values["iban"])
 				return w.Log("I_IBAN", texts.LogIBANEntered, iban.Mask(w.employee.IBAN))
 			}},
 		"T_Konten": {role: model.RoleFinance,
-			instruction: texts.DoAccounts.String(),
-			fields:      only(confirm(texts.AccountsDone.String())),
+			instruction: texts.DoAccounts.In(l),
+			fields:      only(confirm(texts.AccountsDone.In(l))),
 			details: func(w *work) ([]Detail, error) {
 				return w.costCenterDetail()
 			}},
 		"T_Personal": {role: model.RoleIT,
-			instruction: texts.DoPersonalise.String(),
-			fields:      only(confirm(texts.PersonaliseDone.String())),
+			instruction: texts.DoPersonalise.In(l),
+			fields:      only(confirm(texts.PersonaliseDone.In(l))),
 			details:     (*work).handoverDetails, apply: (*work).applyHandover},
 		"T_Begr": {role: model.RoleIntroducer,
-			instruction: texts.DoWelcome.String(),
-			fields:      only(confirm(texts.WelcomeDone.String())),
+			instruction: texts.DoWelcome.In(l),
+			fields:      only(confirm(texts.WelcomeDone.In(l))),
 			details: func(w *work) ([]Detail, error) {
-				return []Detail{{texts.Workplace.String(), w.employee.Workplace}}, nil
+				return []Detail{{texts.Workplace.In(l), w.employee.Workplace}}, nil
 			}},
 
 		"T2_Datum": {role: model.RoleHR,
-			instruction: texts.DoExitDates.String(),
-			fields:      func(w *work) ([]Field, error) { return dateFields(w.today()), nil }, apply: (*work).applyDates},
+			instruction: texts.DoExitDates.In(l),
+			fields:      func(w *work) ([]Field, error) { return dateFields(w.today(), l), nil }, apply: (*work).applyDates},
 		"T2_Fin": {role: model.RoleFinance,
-			instruction: texts.DoSettlement.String(),
-			fields:      only(confirm(texts.SettlementDone.String())),
+			instruction: texts.DoSettlement.In(l),
+			fields:      only(confirm(texts.SettlementDone.In(l))),
 			details: func(w *work) ([]Detail, error) {
 				return w.costCenterDetail()
 			}},
 		"T2_Ablauf": {role: model.RoleFacility,
-			instruction: texts.DoBadgeExpiry.String(),
-			fields:      only(confirm(texts.BadgeExpiryDone.String()))},
+			instruction: texts.DoBadgeExpiry.In(l),
+			fields:      only(confirm(texts.BadgeExpiryDone.In(l)))},
 		"T2_Einzug": {role: model.RoleFacility,
-			instruction: texts.DoCollect.String(),
-			fields:      only(confirm(texts.CollectDone.String())),
+			instruction: texts.DoCollect.In(l),
+			fields:      only(confirm(texts.CollectDone.In(l))),
 			details: func(w *work) ([]Detail, error) {
-				return []Detail{{texts.Workplace.String(), w.employee.Workplace}}, nil
+				return []Detail{{texts.Workplace.In(l), w.employee.Workplace}}, nil
 			},
 			apply: func(w *work, _ map[string]string) error {
 				w.employee.Workplace = ""
 				return nil
 			}},
 		"T2_Geraete": {role: model.RoleIT,
-			instruction: texts.DoTakeBack.String(),
-			fields:      only(confirm(texts.TakeBackDone.String())),
+			instruction: texts.DoTakeBack.In(l),
+			fields:      only(confirm(texts.TakeBackDone.In(l))),
 			details:     (*work).deviceDetails,
 			apply: func(w *work, _ map[string]string) error {
 				return w.moveDevices(model.DeviceIssued, model.DeviceInStock)
@@ -244,10 +243,10 @@ func (w *work) applyDates(values map[string]string) error {
 		return invalidField("lastWorkDay", texts.LastDayAfterExit)
 	}
 	if last < w.employee.EntryDate {
-		return invalidField("lastWorkDay", texts.LastDayBeforeStart, w.employee.EntryDate.Long())
+		return invalidField("lastWorkDay", texts.LastDayBeforeStart, w.employee.EntryDate)
 	}
 	w.Case.ExitDate, w.Case.LastWorkDay = exit, last
-	return w.Log("T2_Datum", texts.LogExit, exit.Long(), last.Long())
+	return w.Log("T2_Datum", texts.LogExit, exit, last)
 }
 
 // profile returns the chosen role profile; ok is false before T_Rolle.
@@ -273,22 +272,22 @@ func (w *work) badgeDetails() ([]Detail, error) {
 	restricted := func(granted bool) string {
 		switch {
 		case !granted:
-			return texts.No.String()
+			return texts.No.In(w.lang)
 		case !w.employee.Trained():
-			return texts.AccessLocked.String()
+			return texts.AccessLocked.In(w.lang)
 		}
-		return texts.Yes.String()
+		return texts.Yes.In(w.lang)
 	}
-	charging := texts.No.String()
+	charging := texts.No.In(w.lang)
 	if profile.ChargingStation {
-		charging = texts.Yes.String()
+		charging = texts.Yes.In(w.lang)
 	}
 	return []Detail{
-		{texts.LocationAccess.String(), location.Name},
-		{texts.Floors.String(), orNone(profile.Floors)},
-		{texts.Workshop.String(), restricted(profile.Workshop)},
-		{texts.HighVoltageArea.String(), restricted(profile.HighVoltage)},
-		{texts.ChargingStation.String(), charging},
+		{texts.LocationAccess.In(w.lang), location.Name},
+		{texts.Floors.In(w.lang), orNone(profile.Floors, w.lang)},
+		{texts.Workshop.In(w.lang), restricted(profile.Workshop)},
+		{texts.HighVoltageArea.In(w.lang), restricted(profile.HighVoltage)},
+		{texts.ChargingStation.In(w.lang), charging},
 	}, nil
 }
 
@@ -298,16 +297,16 @@ func (w *work) setupDetails() ([]Detail, error) {
 		return nil, err
 	}
 	profile, chosen, err := w.profile()
-	software := texts.ProfileOpen.String()
+	software := texts.ProfileOpen.In(w.lang)
 	if chosen {
-		software = orNone(profile.Software)
+		software = orNone(profile.Software, w.lang)
 	}
-	return append(details, Detail{"Software", software}), err
+	return append(details, Detail{texts.Software.In(w.lang), software}), err
 }
 
 func (w *work) handoverDetails() ([]Detail, error) {
 	details, err := w.setupDetails()
-	return append(details, Detail{texts.LoginName.String(), w.employee.Login}, Detail{texts.SimulatedMailbox.String(), w.employee.Mail}), err
+	return append(details, Detail{texts.LoginName.In(w.lang), w.employee.Login}, Detail{texts.SimulatedMailbox.In(w.lang), w.employee.Mail}), err
 }
 
 func (w *work) applyHandover(map[string]string) error {
@@ -320,12 +319,12 @@ func (w *work) costCenterDetail() ([]Detail, error) {
 		return nil, nil
 	}
 	center, err := w.Tx.CostCenters.Get(w.employee.CostCenterID)
-	return []Detail{{texts.CostCentre.String(), center.Number + " " + center.Name}}, err
+	return []Detail{{texts.CostCentre.In(w.lang), center.Number + " " + center.Name}}, err
 }
 
-func orNone(items []string) string {
+func orNone(items []string, l texts.Language) string {
 	if len(items) == 0 {
-		return texts.None.String()
+		return texts.None.In(l)
 	}
 	return strings.Join(items, ", ")
 }
@@ -347,10 +346,10 @@ func (w *work) deviceDetails() ([]Detail, error) {
 	devices, err := w.devices()
 	var details []Detail
 	for _, device := range devices {
-		details = append(details, Detail{device.Kind.Label(), fmt.Sprintf(texts.DeviceWithSerial.String(), device.Model, device.Serial)})
+		details = append(details, Detail{device.Kind.Label().In(w.lang), texts.DeviceWithSerial.With(device.Model, device.Serial).In(w.lang)})
 	}
 	if len(details) == 0 {
-		details = []Detail{{texts.Devices.String(), texts.NoDevices.String()}}
+		details = []Detail{{texts.Devices.In(w.lang), texts.NoDevices.In(w.lang)}}
 	}
 	return details, err
 }
@@ -370,12 +369,12 @@ func (w *work) missingDevices() ([]model.DeviceKind, error) {
 	return missing, err
 }
 
-func joinKinds(kinds []model.DeviceKind) string {
+func joinKinds(kinds []model.DeviceKind, l texts.Language) string {
 	var names []string
 	for _, kind := range kinds {
-		names = append(names, "1 × "+kind.Label())
+		names = append(names, "1 × "+kind.Label().In(l))
 	}
-	return orNone(names)
+	return orNone(names, l)
 }
 
 // reserveFromStock takes one device of every missing kind, if there is one.
@@ -450,8 +449,8 @@ func (w *work) deliveryFields() ([]Field, error) {
 	for _, kind := range missing {
 		modelName, serialName := deviceField(kind)
 		fields = append(fields,
-			ShortField(modelName, kind.Label()+texts.ModelSuffix.String(), texts.DeviceModelHelp.String()),
-			SerialField(serialName, kind.Label()+texts.SerialSuffix.String()))
+			ShortField(modelName, texts.ModelSuffix.With(kind.Label()), texts.DeviceModelHelp, w.lang),
+			SerialField(serialName, texts.SerialSuffix.With(kind.Label()), w.lang))
 	}
 	return fields, err
 }

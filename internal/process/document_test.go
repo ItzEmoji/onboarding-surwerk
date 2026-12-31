@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
 )
 
 // The document maps every BPMN ID to its German label and its English title.
@@ -22,7 +23,7 @@ func TestDocument_ListsEveryElementWithBothNames(t *testing.T) {
 	}
 	for _, caseType := range []model.CaseType{model.Onboarding, model.Offboarding} {
 		for _, element := range For(caseType).Elements {
-			title := element.Title()
+			title := element.Title().In(texts.English)
 			if element.Name == "" {
 				title = "" // gateways without a label are not shown to people
 			}

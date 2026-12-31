@@ -7,7 +7,6 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"net/netip"
 	"slices"
 	"strings"
@@ -31,9 +30,16 @@ const (
 )
 
 // TokenError is a problem with the data of a new token.
-type TokenError struct{ Field, Message string }
+type TokenError struct {
+	Field   string
+	Message texts.Phrase
+}
 
-func (e *TokenError) Error() string { return e.Message }
+// Error returns the message in English, for the server log.
+func (e *TokenError) Error() string { return e.Message.In(texts.English) }
+
+// In returns the message for the user.
+func (e *TokenError) In(l texts.Language) string { return e.Message.In(l) }
 
 // Errors of Authenticate.
 var (
@@ -60,25 +66,25 @@ func (s *Service) CreateToken(ctx context.Context, owner model.User, token model
 	token.Name = strings.TrimSpace(token.Name)
 	switch {
 	case token.Name == "" || utf8.RuneCountInString(token.Name) > maxTokenName || strings.ContainsFunc(token.Name, unicode.IsControl):
-		return "", &TokenError{"name", texts.TokenNameRule.String()}
+		return "", &TokenError{"name", texts.TokenNameRule}
 	case len(token.Permissions) == 0:
-		return "", &TokenError{"", texts.TokenNeedsPermission.String()}
+		return "", &TokenError{"", texts.TokenNeedsPermission}
 	case days < 1 || days > maxTokenDays:
-		return "", &TokenError{"days", fmt.Sprintf(texts.TokenDaysRule.String(), maxTokenDays)}
+		return "", &TokenError{"days", texts.TokenDaysRule.With(maxTokenDays)}
 	case token.Kind == model.ServiceToken && !owner.Has(model.RoleAdmin):
-		return "", &TokenError{"", texts.AdminOnly.String()}
+		return "", &TokenError{"", texts.AdminOnly}
 	case token.HRConfirmation && token.Allows(model.CompleteTickets):
 		// Such a token could confirm its own cases.
-		return "", &TokenError{"hrConfirmation", texts.TokenConfirmsItself.String()}
+		return "", &TokenError{"hrConfirmation", texts.TokenConfirmsItself}
 	}
 	for _, permission := range token.Permissions {
 		if !slices.Contains(model.Permissions, permission) {
-			return "", &TokenError{"", texts.TokenNeedsPermission.String()}
+			return "", &TokenError{"", texts.TokenNeedsPermission}
 		}
 	}
 	for _, network := range token.AllowedFrom {
 		if _, err := settings.ParseNetwork(network); err != nil {
-			return "", &TokenError{"allowedFrom", fmt.Sprintf(texts.NetworkInvalid.String(), network)}
+			return "", &TokenError{"allowedFrom", texts.NetworkInvalid.With(network)}
 		}
 	}
 	secret = NewSecret()
@@ -86,7 +92,7 @@ func (s *Service) CreateToken(ctx context.Context, owner model.User, token model
 	err = s.Store.Update(ctx, func(tx *store.Tx) error {
 		row := token
 		return errors.Join(StoreToken(tx, &row, secret), tx.Log.Insert(&model.LogEntry{At: s.Now(), Actor: owner.Name,
-			Text: fmt.Sprintf(texts.LogTokenCreated.String(), token.Name, token.Kind.Label(), joinPermissions(token.Permissions), days)}))
+			Text: texts.LogTokenCreated.With(token.Name, token.Kind.Label(), joinPermissions(token.Permissions), days).String()}))
 	})
 	return secret, err
 }
@@ -192,7 +198,7 @@ func (s *Service) RevokeToken(ctx context.Context, actor model.User, id int64) e
 		}
 		token.Revoked = true
 		return errors.Join(tx.APITokens.Update(token),
-			tx.Log.Insert(&model.LogEntry{At: s.Now(), Actor: actor.Name, Text: texts.LogTokenRevoked.String() + token.Name}))
+			tx.Log.Insert(&model.LogEntry{At: s.Now(), Actor: actor.Name, Text: texts.LogTokenRevoked.With(token.Name).String()}))
 	})
 }
 

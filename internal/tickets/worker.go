@@ -159,11 +159,12 @@ func (w *work) person() (person directory.Person, err error) {
 		LoginPattern: w.values[settings.LoginPattern], Domain: w.values[settings.MailDomain]}, err
 }
 
-func simulatedNote(d directory.Directory) string {
+// either marks a history line if nothing has really changed in Active Directory.
+func either(d directory.Directory, simulated, real texts.Text) texts.Text {
 	if d.Simulated() {
-		return texts.Simulated.String()
+		return simulated
 	}
-	return ""
+	return real
 }
 
 func (s *Service) createAccount(ctx context.Context, person directory.Person) (func(*work) error, error) {
@@ -179,12 +180,11 @@ func (s *Service) createAccount(ctx context.Context, person directory.Person) (f
 		w.employee.ObjectGUID, w.employee.Login, w.employee.Mail = account.GUID, account.Login, account.Mail
 		w.employee.InitialPassword = s.Secrets.Encrypt(account.InitialPassword)
 		for _, note := range account.Notes {
-			if err := w.Log("T_AD", "%s", note); err != nil {
+			if err := w.Log("T_AD", note.Text, note.Values...); err != nil {
 				return err
 			}
 		}
-		return w.Log("T_AD", texts.LogAccountCreated,
-			account.Login, simulatedNote(d), account.Mail)
+		return w.Log("T_AD", either(d, texts.LogAccountCreatedSimulated, texts.LogAccountCreated), account.Login, account.Mail)
 	}, nil
 }
 
@@ -200,7 +200,7 @@ func (s *Service) grantRights(ctx context.Context, employee model.Employee, prof
 		return nil, err
 	}
 	return func(w *work) error {
-		return w.Log("T_Rechte", texts.LogGroupsGranted, profile.Name, simulatedNote(d), orNone(profile.Groups))
+		return w.Log("T_Rechte", either(d, texts.LogGroupsGrantedSimulated, texts.LogGroupsGranted), profile.Name, orNone(profile.Groups, texts.Current()))
 	}, nil
 }
 
@@ -242,10 +242,10 @@ func (s *Service) revokeAccess(ctx context.Context, employee model.Employee, cas
 	disabledAt := s.Now()
 	after, err := d.State(ctx, employee.ObjectGUID)
 	if err != nil {
-		return nil, fmt.Errorf(texts.CheckAfterLock.String(), err)
+		return nil, texts.Errorf(texts.CheckAfterLock, err)
 	}
 	if after.Enabled || len(after.Groups) > 0 {
-		return nil, fmt.Errorf(texts.LockNotConfirmed.String(), after.Enabled, orNone(after.Groups))
+		return nil, texts.Errorf(texts.LockNotConfirmed, after.Enabled, orNone(after.Groups, texts.Current()))
 	}
 	return func(w *work) error {
 		var removed []string
@@ -257,8 +257,7 @@ func (s *Service) revokeAccess(ctx context.Context, employee model.Employee, cas
 		if err != nil {
 			return err
 		}
-		return w.Log("T2_Sperren", texts.LogAccountLocked,
-			after.Login, simulatedNote(d), orNone(removed))
+		return w.Log("T2_Sperren", either(d, texts.LogAccountLockedSimulated, texts.LogAccountLocked), after.Login, orNone(removed, texts.Current()))
 	}, nil
 }
 
@@ -297,7 +296,7 @@ func (w *work) finishJob(job model.Job) error {
 
 // failJob stops only this path of the case and gives IT a ticket to retry.
 func (w *work) failJob(job model.Job, cause error) error {
-	job.Status, job.Error = model.JobFailed, cause.Error()
+	job.Status, job.Error = model.JobFailed, texts.Say(texts.Current(), cause)
 	if err := w.Tx.Jobs.Update(job); err != nil {
 		return err
 	}
@@ -313,7 +312,7 @@ func (w *work) failJob(job model.Job, cause error) error {
 	if err != nil {
 		return err
 	}
-	ticket.Status, ticket.Error = model.TicketFailed, cause.Error()
+	ticket.Status, ticket.Error = model.TicketFailed, texts.Say(texts.Current(), cause)
 	if err := w.Tx.Tickets.Update(ticket); err != nil {
 		return err
 	}

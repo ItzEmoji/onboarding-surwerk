@@ -1,10 +1,9 @@
 // Small conveniences. Every page also works without JavaScript.
 "use strict";
 
-// The server renders the pages in the chosen language. These are the few words
-// that the script writes itself.
-const german = { "Copied": "Kopiert", "Selected, copy with Ctrl+C": "Markiert, mit Ctrl+C kopieren", "Copy": "Kopieren", "new": "neu" };
-const word = (english) => document.documentElement.lang === "de" ? german[english] : english;
+// The server renders the pages in the language of the person. The few words that
+// the script writes itself stand in data attributes of the body.
+const words = document.body.dataset;
 
 // A second click must not send the same form twice.
 document.addEventListener("submit", (event) => {
@@ -26,15 +25,16 @@ document.querySelectorAll("[data-print]").forEach((button) => {
 // Copying needs a secure connection. Without one, the text gets selected.
 document.querySelectorAll("[data-copy]").forEach((button) => {
   const source = document.getElementById(button.dataset.copy);
+  const label = button.textContent;
   button.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(source.textContent);
-      button.textContent = word("Copied");
+      button.textContent = words.copied;
     } catch {
       getSelection().selectAllChildren(source);
-      button.textContent = word("Selected, copy with Ctrl+C");
+      button.textContent = words.selected;
     }
-    setTimeout(() => { button.textContent = word("Copy"); }, 3000);
+    setTimeout(() => { button.textContent = label; }, 3000);
   });
 });
 
@@ -145,7 +145,7 @@ if (inbox || opened) {
       const fresh = rows.filter((row) => !known.includes(row.dataset.ticket));
       fresh.forEach((row) => { row.querySelector(".new").hidden = false; });
       const count = document.querySelector("[data-new-count]");
-      if (fresh.length && count) { count.textContent = ", " + fresh.length + " " + word("new"); }
+      if (fresh.length && count) { count.textContent = ", " + words.new.replace("{count}", fresh.length); }
     } else if ("complete" in inbox.dataset) {
       save(rows.map((row) => row.dataset.ticket));
     }

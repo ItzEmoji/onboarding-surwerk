@@ -5,8 +5,6 @@
 package iban
 
 import (
-	"errors"
-	"fmt"
 	"strings"
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/texts"
@@ -35,25 +33,25 @@ func Normalize(text string) string {
 func Check(text string) error {
 	number := Normalize(text)
 	if number == "" {
-		return errors.New(texts.IBANMissing.String())
+		return texts.NewError(texts.IBANMissing)
 	}
 	for _, char := range number {
 		if (char < 'A' || char > 'Z') && (char < '0' || char > '9') {
-			return errors.New(texts.IBANCharacters.String())
+			return texts.NewError(texts.IBANCharacters)
 		}
 	}
 	if len(number) < 4 || !isDigit(number[2]) || !isDigit(number[3]) {
-		return errors.New(texts.IBANStart.String())
+		return texts.NewError(texts.IBANStart)
 	}
 	want, known := lengths[number[:2]]
 	if !known {
-		return errors.New(texts.IBANCountry.String())
+		return texts.NewError(texts.IBANCountry)
 	}
 	if len(number) != want {
-		return fmt.Errorf(texts.IBANLength.String(), number[:2], want, len(number))
+		return texts.Errorf(texts.IBANLength, want, number[:2], len(number))
 	}
 	if remainder(number[4:]+number[:4]) != 1 {
-		return errors.New(texts.IBANChecksum.String())
+		return texts.NewError(texts.IBANChecksum)
 	}
 	return nil
 }

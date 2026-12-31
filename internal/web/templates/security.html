@@ -1,14 +1,14 @@
 {{define "content"}}
 <div class="admin">{{template "adminhead" .Data}}
 <section>
-<header class="pagehead"><h1>{{t "Security"}}</h1></header>
+<header class="pagehead"><h1>{{t "profile.security"}}</h1></header>
 {{with .Data.Content}}
-<h2>{{t "Password"}}</h2>
+<h2>{{t "admin.password"}}</h2>
 {{template "password" .Password}}
-<h2>{{t "Active sessions"}}</h2>
-<div class="table"><table><thead><tr><th>{{t "Device"}}</th><th>{{t "Address"}}</th><th>{{t "Signed in"}}</th><th>{{t "Last use"}}</th></tr></thead>
-<tbody>{{range .Sessions}}<tr><td>{{.Device}}{{if .Current}}<small>{{t "This session"}}</small>{{end}}</td><td>{{.Address}}</td><td>{{datetime .Created}}</td><td>{{datetime .Seen}}</td></tr>{{end}}</tbody></table></div>
-{{if gt (len .Sessions) 1}}<form method="post" action="/profile/sessions" class="actions"><button>{{t "Sign out all other sessions"}}</button></form>{{end}}
+<h2>{{t "security.active_sessions"}}</h2>
+<div class="table"><table><thead><tr><th>{{t "admin.device"}}</th><th>{{t "common.address"}}</th><th>{{t "security.signed_in"}}</th><th>{{t "common.last_use"}}</th></tr></thead>
+<tbody>{{range .Sessions}}<tr><td>{{.Device}}{{if .Current}}<small>{{t "security.this_session"}}</small>{{end}}</td><td>{{.Address}}</td><td>{{datetime .Created}}</td><td>{{datetime .Seen}}</td></tr>{{end}}</tbody></table></div>
+{{if gt (len .Sessions) 1}}<form method="post" action="/profile/sessions" class="actions"><button>{{t "security.sign_out_all_other_sessions"}}</button></form>{{end}}
 {{end}}
 </section></div>
 {{end}}

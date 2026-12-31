@@ -1,119 +1,97 @@
 package texts
 
 import (
-	"fmt"
 	"strings"
 	"sync/atomic"
 	"time"
+
+	"golang.org/x/text/language"
 )
 
-// Language is a language of the interface.
+// Language is the code of a language of the interface, such as "en" or "pt-BR".
 type Language string
 
-// The languages. English is the language of the source; german.go contains the
-// German translation of every text.
-const (
-	English Language = "en"
-	German  Language = "de"
-)
+// English is the reference: a text that another language does not have appears
+// in English.
+const English Language = "en"
 
-// Languages lists all languages with their own name.
-var Languages = []struct {
-	Code Language
-	Name string
-}{{English, "English"}, {German, "Deutsch"}}
+// Languages lists the installed languages, English first.
+func Languages() []Language {
+	var list []Language
+	for _, locale := range installed.Load().ordered {
+		list = append(list, locale.code)
+	}
+	return list
+}
 
 // Name returns the name of the language in the language itself.
 func (l Language) Name() string {
-	for _, language := range Languages {
-		if language.Code == l {
-			return language.Name
-		}
+	if !l.Known() {
+		return string(l)
 	}
-	return string(l)
+	return l.locale().Name
 }
 
-// Known reports whether the interface exists in this language.
-func (l Language) Known() bool { return l == English || l == German }
+// Direction is "ltr" or "rtl", for the attribute dir of HTML.
+func (l Language) Direction() string { return l.locale().Direction }
 
-// The language applies to the whole program. An administrator can change it
-// while requests are being answered.
+// Known reports whether the language is installed.
+func (l Language) Known() bool { return installed.Load().byCode[l] != nil }
+
+func (l Language) locale() *locale {
+	all := installed.Load()
+	if found := all.byCode[l]; found != nil {
+		return found
+	}
+	return all.byCode[English]
+}
+
+// The language of the installation applies to everything that is not written for
+// one person: the history, records, and requests without a language. An
+// administrator can change it while requests are being answered.
 var current atomic.Value
 
-// Use sets the language of the interface.
+// Use sets the language of the installation.
 func Use(language Language) { current.Store(language) }
 
-// Current returns the language of the interface.
+// Current returns the language of the installation.
 func Current() Language {
 	language, _ := current.Load().(Language)
-	if language == "" {
+	if !language.Known() {
 		return English
 	}
 	return language
 }
 
-// Text is a text of the interface, written in English. String returns it in
-// the current language. So call String only when the text is needed: a value
-// that is calculated once at the start would keep its language.
-type Text string
-
-// String returns the text in the current language.
-func (t Text) String() string { return t.In(Current()) }
-
-// In returns the text in a language. A text without a translation, such as a
-// name, stays as it is.
-func (t Text) In(language Language) string {
-	if language == German {
-		if translated, ok := german[t]; ok {
-			return translated
+// Choose returns the language for one person: the choice in the profile, then
+// what the browser asks for (the header Accept-Language), then the language of
+// the installation.
+func Choose(profile Language, browser string) Language {
+	if profile.Known() {
+		return profile
+	}
+	wanted, _, err := language.ParseAcceptLanguage(browser)
+	if err == nil && len(wanted) > 0 {
+		all := installed.Load()
+		if _, index, confidence := all.matcher.Match(wanted...); confidence > language.No {
+			return all.ordered[index].code
 		}
 	}
-	return string(t)
+	return Current()
 }
 
-// Matches reports whether somebody means this text, in any language.
-func (t Text) Matches(input string) bool {
-	for _, language := range Languages {
-		if strings.EqualFold(input, t.In(language.Code)) {
-			return true
-		}
-	}
-	return false
-}
-
-// T translates a text of a page and fills in its placeholders.
-func T(text string, args ...any) string {
-	translated := Text(text).String()
-	if len(args) == 0 {
-		return translated
-	}
-	return fmt.Sprintf(translated, args...)
-}
-
-// Inline returns a name for use inside a sentence. German keeps the capital
-// letters of its nouns.
-func Inline(name string) string {
-	if Current() == German {
-		return name
-	}
-	return strings.ToLower(name)
-}
-
-// Day writes a date in the way of the current language.
-func Day(t time.Time) string {
-	if Current() == German {
-		return t.Format("02.01.2006")
-	}
-	return t.Format("2 Jan 2006")
-}
+// Day writes a date in the way of the language.
+func (l Language) Day(t time.Time) string { return l.locale().format(l.locale().Date, t) }
 
 // Moment writes a date with the time of day.
-func Moment(t time.Time) string { return Day(t) + t.Format(" 15:04") }
+func (l Language) Moment(t time.Time) string {
+	return l.Day(t) + " " + l.locale().format(l.locale().Time, t)
+}
 
-// NewError returns an error whose message follows the language, for errors
-// that exist from the start of the program.
-func NewError(text Text) error { return &translatedError{text} }
-
-type translatedError struct{ text Text }
-
-func (e *translatedError) Error() string { return e.text.String() }
+func (l *locale) format(pattern string, t time.Time) string {
+	return strings.NewReplacer(
+		"{day}", t.Format("2"), "{day2}", t.Format("02"), "{month}", t.Format("1"), "{month2}", t.Format("01"),
+		"{month_name}", l.Months[t.Month()-1], "{year}", t.Format("2006"),
+		"{hour}", strings.TrimPrefix(t.Format("15"), "0"), "{hour2}", t.Format("15"), "{hour12}", t.Format("3"),
+		"{minute}", t.Format("04"), "{ampm}", t.Format("PM")).Replace(pattern)
+}

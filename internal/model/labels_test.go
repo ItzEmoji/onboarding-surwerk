@@ -4,7 +4,7 @@ import "testing"
 
 func TestLabels_EveryRoleHasOneAndCanBeEnteredBothWays(t *testing.T) {
 	for _, role := range append(AssignableRoles, RoleIntroducer) {
-		if role.Label() == string(role) {
+		if !role.Label().Exists() {
 			t.Errorf("the role %s has no label", role)
 		}
 	}
@@ -13,7 +13,7 @@ func TestLabels_EveryRoleHasOneAndCanBeEnteredBothWays(t *testing.T) {
 			t.Errorf("ParseRole(%q) = %q, %t", text, role, known)
 		}
 	}
-	if label := Role("Hausdienst").Label(); label != "Hausdienst" {
+	if label := Role("Hausdienst").Label().String(); label != "Hausdienst" {
 		t.Errorf("a text from an old audit record became %q", label)
 	}
 }

@@ -188,6 +188,7 @@ input:hover, select:hover, textarea:hover { border-color: var(--text); }
 .table { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: .6rem .9rem; text-align: left; vertical-align: top; }
+td:has(> .rowlink) { min-width: 12rem; }
 thead th { font-weight: 500; font-size: .875rem; color: var(--text-soft); white-space: nowrap; }
 tbody tr { border-top: 1px solid var(--line); }
 tbody tr:not(.group):hover { background: var(--hover); }

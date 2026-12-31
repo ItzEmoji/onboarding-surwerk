@@ -30,7 +30,7 @@ type Person struct {
 type Account struct {
 	GUID, Login, Mail string
 	InitialPassword   string
-	Notes             []string // remarks for the case history
+	Notes             []texts.Message // remarks for the case history
 }
 
 // State is what the directory says about an account right now.

@@ -4,7 +4,6 @@ import (
 	_ "embed"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"log/slog"
 	"mime"
@@ -79,7 +78,7 @@ type apiError struct {
 	CaseNumber string       `json:"caseNumber,omitempty"`
 }
 
-func apiProblem(code tickets.Code, message string) error {
+func apiProblem(code tickets.Code, message texts.Phrase) error {
 	return &tickets.Error{Code: code, Message: message}
 }
 
@@ -98,14 +97,14 @@ func (s *Server) api(permission model.Permission, handler func(*apiRequest) erro
 }
 
 func (r *apiRequest) fail(err error) {
-	known := &tickets.Error{Code: codeInternal, Message: texts.InternalError.String()}
+	known := &tickets.Error{Code: codeInternal, Message: texts.InternalError}
 	if !errors.As(err, &known) {
 		slog.Error("API request failed", "path", r.URL.Path, "error", err)
 	}
 	if known.Code == codeUnauthorized {
 		r.w.Header().Set("WWW-Authenticate", "Bearer")
 	}
-	writeJSON(r.w, statusOf(known.Code), map[string]apiError{"error": {known.Code, known.Message, known.Field, known.CaseNumber}})
+	writeJSON(r.w, statusOf(known.Code), map[string]apiError{"error": {known.Code, known.In(texts.Current()), known.Field, known.CaseNumber}})
 }
 
 func writeJSON(w http.ResponseWriter, status int, value any) {
@@ -127,12 +126,12 @@ func (r *apiRequest) guard(permission model.Permission) error {
 	token, owner, err := r.server.Accounts.Authenticate(r.Context(), strings.TrimSpace(secret), address)
 	switch {
 	case errors.Is(err, accounts.ErrToken), err == nil && token.Kind == model.SCIMToken:
-		return apiProblem(codeUnauthorized, texts.TokenInvalid.String())
+		return apiProblem(codeUnauthorized, texts.TokenInvalid)
 	case errors.Is(err, accounts.ErrTokenAddress):
-		return apiProblem(tickets.Forbidden, err.Error())
+		return apiProblem(tickets.Forbidden, texts.Quote(err))
 	case err != nil:
 		slog.Error("API token cannot be checked", "error", err)
-		return apiProblem(codeUnavailable, texts.DatabaseOffline.String())
+		return apiProblem(codeUnavailable, texts.DatabaseOffline)
 	}
 	r.token, r.actor = token, tickets.ViaToken(token, owner)
 	var values settings.Values
@@ -144,13 +143,13 @@ func (r *apiRequest) guard(permission model.Permission) error {
 		return err
 	}
 	if !values.Bool(settings.APIEnabled) {
-		return apiProblem(codeDisabled, texts.APIOff.String())
+		return apiProblem(codeDisabled, texts.APIOff)
 	}
 	if values.Bool(settings.APIRestricted) && !callerAllowed(address, ownAddresses(), values.AllowedNetworks()) {
-		return apiProblem(tickets.Forbidden, texts.APIAddressRefused.String())
+		return apiProblem(tickets.Forbidden, texts.APIAddressRefused)
 	}
 	if permission != "" && !token.Allows(permission) {
-		return apiProblem(tickets.Forbidden, fmt.Sprintf(texts.TokenPermission.String(), permission))
+		return apiProblem(tickets.Forbidden, texts.TokenPermission.With(string(permission)))
 	}
 	if r.Method != http.MethodPost {
 		return nil
@@ -158,7 +157,7 @@ func (r *apiRequest) guard(permission model.Permission) error {
 	kind, parameters, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	charset := parameters["charset"]
 	if err != nil || kind != "application/json" || charset != "" && !strings.EqualFold(charset, "utf-8") {
-		return apiProblem(codeMediaType, texts.APIContentType.String())
+		return apiProblem(codeMediaType, texts.APIContentType)
 	}
 	return nil
 }
@@ -193,19 +192,19 @@ func callerAllowed(address netip.Addr, own []netip.Addr, networks []netip.Prefix
 func (r *apiRequest) body() (map[string]any, error) {
 	content, err := io.ReadAll(r.Body)
 	if err != nil {
-		return nil, apiProblem(codeBadRequest, texts.APITooLarge.String())
+		return nil, apiProblem(codeBadRequest, texts.APITooLarge)
 	}
 	if !utf8.Valid(content) {
-		return nil, apiProblem(codeBadRequest, texts.APINotUTF8.String())
+		return nil, apiProblem(codeBadRequest, texts.APINotUTF8)
 	}
 	decoder := json.NewDecoder(strings.NewReader(string(content)))
 	decoder.UseNumber()
 	var object map[string]any
 	if err := decoder.Decode(&object); err != nil || object == nil {
-		return nil, apiProblem(codeBadRequest, texts.APINotJSON.String())
+		return nil, apiProblem(codeBadRequest, texts.APINotJSON)
 	}
 	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {
-		return nil, apiProblem(codeBadRequest, texts.APIMoreContent.String())
+		return nil, apiProblem(codeBadRequest, texts.APIMoreContent)
 	}
 	return object, nil
 }
@@ -227,7 +226,7 @@ func plainValues(object map[string]any) (map[string]string, error) {
 				values[name] = "true"
 			}
 		default:
-			return nil, &tickets.Error{Code: tickets.Invalid, Field: name, Message: texts.FieldStart.String() + name + texts.APIValueKind.String()}
+			return nil, &tickets.Error{Code: tickets.Invalid, Field: name, Message: texts.APIValueKind.With(name)}
 		}
 	}
 	return values, nil
@@ -384,11 +383,11 @@ func (r *apiRequest) listCases() error {
 	query := r.URL.Query()
 	caseType, known := caseTypes[query.Get("type")]
 	if query.Get("type") != "" && !known {
-		return &tickets.Error{Code: tickets.Invalid, Field: "type", Message: texts.APITypes.String() + names(caseTypes)}
+		return &tickets.Error{Code: tickets.Invalid, Field: "type", Message: texts.APITypes.With(names(caseTypes))}
 	}
 	status := model.CaseStatus(query.Get("status"))
 	if !slices.Contains([]model.CaseStatus{"", model.CaseRunning, model.CaseDone, model.CaseCancelled}, status) {
-		return &tickets.Error{Code: tickets.Invalid, Field: "status", Message: texts.APICaseStatuses.String()}
+		return &tickets.Error{Code: tickets.Invalid, Field: "status", Message: texts.APICaseStatuses}
 	}
 	rows, err := r.server.Tickets.Cases(r.Context(), r.actor, "", string(caseType), string(status))
 	if err != nil {
@@ -404,7 +403,7 @@ func (r *apiRequest) showCase() error {
 		return err
 	}
 	result := caseDetailJSON{caseJSON: r.caseRow(view.CaseRow), Details: list(view.Details, same), Tickets: list(view.Tickets, r.ticketRow),
-		Steps: list(view.Steps, func(s process.Step) stepJSON { return stepJSON{s.ID, s.Title(), s.State} }),
+		Steps: list(view.Steps, func(s process.Step) stepJSON { return stepJSON{s.ID, s.Title().String(), s.State} }),
 		Timers: list(view.Timers, func(t tickets.TimerRow) timerJSON {
 			return timerJSON{t.Element, t.Name, moment(t.DueAt)}
 		}),
@@ -468,7 +467,7 @@ func (r *apiRequest) listTickets() error {
 	filter := tickets.TicketFilter{Case: query.Get("case"), Lane: query.Get("lane"), Status: query.Get("status")}
 	if filter.Status != "" && filter.Status != tickets.AllStatuses && !slices.Contains(ticketStatuses, model.TicketStatus(filter.Status)) {
 		return &tickets.Error{Code: tickets.Invalid, Field: "status",
-			Message: texts.APITicketStatuses.String()}
+			Message: texts.APITicketStatuses}
 	}
 	rows, err := r.server.Tickets.Tickets(r.Context(), r.actor, filter)
 	if err != nil {
@@ -501,11 +500,11 @@ func (r *apiRequest) completeTicket() error {
 	}
 	fields, isObject := object["fields"].(map[string]any)
 	if object["fields"] != nil && !isObject {
-		return &tickets.Error{Code: tickets.Invalid, Field: "fields", Message: texts.APIFieldsObject.String()}
+		return &tickets.Error{Code: tickets.Invalid, Field: "fields", Message: texts.APIFieldsObject}
 	}
 	delete(object, "fields")
 	for name := range object {
-		return &tickets.Error{Code: tickets.Invalid, Field: name, Message: fmt.Sprintf(texts.APIFieldMisplaced.String(), name)}
+		return &tickets.Error{Code: tickets.Invalid, Field: name, Message: texts.APIFieldMisplaced.With(name)}
 	}
 	values, err := plainValues(fields)
 	if err != nil {

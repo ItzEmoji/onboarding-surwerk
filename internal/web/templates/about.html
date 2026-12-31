@@ -1,21 +1,21 @@
 {{define "content"}}{{with .Data}}
 <article class="about">
 <header class="pagehead"><span class="mark">{{template "bolt"}}</span><div><h1>Surrwerk Tickets</h1><p class="lead">{{.Description}}</p></div></header>
-<p>{{t "Built by"}} <a href="{{.AuthorURL}}" rel="noreferrer"><strong>{{.Author}}</strong></a></p>
-{{if .Build}}<section><h2>{{t "This build"}}</h2>
-  <div class="example"><pre id="build" tabindex="0">{{.Build}}</pre><button type="button" data-copy="build" aria-label="{{t "Copy the details of this build"}}">{{t "Copy"}}</button></div>
-  <p class="help">{{t "Please add it to a bug report."}}</p></section>{{end}}
-<section><h2>{{t "Source code"}}</h2>
+<p>{{t "about.author"}} <a href="{{.AuthorURL}}" rel="noreferrer"><strong>{{.Author}}</strong></a></p>
+{{if .Build}}<section><h2>{{t "about.this_build"}}</h2>
+  <div class="example"><pre id="build" tabindex="0">{{.Build}}</pre><button type="button" data-copy="build" aria-label="{{t "about.copy_the_details"}}">{{t "common.copy"}}</button></div>
+  <p class="help">{{t "about.please_add"}}</p></section>{{end}}
+<section><h2>{{t "about.source_code"}}</h2>
   <p><a href="{{.Repository}}" rel="noreferrer">{{.Repository}}</a></p>
-  <p><a href="{{.Repository}}/tree/main/docs" rel="noreferrer">{{t "Documentation"}}</a> · <a href="{{.Repository}}/issues" rel="noreferrer">{{t "Issues"}}</a> · <a href="{{.Repository}}/blob/main/CHANGELOG.md" rel="noreferrer">{{t "Changelog"}}</a></p></section>
-<section><h2>{{t "Licence"}}</h2>
+  <p><a href="{{.Repository}}/tree/main/docs" rel="noreferrer">{{t "about.documentation"}}</a> · <a href="{{.Repository}}/issues" rel="noreferrer">{{t "about.issues"}}</a> · <a href="{{.Repository}}/blob/main/CHANGELOG.md" rel="noreferrer">{{t "about.changelog"}}</a></p></section>
+<section><h2>{{t "about.licence"}}</h2>
   <p>{{.Copyright}}</p>
   <p><a href="/about/license">{{.License}}</a></p>
-  <p>{{t "This program comes with absolutely no warranty. It is free software, and you are welcome to redistribute it under the conditions of this licence."}}</p></section>
-<section><h2>{{t "Third-party software"}}</h2>
-  <div class="table"><table><thead><tr><th>{{t "Name"}}</th><th>{{t "Version"}}</th><th>{{t "Licence"}}</th></tr></thead>
+  <p>{{t "about.program_comes_with_absolutely"}}</p></section>
+<section><h2>{{t "about.third_party_software"}}</h2>
+  <div class="table"><table><thead><tr><th>{{t "common.name"}}</th><th>{{t "about.version"}}</th><th>{{t "about.licence"}}</th></tr></thead>
   <tbody>{{range .Components}}<tr><td><a href="{{.URL}}" rel="noreferrer">{{.Name}}</a></td><td>{{.Version}}</td><td>{{.Licence}}</td></tr>{{end}}</tbody></table></div>
-  <p><a href="/about/third-party">{{t "All licence texts"}}</a>. {{t "The icons were drawn for this program."}}</p></section>
+  <p><a href="/about/third-party">{{t "about.all_licence_texts"}}</a>. {{t "about.icons_were_drawn"}}</p></section>
 <p class="help">{{.Notice}}</p>
 </article>
 {{end}}{{end}}

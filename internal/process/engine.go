@@ -19,9 +19,9 @@ type Run struct {
 }
 
 // Log writes a line into the case history.
-func (r *Run) Log(element string, text texts.Text, args ...any) error {
+func (r *Run) Log(element string, text texts.Text, values ...any) error {
 	return r.Tx.Log.Insert(&model.LogEntry{At: r.Now, CaseID: r.Case.ID, Element: element,
-		Actor: r.Actor, Text: fmt.Sprintf(text.String(), args...)})
+		Actor: r.Actor, Text: text.With(values...).String()})
 }
 
 // Behaviour is what the elements do. The engine knows the order of the steps,
@@ -177,7 +177,7 @@ func (e *Engine) leave(run *Run, token model.Token) error {
 		}
 		for _, flow := range flows {
 			if flow.Label == label {
-				if err := run.Log(element.ID, "%s %s", element.Title(), flow.Answer()); err != nil {
+				if err := run.Log(element.ID, texts.CaseHeading, element.Title(), flow.Answer()); err != nil {
 					return err
 				}
 				return e.follow(run, element, []Flow{flow})
