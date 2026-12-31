@@ -12,7 +12,7 @@
   <p>{{.Copyright}}</p>
   <p><a href="/about/license">{{.License}}</a></p>
   <p>{{t "about.program_comes_with_absolutely"}}</p></section>
-<section><h2>{{t "about.third_party_software"}}</h2>
+<section id="software"><h2>{{t "about.third_party_software"}}</h2>
   <div class="table"><table><thead><tr><th>{{t "common.name"}}</th><th>{{t "about.version"}}</th><th>{{t "about.licence"}}</th></tr></thead>
   <tbody>{{range .Components}}<tr><td><a href="{{.URL}}" rel="noreferrer">{{.Name}}</a></td><td>{{.Version}}</td><td>{{.Licence}}</td></tr>{{end}}</tbody></table></div>
   <p><a href="/about/third-party">{{t "about.all_licence_texts"}}</a>. {{t "about.icons_were_drawn"}}</p></section>

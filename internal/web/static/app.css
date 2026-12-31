@@ -483,3 +483,26 @@ td form { margin-top: .5rem; }
   .steps li { padding: 0 0 0 1.5rem; }
   .steps li:not(:last-child)::after { display: none; }
 }
+
+/* A window above the page. The browser keeps the focus inside and returns it afterwards. */
+.window { width: min(42rem, calc(100vw - 2rem)); max-height: min(44rem, calc(100dvh - 2rem)); padding: 0; border: 0; border-radius: calc(var(--radius-card) * 1.5); background: var(--surface); color: var(--text); box-shadow: var(--shadow); overflow: hidden; }
+.window[open] { display: flex; flex-direction: column; }
+.window::backdrop { background: rgb(12 14 18 / .45); }
+.window > header { display: flex; align-items: center; gap: .75rem; padding: 1.25rem 1.25rem .75rem 1.5rem; }
+.window h2 { margin: 0; }
+.window > header .bolt { width: 2.25rem; height: 2.25rem; }
+.window .close { justify-content: center; width: 2.75rem; min-height: 2.75rem; margin-left: auto; padding: 0; }
+.tabs { display: flex; gap: .25rem 1.25rem; padding: 0 1.5rem; border-bottom: 1px solid var(--line); }
+.tabs button { padding: .5rem .1rem; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--text-soft); font-weight: 500; }
+.tabs [aria-selected=true] { border-color: var(--accent-line); color: var(--text); }
+.window [role=tabpanel] { flex: 1; min-height: 0; padding: 1.25rem 1.5rem 1.5rem; overflow: auto; }
+.window [role=tabpanel]:focus-visible { outline-offset: -3px; }
+.window section { margin-top: 1.25rem; }
+.window section h2 { font-size: 1rem; }
+.window pre.text { margin: 0; white-space: pre-wrap; font-size: .8125rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .window, .window::backdrop { opacity: 0; transition: opacity .18s ease-out, transform .18s ease-out, overlay .18s allow-discrete, display .18s allow-discrete; }
+  .window { transform: translateY(.5rem); }
+  .window[open], .window[open]::backdrop { opacity: 1; transform: none; }
+  @starting-style { .window[open], .window[open]::backdrop { opacity: 0; } .window[open] { transform: translateY(.5rem); } }
+}

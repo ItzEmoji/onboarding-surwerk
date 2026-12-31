@@ -133,7 +133,8 @@ Each status has a pair of background and text: open is the orange tint, `busy` v
 
 ## Elevation & Depth
 
-Flat. Depth comes from ground, surface and a 1px line. Only the user menu floats, with `0 8px 24px`.
+Flat. Depth comes from ground, surface and a 1px line. Only the user menu and the About window float, with `0 8px 24px`.
+The window is a native `<dialog>`: it darkens the page behind it a little, fades in 180 ms (not at all with reduced motion) and returns the focus.
 
 ## Shapes
 
