@@ -61,7 +61,8 @@ $PictureFolder = Join-Path $env:RUNNER_TEMP 'pages'
 $null = New-Item -ItemType Directory -Force $PictureFolder
 
 function Get-PageText {
-    foreach ($dialog in [MsiWindow]::Dialogs()) { [MsiWindow]::Text($dialog); foreach ($control in [MsiWindow]::Controls($dialog)) { [MsiWindow]::Text($control) } }
+    $lines = foreach ($dialog in [MsiWindow]::Dialogs()) { [MsiWindow]::Text($dialog); foreach ($control in [MsiWindow]::Controls($dialog)) { [MsiWindow]::Text($control) } }
+    $lines -join "`n"
 }
 
 # Returns the page that shows this text, and saves its picture.
