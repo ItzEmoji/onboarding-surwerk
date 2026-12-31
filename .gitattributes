@@ -5,5 +5,6 @@
 *.sh text eol=lf
 Makefile text eol=lf
 *.ps1 text eol=crlf
+*.cmd text eol=crlf
 *.bpmn text eol=lf
 *.woff2 binary

@@ -196,7 +196,9 @@ function Save-WebFile([string] $Url, [string] $Path) {
     # Older versions of Windows Server offer TLS 1.0 first. Certificates are always checked.
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
     Write-Log "download: $Url"
-    Invoke-WebRequest -Uri $Url -OutFile $Path -UseBasicParsing
+    # The message of the web server can be a whole page.
+    try { Invoke-WebRequest -Uri $Url -OutFile $Path -UseBasicParsing }
+    catch { throw "The download failed: $Url. $($_.Exception.Message)" }
 }
 
 # Returns the path of a checked file, from the offline folder or from its official address.

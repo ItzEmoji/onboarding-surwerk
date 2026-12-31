@@ -88,7 +88,7 @@ func copyFiles() error {
 			return err
 		}
 	}
-	for source, target := range map[string]string{"installer/install.ps1": "install.ps1", "installer/dependencies.json": "dependencies.json"} {
+	for source, target := range map[string]string{"installer/install.ps1": "install.ps1", "installer/install.cmd": "install.cmd", "installer/dependencies.json": "dependencies.json"} {
 		if err := copyFile(source, filepath.Join(program, target)); err != nil {
 			return err
 		}

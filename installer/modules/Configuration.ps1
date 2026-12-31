@@ -45,7 +45,11 @@ function Test-Configuration($Setup) {
         } elseif ((Get-ConfigurationChanges $Setup).Count) { New-Finding Configuration Change $file }
         else { New-Finding Configuration OK $file }
     }
-    if (Test-DirectoryPending $Setup) { New-Finding Configuration Create 'Connection to Active Directory in the settings' $Setup.Answers.directoryServer }
+    # Install asks for this password, Repair and Status do not.
+    $asked = $Setup.Answers.servicePassword -or $Setup.Answers.resetServicePassword -or $Setup.State.created.serviceAccount
+    if ((Test-DirectoryPending $Setup) -and -not $asked -and (-not $Setup.Answers.createDirectoryObjects -or (Find-Account $Setup.Answers.serviceAccount))) {
+        New-Finding Configuration Blocked 'Connection to Active Directory in the settings' "the password of $($Setup.Answers.serviceAccount) is not known yet; choose Install, which asks for it"
+    } elseif (Test-DirectoryPending $Setup) { New-Finding Configuration Create 'Connection to Active Directory in the settings' $Setup.Answers.directoryServer }
     if (-not (Test-Path -LiteralPath $ShortcutPath)) { New-Finding Configuration Create 'Start menu entry for the web interface' }
 }
 

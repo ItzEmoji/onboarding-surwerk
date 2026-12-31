@@ -16,12 +16,14 @@ Wer jeden Schritt selbst ausführen möchte: siehe [Manuelle Installation](#manu
 | Start | `install.ps1` vom [neusten Release](https://github.com/ItzEmoji/onboarding-surwerk/releases/latest) herunterladen und ausführen | `SurrwerkTickets-<Version>.msi` herunterladen und doppelklicken |
 | Danach | Es lädt und prüft die übrigen Dateien selbst | Auf der letzten Seite «Continue setup» ausgewählt lassen |
 
-Für das Skript PowerShell im Ordner des Downloads öffnen. Windows blockiert Skripte aus dem Internet, bis man dieses eine erlaubt:
+Für das Skript PowerShell im Ordner des Downloads öffnen. Diese Zeile erlaubt diese eine Datei und
+startet sie. Sie gilt nur für diesen Start und ändert keine Einstellung von Windows, auch wo Skripte ausgeschaltet sind:
 
 ```powershell
-Unblock-File .\install.ps1
-.\install.ps1
+powershell -ExecutionPolicy RemoteSigned -Command "Unblock-File .\install.ps1; .\install.ps1"
 ```
+
+Wer stattdessen das `.zip` entpackt hat, doppelklickt darin `install.cmd`. Es macht dasselbe.
 
 Ohne Parameter erscheint ein Menü. Administratorrechte verlangt es selbst. Windows PowerShell 5.1 genügt und ist auf dem Server vorhanden.
 
@@ -54,7 +56,7 @@ Konfigurationsdatei. Vor der Bestätigung geschieht nichts.
 | OU, Gruppen und Dienstkonto erstellen? | `yes` | `createDirectoryObjects`: `yes`, `no` |
 | Name der OU, direkt unter der Domäne | `Surrwerk` | `ouName` |
 | Anmeldename des Dienstkontos | `svc-surrwerk` | `serviceAccount` |
-| Passwort des Dienstkontos. Nur, wenn es das Konto schon gab | | `servicePassword` |
+| Passwort des Dienstkontos. Nur, wenn es das Konto schon gab. Es wird sofort geprüft | Leer: Das Konto erhält ein neues zufälliges Passwort. Andere Programme, die es verwenden, brauchen es dann auch | `servicePassword`, auch `""` |
 
 Domäne, Domänencontroller und Base DN findet das Installationsprogramm selbst heraus, Passwörter erzeugt es zufällig.
 
@@ -195,6 +197,7 @@ Statt mit dem Installationsprogramm lässt sich jeder Schritt mit kleinen Skript
 als Administrator im entpackten Ordner öffnen. `Get-Help <Skript> -Full` beschreibt jedes Skript, `-WhatIf` zeigt seine Änderungen.
 
 ```powershell
+Set-ExecutionPolicy RemoteSigned -Scope Process   # nur für dieses Fenster
 Get-ChildItem -Recurse *.ps1 | Unblock-File
 
 # 1. Prüfen, was fehlt. Ändert nichts.
@@ -236,7 +239,10 @@ Ursache beheben und erneut starten: Es fährt beim fehlgeschlagenen Schritt fort
 
 | Problem | Lösung |
 |---|---|
-| «… nicht digital signiert» | `Unblock-File .\install.ps1`, nur für diese eine Datei |
+| «… nicht digital signiert» oder «Ausführung von Skripts ist deaktiviert» | Die Zeile oben auf dieser Seite verwenden oder `install.cmd` aus dem Archiv |
+| Dieselbe Meldung trotzdem | Eine Gruppenrichtlinie entscheidet (`Get-ExecutionPolicy -List`, `MachinePolicy` oder `UserPolicy`). Die zuständige Person fragen, oder das MSI verwenden und den Rest von Hand einrichten |
+| «… was changed or is damaged» | Das Archiv neu entpacken. Eine Datei ist nicht die ausgelieferte |
+| «The password of … is missing or wrong» | Nochmals eingeben, oder mit Enter dem Konto ein neues geben |
 | «The checksum … is wrong» | Erneut herunterladen. Bleibt sie falsch, die Datei nicht verwenden und ein Issue eröffnen |
 | «This release has no installer» | Der Release ist älter als das Installationsprogramm. Einen neueren wählen |
 | «Port … used by …» | Einen anderen Port wählen oder das genannte Programm stoppen |

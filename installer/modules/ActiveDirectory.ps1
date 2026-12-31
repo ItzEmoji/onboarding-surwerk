@@ -26,6 +26,14 @@ function Test-OuExists([string] $Path) { try { [bool] (Get-ADOrganizationalUnit 
 
 function Find-Account([string] $Login) { Get-ADUser -Filter "SamAccountName -eq '$Login'" }
 
+# Signs in like the program does later. "Secure" never sends the password itself.
+function Test-AccountPassword($Setup, [securestring] $Password) {
+    $domain = $Setup.Answers.baseDn -replace '^DC=' -replace ',DC=', '.'
+    $entry = New-Object DirectoryServices.DirectoryEntry "LDAP://$($Setup.Answers.directoryServer)/$($Setup.Answers.baseDn)",
+        "$($Setup.Answers.serviceAccount)@$domain", (ConvertTo-PlainText $Password), 'Secure'
+    try { [bool] $entry.psbase.NativeGuid } catch { $false } finally { $entry.psbase.Dispose() }
+}
+
 function Test-ActiveDirectory($Setup) {
     if ($Setup.Answers.directory -ne 'yes') {
         if ($Setup.Answers.directory -eq 'simulation') { New-Finding ActiveDirectory Note 'Active Directory' 'only simulated; no real accounts are created' }
@@ -39,7 +47,8 @@ function Test-ActiveDirectory($Setup) {
     $missing = @($DirectoryGroups | Where-Object { -not (Get-ADGroup -Filter "SamAccountName -eq '$_'") })
     if ($missing) { New-Finding ActiveDirectory Create "Groups $($missing -join ', ')" } else { New-Finding ActiveDirectory OK 'Groups of the role profiles' }
     $login = $Setup.Answers.serviceAccount
-    if (Find-Account $login) { New-Finding ActiveDirectory OK "Service account $login" }
+    if ($Setup.Answers.resetServicePassword -and -not $Setup.State.directoryPassedOn) { New-Finding ActiveDirectory Change "Service account $login" 'gets a new password; whatever else uses this account needs it too' }
+    elseif (Find-Account $login) { New-Finding ActiveDirectory OK "Service account $login" }
     else { New-Finding ActiveDirectory Create "Service account $login" 'no administrator; may create and change users in this OU, but delete nothing' }
 }
 
@@ -79,8 +88,10 @@ function Install-ActiveDirectory($Setup) {
     $own = $Setup.State.created.serviceAccount
     $exists = Find-Account $login
     # The program has not received the password of an interrupted attempt, so the account gets a new one.
-    if (-not $exists -or ($own -and -not $Setup.State.directoryPassedOn)) {
-        Invoke-Step "Create the service account $login" {
+    if (-not $exists -or (($own -or $Setup.Answers.resetServicePassword) -and -not $Setup.State.directoryPassedOn)) {
+        $step = "Create the service account $login"
+        if ($exists) { $step = "Set a new password for $login" }
+        Invoke-Step $step {
             $password = (New-Secret) + 'aA1!' # contains every class that the policy may want
             $secure = ConvertTo-SecureString $password -AsPlainText -Force
             if ($exists) { Set-ADAccountPassword -Identity $login -Reset -NewPassword $secure } else {
