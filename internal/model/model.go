@@ -312,14 +312,16 @@ type Ticket struct {
 	CompletedBy string            `db:"completed_by"`
 }
 
-// Comment is a remark on a ticket.
+// Comment is a remark on a ticket or on a whole case.
 type Comment struct {
 	ID        int64     `db:"id"`
-	TicketID  int64     `db:"ticket_id"`
+	TicketID  int64     `db:"ticket_id,null"`
+	CaseID    int64     `db:"case_id,null"` // only for a comment on the case itself
 	Author    string    `db:"author"`
 	AuthorID  int64     `db:"author_id"` // 0 for service tokens and old comments
 	Text      string    `db:"text"`
 	CreatedAt time.Time `db:"created_at"`
+	EditedAt  time.Time `db:"edited_at,null"`
 }
 
 // TimerStatus is the state of a timer.
@@ -498,13 +500,62 @@ type Permission string
 const (
 	CreateCases      Permission = "cases:create"
 	ReadCases        Permission = "cases:read"
+	ManageCases      Permission = "cases:manage"
 	ReadTickets      Permission = "tickets:read"
 	CompleteTickets  Permission = "tickets:complete"
+	WriteComments    Permission = "comments:write"
+	ReadIBAN         Permission = "iban:read"
 	ReadRoleProfiles Permission = "role-profiles:read"
+	ReadProfile      Permission = "profile:read"
+	WriteProfile     Permission = "profile:write"
+	WriteTokens      Permission = "tokens:write"
+	ReadMasterData   Permission = "master-data:read"
+	WriteMasterData  Permission = "master-data:write"
+	ReadUsers        Permission = "users:read"
+	WriteUsers       Permission = "users:write"
+	ReadSettings     Permission = "settings:read"
+	WriteSettings    Permission = "settings:write"
+	ReadOperations   Permission = "operations:read"
+	WriteOperations  Permission = "operations:write"
+	ReadMetrics      Permission = "metrics:read"
 )
 
 // Permissions lists all permissions in display order.
-var Permissions = []Permission{CreateCases, ReadCases, ReadTickets, CompleteTickets, ReadRoleProfiles}
+var Permissions = []Permission{CreateCases, ReadCases, ManageCases, ReadTickets, CompleteTickets, WriteComments, ReadIBAN, ReadRoleProfiles,
+	ReadProfile, WriteProfile, WriteTokens, ReadMasterData, WriteMasterData, ReadUsers, WriteUsers, ReadSettings, WriteSettings,
+	ReadOperations, WriteOperations, ReadMetrics}
+
+// OnlyFor returns the roles that a person needs for the permission. An empty
+// list means that everybody can use it.
+func (p Permission) OnlyFor() []Role {
+	switch p {
+	case ManageCases, ReadMasterData, WriteMasterData, ReadUsers, WriteUsers, ReadSettings, WriteSettings, ReadOperations, WriteOperations, ReadMetrics:
+		return []Role{RoleAdmin}
+	case ReadIBAN:
+		return []Role{RoleHR, RoleFinance, RoleAdmin}
+	}
+	return nil
+}
+
+// PermissionsFor returns the permissions that are of any use to a person.
+func PermissionsFor(user User) (list []Permission) {
+	for _, permission := range Permissions {
+		if roles := permission.OnlyFor(); len(roles) == 0 || slices.ContainsFunc(roles, user.Has) {
+			list = append(list, permission)
+		}
+	}
+	return list
+}
+
+// StoredAnswer lets the API repeat an answer instead of an action.
+type StoredAnswer struct {
+	ID        int64     `db:"id"`
+	Name      string    `db:"name,unique"` // hash of the token and the Idempotency-Key
+	Request   string    `db:"request"`     // hash of the request
+	Status    int       `db:"status"`      // 0 while the request is running
+	Answer    string    `db:"answer"`      // encrypted, because it can contain a new token
+	CreatedAt time.Time `db:"created_at"`
+}
 
 // APIToken gives access to the REST API.
 type APIToken struct {

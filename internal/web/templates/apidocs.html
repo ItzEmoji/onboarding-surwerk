@@ -6,7 +6,7 @@
   <li>{{t "apidocs.token_has_permissions_if"}}</li>
   <li>{{t "apidocs.content_type"}} {{t "apidocs.without_the_character_set_powershell"}}</li>
   <li>{{t "apidocs.history_shows_the_name"}}</li>
-  <li>{{t "apidocs.errors"}} <code>{"error": {"code": "…", "message": "…", "field": "…"}}</code>.</li>
+  <li>{{t "apidocs.errors"}} <code>{"status": 422, "code": "invalid", "detail": "…", "field": "…"}</code>.</li>
   <li>{{t "apidocs.ibans_are_masked_only"}}</li>
 </ul>
 <p><a href="/api/openapi.json">{{t "apidocs.openapi_file"}}</a></p>
@@ -18,7 +18,7 @@
 {{range $i, $doc := .Data}}
 <section class="endpoint">
   <h2><span class="method">{{.Method}}</span> <code>{{.Path}}</code></h2>
-  <p><span lang="en">{{.Summary}}.{{if .Description}} {{.Description}}{{end}}</span> {{t "apidocs.permission"}} <code>{{.Permission}}</code>.</p>
+  <p><span lang="en">{{.Summary}}.{{if .Description}} {{.Description}}{{end}}</span> {{if .Permission}}{{t "apidocs.permission"}} <code>{{.Permission}}</code>.{{end}}</p>
   <div class="example"><pre id="b-{{$i}}" tabindex="0"><code>{{.Example}}</code></pre><button type="button" data-copy="b-{{$i}}" aria-label="{{t "apidocs.copy_example" .Path}}">{{t "common.copy"}}</button></div>
 </section>
 {{end}}

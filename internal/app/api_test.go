@@ -36,6 +36,7 @@ type apiClient struct {
 	doc     *openapi3.T
 	// request changes the next requests, for example their sender.
 	request   func(*http.Request)
+	answer    http.Header // of the last answer
 	responses strings.Builder
 	passwords []string // initial passwords that no answer may contain
 }
@@ -74,6 +75,7 @@ func (c *apiClient) raw(method, path, contentType, body string) (int, string) {
 		c.Fatal(err)
 	}
 	c.responses.Write(content)
+	c.answer = recorder.Header()
 	return recorder.Code, string(content)
 }
 
@@ -90,7 +92,7 @@ func (c *apiClient) call(method, path string, body object, status int) object {
 		content = string(encoded)
 	}
 	contentType := ""
-	if method == "POST" {
+	if method != "GET" && method != "DELETE" {
 		contentType = jsonType
 	}
 	got, text := c.raw(method, path, contentType, content)
@@ -106,11 +108,17 @@ func (c *apiClient) call(method, path string, body object, status int) object {
 		if !fits(pattern, plain) {
 			continue
 		}
-		response := item.GetOperation(method).Responses.Status(status)
+		if item.GetOperation(method) == nil {
+			continue
+		}
+		response, kind := item.GetOperation(method).Responses.Status(status), "application/json"
+		if status >= 400 {
+			kind = "application/problem+json"
+		}
 		if response == nil {
 			c.Fatalf("%s %s: status %d is not documented", method, pattern, status)
 		}
-		if err := response.Value.Content["application/json"].Schema.Value.VisitJSON(answer); err != nil {
+		if err := response.Value.Content[kind].Schema.Value.VisitJSON(answer); err != nil {
 			c.Errorf("%s %s does not match the documentation: %v", method, pattern, err)
 		}
 		return answer
@@ -480,7 +488,11 @@ func TestAPI_AcceptsOnlyJSON(t *testing.T) {
 			t.Errorf("%s %s: got status %d", request[0], request[1], status)
 		}
 	}
-	if status, page := c.raw("GET", "/api/docs", "", ""); status != http.StatusOK || strings.Count(page, `class="example"`) != 10 || strings.Contains(page, "https://") {
+	examples := 1 // for the token
+	for _, item := range c.doc.Paths.Map() {
+		examples += len(item.Operations())
+	}
+	if status, page := c.raw("GET", "/api/docs", "", ""); status != http.StatusOK || strings.Count(page, `class="example"`) != examples || strings.Contains(page, "https://") {
 		t.Errorf("the description has status %d, or an example is missing, or it needs the internet", status)
 	}
 }

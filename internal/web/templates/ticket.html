@@ -33,11 +33,7 @@
   </section>
   <section id="comments" class="card">
     <h2>{{t "ticket.comments"}}</h2>
-    {{range .Comments}}<article class="comment">{{template "avatar" (avatar .Author (index $.Data.Pictures .AuthorID))}}<div><small><strong>{{.Author}}</strong> {{datetime .CreatedAt}}</small><p>{{.Text}}</p></div></article>{{end}}
-    {{if .Own}}<form method="post" action="/tickets/{{.Number}}/comment" class="stack">
-      <div class="field"><label for="text">{{t "ticket.new_comment"}}</label><textarea id="text" name="text" rows="3" maxlength="2000" required></textarea></div>
-      <button>{{t "ticket.save_comment"}}</button>
-    </form>{{else if not .Comments}}<p>{{t "ticket.no_comments"}}</p>{{end}}
+    {{template "comments" (comments (printf "/tickets/%s" .Number) .Comments .Pictures .CanComment)}}
   </section>
   </div>
   <aside>

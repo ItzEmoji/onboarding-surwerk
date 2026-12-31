@@ -485,9 +485,11 @@ func TestPermissions_EveryoneReadsButOnlyTheTeamChanges(t *testing.T) {
 		}
 	}
 	wantCode(t, f.service.Complete(f.ctx, f.as("beat.huber"), finance, map[string]string{"costCenter": "1000"}), tickets.Forbidden)
-	wantCode(t, f.service.Take(f.ctx, f.users["beat.huber"], finance), tickets.Forbidden)
-	wantCode(t, f.service.Comment(f.ctx, f.as("beat.huber"), finance, "Hallo"), tickets.Forbidden)
-	wantCode(t, f.service.Release(f.ctx, f.users["beat.huber"], finance), tickets.Forbidden)
+	wantCode(t, f.service.Take(f.ctx, f.as("beat.huber"), finance), tickets.Forbidden)
+	if _, err := f.service.AddComment(f.ctx, f.as("beat.huber"), tickets.CommentOn{Ticket: finance}, "Hello"); err != nil {
+		t.Errorf("everybody may comment on what they can read: %v", err)
+	}
+	wantCode(t, f.service.Release(f.ctx, f.as("beat.huber"), finance), tickets.Forbidden)
 	if _, err := f.service.Case(f.ctx, f.as("beat.huber"), number); err != nil {
 		t.Errorf("Facility services cannot read a case in which it has no ticket yet: %v", err)
 	}
@@ -498,7 +500,7 @@ func TestPermissions_EveryoneReadsButOnlyTheTeamChanges(t *testing.T) {
 	wantCode(t, f.complete("petra.wolf", number, "T_Rolle", map[string]string{"roleProfile": demo.OfficeProfile}), tickets.Forbidden)
 	_, err := f.service.StartOnboarding(f.ctx, f.as("reto.frei"), demo.Person("X", "Y", "Finance", entry))
 	wantCode(t, err, tickets.Forbidden)
-	wantCode(t, f.service.Cancel(f.ctx, f.users["anna.keller"], number, "Error"), tickets.Forbidden)
+	wantCode(t, f.service.Cancel(f.ctx, f.as("anna.keller"), number, "Error"), tickets.Forbidden)
 	for username, want := range map[string][]string{
 		"monika.graf": {"T_KST"}, "reto.frei": {"T_Aufsetzen"}, "hans.meier": {"T_Rolle"}, "petra.wolf": nil, "beat.huber": nil, "anna.keller": nil,
 	} {
@@ -534,7 +536,7 @@ func TestReading_KeepsTheIBANProtected(t *testing.T) {
 	number := f.onboard(input)
 	f.do(number, "T_KST")
 	correction := f.ticket(number, "I_IBAN").Number
-	if err := f.service.Comment(f.ctx, f.as("monika.graf"), correction, "New number: CH93"); err != nil {
+	if _, err := f.service.AddComment(f.ctx, f.as("monika.graf"), tickets.CommentOn{Ticket: correction}, "New number: CH93"); err != nil {
 		t.Fatal(err)
 	}
 	for username, want := range map[string]bool{"anna.keller": true, "monika.graf": true, demo.Admin: true, "reto.frei": false, "hans.meier": false} {
@@ -581,20 +583,20 @@ func TestTicket_TakeAndRelease(t *testing.T) {
 	f := setup(t, 1)
 	number := f.onboard(demo.Person("Lea", "Müller", "Finance", entry))
 	ticket := f.ticket(number, "T_KST").Number
-	if err := f.service.Take(f.ctx, f.users["monika.graf"], ticket); err != nil {
+	if err := f.service.Take(f.ctx, f.as("monika.graf"), ticket); err != nil {
 		t.Fatal(err)
 	}
 	if row := f.ticket(number, "T_KST"); row.Status != model.TicketInProgress || row.Assignee != "Monika Graf" {
 		t.Errorf("after taking: %s, %q", row.Status, row.Assignee)
 	}
-	wantCode(t, f.service.Take(f.ctx, f.users[demo.Admin], ticket), tickets.Conflict)
-	if err := f.service.Release(f.ctx, f.users["monika.graf"], ticket); err != nil {
+	wantCode(t, f.service.Take(f.ctx, f.as(demo.Admin), ticket), tickets.Conflict)
+	if err := f.service.Release(f.ctx, f.as("monika.graf"), ticket); err != nil {
 		t.Fatal(err)
 	}
 	if row := f.ticket(number, "T_KST"); row.Status != model.TicketOpen || row.Assignee != "" {
 		t.Errorf("after releasing: %s, %q", row.Status, row.Assignee)
 	}
-	wantCode(t, f.service.Take(f.ctx, f.users["hans.meier"], f.ticket(number, "T_Rolle").Number), tickets.Conflict)
+	wantCode(t, f.service.Take(f.ctx, f.as("hans.meier"), f.ticket(number, "T_Rolle").Number), tickets.Conflict)
 }
 
 func TestComplete_ChecksInputOnTheServer(t *testing.T) {
@@ -922,8 +924,8 @@ func TestCancel_ReleasesDevicesAndListsCleanup(t *testing.T) {
 	f := setup(t, 1)
 	number := f.onboard(demo.Person("Lea", "Müller", "Finance", entry))
 	f.do(number, "T_Rolle", "T_Einf", "T_Badge")
-	wantCode(t, f.service.Cancel(f.ctx, f.users[demo.Admin], number, " "), tickets.Invalid)
-	if err := f.service.Cancel(f.ctx, f.users[demo.Admin], number, "Doppelt erfasst"); err != nil {
+	wantCode(t, f.service.Cancel(f.ctx, f.as(demo.Admin), number, " "), tickets.Invalid)
+	if err := f.service.Cancel(f.ctx, f.as(demo.Admin), number, "Doppelt erfasst"); err != nil {
 		t.Fatal(err)
 	}
 	view := f.view(number)
@@ -950,12 +952,12 @@ func TestFireTimer_IsForAdministratorsAndRecorded(t *testing.T) {
 	if len(timers) != 1 || timers[0].Element != "B_Frist" {
 		t.Fatalf("waiting timers = %v, want B_Frist", timers)
 	}
-	wantCode(t, f.service.FireTimer(f.ctx, f.users["anna.keller"], number, timers[0].ID), tickets.Forbidden)
-	if err := f.service.FireTimer(f.ctx, f.users[demo.Admin], number, timers[0].ID); err != nil {
+	wantCode(t, f.service.FireTimer(f.ctx, f.as("anna.keller"), number, timers[0].ID), tickets.Forbidden)
+	if err := f.service.FireTimer(f.ctx, f.as(demo.Admin), number, timers[0].ID); err != nil {
 		t.Fatal(err)
 	}
 	f.wantHistory(number, "triggered early", "Reminder to Hans Meier")
-	wantCode(t, f.service.FireTimer(f.ctx, f.users[demo.Admin], number, timers[0].ID), tickets.Conflict)
+	wantCode(t, f.service.FireTimer(f.ctx, f.as(demo.Admin), number, timers[0].ID), tickets.Conflict)
 }
 
 func TestTickets_AreSortedByUrgencyAndMarkedOverdue(t *testing.T) {

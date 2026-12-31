@@ -36,29 +36,8 @@ type apiRequest struct {
 	w      http.ResponseWriter
 	server *Server
 	token  model.APIToken
+	owner  model.User // of the token
 	actor  tickets.Actor
-}
-
-// apiRoute is one endpoint of the REST API. Keeping the routes in a table lets
-// a test compare them with the OpenAPI file.
-type apiRoute struct {
-	method, path string
-	permission   model.Permission
-	handler      func(*apiRequest) error
-}
-
-func apiRoutes() []apiRoute {
-	return []apiRoute{
-		{"POST", "/api/v1/onboardings", model.CreateCases, (*apiRequest).startOnboarding},
-		{"POST", "/api/v1/offboardings", model.CreateCases, (*apiRequest).startOffboarding},
-		{"GET", "/api/v1/cases", model.ReadCases, (*apiRequest).listCases},
-		{"GET", "/api/v1/cases/{caseNumber}", model.ReadCases, (*apiRequest).showCase},
-		{"GET", "/api/v1/tickets", model.ReadTickets, (*apiRequest).listTickets},
-		{"GET", "/api/v1/tickets/{ticketNumber}", model.ReadTickets, (*apiRequest).showTicket},
-		{"POST", "/api/v1/tickets/{ticketNumber}/complete", model.CompleteTickets, (*apiRequest).completeTicket},
-		{"POST", "/api/v1/tickets/{ticketNumber}/comments", model.CompleteTickets, (*apiRequest).commentTicket},
-		{"GET", "/api/v1/role-profiles", model.ReadRoleProfiles, (*apiRequest).listRoleProfiles},
-	}
 }
 
 // Codes of errors that concern the call and not the process.
@@ -69,9 +48,22 @@ const (
 	codeBadRequest   tickets.Code = "bad_request"
 	codeInternal     tickets.Code = "internal"
 	codeUnavailable  tickets.Code = "unavailable"
+	codeNeedsVersion tickets.Code = "precondition_required"
+	codeTooMany      tickets.Code = "too_many_requests"
 )
 
+// apiError follows RFC 9457. The part "error" is the form of earlier versions.
 type apiError struct {
+	Title      string       `json:"title"`
+	Status     int          `json:"status"`
+	Detail     string       `json:"detail"`
+	Code       tickets.Code `json:"code"`
+	Field      string       `json:"field,omitempty"`
+	CaseNumber string       `json:"caseNumber,omitempty"`
+	Error      oldError     `json:"error"`
+}
+
+type oldError struct {
 	Code       tickets.Code `json:"code"`
 	Message    string       `json:"message"`
 	Field      string       `json:"field,omitempty"`
@@ -83,12 +75,14 @@ func apiProblem(code tickets.Code, message texts.Phrase) error {
 }
 
 // api protects an endpoint and turns errors into JSON.
-func (s *Server) api(permission model.Permission, handler func(*apiRequest) error) http.HandlerFunc {
+func (s *Server) api(route apiRoute) http.HandlerFunc {
 	return func(w http.ResponseWriter, httpRequest *http.Request) {
 		r := &apiRequest{Request: httpRequest, w: w, server: s}
-		err := r.guard(permission)
-		if err == nil {
-			err = handler(r)
+		err := r.guard(route)
+		if err == nil && route.creates {
+			err = r.once(route.handler)
+		} else if err == nil {
+			err = route.handler(r)
 		}
 		if err != nil {
 			r.fail(err)
@@ -98,17 +92,25 @@ func (s *Server) api(permission model.Permission, handler func(*apiRequest) erro
 
 func (r *apiRequest) fail(err error) {
 	known := &tickets.Error{Code: codeInternal, Message: texts.InternalError}
-	if !errors.As(err, &known) {
+	if errors.Is(err, store.ErrNotFound) {
+		known = &tickets.Error{Code: tickets.NotFound, Message: texts.EntryUnknown}
+	} else if !errors.As(err, &known) {
 		slog.Error("API request failed", "path", r.URL.Path, "error", err)
 	}
 	if known.Code == codeUnauthorized {
 		r.w.Header().Set("WWW-Authenticate", "Bearer")
 	}
-	writeJSON(r.w, statusOf(known.Code), map[string]apiError{"error": {known.Code, known.In(texts.Current()), known.Field, known.CaseNumber}})
+	status, message := statusOf(known.Code), known.In(texts.Current())
+	writeAs(r.w, "application/problem+json", status, apiError{http.StatusText(status), status, message, known.Code, known.Field, known.CaseNumber,
+		oldError{known.Code, message, known.Field, known.CaseNumber}})
 }
 
 func writeJSON(w http.ResponseWriter, status int, value any) {
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	writeAs(w, "application/json; charset=utf-8", status, value)
+}
+
+func writeAs(w http.ResponseWriter, contentType string, status int, value any) {
+	w.Header().Set("Content-Type", contentType)
 	w.WriteHeader(status)
 	// The status line is already sent, so an encoding error cannot be reported.
 	_ = json.NewEncoder(w).Encode(value)
@@ -117,7 +119,7 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 // guard decides whether the caller may use the endpoint. Without a valid token
 // the answer is always 401, also for requests from the server itself. Headers
 // such as X-Forwarded-For are ignored, because every caller can invent them.
-func (r *apiRequest) guard(permission model.Permission) error {
+func (r *apiRequest) guard(route apiRoute) error {
 	address := remoteAddress(r.RemoteAddr)
 	scheme, secret, _ := strings.Cut(r.Header.Get("Authorization"), " ")
 	if !strings.EqualFold(scheme, "Bearer") {
@@ -133,7 +135,7 @@ func (r *apiRequest) guard(permission model.Permission) error {
 		slog.Error("API token cannot be checked", "error", err)
 		return apiProblem(codeUnavailable, texts.DatabaseOffline)
 	}
-	r.token, r.actor = token, tickets.ViaToken(token, owner)
+	r.token, r.owner, r.actor = token, owner, tickets.ViaToken(token, owner)
 	var values settings.Values
 	err = r.server.Tickets.Store.View(r.Context(), func(tx *store.Tx) (err error) {
 		values, err = settings.Load(tx)
@@ -148,10 +150,16 @@ func (r *apiRequest) guard(permission model.Permission) error {
 	if values.Bool(settings.APIRestricted) && !callerAllowed(address, ownAddresses(), values.AllowedNetworks()) {
 		return apiProblem(tickets.Forbidden, texts.APIAddressRefused)
 	}
-	if permission != "" && !token.Allows(permission) {
-		return apiProblem(tickets.Forbidden, texts.TokenPermission.With(string(permission)))
+	if err := r.checkLimit(values); err != nil {
+		return err
 	}
-	if r.Method != http.MethodPost {
+	if !route.allows(token) {
+		return apiProblem(tickets.Forbidden, texts.TokenPermission.With(string(route.permission)))
+	}
+	if err := r.guardRole(route.permission); err != nil {
+		return err
+	}
+	if r.Method == http.MethodGet || r.Method == http.MethodDelete {
 		return nil
 	}
 	kind, parameters, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
@@ -188,7 +196,7 @@ func callerAllowed(address netip.Addr, own []netip.Addr, networks []netip.Prefix
 		slices.ContainsFunc(networks, func(network netip.Prefix) bool { return network.Contains(address) })
 }
 
-// body reads the JSON object of a POST request.
+// body reads the JSON object of a request.
 func (r *apiRequest) body() (map[string]any, error) {
 	content, err := io.ReadAll(r.Body)
 	if err != nil {
@@ -207,6 +215,26 @@ func (r *apiRequest) body() (map[string]any, error) {
 		return nil, apiProblem(codeBadRequest, texts.APIMoreContent)
 	}
 	return object, nil
+}
+
+// values reads an object that has no other than the named fields.
+func (r *apiRequest) values(names ...string) (map[string]string, error) {
+	object, err := r.body()
+	if err != nil {
+		return nil, err
+	}
+	for name := range object {
+		if !slices.Contains(names, name) {
+			return nil, &tickets.Error{Code: tickets.Invalid, Field: name, Message: texts.FieldUnknown.With(name)}
+		}
+	}
+	return plainValues(object)
+}
+
+// onlyText reads an object with a single field.
+func (r *apiRequest) onlyText(name string) (string, error) {
+	values, err := r.values(name)
+	return values[name], err
 }
 
 // plainValues converts the values to the form that web forms send.
@@ -271,8 +299,8 @@ func moment(t time.Time) *time.Time {
 	return &t
 }
 
-// list makes sure that an empty list is [] and not null.
-func list[From, To any](items []From, convert func(From) To) []To {
+// listJSON makes sure that an empty list is [] and not null.
+func listJSON[From, To any](items []From, convert func(From) To) []To {
 	result := make([]To, 0, len(items))
 	for _, item := range items {
 		result = append(result, convert(item))
@@ -306,7 +334,7 @@ func (r *apiRequest) start(service func(map[string]string) (tickets.Started, err
 		return err
 	}
 	writeJSON(r.w, http.StatusCreated, startedJSON{started.CaseNumber, started.PersonnelNo, started.Status,
-		r.base() + "/cases/" + started.CaseNumber, list(started.Warnings, same)})
+		r.base() + "/cases/" + started.CaseNumber, listJSON(started.Warnings, same)})
 	return nil
 }
 
@@ -341,9 +369,11 @@ type stepJSON struct {
 }
 
 type timerJSON struct {
-	Element string     `json:"element"`
-	Name    string     `json:"name"`
-	DueAt   *time.Time `json:"dueAt"`
+	ID         int64      `json:"id"`
+	CaseNumber string     `json:"caseNumber"`
+	Element    string     `json:"element"`
+	Name       string     `json:"name"`
+	DueAt      *time.Time `json:"dueAt"`
 }
 
 type historyJSON struct {
@@ -364,6 +394,11 @@ type auditJSON struct {
 	CompletedAt   *time.Time `json:"completedAt"`
 }
 
+func newAudit(a model.AuditRecord) auditJSON {
+	return auditJSON{a.Login, a.Simulated, moment(a.DisabledAt), moment(a.ReadBackAt), a.Enabled,
+		listJSON(a.RemovedGroups, same), listJSON(a.GroupsAfter, same), moment(a.CompletedAt)}
+}
+
 type caseDetailJSON struct {
 	caseJSON
 	Details []tickets.Detail `json:"details"`
@@ -372,6 +407,8 @@ type caseDetailJSON struct {
 	Timers  []timerJSON      `json:"timers"`
 	History []historyJSON    `json:"history"`
 	Audit   *auditJSON       `json:"audit"`
+
+	Comments []commentJSON `json:"comments"`
 }
 
 func (r *apiRequest) caseRow(row tickets.CaseRow) caseJSON {
@@ -393,8 +430,7 @@ func (r *apiRequest) listCases() error {
 	if err != nil {
 		return err
 	}
-	writeJSON(r.w, http.StatusOK, map[string]any{"cases": list(rows, r.caseRow)})
-	return nil
+	return writeList(r, listOf{"cases", []string{"createdAt", "caseNumber", "employee", "status", "type"}, nil}, listJSON(rows, r.caseRow))
 }
 
 func (r *apiRequest) showCase() error {
@@ -402,17 +438,15 @@ func (r *apiRequest) showCase() error {
 	if err != nil {
 		return err
 	}
-	result := caseDetailJSON{caseJSON: r.caseRow(view.CaseRow), Details: list(view.Details, same), Tickets: list(view.Tickets, r.ticketRow),
-		Steps: list(view.Steps, func(s process.Step) stepJSON { return stepJSON{s.ID, s.Title().String(), s.State} }),
-		Timers: list(view.Timers, func(t tickets.TimerRow) timerJSON {
-			return timerJSON{t.Element, t.Name, moment(t.DueAt)}
-		}),
-		History: list(view.History, func(e model.LogEntry) historyJSON {
+	result := caseDetailJSON{caseJSON: r.caseRow(view.CaseRow), Details: listJSON(view.Details, same), Tickets: listJSON(view.Tickets, r.ticketRow),
+		Steps:  listJSON(view.Steps, func(s process.Step) stepJSON { return stepJSON{s.ID, s.Title().String(), s.State} }),
+		Timers: listJSON(view.Timers, newTimer), Comments: listJSON(view.Comments, r.comment),
+		History: listJSON(view.History, func(e model.LogEntry) historyJSON {
 			return historyJSON{moment(e.At), e.Actor, e.Element, e.Text}
 		})}
-	if a := view.Audit; a != nil {
-		result.Audit = &auditJSON{a.Login, a.Simulated, moment(a.DisabledAt), moment(a.ReadBackAt), a.Enabled,
-			list(a.RemovedGroups, same), list(a.GroupsAfter, same), moment(a.CompletedAt)}
+	if view.Audit != nil {
+		audit := newAudit(*view.Audit)
+		result.Audit = &audit
 	}
 	writeJSON(r.w, http.StatusOK, result)
 	return nil
@@ -436,12 +470,6 @@ type ticketJSON struct {
 	CompletedBy  string             `json:"completedBy,omitempty"`
 	Error        string             `json:"error,omitempty"`
 	URL          string             `json:"url"`
-}
-
-type commentJSON struct {
-	Author    string     `json:"author"`
-	Text      string     `json:"text"`
-	CreatedAt *time.Time `json:"createdAt"`
 }
 
 type ticketDetailJSON struct {
@@ -473,8 +501,7 @@ func (r *apiRequest) listTickets() error {
 	if err != nil {
 		return err
 	}
-	writeJSON(r.w, http.StatusOK, map[string]any{"tickets": list(rows, r.ticketRow)})
-	return nil
+	return writeList(r, listOf{"tickets", []string{"dueAt", "createdAt", "ticketNumber", "employee", "lane", "status"}, []string{"assignee", "overdue"}}, listJSON(rows, r.ticketRow))
 }
 
 func (r *apiRequest) showTicket() error {
@@ -484,10 +511,8 @@ func (r *apiRequest) showTicket() error {
 	}
 	row := view.TicketRow
 	writeJSON(r.w, http.StatusOK, ticketDetailJSON{ticketJSON: r.ticketRow(row), Instruction: view.Instruction,
-		Details: list(view.Details, same), Fields: list(view.Fields, same),
-		Comments: list(view.Comments, func(c model.Comment) commentJSON {
-			return commentJSON{c.Author, c.Text, moment(c.CreatedAt)}
-		}),
+		Details: listJSON(view.Details, same), Fields: listJSON(view.Fields, same),
+		Comments:    listJSON(view.Comments, r.comment),
 		CanComplete: view.CanComplete || view.CanRetry, InitialPasswordWaiting: view.HasPassword})
 	return nil
 }
@@ -517,18 +542,6 @@ func (r *apiRequest) completeTicket() error {
 	return r.showChanged()
 }
 
-func (r *apiRequest) commentTicket() error {
-	object, err := r.body()
-	if err != nil {
-		return err
-	}
-	text, _ := object["text"].(string)
-	if err := r.server.Tickets.Comment(r.Context(), r.actor, r.PathValue("ticketNumber"), text); err != nil {
-		return err
-	}
-	return r.showChanged()
-}
-
 // showChanged answers with the changed ticket, but only if the token may read it.
 func (r *apiRequest) showChanged() error {
 	if !r.token.Allows(model.ReadTickets) {
@@ -536,29 +549,4 @@ func (r *apiRequest) showChanged() error {
 		return nil
 	}
 	return r.showTicket()
-}
-
-// Other
-
-type roleProfileJSON struct {
-	Name             string   `json:"name"`
-	Groups           []string `json:"groups"`
-	Software         []string `json:"software"`
-	Floors           []string `json:"floors"`
-	Workshop         bool     `json:"workshop"`
-	ChargingStation  bool     `json:"chargingStation"`
-	HighVoltage      bool     `json:"highVoltage"`
-	RequiresTraining bool     `json:"requiresTraining"`
-}
-
-func (r *apiRequest) listRoleProfiles() error {
-	profiles, err := r.server.Tickets.RoleProfiles(r.Context())
-	if err != nil {
-		return err
-	}
-	writeJSON(r.w, http.StatusOK, map[string]any{"roleProfiles": list(profiles, func(p model.RoleProfile) roleProfileJSON {
-		return roleProfileJSON{p.Name, list(p.Groups, same), list(p.Software, same), list(p.Floors, same),
-			p.Workshop, p.ChargingStation, p.HighVoltage, p.NeedsTraining()}
-	})})
-	return nil
 }

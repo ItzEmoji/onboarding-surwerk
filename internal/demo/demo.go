@@ -288,7 +288,7 @@ func (l loader) finish(caseNumber string) error {
 			if timer.Element == "B_Frist" {
 				continue
 			}
-			if err := l.service.FireTimer(l.ctx, l.admin, caseNumber, timer.ID); err != nil {
+			if err := l.service.FireTimer(l.ctx, tickets.As(l.admin), caseNumber, timer.ID); err != nil {
 				return err
 			}
 		}

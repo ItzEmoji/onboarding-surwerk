@@ -137,6 +137,14 @@
   </div>
 {{end}}
 
+{{define "comments"}}
+{{$form := .}}{{range .List}}<article class="comment">{{template "avatar" (avatar .Author (index $form.Pictures .AuthorID))}}<div><small><strong>{{.Author}}</strong> {{datetime .CreatedAt}}{{if not .EditedAt.IsZero}}, {{t "comment.changed" (datetime .EditedAt)}}{{end}}</small><p>{{.Text}}</p></div></article>{{end}}
+{{if .Open}}<form method="post" action="{{.Path}}/comment" class="stack">
+  <div class="field"><label for="text">{{t "ticket.new_comment"}}</label><textarea id="text" name="text" rows="3" maxlength="2000" required></textarea></div>
+  <button>{{t "ticket.save_comment"}}</button>
+</form>{{else if not .List}}<p>{{t "ticket.no_comments"}}</p>{{end}}
+{{end}}
+
 {{define "diff"}}<pre class="diff" tabindex="0" aria-label="{{t "database.diff_label"}}">{{range .}}<span class="{{.Class}}">{{.Text}}
 </span>{{end}}</pre>{{end}}
 
@@ -160,7 +168,7 @@
   <div class="example"><pre id="new-token" tabindex="0"><code>{{.Secret}}</code></pre><button type="button" data-copy="new-token" aria-label="{{t "common.copy_the_token"}}">{{t "common.copy"}}</button></div></div>{{end}}
 {{if .Tokens}}<div class="table"><table><thead><tr><th>{{t "common.name"}}</th>{{if .Admin}}<th>{{t "layout.kind_and_owner"}}</th>{{end}}<th>{{t "layout.permissions"}}</th><th>{{t "layout.valid_until"}}</th><th>{{t "common.last_use"}}</th><th></th></tr></thead>
 <tbody>{{range .Tokens}}<tr><td>{{.Name}}<small>{{t "tokens.created" (datetime .CreatedAt)}}</small></td>{{if $list.Admin}}<td>{{t .Kind.Label}}<small>{{.Owner}}</small></td>{{end}}
-  <td>{{range $i, $p := .Permissions}}{{if $i}}, {{end}}{{t $p.Label}}{{end}}{{if .HRConfirmation}}<small>{{t "layout.new_cases_need_the_confirmation"}}</small>{{end}}{{if .AllowedFrom}}<small>{{t "tokens.only_from" (join .AllowedFrom ", ")}}</small>{{end}}</td>
+  <td>{{if gt (len .Permissions) 5}}<details><summary>{{t "tokens.permission_count" (len .Permissions)}}</summary><p>{{range $i, $p := .Permissions}}{{if $i}}, {{end}}{{t $p.Label}}{{end}}</p></details>{{else}}{{range $i, $p := .Permissions}}{{if $i}}, {{end}}{{t $p.Label}}{{end}}{{end}}{{if .HRConfirmation}}<small>{{t "layout.new_cases_need_the_confirmation"}}</small>{{end}}{{if .AllowedFrom}}<small>{{t "tokens.only_from" (join .AllowedFrom ", ")}}</small>{{end}}</td>
   <td>{{if .Revoked}}{{t "layout.revoked"}}{{else if .Expired}}{{t "layout.expired"}}{{else}}{{datetime .ExpiresAt}}{{end}}</td>
   <td>{{if .LastUsedAt.IsZero}}{{t "admin.never"}}{{else}}{{datetime .LastUsedAt}}{{end}}</td>
   <td>{{if not (or .Revoked .Expired)}}<form method="post" action="{{$list.Path}}/{{.ID}}/revoke"><button class="destructive" aria-label="{{t "tokens.revoke_named" .Name}}">{{t "layout.revoke"}}</button></form>{{end}}</td></tr>{{end}}</tbody></table></div>

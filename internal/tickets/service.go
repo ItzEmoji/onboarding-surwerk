@@ -73,6 +73,7 @@ type Actor struct {
 	user     *model.User
 	token    *model.APIToken // if the request came through the API
 	name     string
+	mayIBAN  bool // the token and its owner may both see bank account numbers
 }
 
 // As returns the actor for a logged-in user.
@@ -86,6 +87,7 @@ func ViaToken(token model.APIToken, owner model.User) Actor {
 	if token.Kind != model.ServiceToken {
 		actor.user = &owner
 	}
+	actor.mayIBAN = token.Allows(model.ReadIBAN) && owner.MayEnter() && As(owner).seesIBAN()
 	return actor
 }
 
@@ -122,10 +124,26 @@ func (a Actor) owns(ticket model.Ticket) bool {
 // Of the service tokens, only those that may complete the tickets of Finance do.
 func (a Actor) seesIBAN() bool {
 	if a.isService() {
-		return a.token.Allows(model.CompleteTickets)
+		return a.token.Allows(model.CompleteTickets) || a.mayIBAN
 	}
 	return a.has(model.RoleHR) || a.has(model.RoleFinance) || a.has(model.RoleAdmin)
 }
+
+// readsIBAN reports whether the actor may read the whole number. A token needs a
+// permission for that, everything else stays masked.
+func (a Actor) readsIBAN() bool {
+	if a.token != nil {
+		return a.mayIBAN
+	}
+	return a.seesIBAN()
+}
+
+// Has reports whether the actor has the rights of a role. The web interface and
+// the API use it for pages and endpoints that belong to administrators.
+func (a Actor) Has(role model.Role) bool { return a.has(role) }
+
+// Name is how the history and the audit log name the actor.
+func (a Actor) Name() string { return a.name }
 
 // work is one change to one case inside a transaction. It implements
 // process.Behaviour, so the engine calls back into it.

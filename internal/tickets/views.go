@@ -41,6 +41,7 @@ type TicketView struct {
 	Comments    []model.Comment
 	Pictures    map[int64]string // of the authors, by user ID
 	CanComplete bool
+	CanComment  bool
 	CanRetry    bool
 	HasPassword bool
 }
@@ -61,12 +62,16 @@ type CaseView struct {
 	History []model.LogEntry
 	Timers  []TimerRow
 	Audit   *model.AuditRecord // only after T2_Audit
+
+	Comments []model.Comment  // on the case itself
+	Pictures map[int64]string // of the authors, by user ID
 }
 
 // TimerRow is a waiting timer of a case.
 type TimerRow struct {
 	model.Timer
-	Name string
+	Name       string
+	CaseNumber string
 }
 
 // TicketFilter limits a list of tickets. Empty fields do not limit.
@@ -109,6 +114,15 @@ func (s *Service) newLookup(tx *store.Tx, actor Actor) (*lookup, error) {
 		l.users[u.ID] = u
 	}
 	return l, err
+}
+
+// pictures returns the profile pictures of the authors, by user ID.
+func (l *lookup) pictures(comments []model.Comment) map[int64]string {
+	pictures := map[int64]string{}
+	for _, comment := range comments {
+		pictures[comment.AuthorID] = l.users[comment.AuthorID].PictureURL()
+	}
+	return pictures
 }
 
 func (l *lookup) flagged(c model.Case) bool {
@@ -170,16 +184,9 @@ func (s *Service) Tickets(ctx context.Context, actor Actor, filter TicketFilter)
 // view tells what the actor may do with it.
 func (s *Service) Ticket(ctx context.Context, actor Actor, number string) (view TicketView, err error) {
 	err = s.Store.View(ctx, func(tx *store.Tx) error {
-		ticket, err := findTicket(tx, number)
+		ticket, err := readableTicket(tx, actor, number)
 		if err != nil {
 			return err
-		}
-		requests, err := tx.Tickets.Find(store.Eq{"case_id": ticket.CaseID, "element": "I_IBAN"})
-		if err != nil {
-			return err
-		}
-		if !actor.seesIBAN() && repeated(requests, ticket) {
-			return fail(NotFound, texts.TicketUnknown, number)
 		}
 		l, err := s.newLookup(tx, actor)
 		if err != nil {
@@ -198,10 +205,8 @@ func (s *Service) Ticket(ctx context.Context, actor Actor, number string) (view 
 		if view.Comments, err = tx.Comments.Find(store.Eq{"ticket_id": ticket.ID}); err != nil {
 			return err
 		}
-		view.Pictures = map[int64]string{}
-		for _, comment := range view.Comments {
-			view.Pictures[comment.AuthorID] = l.users[comment.AuthorID].PictureURL()
-		}
+		view.Pictures = l.pictures(view.Comments)
+		view.CanComment = ticket.Element != "I_IBAN" || actor.seesIBAN()
 		if err := w.describe(&view, ticket, actor); err != nil {
 			return err
 		}
@@ -230,7 +235,7 @@ func (w *work) describe(view *TicketView, ticket model.Ticket, actor Actor) erro
 	}
 	for i := range fields {
 		fields[i].Value = ticket.Data[fields[i].Name]
-		if fields[i].Name == "iban" && w.employee.IBAN != "" && actor.token == nil && actor.seesIBAN() {
+		if fields[i].Name == "iban" && w.employee.IBAN != "" && actor.readsIBAN() {
 			fields[i].Value = w.employee.IBAN
 			if ticket.Status.Closed() {
 				fields[i].Value = iban.Mask(w.employee.IBAN)
@@ -338,6 +343,10 @@ func (s *Service) Case(ctx context.Context, actor Actor, number string) (view Ca
 				view.Tickets = append(view.Tickets, l.ticket(ticket))
 			}
 		}
+		if view.Comments, err = tx.Comments.Find(store.Eq{"case_id": c.ID}); err != nil {
+			return err
+		}
+		view.Pictures = l.pictures(view.Comments)
 		w, err := s.newWork(tx, &c, actor)
 		if err != nil {
 			return err
@@ -391,7 +400,7 @@ func (w *work) describeCase(view *CaseView, actor Actor) (err error) {
 	}
 	for _, timer := range timers {
 		element, _ := definition.Element(timer.Element)
-		view.Timers = append(view.Timers, TimerRow{timer, element.Title().In(w.lang)})
+		view.Timers = append(view.Timers, TimerRow{timer, element.Title().In(w.lang), w.Case.Number})
 	}
 	record, err := w.audit()
 	if errors.Is(err, store.ErrNotFound) {
@@ -406,6 +415,20 @@ func (w *work) describeCase(view *CaseView, actor Actor) (err error) {
 // ibanSteps form the loop that repeats until the bank account is right. Only
 // three roles may know that a check has failed, and a repetition would show it.
 var ibanSteps = []string{"T_IBAN", "I_IBAN", "T_Test", "G_Test"}
+
+// readableTicket returns a ticket unless it would tell the actor that the check
+// of the bank account has failed.
+func readableTicket(tx *store.Tx, actor Actor, number string) (model.Ticket, error) {
+	ticket, err := findTicket(tx, number)
+	if err != nil || actor.seesIBAN() {
+		return ticket, err
+	}
+	requests, err := tx.Tickets.Find(store.Eq{"case_id": ticket.CaseID, "element": "I_IBAN"})
+	if err == nil && repeated(requests, ticket) {
+		return ticket, fail(NotFound, texts.TicketUnknown, number)
+	}
+	return ticket, err
+}
 
 // repeated reports whether the process has asked for the IBAN again later.
 func repeated(tickets []model.Ticket, ticket model.Ticket) bool {
@@ -453,6 +476,40 @@ func (s *Service) OffboardingFields(ctx context.Context, l texts.Language) (fiel
 		return err
 	})
 	return fields, err
+}
+
+// Timers returns all waiting timers, the next one first.
+func (s *Service) Timers(ctx context.Context, actor Actor) (rows []TimerRow, err error) {
+	if !actor.has(model.RoleAdmin) {
+		return nil, fail(Forbidden, texts.OnlyAdministrators)
+	}
+	err = s.Store.View(ctx, func(tx *store.Tx) error {
+		rows = nil
+		timers, err := tx.Timers.Find(store.Eq{"status": model.TimerWaiting})
+		for _, timer := range timers {
+			c, err := tx.Cases.Get(timer.CaseID)
+			if err != nil {
+				return err
+			}
+			element, _ := process.For(c.Type).Element(timer.Element)
+			rows = append(rows, TimerRow{timer, element.Title().In(actor.language()), c.Number})
+		}
+		return err
+	})
+	slices.SortStableFunc(rows, func(a, b TimerRow) int { return a.DueAt.Compare(b.DueAt) })
+	return rows, err
+}
+
+// AuditRecord returns the proof that all access of a person was removed.
+func (s *Service) AuditRecord(ctx context.Context, actor Actor, number string) (model.AuditRecord, error) {
+	view, err := s.Case(ctx, actor, number)
+	if err != nil {
+		return model.AuditRecord{}, err
+	}
+	if view.Audit == nil {
+		return model.AuditRecord{}, fail(NotFound, texts.NoAuditYet)
+	}
+	return *view.Audit, nil
 }
 
 // RoleProfiles returns the profiles that can be chosen.

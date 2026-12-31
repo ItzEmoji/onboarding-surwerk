@@ -67,12 +67,23 @@ func (s *Service) SettingsForm(ctx context.Context, group settings.Group, l text
 
 // SaveSettings checks and stores the settings of a group.
 func (s *Service) SaveSettings(ctx context.Context, actor model.User, group settings.Group, input map[string]string) error {
+	return s.saveSettings(ctx, actor, group, func([]tickets.Field) (map[string]string, error) { return input, nil }, nil)
+}
+
+// saveSettings stores the input. With look, nothing is stored: look sees the
+// fields and the new values, and the transaction ends without a change.
+func (s *Service) saveSettings(ctx context.Context, actor model.User, group settings.Group, read func([]tickets.Field) (map[string]string, error),
+	look func(fields []tickets.Field, entered map[string]string)) error {
 	err := s.change(ctx, actor, func(tx *store.Tx) (string, error) {
 		values, err := settings.Load(tx)
 		if err != nil {
 			return "", err
 		}
 		fields := s.settingFields(group, values, texts.Current())
+		input, err := read(fields)
+		if err != nil {
+			return "", err
+		}
 		entered := map[string]string{}
 		for _, field := range fields {
 			value := strings.TrimSpace(strings.ReplaceAll(input[field.Name], "\r\n", "\n"))
@@ -96,6 +107,10 @@ func (s *Service) SaveSettings(ctx context.Context, actor model.User, group sett
 		if err := settings.Validate(values); err != nil {
 			return "", invalid("", texts.Quote(err))
 		}
+		if look != nil {
+			look(fields, entered)
+			return "", errOnlyLooked
+		}
 		for _, field := range fields {
 			if err := storeSetting(tx, field.Name, values[field.Name]); err != nil {
 				return "", err
@@ -108,6 +123,9 @@ func (s *Service) SaveSettings(ctx context.Context, actor model.User, group sett
 		}
 		return changes(texts.Settings.String(), false, fields, entered), nil
 	})
+	if errors.Is(err, errOnlyLooked) {
+		return nil
+	}
 	if err != nil || group != settings.Interface {
 		return err
 	}
