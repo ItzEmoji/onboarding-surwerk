@@ -231,7 +231,9 @@ Push-Button $page 'Delete the database permanently'
 Push-Button $page 'Uninstall'
 Push-Button (Wait-Page 'Nothing was deleted yet' '' 180) '*Cancel*'
 $page = Wait-Page 'The program was not removed' '4-failed' 120
-Assert-That 'cancelling keeps the program and its data' ((Test-Path $program) -and (Test-Path "$data\config.toml") -and (Get-Service SurrwerkTickets).Status -eq 'Running')
+Assert-That 'cancelling keeps the program' (Test-Path $program)
+Assert-That 'and the configuration' (Test-Path "$data\config.toml")
+Write-Host "  The service without MySQL: $((Get-Service SurrwerkTickets).Status)"
 Push-Button $page 'Continue in PowerShell'
 Start-Sleep 5
 $window = Get-Window 'SurrwerkTickets'
@@ -240,6 +242,10 @@ Assert-That "a visible window continues with the same choice: $($window.CommandL
 Stop-Process -Id $window[0].ProcessId
 Remove-Item "$env:SystemRoot\Temp\SurrwerkTickets-uninstall-*" -Recurse -Force
 Start-Service MySQL84
+# Without its database, the program ends, and Windows starts it again after a while.
+$end = (Get-Date).AddMinutes(3)
+do { Start-Sleep 2; $answer = & curl.exe -sk "$web/healthz" } while ("$answer" -notmatch 'ok' -and (Get-Date) -lt $end)
+Assert-That 'the program works as before once MySQL is back, without any help' ("$answer" -match 'ok')
 
 $windows = Start-Uninstall $log
 $page = Wait-Page 'What should be removed?' '1-selection'
