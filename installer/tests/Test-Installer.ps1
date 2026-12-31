@@ -220,6 +220,27 @@ $null = Invoke-Installer $start (@('-Action', 'Install') + $from)
 $backup = Join-Path $env:RUNNER_TEMP 'backup from the pages'
 $log = Join-Path $env:RUNNER_TEMP 'pages.log'
 $secret = (Get-Content "$data\mysql-root.cnf" | Select-String '^password="(.+)"').Matches[0].Groups[1].Value
+
+Write-Host '  A step fails: cancel, and continue in PowerShell'
+function Get-Window([string] $Text) { @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -match $Text -and $_.CommandLine -match '-KeepOpen' }) }
+Stop-Service MySQL84
+$windows = Start-Uninstall
+Push-Button (Wait-Page 'What should be removed?') 'Next*'
+$page = Wait-Page 'Is this right?'
+Push-Button $page 'Delete the database permanently'
+Push-Button $page 'Uninstall'
+Push-Button (Wait-Page 'Nothing was deleted yet' '' 180) '*Cancel*'
+$page = Wait-Page 'The program was not removed' '4-failed' 120
+Assert-That 'cancelling keeps the program and its data' ((Test-Path $program) -and (Test-Path "$data\config.toml") -and (Get-Service SurrwerkTickets).Status -eq 'Running')
+Push-Button $page 'Continue in PowerShell'
+Start-Sleep 5
+$window = Get-Window 'SurrwerkTickets'
+Assert-That "a visible window continues with the same choice: $($window.CommandLine)" ($window.Count -eq 1 -and $window[0].CommandLine -match '-Remove "[\w,]*Database,Configuration' -and
+    $window[0].CommandLine -match '-ConfirmDatabaseName "surrwerk"' -and (Get-Process -Id $window[0].ProcessId).MainWindowHandle -ne 0)
+Stop-Process -Id $window[0].ProcessId
+Remove-Item "$env:SystemRoot\Temp\SurrwerkTickets-uninstall-*" -Recurse -Force
+Start-Service MySQL84
+
 $windows = Start-Uninstall $log
 $page = Wait-Page 'What should be removed?' '1-selection'
 Assert-That 'the page names the database' (Test-Ticked $page 'Database surrwerk*')

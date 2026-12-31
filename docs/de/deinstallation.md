@@ -17,8 +17,8 @@ Starten Sie auf einem dieser Wege. Alle öffnen dieselben Seiten, und diese sind
 | 3. Fortschritt | Jeder Schritt mit Namen. Abbrechen geht nicht mehr |
 | 4. Ergebnis | Was entfernt wurde, was noch wo liegt, und der Pfad der Sicherung |
 
-Bis Sie auf Seite 2 **Uninstall** drücken, ändert sich nichts. Ist die Datenbank danach nicht erreichbar, bietet eine Meldung **Wiederholen**, **Ignorieren**
-(Datenbank behalten und fortfahren) und **Abbrechen** (das Programm bleibt) an.
+Bis Sie auf Seite 2 **Uninstall** drücken, ändert sich nichts. Ist die Datenbank danach nicht erreichbar, bietet eine Meldung **Retry** (nochmals versuchen), **Ignore**
+(Datenbank behalten und fortfahren) und **Cancel** (das Programm bleibt) an.
 
 Dasselbe geht als Text in PowerShell:
 
