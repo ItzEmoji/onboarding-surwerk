@@ -41,7 +41,13 @@ function Invoke-Installer([string] $Script, [string[]] $Arguments, [hashtable] $
 
 function Get-Page([string] $Path) { (Invoke-WebRequest "$web$Path" -UseBasicParsing).Content }
 
-function Test-Trusted { @(Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $_.Subject -eq "CN=$([Net.Dns]::GetHostEntry('localhost').HostName.ToLower())" }).Count }
+# Trusted certificates with the name of this server. The image may have some of its own, which have to stay.
+function Get-Trusted {
+    $name = [Net.Dns]::GetHostEntry('localhost').HostName
+    Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $_.Subject -eq "CN=$name" } | ForEach-Object { $_.Thumbprint } | Sort-Object
+}
+$trustedBefore = @(Get-Trusted)
+Write-Host "Trusted certificates with the name of this server before the installation: $($trustedBefore.Count) $trustedBefore"
 
 # Only install.ps1 is on the server at first; everything else comes from this folder.
 $offline = Join-Path $env:RUNNER_TEMP 'offline'
@@ -88,6 +94,9 @@ Assert-That 'the service cannot read the root password of MySQL' (-not ((Get-Acl
 $secrets = @((Get-Content "$data\config.toml" | Select-String '^(password|secret_key) = "(.+)"').Matches | ForEach-Object { $_.Groups[2].Value }) + @((Get-Content "$data\mysql-root.cnf" | Select-String '^password="(.+)"').Matches[0].Groups[1].Value)
 $logs = (Get-ChildItem "$data\logs" | Get-Content -Raw) -join ''
 Assert-That "none of the $($secrets.Count) secrets is in the logs or on the screen" ($secrets.Count -eq 3 -and -not ($secrets | Where-Object { $logs.Contains($_) -or $output.Contains($_) }))
+
+$thumbprint = (New-Object Security.Cryptography.X509Certificates.X509Certificate2 "$data\web.pem").Thumbprint
+Assert-That "exactly its own certificate was added: $thumbprint" ("$(@(Get-Trusted | Where-Object { $trustedBefore -notcontains $_ }))" -eq $thumbprint)
 
 Write-Host "`nSetup in the browser"
 $form = @{ code = (Get-Content "$data\setup-code.txt" -Raw).Trim() }
@@ -147,5 +156,6 @@ foreach ($path in $data, "$env:ProgramFiles\SurrwerkTickets", "$env:ProgramData\
     Assert-That "$path is gone" (-not (Test-Path $path))
 }
 Assert-That 'the firewall rule is gone' (-not (Get-NetFirewallRule -Name SurrwerkTickets -ErrorAction SilentlyContinue))
-Assert-That 'the certificate is no longer trusted' ((Test-Trusted) -eq 0)
+Assert-That 'its certificate is no longer trusted' (-not (Test-Path "Cert:\LocalMachine\Root\$thumbprint"))
+Assert-That 'certificates of others are still there' ("$(Get-Trusted)" -eq "$trustedBefore")
 Assert-That 'except the backup' (@(Get-ChildItem "$env:ProgramData\SurrwerkTickets-backup\*.sql").Count -ge 1)
