@@ -391,3 +391,57 @@ func TestStore_SCIM(t *testing.T) {
 		})
 	})
 }
+
+func TestComments_BelongToATicketOrACase(t *testing.T) {
+	forEachStore(t, func(t *testing.T, data Store) {
+		at := time.Date(2027, 2, 1, 8, 0, 0, 0, time.UTC)
+		var id int64
+		err := data.Update(t.Context(), func(tx *Tx) error {
+			employee := model.Employee{PersonnelNo: "77001", FirstName: "Lea", LastName: "Muster"}
+			if err := tx.Employees.Insert(&employee); err != nil {
+				return err
+			}
+			c := model.Case{Number: "EIN-2027-7001", Type: model.Onboarding, Status: model.CaseRunning, EmployeeID: employee.ID, CreatedAt: at}
+			if err := tx.Cases.Insert(&c); err != nil {
+				return err
+			}
+			comment := model.Comment{CaseID: c.ID, Author: "Lina Vogt", Text: "About the case", CreatedAt: at}
+			err := tx.Comments.Insert(&comment)
+			id = comment.ID
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = data.Update(t.Context(), func(tx *Tx) error {
+			comment, err := tx.Comments.Lock(id)
+			if err != nil {
+				return err
+			}
+			if comment.TicketID != 0 || comment.CaseID == 0 || !comment.EditedAt.IsZero() {
+				t.Errorf("read %+v", comment)
+			}
+			comment.EditedAt = at.Add(time.Hour)
+			return tx.Comments.Update(comment)
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	})
+}
+
+func TestAnswers_OneKeyBelongsToOneRequest(t *testing.T) {
+	forEachStore(t, func(t *testing.T, data Store) {
+		insert := func() error {
+			return data.Update(t.Context(), func(tx *Tx) error {
+				return tx.Answers.Insert(&model.StoredAnswer{Name: strings.Repeat("a", 64), Request: strings.Repeat("b", 64), CreatedAt: time.Date(2027, 2, 1, 8, 0, 0, 0, time.UTC)})
+			})
+		}
+		if err := insert(); err != nil {
+			t.Fatal(err)
+		}
+		if err := insert(); !errors.Is(err, ErrConflict) {
+			t.Errorf("the second request got %v", err)
+		}
+	})
+}

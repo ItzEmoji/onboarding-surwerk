@@ -208,6 +208,8 @@ Pull Request, Merge-Commit nach grünen Prüfungen. Daraus pflegt release-please
 | [prozess.md](prozess.md) | jedes BPMN-Element mit Umsetzung und Test, Vereinfachungen |
 | [benutzerhandbuch.md](benutzerhandbuch.md) | Anleitung für jede Rolle |
 | [api.md](api.md) | API-Tokens, Berechtigungen, Verwendung in Skripten |
+| [api-coverage.md](../api-coverage.md) | Jede Aktion der Oberfläche mit Endpunkt und Berechtigung (englisch) |
+| [metriken.md](metriken.md) | Metriken für Prometheus |
 | [konfiguration.md](konfiguration.md) | Jeder Eintrag von `config.toml`, Ändern mit Vorschau |
 | [anmeldung.md](anmeldung.md) | Kontotypen, Passwortregeln, Sitzungen, Notzugang |
 | [entra-id.md](entra-id.md) | Single Sign-on mit Microsoft Entra ID oder einem anderen Anbieter |

@@ -182,7 +182,7 @@ input:hover, select:hover, textarea:hover { border-color: var(--text); }
 .card { padding: 1.25rem 1.5rem 1.5rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); }
 .card > h2:first-child { margin-top: 0; }
 .columns aside .card { padding-inline: 1.15rem; }
-.card + .card, .card + .columns { margin-top: 1rem; }
+.card + .card, .card + .columns, .table + .card, section + .card { margin-top: 1rem; }
 .columns { display: grid; grid-template-columns: minmax(0, 1fr) clamp(19rem, 24%, 22rem); gap: 1rem; align-items: start; }
 .columns > div > section:first-child > h2:first-child { margin-top: 0; }
 .table { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); }

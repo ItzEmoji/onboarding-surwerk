@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/process"
@@ -123,43 +122,64 @@ func (w *work) complete(ticket model.Ticket, input map[string]string, actor Acto
 	return w.engine().Continue(&w.Run, ticket.TokenID)
 }
 
-// Take assigns a ticket from the team inbox to the user.
-func (s *Service) Take(ctx context.Context, user model.User, number string) error {
-	return s.onTicket(ctx, As(user), number, func(w *work, ticket model.Ticket) error {
+// Take assigns a ticket from the team inbox to the actor.
+func (s *Service) Take(ctx context.Context, actor Actor, number string) error {
+	return s.onTicket(ctx, actor, number, func(w *work, ticket model.Ticket) error {
+		if actor.user == nil {
+			return errNobody()
+		}
 		if ticket.Status != model.TicketOpen || ticket.Personal {
 			return fail(Conflict, texts.TicketNotTakeable, number)
 		}
-		ticket.Status, ticket.AssigneeID = model.TicketInProgress, user.ID
+		ticket.Status, ticket.AssigneeID = model.TicketInProgress, actor.user.ID
 		return errors.Join(w.Tx.Tickets.Update(ticket), w.Log(ticket.Element, texts.LogTicketTaken, number))
 	})
 }
 
+// errNobody is for a service token: it stands for no person.
+func errNobody() error { return fail(Forbidden, texts.ServiceTokenNobody) }
+
+// Assign gives a ticket to a member of the team that is responsible for it.
+func (s *Service) Assign(ctx context.Context, actor Actor, number, username string) error {
+	return s.onTicket(ctx, actor, number, func(w *work, ticket model.Ticket) error {
+		if ticket.Personal || ticket.Status != model.TicketOpen && ticket.Status != model.TicketInProgress {
+			return fail(Conflict, texts.TicketNotTakeable, number)
+		}
+		users, err := w.Tx.Users.Find(store.Eq{"username": strings.ToLower(strings.TrimSpace(username))})
+		if err != nil {
+			return err
+		}
+		for _, user := range users {
+			if user.MayEnter() && user.Has(ticket.Role) {
+				ticket.Status, ticket.AssigneeID = model.TicketInProgress, user.ID
+				return errors.Join(w.Tx.Tickets.Update(ticket), w.Log(ticket.Element, texts.LogTicketAssigned, number, user.Name))
+			}
+		}
+		return invalidField("username", texts.NotInTeam, username)
+	})
+}
+
+// Retry starts another attempt of a failed automatic step.
+func (s *Service) Retry(ctx context.Context, actor Actor, number string) error {
+	return s.onTicket(ctx, actor, number, func(w *work, ticket model.Ticket) error {
+		if ticket.Status != model.TicketFailed {
+			return fail(Conflict, texts.NothingFailed, number)
+		}
+		return w.retry(ticket)
+	})
+}
+
 // Release puts a ticket back into the team inbox.
-func (s *Service) Release(ctx context.Context, user model.User, number string) error {
-	return s.onTicket(ctx, As(user), number, func(w *work, ticket model.Ticket) error {
+func (s *Service) Release(ctx context.Context, actor Actor, number string) error {
+	return s.onTicket(ctx, actor, number, func(w *work, ticket model.Ticket) error {
 		if ticket.Status != model.TicketInProgress || ticket.Personal || ticket.AssigneeID == 0 {
 			return fail(Conflict, texts.TicketUnassigned, number)
 		}
-		if ticket.AssigneeID != user.ID && !user.Has(model.RoleAdmin) {
+		if ticket.AssigneeID != actor.userID() && !actor.has(model.RoleAdmin) {
 			return fail(Forbidden, texts.OnlyAssignee)
 		}
 		ticket.Status, ticket.AssigneeID = model.TicketOpen, 0
 		return errors.Join(w.Tx.Tickets.Update(ticket), w.Log(ticket.Element, texts.LogTicketReleased, number))
-	})
-}
-
-// Comment adds a remark. It is also possible on a closed ticket.
-func (s *Service) Comment(ctx context.Context, actor Actor, number, text string) error {
-	text = strings.TrimSpace(text)
-	if text == "" || utf8.RuneCountInString(text) > 2000 {
-		return invalidField("text", texts.CommentLength)
-	}
-	return s.Store.Update(ctx, func(tx *store.Tx) error {
-		ticket, err := ownTicket(tx, actor, number)
-		if err != nil {
-			return err
-		}
-		return tx.Comments.Insert(&model.Comment{TicketID: ticket.ID, Author: actor.name, AuthorID: actor.userID(), Text: text, CreatedAt: s.Now()})
 	})
 }
 
@@ -180,8 +200,8 @@ func (s *Service) RevealPassword(ctx context.Context, user model.User, number st
 }
 
 // FireTimer lets a waiting timer fire now. It exists for the presentation.
-func (s *Service) FireTimer(ctx context.Context, user model.User, caseNumber string, timerID int64) error {
-	return s.asAdmin(ctx, user, caseNumber, func(w *work) error {
+func (s *Service) FireTimer(ctx context.Context, actor Actor, caseNumber string, timerID int64) error {
+	return s.asAdmin(ctx, actor, caseNumber, func(w *work) error {
 		timer, err := w.Tx.Timers.Get(timerID)
 		if err != nil || timer.CaseID != w.Case.ID || timer.Status != model.TimerWaiting {
 			return fail(Conflict, texts.TimerNotWaiting)
@@ -194,8 +214,8 @@ func (s *Service) FireTimer(ctx context.Context, user model.User, caseNumber str
 	})
 }
 
-func (s *Service) asAdmin(ctx context.Context, user model.User, caseNumber string, fn func(*work) error) error {
-	if !user.Has(model.RoleAdmin) {
+func (s *Service) asAdmin(ctx context.Context, actor Actor, caseNumber string, fn func(*work) error) error {
+	if !actor.has(model.RoleAdmin) {
 		return fail(Forbidden, texts.OnlyAdministrators)
 	}
 	var caseID int64
@@ -210,17 +230,17 @@ func (s *Service) asAdmin(ctx context.Context, user model.User, caseNumber strin
 	if err != nil {
 		return err
 	}
-	return s.change(ctx, caseID, As(user), fn)
+	return s.change(ctx, caseID, actor, fn)
 }
 
 // Cancel stops a case that was started by mistake. It changes nothing in
 // Active Directory, but writes what has to be cleaned up into the history.
-func (s *Service) Cancel(ctx context.Context, user model.User, caseNumber, reason string) error {
+func (s *Service) Cancel(ctx context.Context, actor Actor, caseNumber, reason string) error {
 	reason = strings.TrimSpace(reason)
 	if reason == "" {
 		return invalidField("reason", texts.CancelReasonMissing)
 	}
-	return s.asAdmin(ctx, user, caseNumber, func(w *work) error {
+	return s.asAdmin(ctx, actor, caseNumber, func(w *work) error {
 		jobs, err := w.Tx.Jobs.Find(store.Eq{"case_id": w.Case.ID})
 		if err != nil {
 			return err

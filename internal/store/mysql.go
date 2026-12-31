@@ -3,9 +3,11 @@ package store
 import (
 	"context"
 	"database/sql"
+	"database/sql/driver"
 	"errors"
 	"fmt"
 	"maps"
+	"net"
 	"reflect"
 	"slices"
 	"strings"
@@ -89,6 +91,14 @@ func hasNumber(err error, number uint16) bool {
 	return errors.As(err, &mysqlErr) && mysqlErr.Number == number
 }
 
+// IsFailure reports whether the database itself caused an error, not the data
+// or the rules of the program.
+func IsFailure(err error) bool {
+	var mysqlErr *mysql.MySQLError
+	var network net.Error
+	return errors.As(err, &mysqlErr) || errors.As(err, &network) || errors.Is(err, driver.ErrBadConn) || errors.Is(err, mysql.ErrInvalidConn) || errors.Is(err, sql.ErrConnDone)
+}
+
 func mysqlTx(ctx context.Context, tx *sql.Tx) *Tx {
 	return &Tx{
 		Users:        newMySQLTable[model.User](ctx, tx, "users"),
@@ -110,6 +120,7 @@ func mysqlTx(ctx context.Context, tx *sql.Tx) *Tx {
 		Log:          newMySQLTable[model.LogEntry](ctx, tx, "audit_log"),
 		Audits:       newMySQLTable[model.AuditRecord](ctx, tx, "audit_records"),
 		SCIMGroups:   newMySQLTable[model.SCIMGroup](ctx, tx, "scim_groups"),
+		Answers:      newMySQLTable[model.StoredAnswer](ctx, tx, "idempotency_keys"),
 		APITokens:    newMySQLTable[model.APIToken](ctx, tx, "api_tokens"),
 		Pictures:     newMySQLTable[model.Picture](ctx, tx, "pictures"),
 		Simulated:    newMySQLTable[model.SimulatedAccount](ctx, tx, "simulated_accounts"),

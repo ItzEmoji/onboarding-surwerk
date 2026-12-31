@@ -192,30 +192,31 @@ func applyPassword(u *model.User, password string) error {
 	return err
 }
 
-func saveUser(tx *store.Tx, id int64, values map[string]string) (err error) {
+func saveUser(tx *store.Tx, id int64, values map[string]string) (_ int64, err error) {
 	var user model.User
 	if id != 0 {
 		if user, err = tx.Users.Lock(id); err != nil {
-			return err
+			return id, err
 		}
 	}
 	if err := applyUser(tx, &user, values); err != nil {
-		return err
+		return id, err
 	}
 	if id == 0 {
-		return accounts.Insert(tx, &user)
+		err = accounts.Insert(tx, &user)
+		return user.ID, err
 	}
 	if user.Type == model.AccountLocal {
 		if err := accounts.CheckName(tx, user); err != nil {
-			return err
+			return id, err
 		}
 	}
 	if err := accounts.KeepsAdministrator(tx, user); errors.Is(err, accounts.ErrLastAdministrator) {
-		return invalid("active", texts.Quote(err))
+		return id, invalid("active", texts.Quote(err))
 	} else if err != nil {
-		return err
+		return id, err
 	}
-	return tx.Users.Update(user)
+	return id, tx.Users.Update(user)
 }
 
 // EndSessions signs a person out everywhere.

@@ -48,6 +48,9 @@ func (s *Service) Sync(ctx context.Context) error {
 			return err
 		}
 	}
+	if s.Synced != nil {
+		s.Synced()
+	}
 	return nil
 }
 

@@ -35,7 +35,7 @@ const (
 )
 
 func (r *request) tokenData(admin bool) (tokenData, error) {
-	data := tokenData{Path: ownTokensPath, Admin: admin, Form: form{Fields: tokenFields(admin, r.lang())}}
+	data := tokenData{Path: ownTokensPath, Admin: admin, Form: form{Fields: tokenFields(r.user, admin, r.lang())}}
 	ownerID := r.user.ID
 	if admin {
 		data.Path, ownerID = serviceTokensPath, 0
@@ -47,14 +47,19 @@ func (r *request) tokenData(admin bool) (tokenData, error) {
 	return data, err
 }
 
-func tokenFields(admin bool, l texts.Language) []tickets.Field {
+func tokenFields(user model.User, admin bool, l texts.Language) []tickets.Field {
 	fields := []tickets.Field{
 		{Name: "name", Label: texts.TokenNameLabel.In(l), Kind: tickets.TextField, Required: true, MaxLength: 60, Help: texts.TokenNameHelp.In(l)},
 		{Name: "days", Label: texts.TokenDaysLabel.In(l), Kind: tickets.NumberField, Required: true, Max: 365, Value: strconv.Itoa(accounts.DefaultTokenDays), Help: texts.TokenDaysHelp.In(l)},
 	}
-	for _, permission := range model.Permissions {
+	// A personal token can never do more than its owner, so the rest is not offered.
+	offered := model.Permissions
+	if !admin {
+		offered = model.PermissionsFor(user)
+	}
+	for _, permission := range offered {
 		fields = append(fields, tickets.Field{Name: permissionField + string(permission), Label: texts.PermissionPrefix.With(permission.Label()).In(l),
-			Kind: tickets.SwitchField, Help: string(permission)})
+			Kind: tickets.SwitchField, Help: string(permission), Value: strconv.FormatBool(!admin && permission == model.WriteComments)})
 	}
 	if admin {
 		fields = append(fields, tickets.Field{Name: "hrConfirmation", Label: texts.TokenConfirmLabel.In(l), Kind: tickets.SwitchField, Help: texts.TokenConfirmHelp.In(l)})

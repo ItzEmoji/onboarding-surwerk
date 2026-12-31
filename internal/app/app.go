@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"slices"
 	"sync"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/config"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/demo"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/directory"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/metrics"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/notify"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/pictures"
@@ -62,10 +64,12 @@ func Clock() time.Time { return time.Now().UTC().Truncate(time.Microsecond) }
 // New connects the parts.
 func New(options Options) (*App, error) {
 	a := &App{wake: make(chan struct{}, 1)}
+	counted := metrics.New(options.Store, options.Now)
+	options.Store, options.Directory = counted.Store(options.Store), counted.Directory(options.Directory)
 	a.Tickets = &tickets.Service{Store: options.Store, Secrets: options.Secrets, Now: options.Now,
 		Directory: options.Directory, Wake: a.wakeUp}
 	a.mail = &notify.Service{Store: options.Store, Secrets: options.Secrets, Now: options.Now}
-	a.accounts = &accounts.Service{Store: options.Store, Directory: options.Directory, Now: options.Now}
+	a.accounts = &accounts.Service{Store: options.Store, Directory: options.Directory, Now: options.Now, SignedIn: counted.SignIn, Synced: counted.Synced}
 	a.pictures = pictures.New(options.Store, options.Now)
 	loadDemo := a.loadDemo
 	if options.ResetDemo != nil {
@@ -84,11 +88,12 @@ func New(options Options) (*App, error) {
 		Demo:     options.ResetDemo != nil,
 		Database: options.Database,
 		Assets:   options.Assets,
+		Metrics:  counted.Handler(),
 	})
 	if err != nil {
 		return nil, err
 	}
-	a.Handler = server
+	a.Handler = counted.Requests(server)
 	return a, nil
 }
 
@@ -151,7 +156,7 @@ func storeDemoToken(ctx context.Context, data store.Store, now time.Time, secret
 		if err != nil {
 			return err
 		}
-		return accounts.StoreToken(tx, &model.APIToken{Kind: model.ServiceToken, Name: "Demo", OwnerID: owner.ID, Permissions: model.Permissions,
+		return accounts.StoreToken(tx, &model.APIToken{Kind: model.ServiceToken, Name: "Demo", OwnerID: owner.ID, Permissions: demoPermissions(),
 			CreatedAt: now, ExpiresAt: now.AddDate(1, 0, 0)}, secret)
 	})
 }
@@ -254,4 +259,9 @@ func repeat(ctx context.Context, wake <-chan struct{}, interval time.Duration, w
 		case <-ticker.C:
 		}
 	}
+}
+
+// demoPermissions are all but one: IBANs stay masked unless somebody asks for them.
+func demoPermissions() []model.Permission {
+	return slices.DeleteFunc(slices.Clone(model.Permissions), func(permission model.Permission) bool { return permission == model.ReadIBAN })
 }

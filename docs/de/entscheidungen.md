@@ -75,6 +75,14 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 67 | Das Programm vergleicht Dateien selbst und zeigt das Ergebnis vor dem Speichern, mit verdeckten Geheimnissen. Die Änderung wartet auf dem Server, nicht im Formular. | Git ist auf dem Server nicht installiert. Ein Formular würde das Datenbankpasswort an den Browser zurücksenden. |
 | 68 | Ein neues Passwort hat ein Feld mit «Anzeigen» statt eines zweiten zum Wiederholen. | Wiederholen findet Tippfehler nur durch doppeltes Tippen. Das Passwort zu sehen, hilft besser, und ein erzeugtes lässt sich kopieren. |
 | 69 | Die Passwortregeln stehen in `config.toml`, nicht in der Datenbank. | Wer den Server einrichtet, legt sie vor dem ersten Konto fest, und sie sind ohne Datenbank lesbar. |
+| 70 | Kommentieren dürfen alle, die das Ticket oder den Vorgang lesen können, ausser beim Ticket zu einer falschen IBAN. | Eine Frage oder ein Hinweis kommt oft aus einem anderen Team. Wer den eigenen Kommentar ändert oder löscht, hinterlässt eine Zeile im Verlauf. |
+| 71 | Die API verwendet die Felder und Prüfungen der Formulare in der Administration. `docs/api-coverage.md` listet jede Aktion, und ein Test vergleicht sie mit den Routen. | Ein einziger Satz Regeln kann nicht auseinanderlaufen, und niemand kann ein Formular ergänzen und die API vergessen. |
+| 72 | Die Version eines Eintrags (`ETag`) ist ein Hash seiner Werte und wird in der Transaktion verglichen. Eine Änderung ohne `If-Match` wird abgelehnt. | Das erspart eine zusätzliche Spalte in sieben Tabellen. Nur wer den Header verlangt, merkt, dass ein Skript fremde Änderungen übergeht. |
+| 73 | Antworten zu einem `Idempotency-Key` werden einen Tag lang verschlüsselt gespeichert, und nur bei Erfolg. | Die Antwort kann ein neues Token enthalten. Eine abgelehnte Anfrage hat nichts geändert und darf mit demselben Schlüssel korrigiert werden. |
+| 74 | Fehler folgen RFC 9457 und enthalten zusätzlich das Objekt `error` früherer Versionen. | Bestehende Skripte und der Connector für Power Automate funktionieren weiter. |
+| 75 | Die Begrenzung der Anfragen zählt im Speicher, pro Token und Minute. | Sie schützt vor einem Skript, das ausser Kontrolle gerät, nicht vor Angriffen. Ein Neustart darf sie vergessen. |
+| 76 | Das Initialpasswort ist das Einzige, was die API nicht zeigen kann. | Es wird einmal einer Person gezeigt, die es übergibt. Ein Skript würde es in ein Protokoll oder eine Datei schreiben. |
+| 77 | Metriken zu Vorgängen und Tickets werden bei jeder Anfrage aus der Datenbank berechnet. | Sie stimmen auch nach einem Neustart, und kein Teil des Ablaufs muss ans Zählen denken. |
 
 ## Möglichkeiten
 

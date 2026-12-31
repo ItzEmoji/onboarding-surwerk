@@ -296,7 +296,7 @@ func (r *request) deleteEntry() error {
 	if err != nil {
 		return err
 	}
-	if err := r.server.Admin.Delete(r.Context(), r.user, data.Section, data.ID); err != nil {
+	if err := r.server.Admin.Delete(r.Context(), r.user, data.Section, data.ID, admin.AnyVersion); err != nil {
 		return err
 	}
 	return r.redirect("/admin/"+data.Key, texts.DeletedEnd.With(data.Singular).In(r.lang()))

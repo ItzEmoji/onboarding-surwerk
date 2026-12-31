@@ -21,7 +21,10 @@ type Service struct {
 	Store     store.Store
 	Directory func(ctx context.Context) (directory.Directory, error)
 	Now       func() time.Time
-	failed    limiter
+	// SignedIn and Synced count for the metrics. Both can be nil.
+	SignedIn func(accountType model.AccountType, success bool)
+	Synced   func()
+	failed   limiter
 }
 
 // ErrLastAdministrator protects the emergency access: a local administrator can

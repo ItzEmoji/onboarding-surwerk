@@ -117,8 +117,9 @@ func TestPagesRespectPermissions(t *testing.T) {
 	finance.post("/new/onboarding", url.Values{}, http.StatusForbidden, "")
 	const foreign = "/tickets/EIN-2027-0006-01"
 	page := finance.get(foreign, http.StatusOK, "You can view this ticket, but not change it")
-	if _, content, found := strings.Cut(page, "<main"); !found || strings.Contains(content, `method="post"`) {
-		t.Error("the page of a foreign ticket offers a change")
+	// Everybody may comment on what they can read, but nothing else.
+	if _, content, found := strings.Cut(page, "<main"); !found || strings.Count(content, `method="post"`) != 1 || !strings.Contains(content, `action="`+foreign+`/comment"`) {
+		t.Error("the page of a foreign ticket offers another change than a comment")
 	}
 	if !strings.Contains(page, `<a href="/cases" aria-current="page"`) {
 		t.Error("the menu does not show a foreign ticket under Cases")
@@ -126,7 +127,7 @@ func TestPagesRespectPermissions(t *testing.T) {
 	for _, action := range []string{"complete", "take", "release", "password"} {
 		finance.post(foreign+"/"+action, url.Values{}, http.StatusForbidden, "")
 	}
-	finance.post(foreign+"/comment", url.Values{"text": {"Test"}}, http.StatusForbidden, "")
+	finance.post(foreign+"/comment", url.Values{"text": {"From Finance"}}, http.StatusOK, "From Finance")
 	finance.get("/cases/EIN-2027-0006", http.StatusOK, `href="`+foreign+`"`)
 	finance.post("/cases/EIN-2027-0004/cancel", url.Values{"reason": {"Test"}}, http.StatusForbidden, "")
 	finance.get("/missing", http.StatusNotFound, "This page does not exist")

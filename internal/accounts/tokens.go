@@ -212,3 +212,31 @@ func revokePersonalTokens(tx *store.Tx, ownerID int64) error {
 	}
 	return err
 }
+
+// CreateTokenWith creates a token on behalf of another one. The new token never
+// has more permissions, more networks or a longer life than the one that asks.
+func (s *Service) CreateTokenWith(ctx context.Context, parent model.APIToken, owner model.User, token model.APIToken, days int) (secret string, created model.APIToken, err error) {
+	for _, permission := range token.Permissions {
+		if !parent.Allows(permission) {
+			return "", created, &TokenError{"permissions", texts.TokenMoreRights.With(string(permission))}
+		}
+	}
+	if s.Now().AddDate(0, 0, days).After(parent.ExpiresAt) {
+		return "", created, &TokenError{"days", texts.TokenLivesLonger}
+	}
+	if len(parent.AllowedFrom) > 0 {
+		if len(token.AllowedFrom) > 0 && !slices.Equal(token.AllowedFrom, parent.AllowedFrom) {
+			return "", created, &TokenError{"allowedFrom", texts.TokenSameNetworks}
+		}
+		token.AllowedFrom = parent.AllowedFrom
+	}
+	token.HRConfirmation = token.HRConfirmation || parent.HRConfirmation
+	if secret, err = s.CreateToken(ctx, owner, token, days); err != nil {
+		return "", created, err
+	}
+	err = s.Store.View(ctx, func(tx *store.Tx) (err error) {
+		created, err = store.One(tx.APITokens, store.Eq{"hash": hashSecret(secret)})
+		return err
+	})
+	return secret, created, err
+}

@@ -32,10 +32,18 @@ func (s *Service) settings(ctx context.Context) (values settings.Values, err err
 	return values, err
 }
 
+// countSignIn tells the metrics about an attempt.
+func (s *Service) countSignIn(accountType model.AccountType, err error) {
+	if s.SignedIn != nil {
+		s.SignedIn(accountType, err == nil)
+	}
+}
+
 // Login checks a password. The person has chosen the account type, and only
 // that system sees the password: a local password never reaches AD. The address
 // is where the request comes from.
-func (s *Service) Login(ctx context.Context, accountType model.AccountType, username, password, address string) (model.User, error) {
+func (s *Service) Login(ctx context.Context, accountType model.AccountType, username, password, address string) (user model.User, err error) {
+	defer func() { s.countSignIn(accountType, err) }()
 	username = Name(username)
 	var check func(values settings.Values) (model.User, error)
 	switch accountType {
@@ -54,7 +62,7 @@ func (s *Service) Login(ctx context.Context, accountType model.AccountType, user
 	if username == "" || password == "" || check == nil || accountType == model.AccountDomain && !values.Bool(settings.ADLogin) {
 		return model.User{}, ErrLogin
 	}
-	user, err := s.limited(values, accountType, username, address, func() (model.User, error) { return check(values) })
+	user, err = s.limited(values, accountType, username, address, func() (model.User, error) { return check(values) })
 	if err != nil {
 		slog.Warn("Sign-in failed", "type", accountType, "user", s.knownName(ctx, accountType, username), "address", address, "reason", err)
 		return model.User{}, err

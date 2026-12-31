@@ -6,15 +6,45 @@
   "definitions": {
     "Error": {
       "additionalProperties": false,
+      "description": "A problem as in RFC 9457",
       "properties": {
+        "caseNumber": {
+          "description": "In a conflict: the existing case",
+          "type": "string"
+        },
+        "code": {
+          "description": "Stable, for programs",
+          "enum": [
+            "unauthorized",
+            "bad_request",
+            "invalid",
+            "forbidden",
+            "disabled",
+            "not_found",
+            "conflict",
+            "unsupported_media_type",
+            "precondition_required",
+            "precondition_failed",
+            "too_many_requests",
+            "unavailable",
+            "internal"
+          ],
+          "type": "string"
+        },
+        "detail": {
+          "description": "Text for people, in the language of the installation",
+          "type": "string"
+        },
         "error": {
           "additionalProperties": false,
+          "description": "The same in the form of earlier versions",
           "properties": {
             "caseNumber": {
               "description": "In a conflict: the existing case",
               "type": "string"
             },
             "code": {
+              "description": "Stable, for programs",
               "enum": [
                 "unauthorized",
                 "bad_request",
@@ -24,16 +54,20 @@
                 "not_found",
                 "conflict",
                 "unsupported_media_type",
+                "precondition_required",
+                "precondition_failed",
+                "too_many_requests",
                 "unavailable",
                 "internal"
               ],
               "type": "string"
             },
             "field": {
+              "description": "The field with the problem",
               "type": "string"
             },
             "message": {
-              "description": "Text for people, in English",
+              "description": "Text for people, in the language of the installation",
               "type": "string"
             }
           },
@@ -42,9 +76,25 @@
             "message"
           ],
           "type": "object"
+        },
+        "field": {
+          "description": "The field with the problem",
+          "type": "string"
+        },
+        "status": {
+          "example": 422,
+          "type": "integer"
+        },
+        "title": {
+          "example": "Unprocessable Entity",
+          "type": "string"
         }
       },
       "required": [
+        "title",
+        "status",
+        "detail",
+        "code",
         "error"
       ],
       "type": "object"
@@ -151,7 +201,7 @@
   "info": {
     "description": "Starts onboardings and offboardings. Generated from internal/web/openapi.json, do not edit.",
     "title": "Surrwerk Tickets",
-    "version": "2"
+    "version": "3"
   },
   "paths": {
     "/api/v1/offboardings": {
@@ -212,6 +262,12 @@
             }
           },
           "422": {
+            "description": "Refused, see the message",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "429": {
             "description": "Refused, see the message",
             "schema": {
               "$ref": "#/definitions/Error"
@@ -279,6 +335,12 @@
             }
           },
           "422": {
+            "description": "Refused, see the message",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "429": {
             "description": "Refused, see the message",
             "schema": {
               "$ref": "#/definitions/Error"

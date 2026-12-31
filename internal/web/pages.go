@@ -97,7 +97,7 @@ func (r *request) completeTicket() error {
 
 func (r *request) takeTicket() error {
 	number := r.PathValue("number")
-	if err := r.server.Tickets.Take(r.Context(), r.user, number); err != nil {
+	if err := r.server.Tickets.Take(r.Context(), r.actor(), number); err != nil {
 		return err
 	}
 	return r.redirect("/tickets/"+number, texts.TicketTaken.In(r.lang()))
@@ -105,7 +105,7 @@ func (r *request) takeTicket() error {
 
 func (r *request) releaseTicket() error {
 	number := r.PathValue("number")
-	if err := r.server.Tickets.Release(r.Context(), r.user, number); err != nil {
+	if err := r.server.Tickets.Release(r.Context(), r.actor(), number); err != nil {
 		return err
 	}
 	return r.redirect("/tickets/"+number, texts.TicketReleased.In(r.lang()))
@@ -113,10 +113,19 @@ func (r *request) releaseTicket() error {
 
 func (r *request) commentTicket() error {
 	number := r.PathValue("number")
-	if err := r.server.Tickets.Comment(r.Context(), r.actor(), number, r.PostFormValue("text")); err != nil {
+	return r.comment(tickets.CommentOn{Ticket: number}, "/tickets/"+number)
+}
+
+func (r *request) commentCase() error {
+	number := r.PathValue("number")
+	return r.comment(tickets.CommentOn{Case: number}, "/cases/"+number)
+}
+
+func (r *request) comment(on tickets.CommentOn, page string) error {
+	if _, err := r.server.Tickets.AddComment(r.Context(), r.actor(), on, r.PostFormValue("text")); err != nil {
 		return err
 	}
-	return r.redirect("/tickets/"+number+"#comments", texts.CommentSaved.In(r.lang()))
+	return r.redirect(page+"#comments", texts.CommentSaved.In(r.lang()))
 }
 
 func (r *request) revealPassword() error {
@@ -178,7 +187,7 @@ func (r *request) auditPage() error {
 
 func (r *request) cancelCase() error {
 	number := r.PathValue("number")
-	if err := r.server.Tickets.Cancel(r.Context(), r.user, number, r.PostFormValue("reason")); err != nil {
+	if err := r.server.Tickets.Cancel(r.Context(), r.actor(), number, r.PostFormValue("reason")); err != nil {
 		return err
 	}
 	return r.redirect("/cases/"+number, texts.CaseCancelledNotice.In(r.lang()))
@@ -190,7 +199,7 @@ func (r *request) fireTimer() error {
 	if err != nil {
 		return &tickets.Error{Code: tickets.NotFound, Message: texts.TimerUnknown}
 	}
-	if err := r.server.Tickets.FireTimer(r.Context(), r.user, number, id); err != nil {
+	if err := r.server.Tickets.FireTimer(r.Context(), r.actor(), number, id); err != nil {
 		return err
 	}
 	return r.redirect("/cases/"+number, texts.TimerTriggered.In(r.lang()))

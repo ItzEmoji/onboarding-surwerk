@@ -47,6 +47,7 @@ func EntraKey(tenant, object string) string {
 // SSOLogin signs in a person whom the provider has identified. Accounts are
 // found only by their permanent identifier, never by name or email.
 func (s *Service) SSOLogin(ctx context.Context, person External, address string) (user model.User, err error) {
+	defer func() { s.countSignIn(model.AccountSSO, err) }()
 	err = s.Store.Update(ctx, func(tx *store.Tx) error {
 		// Two first logins of the same person must not create two accounts.
 		if _, err := tx.Next("lock:admin"); err != nil {

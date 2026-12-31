@@ -26,18 +26,64 @@ exact to about a minute.
 
 | Permission | Allows |
 |---|---|
-| `cases:create` | Start onboardings and offboardings |
-| `cases:read` | List and show cases with their history |
+| `cases:create` | Start onboardings and offboardings, show the fields for them |
+| `cases:read` | List and show cases with their history, comments and audit record |
+| `cases:manage` | Cancel cases, show and fire timers (administrators) |
 | `tickets:read` | List and show tickets |
-| `tickets:complete` | Complete tickets and write comments |
+| `tickets:complete` | Complete, take, release and assign tickets, retry a failed step |
+| `comments:write` | Comment on everything the owner can see, change and delete own comments. Ticked for new personal tokens |
+| `iban:read` | Show the whole IBAN where the interface shows it (owners in HR, Finance or administration) |
 | `role-profiles:read` | List role profiles |
+| `profile:read`, `profile:write` | The own profile, picture, sessions and password (personal tokens) |
+| `tokens:write` | Create and revoke tokens. A new token never has more rights, other networks or a longer life than the one that creates it |
+| `master-data:read`, `master-data:write` | Departments, locations, cost centres, role profiles, devices, holidays (administrators) |
+| `users:read`, `users:write` | Accounts, roles, sessions of others, search in the directory, list of tokens (administrators) |
+| `settings:read`, `settings:write` | Settings, preview, connection tests (administrators) |
+| `operations:read`, `operations:write` | Audit log and outbox, send again, sample data (administrators) |
+| `metrics:read` | `GET /metrics` (administrators) |
 
 If a permission is missing, the answer is `403` and names it. Choose only what the script needs.
 
-With `tickets:complete` but without `tickets:read`, the answer to a change is empty (`204`).
+`users:write` and `tokens:write` are powerful: whoever can change users can also create an administrator.
 
-A service token learns only with `tickets:complete` whether an IBAN is wrong, because then it also works for Finance.
-IBANs are always masked. The API never returns an initial password.
+Without the matching permission to read, such as `tickets:read`, the answer to a change is empty (`204`). Tokens from earlier
+versions with `tickets:complete` can still comment through `/api/v1/tickets/{ticketNumber}/comments`.
+
+A service token learns only with `tickets:complete` or `iban:read` whether an IBAN is wrong, because then it also works for Finance.
+IBANs are masked everywhere else. Secrets such as the password for LDAP can be set but never read, and the API never returns an
+initial password.
+
+## Rules for all endpoints
+
+Everything that is possible in the interface is also possible here; [the table](api-coverage.md) shows where.
+
+| Topic | Rule |
+|---|---|
+| Lists | `page` and `pageSize` (at most 500), `sort` (`-name` reverses the order), `search` and filters such as `status=open`. The answer contains `total` |
+| Errors | `application/problem+json` as in RFC 9457, with `code` for programs, `detail` for people and the affected `field`. The object `error` of earlier versions is still included |
+| Creating something twice | Send any unique text in the header `Idempotency-Key`. The same request with the same key gets the first answer for 24 hours |
+| Simultaneous changes | Users, settings and master data have a version in the header `ETag`. Send it back in `If-Match`. If somebody else was faster, the answer is `412`; without the header it is `428` |
+| Limit | 600 requests per minute and token (Administration → API). Then the answer is `429`, and `Retry-After` says how many seconds to wait |
+
+```powershell
+$user = Invoke-RestMethod -Authentication Bearer -Token $token -Uri "$server/api/v1/users/7" -ResponseHeadersVariable headers
+$body = @{ roles = @('it', 'facility') } | ConvertTo-Json
+Invoke-RestMethod -Authentication Bearer -Token $token -Method Patch -Uri "$server/api/v1/users/7" `
+    -Headers @{ 'If-Match' = "$($headers.ETag)" } -ContentType 'application/json; charset=utf-8' -Body $body
+```
+
+## Comments
+
+```http
+POST /api/v1/comments/add
+
+{ "ticket": "EIN-2027-0001-03", "text": "Laptop is ready for pickup." }
+```
+
+`"case": "EIN-2027-0001"` works instead of `ticket`. The author is always the owner of the token. Everybody can change and delete
+their own comments; the history of the case then says so.
+
+Metrics for Prometheus have their [own page](metrics.md).
 
 ## Require HR confirmation for new cases
 

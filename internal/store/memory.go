@@ -110,6 +110,7 @@ func memoryTx(data *memoryData) *Tx {
 		Log:          newMemoryTable[model.LogEntry](data, "audit_log"),
 		Audits:       newMemoryTable[model.AuditRecord](data, "audit_records"),
 		SCIMGroups:   newMemoryTable[model.SCIMGroup](data, "scim_groups"),
+		Answers:      newMemoryTable[model.StoredAnswer](data, "idempotency_keys"),
 		APITokens:    newMemoryTable[model.APIToken](data, "api_tokens"),
 		Pictures:     newMemoryTable[model.Picture](data, "pictures"),
 		Simulated:    newMemoryTable[model.SimulatedAccount](data, "simulated_accounts"),

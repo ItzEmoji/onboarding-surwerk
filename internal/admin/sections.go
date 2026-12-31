@@ -30,8 +30,9 @@ type Section struct {
 	Filters                    []tickets.Option // optional, narrow the list
 
 	rows   func(tx *store.Tx) ([]Row, error)
-	form   func(tx *store.Tx, id int64) ([]tickets.Field, error) // id 0 is a new entry
-	save   func(tx *store.Tx, id int64, values map[string]string) error
+	form   func(tx *store.Tx, id int64) ([]tickets.Field, error)                 // id 0 is a new entry
+	save   func(tx *store.Tx, id int64, values map[string]string) (int64, error) // returns the ID
+	all    func(tx *store.Tx) ([]Entry, error)
 	delete func(tx *store.Tx, id int64) error
 	// details is optional: what the page shows but does not let people change.
 	details func(tx *store.Tx, id int64) ([]tickets.Detail, error)
@@ -57,20 +58,32 @@ func describe[T any](s Section, table func(*store.Tx) store.Table[T], row func(T
 		}
 		return form(tx, entry)
 	}
-	s.save = func(tx *store.Tx, id int64, values map[string]string) (err error) {
+	s.save = func(tx *store.Tx, id int64, values map[string]string) (_ int64, err error) {
 		var entry T
 		if id != 0 {
 			if entry, err = table(tx).Lock(id); err != nil {
-				return err
+				return id, err
 			}
 		}
 		if err := apply(tx, &entry, values); err != nil {
-			return err
+			return id, err
 		}
-		if id == 0 {
-			return table(tx).Insert(&entry)
+		if id != 0 {
+			return id, table(tx).Update(entry)
 		}
-		return table(tx).Update(entry)
+		err = table(tx).Insert(&entry)
+		return row(entry).ID, err
+	}
+	s.all = func(tx *store.Tx) (list []Entry, err error) {
+		entries, err := table(tx).Find(nil)
+		for _, entry := range entries {
+			fields, err := form(tx, entry)
+			if err != nil {
+				return nil, err
+			}
+			list = append(list, Entry{row(entry).ID, fields})
+		}
+		return list, err
 	}
 	s.delete = func(tx *store.Tx, id int64) error { return table(tx).Delete(id) }
 	return s
@@ -131,12 +144,12 @@ func profiles(l texts.Language) Section {
 		func(_ *store.Tx, p model.RoleProfile) ([]tickets.Field, error) {
 			return []tickets.Field{with(tickets.ShortField("name", texts.Name, nil, l), p.Name), listField("groups", texts.ADGroups, p.Groups, l),
 				listField("software", texts.Software, p.Software, l), listField("floors", texts.Floors, p.Floors, l),
-				toggle("workshop", texts.WorkshopAccess.In(l), p.Workshop), toggle("charging", texts.ChargingAccess.In(l), p.ChargingStation),
+				toggle("workshop", texts.WorkshopAccess.In(l), p.Workshop), toggle("chargingStation", texts.ChargingAccess.In(l), p.ChargingStation),
 				toggle("highVoltage", texts.HighVoltageWork.In(l), p.HighVoltage), active(p.ID, p.Active, l)}, nil
 		},
 		func(_ *store.Tx, p *model.RoleProfile, values map[string]string) error {
 			p.Name, p.Groups, p.Software, p.Floors = values["name"], lines(values["groups"]), lines(values["software"]), lines(values["floors"])
-			p.Workshop, p.ChargingStation = values["workshop"] == "true", values["charging"] == "true"
+			p.Workshop, p.ChargingStation = values["workshop"] == "true", values["chargingStation"] == "true"
 			p.HighVoltage, p.Active = values["highVoltage"] == "true", values["active"] == "true"
 			return nil
 		})
@@ -294,7 +307,12 @@ func (s *Service) Details(ctx context.Context, section Section, id int64) (detai
 
 // Save checks and stores an entry and writes the change into the audit log.
 func (s *Service) Save(ctx context.Context, actor model.User, section Section, id int64, input map[string]string) error {
-	err := s.change(ctx, actor, func(tx *store.Tx) (string, error) {
+	_, err := s.save(ctx, actor, section, id, func([]tickets.Field) (map[string]string, error) { return input, nil })
+	return err
+}
+
+func (s *Service) save(ctx context.Context, actor model.User, section Section, id int64, input func([]tickets.Field) (map[string]string, error)) (saved int64, err error) {
+	err = s.change(ctx, actor, func(tx *store.Tx) (string, error) {
 		// The process reserves devices under the same lock.
 		if section.Key == "devices" {
 			if _, err := tx.Next("lock:inventory"); err != nil {
@@ -305,7 +323,11 @@ func (s *Service) Save(ctx context.Context, actor model.User, section Section, i
 		if err != nil {
 			return "", err
 		}
-		values, err := tickets.Check(fields, input)
+		entered, err := input(fields)
+		if err != nil {
+			return "", err
+		}
+		values, err := tickets.Check(fields, entered)
 		if err != nil {
 			return "", err
 		}
@@ -315,20 +337,20 @@ func (s *Service) Save(ctx context.Context, actor model.User, section Section, i
 		if err != nil {
 			return "", err
 		}
-		if err := section.save(tx, id, values); err != nil {
+		if saved, err = section.save(tx, id, values); err != nil {
 			return "", err
 		}
 		name, err := section.nameOf(tx, id, fields, values)
 		return changes(own.Singular+" "+texts.Quoted.With(name).String(), id == 0, logged, values), err
 	})
 	if errors.Is(err, store.ErrConflict) {
-		return invalid("", texts.EntryExists.With(section.Singular))
+		return 0, invalid("", texts.EntryExists.With(section.Singular))
 	}
-	return err
+	return saved, err
 }
 
 // Delete removes an entry of a section that allows it.
-func (s *Service) Delete(ctx context.Context, actor model.User, section Section, id int64) error {
+func (s *Service) Delete(ctx context.Context, actor model.User, section Section, id int64, match string) error {
 	if !section.CanDelete {
 		return &tickets.Error{Code: tickets.Forbidden, Message: texts.OnlyDeactivate}
 	}
@@ -336,6 +358,9 @@ func (s *Service) Delete(ctx context.Context, actor model.User, section Section,
 		own, _ := FindSection(texts.Current(), section.Key)
 		fields, err := own.form(tx, id)
 		if err != nil {
+			return "", err
+		}
+		if err := matches(fields, match); err != nil {
 			return "", err
 		}
 		var values []string

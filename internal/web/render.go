@@ -44,11 +44,14 @@ func functions(l texts.Language) template.FuncMap {
 		"passwordrules": func() []password.Rule { return password.Current().Rules() },
 		"shortest":      func() int { return password.Current().MinLength },
 		"languages":     texts.Languages,
-		"newpassword":   func(f tickets.Field, bad any) newPassword { return newPassword{f, bad} },
-		"avatar":        func(name, url string) avatar { return avatar{name, url} },
+		"comments": func(path string, list []model.Comment, pictures map[int64]string, open bool) commentData {
+			return commentData{path, list, pictures, open}
+		},
+		"newpassword": func(f tickets.Field, bad any) newPassword { return newPassword{f, bad} },
+		"avatar":      func(name, url string) avatar { return avatar{name, url} },
 		"initials": func(name string) string {
 			letters := ""
-			for _, part := range strings.Fields(name) {
+			for _, part := range strings.Fields(name)[:min(2, len(strings.Fields(name)))] {
 				letters += string([]rune(part)[:1])
 			}
 			return letters
@@ -67,6 +70,14 @@ func say(l texts.Language, text any, values []any) string {
 		return text.In(l)
 	}
 	return ""
+}
+
+// commentData is the data of the template "comments".
+type commentData struct {
+	Path     string // of the ticket or the case
+	List     []model.Comment
+	Pictures map[int64]string
+	Open     bool // the person may add one
 }
 
 // newPassword is the data of the template with the same name.

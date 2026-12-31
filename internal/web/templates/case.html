@@ -41,6 +41,9 @@
       <td class="nowrap">{{day .DueAt}}{{if .Overdue}}<strong class="late">{{t "tickets.overdue"}}</strong>{{end}}</td><td>{{template "status" .Status}}</td></tr>{{end}}</tbody>
   </table></div>{{else}}<p>{{t "case.no_tickets_yet"}}</p>{{end}}
   </section>
+  <section id="comments" class="card"><h2>{{t "comment.case_comments"}}</h2>
+    {{template "comments" (comments (printf "/cases/%s" .Number) .Comments .Pictures true)}}
+  </section>
   <section><h2>{{t "case.history"}}</h2>
     <ol class="history">{{range .History}}<li><time datetime="{{machine .At}}">{{datetime .At}}</time><div><p>{{.Text}}</p><small>{{.Actor}}</small></div></li>{{end}}</ol>
   </section>

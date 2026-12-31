@@ -94,6 +94,7 @@ internal/app connects the parts and runs the background worker
 | `internal/password` | Rules for the passwords of local accounts, generating passwords |
 | `internal/sso` | Sign-in at an OpenID Connect provider. The account rules for it are in `internal/accounts/sso.go` |
 | `internal/scim` | SCIM 2.0 server for SSO accounts and groups |
+| `internal/metrics` | Metrics for Prometheus, counting wrappers around the store and the directory |
 | `internal/pictures` | Profile pictures: checking, cropping, Gravatar |
 | `internal/admin` | Users, master data, saving settings |
 | `internal/settings` | Definition, default and validation of every setting |
@@ -155,9 +156,10 @@ All other automatic steps run directly inside the transaction, in `work.Automati
 10. Only HR, Finance and administrators may know about the IBAN, including whether its check failed. Everywhere else
     it is masked or missing. History lines are hidden from other teams if they belong to the loop `ibanSteps` (`views.go`) or
     **contain the word "IBAN"**, so every other history line about the bank account must contain that word.
+    A token shows the whole number only with `iban:read`, and only if its owner has one of these roles.
 11. The initial password is encrypted, shown exactly once, and never returned by the API or written to a log.
-12. Everybody who is logged in may read all cases and tickets. Only the responsible team and administrators may change
-    them. The server checks this; hiding a button is not enough.
+12. Everybody who is logged in may read all cases and tickets and comment on them. Only the responsible team and
+    administrators may change them. The server checks this; hiding a button is not enough.
 13. Every API request needs a token, also from the server itself. Keep the checks in `guard`: token, permission, caller
     address, JSON only, no CORS. A token is shown once, stored as a hash, and never put into an address or a log.
     Never trust headers such as `X-Forwarded-For`.
@@ -274,8 +276,9 @@ and writes. A new entry needs a field with a `toml` tag, a line in `config.examp
 **Add a page.** Add the handler and its route in `pageRoutes` (`server.go`) or `adminRoutes` (`admin.go`), and a template
 that defines `content`. Page handlers require a login, admin routes also the administrator role. Link the page.
 
-**Add an API endpoint.** Only if a process step is impossible without it. Add it to `apiRoutes` in `internal/web/api.go`
-and to `openapi.json`, with its permission, a summary and an `x-powershell` example. A test compares the two.
+**Add an API endpoint.** Everything that the interface can do must be possible through the API. A new page or form needs an endpoint in `apiRoutes`
+(`internal/web/api_routes.go`) that calls the same function, its description in `openapi.json` with permission, summary and an `x-powershell` example,
+and a row in `docs/api-coverage.md`. Tests compare the three. Lists use `writeList`, creating uses `once()`, changes of shared data use `ETag` and `If-Match`.
 
 ## 7. Git and pull requests
 
@@ -316,7 +319,9 @@ and to `openapi.json`, with its permission, a summary and an `x-powershell` exam
 | How is a language added? | [`docs/translations.md`](docs/translations.md) |
 | How does SCIM work? | [`docs/scim.md`](docs/scim.md) |
 | How do Microsoft Forms start a case? | [`docs/power-automate.md`](docs/power-automate.md) |
-| How do API tokens work? | [`docs/api.md`](docs/api.md) |
+| How do API tokens work, and which rules have all endpoints? | [`docs/api.md`](docs/api.md) |
+| Which endpoint belongs to which page? | [`docs/api-coverage.md`](docs/api-coverage.md) |
+| Which metrics are there? | [`docs/metrics.md`](docs/metrics.md) |
 | How do the teams use it? | [`docs/user-guide.md`](docs/user-guide.md) |
 | How is it presented? | [`docs/demo.md`](docs/demo.md) |
 | What was really tested, and what is still open? | [`docs/test-report.md`](docs/test-report.md): enter only results you have observed |

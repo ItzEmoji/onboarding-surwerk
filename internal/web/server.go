@@ -26,6 +26,7 @@ var embedded embed.FS
 
 // Options are the services behind the pages.
 type Options struct {
+	Metrics  http.Handler // answers GET /metrics once the token is checked
 	Tickets  *tickets.Service
 	Admin    *admin.Service
 	Accounts *accounts.Service
@@ -45,6 +46,7 @@ type Server struct {
 	sessions  *sessions
 	handler   http.Handler
 	endpoints []endpointDoc
+	limiter   *limiter
 }
 
 // maxBody limits what a client can send.
@@ -63,7 +65,7 @@ func New(options Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{Options: options, pages: parsed, sessions: newSessions(options.Tickets.Now)}
+	s := &Server{Options: options, pages: parsed, sessions: newSessions(options.Tickets.Now), limiter: &limiter{now: options.Tickets.Now}}
 	if s.endpoints, err = describeEndpoints(); err != nil {
 		return nil, err
 	}
@@ -92,18 +94,22 @@ func New(options Options) (*Server, error) {
 		mux.HandleFunc(route.pattern, s.page(route.handler))
 	}
 	for _, route := range apiRoutes() {
-		mux.HandleFunc(route.method+" "+route.path, s.api(route.permission, route.handler))
+		mux.HandleFunc(route.method+" "+route.path, s.api(route))
 	}
 	for _, old := range []string{"/vorgaenge", "/neu", "/verwaltung"} {
 		mux.HandleFunc("GET "+old, redirectOldAddress)
 		mux.HandleFunc("GET "+old+"/", redirectOldAddress)
 	}
+	mux.HandleFunc("GET /metrics", s.api(apiRoute{permission: model.ReadMetrics, handler: func(r *apiRequest) error {
+		s.Metrics.ServeHTTP(r.w, r.Request)
+		return nil
+	}}))
 	mux.Handle(scim.Path+"/", options.SCIM)
 	mux.HandleFunc("GET /api/docs", s.apiDocs)
 	mux.HandleFunc("GET /api/openapi.json", openAPIFile)
-	mux.HandleFunc("/api/", s.api("", func(*apiRequest) error {
+	mux.HandleFunc("/api/", s.api(apiRoute{handler: func(*apiRequest) error {
 		return apiProblem(tickets.NotFound, texts.EndpointUnknown)
-	}))
+	}}))
 	mux.HandleFunc("/", s.page(func(*request) error {
 		return &tickets.Error{Code: tickets.NotFound, Message: texts.PageUnknown}
 	}))
@@ -124,8 +130,11 @@ func secure(next http.Handler) http.Handler {
 		header.Set("Referrer-Policy", "same-origin")
 		header.Set("Cache-Control", "no-store")
 		limit := int64(maxBody)
-		if r.URL.Path == uploadPath {
+		switch r.URL.Path {
+		case uploadPath:
 			limit = maxUpload
+		case apiPicturePath: // Base64 needs a third more
+			limit = maxUpload * 4 / 3
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, limit)
 		next.ServeHTTP(w, r)
@@ -171,6 +180,7 @@ func (s *Server) pageRoutes() []pageRoute {
 		{"GET /cases", (*request).caseList},
 		{"GET /cases/{number}", (*request).casePage},
 		{"GET /cases/{number}/audit", (*request).auditPage},
+		{"POST /cases/{number}/comment", (*request).commentCase},
 		{"POST /cases/{number}/cancel", (*request).cancelCase},
 		{"POST /cases/{number}/timers/{id}", (*request).fireTimer},
 		{"GET /new/onboarding", (*request).newOnboarding},
@@ -231,6 +241,12 @@ func statusOf(code tickets.Code) int {
 		return http.StatusBadRequest
 	case codeMediaType:
 		return http.StatusUnsupportedMediaType
+	case codeNeedsVersion:
+		return http.StatusPreconditionRequired
+	case admin.OldVersion:
+		return http.StatusPreconditionFailed
+	case codeTooMany:
+		return http.StatusTooManyRequests
 	case codeUnavailable:
 		return http.StatusServiceUnavailable
 	}

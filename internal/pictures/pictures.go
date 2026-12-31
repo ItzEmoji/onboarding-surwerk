@@ -25,9 +25,6 @@ const (
 	retryAfter = time.Hour // if the service did not answer
 )
 
-// ErrGravatarOff means that no administrator has allowed the service.
-var ErrGravatarOff = texts.NewError(texts.GravatarOff)
-
 // Service manages the profile pictures.
 type Service struct {
 	Store  store.Store

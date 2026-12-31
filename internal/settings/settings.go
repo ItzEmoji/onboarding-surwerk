@@ -79,6 +79,7 @@ const (
 	APIEnabled    = "api.enabled"
 	APIAllowed    = "api.allowed"
 	APIRestricted = "api.restricted"
+	APILimit      = "api.limit"
 
 	ADLogin    = "auth.ad_login"
 	GroupRoles = "auth.group_roles"
@@ -149,6 +150,7 @@ func Definitions() []Definition {
 		{APIEnabled, API, Bool, texts.APIOn, nil, "true"},
 		{APIRestricted, API, Bool, texts.APIRestricted, texts.APIRestrictedHelp, "false"},
 		{APIAllowed, API, Long, texts.APIAllowed, texts.APIAllowedHelp, ""},
+		{APILimit, API, Number, texts.APILimit, texts.APILimitHelp, "600"},
 
 		{ADLogin, Access, Bool, texts.ADLoginOn, texts.ADLoginOnHelp, "false"},
 		{GroupRoles, Access, Long, texts.GroupRoles, texts.GroupRolesHelp, ""},
@@ -194,7 +196,8 @@ var templates = map[string]texts.Text{ReminderText: texts.ReminderDefault, Statu
 const MaxSessionHours = 168
 
 // numberLimits are the smallest and largest value of numbers that are not days.
-var numberLimits = map[string][2]int{LoginAttempts: {1, 20}, LoginPause: {1, 1440}, SessionIdle: {5, 1440}, SessionHours: {1, MaxSessionHours}}
+var numberLimits = map[string][2]int{LoginAttempts: {1, 20}, LoginPause: {1, 1440}, SessionIdle: {5, 1440}, SessionHours: {1, MaxSessionHours},
+	APILimit: {10, 100000}}
 
 // dueOffsets are the default due dates in working days, relative to the entry
 // date or the last working day.
