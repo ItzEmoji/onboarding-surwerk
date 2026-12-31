@@ -58,7 +58,8 @@
                 Description="Set up, check, repair, update or remove Surrwerk Tickets"
                 Target="[WindowsFolder]System32\WindowsPowerShell\v1.0\powershell.exe"
                 Arguments="-NoProfile -ExecutionPolicy RemoteSigned -File &quot;[INSTALLFOLDER]install.ps1&quot; -KeepOpen" />
-      <RegistryValue Root="HKLM" Key="Software\SurrwerkTickets" Name="StartMenu" Type="integer" Value="1" KeyPath="yes" />
+      <!-- Windows Installer wants this key for a shortcut under HKCU, also in an installation for all users. -->
+      <RegistryValue Root="HKCU" Key="Software\SurrwerkTickets" Name="StartMenu" Type="integer" Value="1" KeyPath="yes" />
     </Component>
 
     <StandardDirectory Id="CommonAppDataFolder">
