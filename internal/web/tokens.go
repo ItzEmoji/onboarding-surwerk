@@ -55,11 +55,11 @@ func tokenFields(user model.User, admin bool, l texts.Language) []tickets.Field 
 	// A personal token can never do more than its owner, so the rest is not offered.
 	offered := model.Permissions
 	if !admin {
-		offered = model.PermissionsFor(user)
+		offered = model.PermissionsOf(user)
 	}
 	for _, permission := range offered {
-		fields = append(fields, tickets.Field{Name: permissionField + string(permission), Label: texts.PermissionPrefix.With(permission.Label()).In(l),
-			Kind: tickets.SwitchField, Help: string(permission), Value: strconv.FormatBool(!admin && permission == model.WriteComments)})
+		fields = append(fields, tickets.Field{Name: permissionField + string(permission), Label: texts.PermissionPrefix.With(resourceLabel(permission), permission.Label()).In(l),
+			Kind: tickets.SwitchField, Help: string(permission), Value: strconv.FormatBool(!admin && permission == model.CreateComments)})
 	}
 	if admin {
 		fields = append(fields, tickets.Field{Name: "hrConfirmation", Label: texts.TokenConfirmLabel.In(l), Kind: tickets.SwitchField, Help: texts.TokenConfirmHelp.In(l)})
@@ -130,4 +130,9 @@ func (r *request) revokeToken(admin bool) error {
 // forTokens binds a handler to the personal tokens or to all tokens.
 func forTokens(handler func(*request, bool) error, admin bool) func(*request) error {
 	return func(r *request) error { return handler(r, admin) }
+}
+
+func resourceLabel(permission model.Permission) texts.Text {
+	resource, _ := model.FindResource(permission.Resource())
+	return resource.Label()
 }

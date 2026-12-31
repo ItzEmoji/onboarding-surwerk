@@ -480,7 +480,7 @@ func (s *Service) OffboardingFields(ctx context.Context, l texts.Language) (fiel
 
 // Timers returns all waiting timers, the next one first.
 func (s *Service) Timers(ctx context.Context, actor Actor) (rows []TimerRow, err error) {
-	if !actor.has(model.RoleAdmin) {
+	if !actor.may(model.ListTimers) {
 		return nil, fail(Forbidden, texts.OnlyAdministrators)
 	}
 	err = s.Store.View(ctx, func(tx *store.Tx) error {

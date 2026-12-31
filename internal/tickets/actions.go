@@ -64,6 +64,9 @@ func ownTicket(tx *store.Tx, actor Actor, number string) (model.Ticket, error) {
 func (s *Service) Complete(ctx context.Context, actor Actor, number string, input map[string]string) error {
 	return s.onTicket(ctx, actor, number, func(w *work, ticket model.Ticket) error {
 		if ticket.Status == model.TicketFailed {
+			if !actor.may(model.RetrySteps) { // a token can complete tickets without this right
+				return fail(Forbidden, texts.TokenPermission, model.RetrySteps)
+			}
 			return w.retry(ticket)
 		}
 		if _, manual := tasks(w.lang)[ticket.Element]; !manual {
@@ -201,7 +204,7 @@ func (s *Service) RevealPassword(ctx context.Context, user model.User, number st
 
 // FireTimer lets a waiting timer fire now. It exists for the presentation.
 func (s *Service) FireTimer(ctx context.Context, actor Actor, caseNumber string, timerID int64) error {
-	return s.asAdmin(ctx, actor, caseNumber, func(w *work) error {
+	return s.onCase(ctx, actor, model.FireTimers, caseNumber, func(w *work) error {
 		timer, err := w.Tx.Timers.Get(timerID)
 		if err != nil || timer.CaseID != w.Case.ID || timer.Status != model.TimerWaiting {
 			return fail(Conflict, texts.TimerNotWaiting)
@@ -214,8 +217,9 @@ func (s *Service) FireTimer(ctx context.Context, actor Actor, caseNumber string,
 	})
 }
 
-func (s *Service) asAdmin(ctx context.Context, actor Actor, caseNumber string, fn func(*work) error) error {
-	if !actor.has(model.RoleAdmin) {
+// onCase runs fn on a running case if the actor has the permission for it.
+func (s *Service) onCase(ctx context.Context, actor Actor, needs model.Permission, caseNumber string, fn func(*work) error) error {
+	if !actor.may(needs) {
 		return fail(Forbidden, texts.OnlyAdministrators)
 	}
 	var caseID int64
@@ -240,7 +244,7 @@ func (s *Service) Cancel(ctx context.Context, actor Actor, caseNumber, reason st
 	if reason == "" {
 		return invalidField("reason", texts.CancelReasonMissing)
 	}
-	return s.asAdmin(ctx, actor, caseNumber, func(w *work) error {
+	return s.onCase(ctx, actor, model.CancelCases, caseNumber, func(w *work) error {
 		jobs, err := w.Tx.Jobs.Find(store.Eq{"case_id": w.Case.ID})
 		if err != nil {
 			return err

@@ -20,15 +20,6 @@ import (
 	"github.com/ItzEmoji/onboarding-surwerk/internal/settings"
 )
 
-// options ticks the permissions in the form for a new token.
-func options(permissions ...model.Permission) url.Values {
-	form := url.Values{}
-	for _, permission := range permissions {
-		form.Set("permission_"+string(permission), "true")
-	}
-	return form
-}
-
 // personal creates a personal token and uses it for the next requests.
 func (c *apiClient) personal(username string, permissions ...model.Permission) string {
 	c.Helper()
@@ -125,7 +116,7 @@ func TestComments_EverybodyCommentsAndOnlyOnOwnBehalf(t *testing.T) {
 	number := c.call("POST", "/api/v1/onboardings", newEmployee(nil), http.StatusCreated)["caseNumber"].(string)
 	ticket := c.find("/api/v1/tickets?case="+number, "tickets", "element", "T_Rolle")["ticketNumber"].(string)
 
-	c.personal("lina.vogt", model.WriteComments, model.ReadTickets, model.ReadCases) // belongs to no team
+	c.personal("lina.vogt", oldWriteComments, oldReadTickets, oldReadCases) // belongs to no team
 	comment := c.call("POST", "/api/v1/comments/add", object{"ticket": ticket, "text": "Laptop is ready for pickup."}, http.StatusCreated)
 	if author := comment["author"].(string); !strings.HasPrefix(author, "Lina Vogt") || comment["own"] != true {
 		t.Errorf("wrong author: %v", comment)
@@ -151,11 +142,11 @@ func TestComments_EverybodyCommentsAndOnlyOnOwnBehalf(t *testing.T) {
 	if edited["editedAt"] == nil || edited["text"] != "Laptop is ready since Monday." {
 		t.Errorf("after the change: %v", edited)
 	}
-	c.personal("reto.frei", model.WriteComments)
+	c.personal("reto.frei", oldWriteComments)
 	c.problem("PATCH", address, object{"text": "Not mine"}, 403, "forbidden", "your own")
 	c.problem("DELETE", address, nil, 403, "forbidden", "your own")
 
-	c.personal("lina.vogt", model.WriteComments, model.ReadCases)
+	c.personal("lina.vogt", oldWriteComments, oldReadCases)
 	c.empty("DELETE", address, nil)
 	c.empty("DELETE", "/api/v1/comments/"+number64(onCase["id"]), nil)
 	c.problem("DELETE", address, nil, 404, "not_found", "")
@@ -180,7 +171,7 @@ func TestComments_AboutTheIBANStayHidden(t *testing.T) {
 	c := startAPI(t)
 	number := c.call("POST", "/api/v1/onboardings", newEmployee(object{"iban": "CH9300762011623852958"}), http.StatusCreated)["caseNumber"].(string)
 	ticket := c.until(number, "I_IBAN")
-	c.personal("lina.vogt", model.WriteComments, model.ReadTickets)
+	c.personal("lina.vogt", oldWriteComments, oldReadTickets)
 	if status, _ := c.raw("POST", "/api/v1/comments/add", jsonType, `{"ticket":"`+ticket+`","text":"What is wrong?"}`); status != http.StatusForbidden && status != http.StatusNotFound {
 		t.Errorf("a comment on the ticket about the IBAN answered %d", status)
 	}
@@ -206,8 +197,8 @@ func TestIBAN_NeedsThePermissionAndTheRole(t *testing.T) {
 		permissions []model.Permission
 		want        bool
 	}{
-		{"monika.graf", []model.Permission{model.ReadTickets}, false},
-		{"monika.graf", []model.Permission{model.ReadTickets, model.ReadIBAN}, true},
+		{"monika.graf", []model.Permission{oldReadTickets}, false},
+		{"monika.graf", []model.Permission{oldReadTickets, oldReadIBAN}, true},
 	} {
 		c.personal(test.user, test.permissions...)
 		if got := shows(); got != test.want {
@@ -216,10 +207,10 @@ func TestIBAN_NeedsThePermissionAndTheRole(t *testing.T) {
 	}
 	// The page does not offer the permission to others, and it has no effect for them.
 	reto := c.browser("reto.frei")
-	if strings.Contains(reto.get("/profile/tokens", http.StatusOK, "cases:read"), "iban:read") {
-		t.Error("the page offers iban:read to IT")
+	if strings.Contains(reto.get("/profile/tokens", http.StatusOK, "cases:list"), "iban:view") {
+		t.Error("the page offers iban:view to IT")
 	}
-	c.with(reto.newToken("/profile/tokens", options(model.ReadTickets, model.ReadIBAN)))
+	c.with(reto.newToken("/profile/tokens", options(oldReadTickets, oldReadIBAN)))
 	if shows() {
 		t.Error("IT sees the IBAN")
 	}
@@ -240,13 +231,13 @@ func TestTickets_TakeReleaseAssignRetry(t *testing.T) {
 		t.Errorf("after the assignment: %v", view)
 	}
 	c.call("POST", path+"/release", nil, http.StatusOK)
-	c.personal(member, model.CompleteTickets, model.ReadTickets)
+	c.personal(member, oldCompleteTickets, oldReadTickets)
 	if view := c.call("POST", path+"/take", nil, http.StatusOK); view["status"] != "in_progress" {
 		t.Errorf("after taking it: %v", view["status"])
 	}
-	c.personal(member, model.CompleteTickets)
-	c.empty("POST", path+"/release", nil) // without tickets:read there is nothing to show
-	c.personal("lina.vogt", model.CompleteTickets)
+	c.personal(member, oldCompleteTickets)
+	c.empty("POST", path+"/release", nil) // without tickets:view there is nothing to show
+	c.personal("lina.vogt", oldCompleteTickets)
 	c.problem("POST", path+"/take", nil, 403, "forbidden", "")
 }
 
@@ -270,7 +261,7 @@ func TestCases_TimersCancelAndAudit(t *testing.T) {
 	}
 	c.call("GET", "/api/v1/offboardings/fields", nil, http.StatusOK)
 
-	c.personal("anna.keller", model.ManageCases)
+	c.personal("anna.keller", oldManageCases)
 	c.problem("GET", "/api/v1/timers", nil, 403, "forbidden", "administrator")
 }
 
@@ -466,7 +457,7 @@ func TestIdempotencyKey_CreatesOnlyOnce(t *testing.T) {
 	c.problem("POST", "/api/v1/onboardings", newEmployee(object{"lastName": "Sommer"}), 422, "invalid", "another request")
 	// Another token has its own keys.
 	demoToken := c.request
-	c.personal("anna.keller", model.CreateCases)
+	c.personal("anna.keller", oldCreateCases)
 	other := c.header("Idempotency-Key", "import-1")
 	if got := c.call("POST", "/api/v1/onboardings", newEmployee(object{"lastName": "Sommer"}), http.StatusCreated); got["caseNumber"] == first["caseNumber"] {
 		t.Error("the key of another token was used")
@@ -495,7 +486,7 @@ func TestLimit_StopsTooManyRequests(t *testing.T) {
 		t.Errorf("Retry-After is %q", wait)
 	}
 	demoToken := c.request
-	c.personal("anna.keller", model.ReadCases)
+	c.personal("anna.keller", oldReadCases)
 	c.call("GET", "/api/v1/cases", nil, http.StatusOK) // the limit counts every token on its own
 	c.request = demoToken
 	later := c.clock.Load().Add(time.Minute)
@@ -505,16 +496,16 @@ func TestLimit_StopsTooManyRequests(t *testing.T) {
 
 func TestTokens_NeverPassOnMoreRights(t *testing.T) {
 	c := startAPI(t)
-	c.personal("anna.keller", model.WriteTokens, model.ReadProfile, model.ReadCases)
+	c.personal("anna.keller", oldWriteTokens, oldReadProfile, oldReadCases)
 	c.problem("POST", "/api/v1/profile/tokens", object{"name": "More", "permissions": []string{"tickets:complete"}, "days": 5}, 422, "invalid", "tickets:complete")
-	c.problem("POST", "/api/v1/profile/tokens", object{"name": "Longer", "permissions": []string{"cases:read"}, "days": 200}, 422, "invalid", "longer")
-	c.problem("POST", "/api/v1/tokens", object{"name": "Service", "permissions": []string{"cases:read"}, "days": 5}, 403, "forbidden", "administrator")
+	c.problem("POST", "/api/v1/profile/tokens", object{"name": "Longer", "permissions": []string{"cases:list"}, "days": 200}, 422, "invalid", "longer")
+	c.problem("POST", "/api/v1/tokens", object{"name": "Service", "permissions": []string{"cases:list"}, "days": 5}, 403, "forbidden", "administrator")
 	c.problem("POST", "/api/v1/tokens/scim", nil, 403, "forbidden", "")
-	created := c.call("POST", "/api/v1/profile/tokens", object{"name": "Reporting", "permissions": []string{"cases:read"}, "days": 5}, http.StatusCreated)
+	created := c.call("POST", "/api/v1/profile/tokens", object{"name": "Reporting", "permissions": []string{"cases:list"}, "days": 5}, http.StatusCreated)
 	creator := c.request
 	c.with(created["token"].(string))
 	c.call("GET", "/api/v1/cases", nil, http.StatusOK)
-	c.problem("GET", "/api/v1/profile", nil, 403, "forbidden", "profile:read")
+	c.problem("GET", "/api/v1/profile", nil, 403, "forbidden", "profile:view")
 	c.request = creator
 	if rows := c.rows("/api/v1/profile/tokens", "tokens"); len(rows) != 2 {
 		t.Errorf("own tokens: %v", rows)
@@ -524,7 +515,7 @@ func TestTokens_NeverPassOnMoreRights(t *testing.T) {
 	c.problem("GET", "/api/v1/cases", nil, 401, "unauthorized", "")
 
 	// Rights of administrators have no effect in the hands of others.
-	c.personal("anna.keller", model.ReadUsers, model.WriteSettings, model.ReadOperations)
+	c.personal("anna.keller", oldReadUsers, oldWriteSettings, oldReadOperations)
 	for _, path := range []string{"users", "log", "outbox", "tokens"} {
 		c.problem("GET", "/api/v1/"+path, nil, 403, "forbidden", "administrator")
 	}
@@ -532,7 +523,7 @@ func TestTokens_NeverPassOnMoreRights(t *testing.T) {
 
 func TestServiceTokens_CreateAndRevoke(t *testing.T) {
 	c := startAPI(t)
-	service := c.call("POST", "/api/v1/tokens", object{"name": "Export", "permissions": []string{"cases:read"}, "allowedFrom": []string{"127.0.0.1"}, "days": 5}, http.StatusCreated)
+	service := c.call("POST", "/api/v1/tokens", object{"name": "Export", "permissions": []string{"cases:list"}, "allowedFrom": []string{"127.0.0.1"}, "days": 5}, http.StatusCreated)
 	c.empty("DELETE", "/api/v1/tokens/"+number64(service["id"]), nil)
 	if row := c.find("/api/v1/tokens?revoked=true", "tokens", "name", "Export"); row["token"] != nil {
 		t.Error("the list shows the token")
@@ -543,7 +534,7 @@ func TestServiceTokens_CreateAndRevoke(t *testing.T) {
 
 func TestProfile_ReadAndChange(t *testing.T) {
 	c := startAPI(t)
-	c.personal("anna.keller", model.ReadProfile, model.WriteProfile)
+	c.personal("anna.keller", oldReadProfile, oldWriteProfile)
 	if profile := c.call("GET", "/api/v1/profile", nil, http.StatusOK); profile["username"] != "anna.keller" || profile["pictureSource"] != "initials" {
 		t.Errorf("profile: %v", profile)
 	}

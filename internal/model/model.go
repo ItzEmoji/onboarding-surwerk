@@ -493,60 +493,6 @@ const (
 	SCIMToken     TokenKind = "scim"     // only for SCIM, not for the API
 )
 
-// Permission allows a token to use a part of the API.
-type Permission string
-
-// The permissions of tokens.
-const (
-	CreateCases      Permission = "cases:create"
-	ReadCases        Permission = "cases:read"
-	ManageCases      Permission = "cases:manage"
-	ReadTickets      Permission = "tickets:read"
-	CompleteTickets  Permission = "tickets:complete"
-	WriteComments    Permission = "comments:write"
-	ReadIBAN         Permission = "iban:read"
-	ReadRoleProfiles Permission = "role-profiles:read"
-	ReadProfile      Permission = "profile:read"
-	WriteProfile     Permission = "profile:write"
-	WriteTokens      Permission = "tokens:write"
-	ReadMasterData   Permission = "master-data:read"
-	WriteMasterData  Permission = "master-data:write"
-	ReadUsers        Permission = "users:read"
-	WriteUsers       Permission = "users:write"
-	ReadSettings     Permission = "settings:read"
-	WriteSettings    Permission = "settings:write"
-	ReadOperations   Permission = "operations:read"
-	WriteOperations  Permission = "operations:write"
-	ReadMetrics      Permission = "metrics:read"
-)
-
-// Permissions lists all permissions in display order.
-var Permissions = []Permission{CreateCases, ReadCases, ManageCases, ReadTickets, CompleteTickets, WriteComments, ReadIBAN, ReadRoleProfiles,
-	ReadProfile, WriteProfile, WriteTokens, ReadMasterData, WriteMasterData, ReadUsers, WriteUsers, ReadSettings, WriteSettings,
-	ReadOperations, WriteOperations, ReadMetrics}
-
-// OnlyFor returns the roles that a person needs for the permission. An empty
-// list means that everybody can use it.
-func (p Permission) OnlyFor() []Role {
-	switch p {
-	case ManageCases, ReadMasterData, WriteMasterData, ReadUsers, WriteUsers, ReadSettings, WriteSettings, ReadOperations, WriteOperations, ReadMetrics:
-		return []Role{RoleAdmin}
-	case ReadIBAN:
-		return []Role{RoleHR, RoleFinance, RoleAdmin}
-	}
-	return nil
-}
-
-// PermissionsFor returns the permissions that are of any use to a person.
-func PermissionsFor(user User) (list []Permission) {
-	for _, permission := range Permissions {
-		if roles := permission.OnlyFor(); len(roles) == 0 || slices.ContainsFunc(roles, user.Has) {
-			list = append(list, permission)
-		}
-	}
-	return list
-}
-
 // StoredAnswer lets the API repeat an answer instead of an action.
 type StoredAnswer struct {
 	ID        int64     `db:"id"`
@@ -565,17 +511,13 @@ type APIToken struct {
 	OwnerID        int64        `db:"owner_id"`
 	Hash           string       `db:"hash,unique"` // SHA-256; the token itself is not stored
 	Permissions    []Permission `db:"permissions,json"`
+	Scheme         int          `db:"scheme"`            // which names the permissions have, see TokenScheme
 	AllowedFrom    []string     `db:"allowed_from,json"` // networks; empty means everywhere
 	HRConfirmation bool         `db:"hr_confirmation"`   // a new case waits until HR has checked the data
 	CreatedAt      time.Time    `db:"created_at"`
 	ExpiresAt      time.Time    `db:"expires_at"`
 	LastUsedAt     time.Time    `db:"last_used_at,null"`
 	Revoked        bool         `db:"revoked"`
-}
-
-// Allows reports whether the token has the permission.
-func (t APIToken) Allows(permission Permission) bool {
-	return slices.Contains(t.Permissions, permission)
 }
 
 // PictureSource says where the profile picture of a user comes from.

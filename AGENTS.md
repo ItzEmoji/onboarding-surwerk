@@ -47,6 +47,7 @@ so use the plain commands.
 | Demo while working on templates and CSS | `go run ./cmd/surrwerk-tickets --demo --assets internal/web` |
 | Renew the licence list after a changed dependency | `go generate ./internal/about` |
 | Renew the file for Power Automate after a change of `openapi.json` | `go run ./tools/connector` |
+| Renew the permissions in `openapi.json` and `docs/api-permissions.md` | `go test ./internal/web -run "TestOpenAPI_Permissions\|TestDocs_Permissions" -update` |
 | Release archive | `go run ./tools/dist` (**deletes the whole `out/` folder first**) |
 | PowerShell tests | `Invoke-Pester powershell/tests, installer/tests` (needs Pester 5) |
 | Checksums of `out/` again, after the MSI was added | `go run ./tools/dist checksums` |
@@ -86,7 +87,7 @@ internal/app connects the parts and runs the background worker
 | Path | Contents |
 |---|---|
 | `cmd/surrwerk-tickets` | Entry point, flags, Windows service |
-| `internal/model` | Data types. Their `db` tags define the columns |
+| `internal/model` | Data types. Their `db` tags define the columns. `permissions.go` defines every permission of the API and the roles |
 | `internal/process` | Both processes as data (`onboarding.go`, `offboarding.go`), the token engine, progress and sections for display |
 | `internal/tickets` | **All business rules**: starting, completing, permissions, fields, notifications, the worker for timers and jobs |
 | `internal/store` | `Store` interface with a MySQL and an in-memory version, migrations runner |
@@ -159,11 +160,11 @@ All other automatic steps run directly inside the transaction, in `work.Automati
 10. Only HR, Finance and administrators may know about the IBAN, including whether its check failed. Everywhere else
     it is masked or missing. History lines are hidden from other teams if they belong to the loop `ibanSteps` (`views.go`) or
     **contain the word "IBAN"**, so every other history line about the bank account must contain that word.
-    A token shows the whole number only with `iban:read`, and only if its owner has one of these roles.
+    A token shows the whole number only with `iban:view`, and only if its owner has one of these roles.
 11. The initial password is encrypted, shown exactly once, and never returned by the API or written to a log.
 12. Everybody who is logged in may read all cases and tickets and comment on them. Only the responsible team and
     administrators may change them. The server checks this; hiding a button is not enough.
-13. Every API request needs a token, also from the server itself. Keep the checks in `guard`: token, permission, caller
+13. Every API request needs a token, also from the server itself. Keep the checks in `guard`: token, permission (only `Grant.Allows` decides), caller
     address, JSON only, no CORS. A token is shown once, stored as a hash, and never put into an address or a log.
     Never trust headers such as `X-Forwarded-For`.
 14. LDAP uses LDAPS with certificate verification, always. The program changes nothing outside the target OU and never
@@ -286,8 +287,10 @@ in `Uninstall-X`. Modules never ask. Add a simulated test to `installer/tests/In
 that defines `content`. Page handlers require a login, admin routes also the administrator role. Link the page.
 
 **Add an API endpoint.** Everything that the interface can do must be possible through the API. A new page or form needs an endpoint in `apiRoutes`
-(`internal/web/api_routes.go`) that calls the same function, its description in `openapi.json` with permission, summary and an `x-powershell` example,
-and a row in `docs/api-coverage.md`. Tests compare the three. Lists use `writeList`, creating uses `once()`, changes of shared data use `ETag` and `If-Match`.
+(`internal/web/api_routes.go`) that calls the same function, a permission from `internal/model/permissions.go` with its label in both
+language files, its description in `openapi.json` with a summary and an `x-powershell` example,
+and a row in `docs/api-coverage.md`. Tests compare the three. The permissions in `openapi.json` and in
+`docs/api-permissions.md` are written by the tests with `-update`. Lists use `writeList`, creating uses `once()`, changes of shared data use `ETag` and `If-Match`.
 
 ## 7. Git and pull requests
 
@@ -331,6 +334,7 @@ and a row in `docs/api-coverage.md`. Tests compare the three. Lists use `writeLi
 | How does SCIM work? | [`docs/scim.md`](docs/scim.md) |
 | How do Microsoft Forms start a case? | [`docs/power-automate.md`](docs/power-automate.md) |
 | How do API tokens work, and which rules have all endpoints? | [`docs/api.md`](docs/api.md) |
+| Which permissions are there, and what do they open? | [`docs/api-permissions.md`](docs/api-permissions.md) |
 | Which endpoint belongs to which page? | [`docs/api-coverage.md`](docs/api-coverage.md) |
 | Which metrics are there? | [`docs/metrics.md`](docs/metrics.md) |
 | How do the teams use it? | [`docs/user-guide.md`](docs/user-guide.md) |

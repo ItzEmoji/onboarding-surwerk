@@ -84,7 +84,7 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 76 | Das Initialpasswort ist das Einzige, was die API nicht zeigen kann. | Es wird einmal einer Person gezeigt, die es übergibt. Ein Skript würde es in ein Protokoll oder eine Datei schreiben. |
 | 77 | Metriken zu Vorgängen und Tickets werden bei jeder Anfrage aus der Datenbank berechnet. | Sie stimmen auch nach einem Neustart, und kein Teil des Ablaufs muss ans Zählen denken. |
 | 78 | `/api/docs` verwendet Swagger UI, abgelegt im Repository, mit einer kleinen eigenen Erweiterung für das Token, die Rückfrage vor Änderungen und die Beispiele. | Swagger UI wird gepflegt, liest die bestehende Datei, braucht kein Internet und läuft mit der strengen Content Security Policy. Ohne JavaScript zeigt die Seite weiterhin die Liste aller Endpunkte. |
-| 79 | Das Test-Token von `/api/docs` ist ein gewöhnliches persönliches Token für eine Stunde, ohne `iban:read`. | Es folgt denselben Regeln und steht in denselben Listen wie jedes andere Token. Zum Ausprobieren braucht es keine ganze IBAN. |
+| 79 | Das Test-Token von `/api/docs` ist ein gewöhnliches persönliches Token für eine Stunde, ohne `iban:view`. | Es folgt denselben Regeln und steht in denselben Listen wie jedes andere Token. Zum Ausprobieren braucht es keine ganze IBAN. |
 | 80 | Erster Administrator, Abteilungen und Benutzer werden im Browser eingerichtet, nicht vom Installationsprogramm. | Formulare mit Prüfung, Vorschlägen und einem Weg zurück sind einfacher als Fragen in einer Konsole, und dieselbe Anleitung funktioniert auch nach dem MSI allein. |
 | 81 | Die Einrichtung bewahrt ihre Antworten als einen verschlüsselten Entwurf auf. Erst der letzte Schritt wendet sie an: zuerst `config.toml`, dann alles andere in einer Transaktion. | Ein Neustart verliert nichts, und eine abgebrochene Einrichtung hinterlässt nichts. Lässt sich die Datei nicht schreiben, wurde nichts geändert. |
 | 82 | Die Einrichtung ist nur vom Server aus erreichbar und verlangt einen Einmalcode aus einer geschützten Datei. Eine Markierung in der Datenbank schliesst sie endgültig. | Sonst könnte der erste Besucher im Netzwerk Administrator werden. Der Code beweist den Zugriff auf den Server ohne ein Passwort, das jemand vorher wählen müsste. |
@@ -97,6 +97,9 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 89 | Go erstellt das Webzertifikat, nicht PowerShell. | Windows PowerShell 5.1 kann keinen privaten Schlüssel als PEM-Datei schreiben. |
 | 90 | About ist ein natives `<dialog>`, das seinen Inhalt von der Seite `/about` nimmt. | Fokus und Escape übernimmt der Browser. Der Inhalt existiert einmal, und die Seite funktioniert ohne JavaScript. |
 | 91 | Die einzelnen Skripte in `powershell/setup` bleiben neben dem Installationsprogramm. | Wer jeden Schritt selbst machen oder verstehen will, kann weiterhin von Hand installieren. |
+| 92 | Eine Tabelle in `internal/model/permissions.go` definiert jede Berechtigung mit Stufe und Rollen. API, Administration, `openapi.json` und Dokumentation verwenden sie. | Eine zweite Liste würde früher oder später abweichen. Fehlt einem Endpunkt die Berechtigung, startet das Programm nicht. |
+| 93 | Gespeichert werden nur einzelne Berechtigungen. Lesen und Schreiben sind Kurzformen dafür. | Eine neue Aktion in einer späteren Version erweitert bestehende Tokens nicht still. |
+| 94 | Tokens aus Version 0.5 stellt das Programm beim ersten Start um, nicht SQL. | Die Zuordnung steht nur einmal, in Go, und ein Test prüft jede alte Berechtigung. |
 
 ## Möglichkeiten
 

@@ -285,6 +285,26 @@ func (r *apiRequest) userValues() (map[string]string, error) {
 	return plainValues(object)
 }
 
+// requireForUser checks the sensitive fields, which have permissions of their own.
+// The linked account counts as a role, because it opens the tickets of that person.
+func (r *apiRequest) requireForUser(values map[string]string) error {
+	for name := range values {
+		var err error
+		switch {
+		case name == "password" && values[name] != "":
+			err = r.require(model.SetPasswords)
+		case name == "active":
+			err = r.require(model.DeactivateUsers)
+		case name == "linked_to", strings.HasPrefix(name, "role_"):
+			err = r.require(model.ChangeRoles)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func roleNames() string {
 	var names []string
 	for _, role := range model.AssignableRoles {
@@ -296,6 +316,14 @@ func roleNames() string {
 func (r *apiRequest) createUser() error {
 	values, err := r.userValues()
 	if err != nil {
+		return err
+	}
+	for name, value := range values { // what a new user has anyway needs no permission of its own
+		if name == "active" && value == "true" || strings.HasPrefix(name, "role_") && value != "true" {
+			delete(values, name)
+		}
+	}
+	if err := r.requireForUser(values); err != nil {
 		return err
 	}
 	id, err := r.server.Admin.Create(r.Context(), r.admin(), userSection(), values)
@@ -312,6 +340,9 @@ func (r *apiRequest) changeUser() error {
 	}
 	values, err := r.userValues()
 	if err != nil {
+		return err
+	}
+	if err := r.requireForUser(values); err != nil {
 		return err
 	}
 	if err := r.server.Admin.Change(r.Context(), r.admin(), userSection(), id, values, version); err != nil {
@@ -428,7 +459,7 @@ func (r *apiRequest) changeSettings() error {
 	if err := r.server.Admin.ChangeSettings(r.Context(), r.admin(), group, values, version); err != nil {
 		return err
 	}
-	if !r.token.Allows(model.ReadSettings) {
+	if !r.may(permissionsOfSettings[group].view) {
 		return r.nothing()
 	}
 	return r.showSettings()
@@ -583,30 +614,11 @@ func (r *apiRequest) createToken(kind model.TokenKind) error {
 	return nil
 }
 
-func (r *apiRequest) createServiceToken() error {
-	if err := r.onlyAdministrators(); err != nil {
-		return err
-	}
-	return r.createToken(model.ServiceToken)
-}
-
-func (r *apiRequest) onlyAdministrators() error {
-	if !r.actor.Has(model.RoleAdmin) {
-		return forbidden(texts.AdminOnly)
-	}
-	return nil
-}
+func (r *apiRequest) createServiceToken() error { return r.createToken(model.ServiceToken) }
 
 func forbidden(text texts.Text) error { return apiProblem(tickets.Forbidden, text) }
 
-// createSCIMToken needs more than other tokens, because SCIM opens and closes accounts.
 func (r *apiRequest) createSCIMToken() error {
-	if err := r.onlyAdministrators(); err != nil {
-		return err
-	}
-	if !r.token.Allows(model.WriteUsers) {
-		return apiProblem(tickets.Forbidden, texts.TokenPermission.With(string(model.WriteUsers)))
-	}
 	owner := r.owner
 	owner.Name = r.actor.Name()
 	secret, err := r.server.Accounts.CreateSCIMToken(r.Context(), owner)
@@ -620,9 +632,6 @@ func (r *apiRequest) createSCIMToken() error {
 func (r *apiRequest) revokeToken() error {
 	id, err := r.id()
 	if err != nil {
-		return err
-	}
-	if err := r.onlyAdministrators(); err != nil {
 		return err
 	}
 	if err := r.server.Accounts.RevokeToken(r.Context(), r.admin(), id); err != nil {

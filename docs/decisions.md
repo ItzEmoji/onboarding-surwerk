@@ -82,7 +82,7 @@ Decisions with short reasons, the newest at the end. Later decisions can replace
 | 76 | The initial password is the one thing that the API cannot show. | It is shown once to a person who hands it over. A script would write it into a log or a file. |
 | 77 | Metrics about cases and tickets are calculated from the database at every request. | They are right after a restart, and no part of the process has to remember to count. |
 | 78 | `/api/docs` uses Swagger UI, stored in the repository, with a small plugin of our own for the token, the question before a change and the examples. | It is maintained, reads the existing file, needs no internet access and works with the strict Content Security Policy. Without JavaScript, the page still shows the list of all endpoints. |
-| 79 | The test token of `/api/docs` is an ordinary personal token for one hour, without `iban:read`. | It follows the same rules and appears in the same lists as every other token. Trying out the API needs no whole IBAN. |
+| 79 | The test token of `/api/docs` is an ordinary personal token for one hour, without `iban:view`. | It follows the same rules and appears in the same lists as every other token. Trying out the API needs no whole IBAN. |
 | 80 | The first administrator, departments and users are set up in the browser, not by the installer. | Forms with checks, suggestions and a way back are easier than questions in a console, and the same guide works after the MSI alone. |
 | 81 | The setup keeps its answers as one encrypted draft. Only the last step applies them: first `config.toml`, then everything else in one transaction. | A restart loses nothing, and an abandoned setup leaves nothing behind. If the file cannot be written, nothing was changed. |
 | 82 | The setup is reachable only from the server and needs a one-time code from a protected file. A marker in the database closes it for good. | Otherwise the first visitor in the network could become administrator. The code proves access to the server without a password that must be chosen before. |
@@ -95,6 +95,9 @@ Decisions with short reasons, the newest at the end. Later decisions can replace
 | 89 | Go creates the web certificate, not PowerShell. | Windows PowerShell 5.1 cannot write a private key as a PEM file. |
 | 90 | About is a native `<dialog>` that takes its content from the page `/about`. | The browser handles focus and Escape. The content exists once, and the page works without JavaScript. |
 | 91 | The single scripts in `powershell/setup` stay beside the installer. | Whoever wants to do or understand every step alone can still install by hand. |
+| 92 | One table in `internal/model/permissions.go` defines every permission, its level and its roles. The API, the pages of the administration, `openapi.json` and the documentation use it. | A second list would sooner or later disagree. The program does not start if an endpoint has no permission. |
+| 93 | Only single permissions are stored. Read and Write are short forms for them. | A new action in a later version does not silently extend tokens that exist already. |
+| 94 | Tokens from version 0.5 are converted at the first start, by the program and not by SQL. | The mapping stands once, in Go, and a test covers every old permission. |
 
 ## Possibilities
 

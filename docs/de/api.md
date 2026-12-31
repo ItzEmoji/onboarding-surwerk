@@ -12,7 +12,7 @@ Lesen können `/api/docs` alle. Wer angemeldet ist, kann dort auch Anfragen send
 3. Am Schluss **Test-Token widerrufen** wählen. Sonst endet es nach einer Stunde.
 
 Die Anfragen sind echt und ändern echte Daten. Vor jeder Anfrage, die nicht nur liest, fragt die Seite nach. Im Demo-Modus kann nichts
-kaputtgehen. Ein Test-Token hat die Rechte seines Besitzers, aber nicht `iban:read`. Nur die offene Seite kennt es: Nach dem Neuladen
+kaputtgehen. Ein Test-Token hat die Rechte seines Besitzers, aber nicht `iban:view`. Nur die offene Seite kennt es: Nach dem Neuladen
 braucht es ein neues. Wie jedes andere Token steht es unter **API-Tokens**.
 
 ## Jede Anfrage braucht ein Token
@@ -37,32 +37,16 @@ Die Liste zeigt die letzte Verwendung auf etwa eine Minute genau.
 
 ## Berechtigungen
 
-| Berechtigung | Erlaubt |
-|---|---|
-| `cases:create` | Eintritte und Austritte starten, die Felder dafür anzeigen |
-| `cases:read` | Vorgänge mit Verlauf, Kommentaren und Nachweis auflisten und anzeigen |
-| `cases:manage` | Vorgänge abbrechen, Zeitereignisse anzeigen und auslösen (Administration) |
-| `tickets:read` | Tickets auflisten und anzeigen |
-| `tickets:complete` | Tickets abschliessen, übernehmen, zurückgeben und zuweisen, fehlgeschlagene Schritte wiederholen |
-| `comments:write` | Alles kommentieren, was die Besitzerin oder der Besitzer sieht, eigene Kommentare ändern und löschen. Bei neuen persönlichen Tokens angekreuzt |
-| `iban:read` | Die ganze IBAN dort zeigen, wo die Oberfläche sie zeigt (nur für HR, Finanzen und Administration) |
-| `role-profiles:read` | Rollenprofile auflisten |
-| `profile:read`, `profile:write` | Eigenes Profil, Bild, Sitzungen und Passwort (persönliche Tokens) |
-| `tokens:write` | Tokens erstellen und widerrufen. Ein neues Token hat nie mehr Rechte, andere Netze oder eine längere Gültigkeit als das erstellende |
-| `master-data:read`, `master-data:write` | Abteilungen, Standorte, Kostenstellen, Rollenprofile, Geräte, Feiertage (Administration) |
-| `users:read`, `users:write` | Konten, Rollen, fremde Sitzungen, Suche im Verzeichnis, Liste der Tokens (Administration) |
-| `settings:read`, `settings:write` | Einstellungen, Vorschau, Verbindungstests (Administration) |
-| `operations:read`, `operations:write` | Änderungsprotokoll und Postausgang, nochmals senden, Beispieldaten (Administration) |
-| `metrics:read` | `GET /metrics` (Administration) |
+Eine Berechtigung besteht aus einer Ressource und einer Aktion, etwa `tickets:complete`. [`api-berechtigungen.md`](api-berechtigungen.md)
+listet alle mit ihren Endpunkten, ihrer Stufe (lesen, schreiben oder heikel) und den nötigen Rollen auf. Nur wählen, was das Skript
+braucht. Fehlt eine Berechtigung, lautet die Antwort `403` und nennt sie.
 
-Fehlt eine Berechtigung, lautet die Antwort `403` und nennt sie. Nur wählen, was das Skript braucht.
+Heikle Aktionen wählt man einzeln. Am mächtigsten ist `users:change-roles`: Wer sie hat, kann auch eine Administratorin erstellen.
 
-`users:write` und `tokens:write` sind mächtig: Wer Benutzer ändern kann, kann auch eine Administratorin erstellen.
+Ohne die passende Leseberechtigung, etwa `tickets:view`, ist die Antwort auf eine Änderung leer (`204`). Tokens aus
+Version 0.5 und früher wurden auf die heutigen Berechtigungen umgestellt und behalten genau ihre Rechte.
 
-Ohne die passende Leseberechtigung, etwa `tickets:read`, ist die Antwort auf eine Änderung leer (`204`). Tokens aus früheren
-Versionen mit `tickets:complete` können über `/api/v1/tickets/{ticketNumber}/comments` weiterhin kommentieren.
-
-Ein Dienst-Token erfährt nur mit `tickets:complete` oder `iban:read`, ob eine IBAN falsch ist, weil es dann auch für die Finanzen
+Ein Dienst-Token erfährt nur mit `tickets:complete` oder `iban:view`, ob eine IBAN falsch ist, weil es dann auch für die Finanzen
 arbeitet. Überall sonst sind IBANs maskiert. Geheimnisse wie das LDAP-Passwort lassen sich setzen, aber nie lesen, und ein
 Initialpasswort gibt die API nie aus.
 

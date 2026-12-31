@@ -38,7 +38,7 @@ func TestAPIDocs_TestTokenLivesOneHourWithTheRightsOfItsOwner(t *testing.T) {
 
 	stored := c.call("GET", "/api/v1/profile/tokens", nil, http.StatusOK)["tokens"].([]any)[0].(object)
 	permissions := stored["permissions"].([]any)
-	if slices.Contains(permissions, any(string(model.ReadIBAN))) || slices.Contains(permissions, any(string(model.ReadUsers))) {
+	if slices.Contains(permissions, any(string(model.ReadIBAN))) || slices.Contains(permissions, any(string(model.ListUsers))) {
 		t.Errorf("the test token has too many permissions: %v", permissions)
 	}
 

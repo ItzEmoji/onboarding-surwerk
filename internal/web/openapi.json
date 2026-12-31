@@ -3,7 +3,7 @@
   "info": {
     "title": "Surrwerk Tickets API",
     "version": "3",
-    "description": "REST API for onboarding and offboarding at Surrwerk AG. Everything that people can do in the web interface is also possible here, with the same rules. Every request needs an API token. People create personal tokens in the menu at the top right, administrators create service tokens in the administration. GET /healthz, outside the API, answers without a token whether the program is running. GET /metrics, also outside the API, needs a token with metrics:read.",
+    "description": "REST API for onboarding and offboarding at Surrwerk AG. Everything that people can do in the web interface is also possible here, with the same rules. Every request needs an API token. People create personal tokens in the menu at the top right, administrators create service tokens in the administration. GET /healthz, outside the API, answers without a token whether the program is running. GET /metrics, also outside the API, needs a token with metrics:view.",
     "license": {
       "name": "GNU General Public License v3.0",
       "url": "https://www.gnu.org/licenses/gpl-3.0.html"
@@ -20,6 +20,11 @@
   "paths": {
     "/api/v1/onboardings": {
       "post": {
+        "x-permission": {
+          "level": "write",
+          "name": "cases:create",
+          "resource": "cases"
+        },
         "operationId": "startOnboarding",
         "summary": "Start an onboarding",
         "description": "Complete master data also completes the first step. If something is missing, HR receives a ticket. If an onboarding is already running for this person and start date, the answer is 409 with its number.",
@@ -81,7 +86,6 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "x-permission": "cases:create",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -101,6 +105,11 @@
     },
     "/api/v1/offboardings": {
       "post": {
+        "x-permission": {
+          "level": "write",
+          "name": "cases:create",
+          "resource": "cases"
+        },
         "operationId": "startOffboarding",
         "summary": "Start an offboarding",
         "description": "The person is given with personnelNumber or login. If a case is already running for them, the answer is 409 with its number.",
@@ -159,7 +168,6 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "x-permission": "cases:create",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -179,6 +187,11 @@
     },
     "/api/v1/cases": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "cases:list",
+          "resource": "cases"
+        },
         "operationId": "listCases",
         "summary": "List cases",
         "x-powershell": "(Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/cases?type=onboarding&status=running').cases",
@@ -315,7 +328,6 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "x-permission": "cases:read",
         "description": "Newest first. search also finds names and numbers.",
         "tags": [
           "Cases"
@@ -324,6 +336,11 @@
     },
     "/api/v1/cases/{caseNumber}": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "cases:view",
+          "resource": "cases"
+        },
         "operationId": "showCase",
         "summary": "Show a case with its tickets, planned steps and history",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/cases/EIN-2026-0001'",
@@ -364,7 +381,6 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "x-permission": "cases:read",
         "description": "With its tickets, steps, waiting timers, comments and history.",
         "tags": [
           "Cases"
@@ -373,6 +389,11 @@
     },
     "/api/v1/tickets": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "tickets:list",
+          "resource": "tickets"
+        },
         "operationId": "listTickets",
         "summary": "List tickets",
         "description": "Without status, the list contains everything that is still to do. status=all also shows closed tickets.",
@@ -547,7 +568,6 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "x-permission": "tickets:read",
         "tags": [
           "Tickets"
         ]
@@ -555,6 +575,11 @@
     },
     "/api/v1/tickets/{ticketNumber}": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "tickets:view",
+          "resource": "tickets"
+        },
         "operationId": "showTicket",
         "summary": "Show a ticket with the fields that are needed to complete it",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/tickets/TICKETNUMBER'",
@@ -595,7 +620,6 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "x-permission": "tickets:read",
         "description": "With its instructions, fields and comments.",
         "tags": [
           "Tickets"
@@ -604,6 +628,11 @@
     },
     "/api/v1/tickets/{ticketNumber}/complete": {
       "post": {
+        "x-permission": {
+          "level": "sensitive",
+          "name": "tickets:complete",
+          "resource": "tickets"
+        },
         "operationId": "completeTicket",
         "summary": "Complete a ticket",
         "description": "fields contains the fields of the ticket. For a failed automatic step, a call without fields starts a new attempt.",
@@ -645,7 +674,7 @@
             }
           },
           "204": {
-            "description": "Success. The token does not have the permission tickets:read, so the answer is empty."
+            "description": "Success. The token does not have the permission tickets:view, so the answer is empty."
           },
           "400": {
             "$ref": "#/components/responses/Error"
@@ -675,7 +704,6 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "x-permission": "tickets:complete",
         "tags": [
           "Tickets"
         ]
@@ -683,6 +711,11 @@
     },
     "/api/v1/tickets/{ticketNumber}/comments": {
       "post": {
+        "x-permission": {
+          "level": "write",
+          "name": "comments:create",
+          "resource": "comments"
+        },
         "operationId": "commentTicket",
         "summary": "Add a comment",
         "x-powershell": "$body = @{ text = 'The laptop arrives on Monday.' } | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/tickets/TICKETNUMBER/comments' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
@@ -731,7 +764,7 @@
             }
           },
           "204": {
-            "description": "Success. The token does not have the permission tickets:read, so the answer is empty."
+            "description": "Success. The token does not have the permission tickets:view, so the answer is empty."
           },
           "400": {
             "$ref": "#/components/responses/Error"
@@ -761,16 +794,19 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "x-permission": "comments:write",
         "description": "The same as POST /api/v1/comments/add, but the answer is the whole ticket. Tokens from earlier versions can also use it with tickets:complete.",
         "tags": [
           "Tickets"
         ]
       },
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "comments:list",
+          "resource": "comments"
+        },
         "operationId": "listTicketComments",
         "summary": "List the comments on a ticket",
-        "x-permission": "tickets:read",
         "x-powershell": "(Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/tickets/TICKETNUMBER/comments').comments",
         "parameters": [
           {
@@ -902,10 +938,14 @@
     },
     "/api/v1/role-profiles": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "role-profiles:list",
+          "resource": "role-profiles"
+        },
         "operationId": "listRoleProfiles",
         "summary": "List role profiles",
-        "description": "Without active, the list contains only active profiles. master-data:read is also enough.",
-        "x-permission": "role-profiles:read",
+        "description": "Without active, the list contains only active profiles.",
         "x-powershell": "(Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/role-profiles').roleProfiles",
         "parameters": [
           {
@@ -1031,10 +1071,14 @@
         ]
       },
       "post": {
+        "x-permission": {
+          "level": "write",
+          "name": "role-profiles:create",
+          "resource": "role-profiles"
+        },
         "operationId": "createRoleProfile",
         "summary": "Create a role profile",
         "description": "Only for administrators.",
-        "x-permission": "master-data:write",
         "x-powershell": "$body = @{\n    name   = 'Logistics'\n    groups = @('GG_Office')\n    floors = @('Ground floor')\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/role-profiles' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "parameters": [
           {
@@ -1161,10 +1205,14 @@
     },
     "/api/v1/onboardings/fields": {
       "get": {
+        "x-permission": {
+          "level": "write",
+          "name": "cases:create",
+          "resource": "cases"
+        },
         "operationId": "onboardingFields",
         "summary": "Show the fields of an onboarding",
         "description": "The same fields as in the web form, with labels, choices and limits.",
-        "x-permission": "cases:create",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/onboardings/fields'",
         "responses": {
           "200": {
@@ -1209,9 +1257,13 @@
     },
     "/api/v1/offboardings/fields": {
       "get": {
+        "x-permission": {
+          "level": "write",
+          "name": "cases:create",
+          "resource": "cases"
+        },
         "operationId": "offboardingFields",
         "summary": "Show the fields of an offboarding",
-        "x-permission": "cases:create",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/offboardings/fields'",
         "responses": {
           "200": {
@@ -1257,10 +1309,14 @@
     },
     "/api/v1/cases/{caseNumber}/audit": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "audit-records:view",
+          "resource": "audit-records"
+        },
         "operationId": "showAuditRecord",
         "summary": "Export the audit record",
         "description": "The proof that all access was removed. It exists after a completed offboarding.",
-        "x-permission": "cases:read",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/cases/CASENUMBER/audit'",
         "parameters": [
           {
@@ -1307,10 +1363,14 @@
     },
     "/api/v1/cases/{caseNumber}/cancel": {
       "post": {
+        "x-permission": {
+          "level": "sensitive",
+          "name": "cases:cancel",
+          "resource": "cases"
+        },
         "operationId": "cancelCase",
         "summary": "Cancel a case for good",
         "description": "Closes the open tickets. Accounts and devices stay as they are. Only for administrators.",
-        "x-permission": "cases:manage",
         "x-powershell": "$body = @{\n    reason = 'Contract was not signed'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/cases/CASENUMBER/cancel' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "parameters": [
           {
@@ -1357,7 +1417,7 @@
             }
           },
           "204": {
-            "description": "Success. The token does not have the permission cases:read, so the answer is empty."
+            "description": "Success. The token does not have the permission cases:view, so the answer is empty."
           },
           "400": {
             "$ref": "#/components/responses/Error"
@@ -1394,9 +1454,13 @@
     },
     "/api/v1/cases/{caseNumber}/comments": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "comments:list-on-cases",
+          "resource": "comments"
+        },
         "operationId": "listCaseComments",
         "summary": "List the comments on a case",
-        "x-permission": "cases:read",
         "x-powershell": "(Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/cases/CASENUMBER/comments').comments",
         "parameters": [
           {
@@ -1526,9 +1590,13 @@
         ]
       },
       "post": {
+        "x-permission": {
+          "level": "write",
+          "name": "comments:create-on-cases",
+          "resource": "comments"
+        },
         "operationId": "commentCase",
         "summary": "Comment on a case",
-        "x-permission": "comments:write",
         "x-powershell": "$body = @{\n    text = 'The new employee starts one day later.'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/cases/CASENUMBER/comments' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "parameters": [
           {
@@ -1611,10 +1679,14 @@
     },
     "/api/v1/timers": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "timers:list",
+          "resource": "timers"
+        },
         "operationId": "listTimers",
         "summary": "List waiting timers",
         "description": "Steps that wait for a point in time, the next one first. Only for administrators.",
-        "x-permission": "cases:manage",
         "x-powershell": "(Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/timers').timers",
         "parameters": [
           {
@@ -1735,10 +1807,14 @@
     },
     "/api/v1/cases/{caseNumber}/timers/{id}/fire": {
       "post": {
+        "x-permission": {
+          "level": "sensitive",
+          "name": "timers:fire",
+          "resource": "timers"
+        },
         "operationId": "fireTimer",
         "summary": "Fire a timer now",
         "description": "Continues the process as if the point in time had come. Only for administrators.",
-        "x-permission": "cases:manage",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/cases/CASENUMBER/timers/7/fire'",
         "parameters": [
           {
@@ -1772,7 +1848,7 @@
             }
           },
           "204": {
-            "description": "Success. The token does not have the permission cases:read, so the answer is empty."
+            "description": "Success. The token does not have the permission cases:view, so the answer is empty."
           },
           "401": {
             "$ref": "#/components/responses/Error"
@@ -1803,10 +1879,14 @@
     },
     "/api/v1/tickets/{ticketNumber}/retry": {
       "post": {
+        "x-permission": {
+          "level": "sensitive",
+          "name": "tickets:retry",
+          "resource": "tickets"
+        },
         "operationId": "retryTicket",
         "summary": "Try a failed step again",
         "description": "For tickets with the status failed. The program repeats the automatic step.",
-        "x-permission": "tickets:complete",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/tickets/TICKETNUMBER/retry'",
         "parameters": [
           {
@@ -1831,7 +1911,7 @@
             }
           },
           "204": {
-            "description": "Success. The token does not have the permission tickets:read, so the answer is empty."
+            "description": "Success. The token does not have the permission tickets:view, so the answer is empty."
           },
           "401": {
             "$ref": "#/components/responses/Error"
@@ -1862,10 +1942,14 @@
     },
     "/api/v1/tickets/{ticketNumber}/take": {
       "post": {
+        "x-permission": {
+          "level": "write",
+          "name": "ticket-assignment:take",
+          "resource": "ticket-assignment"
+        },
         "operationId": "takeTicket",
         "summary": "Take a ticket",
         "description": "Assigns the ticket to the owner of the token. A service token stands for no person and gets 403.",
-        "x-permission": "tickets:complete",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/tickets/TICKETNUMBER/take'",
         "parameters": [
           {
@@ -1890,7 +1974,7 @@
             }
           },
           "204": {
-            "description": "Success. The token does not have the permission tickets:read, so the answer is empty."
+            "description": "Success. The token does not have the permission tickets:view, so the answer is empty."
           },
           "401": {
             "$ref": "#/components/responses/Error"
@@ -1921,9 +2005,13 @@
     },
     "/api/v1/tickets/{ticketNumber}/release": {
       "post": {
+        "x-permission": {
+          "level": "write",
+          "name": "ticket-assignment:release",
+          "resource": "ticket-assignment"
+        },
         "operationId": "releaseTicket",
         "summary": "Give a ticket back to the team",
-        "x-permission": "tickets:complete",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/tickets/TICKETNUMBER/release'",
         "parameters": [
           {
@@ -1948,7 +2036,7 @@
             }
           },
           "204": {
-            "description": "Success. The token does not have the permission tickets:read, so the answer is empty."
+            "description": "Success. The token does not have the permission tickets:view, so the answer is empty."
           },
           "401": {
             "$ref": "#/components/responses/Error"
@@ -1980,10 +2068,14 @@
     },
     "/api/v1/tickets/{ticketNumber}/assign": {
       "post": {
+        "x-permission": {
+          "level": "write",
+          "name": "ticket-assignment:assign",
+          "resource": "ticket-assignment"
+        },
         "operationId": "assignTicket",
         "summary": "Assign a ticket",
         "description": "The person must belong to the responsible team.",
-        "x-permission": "tickets:complete",
         "x-powershell": "$body = @{\n    username = 'reto.frei'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/tickets/TICKETNUMBER/assign' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "parameters": [
           {
@@ -2030,7 +2122,7 @@
             }
           },
           "204": {
-            "description": "Success. The token does not have the permission tickets:read, so the answer is empty."
+            "description": "Success. The token does not have the permission tickets:view, so the answer is empty."
           },
           "400": {
             "$ref": "#/components/responses/Error"
@@ -2067,10 +2159,14 @@
     },
     "/api/v1/comments/add": {
       "post": {
+        "x-permission": {
+          "level": "write",
+          "name": "comments:create",
+          "resource": "comments"
+        },
         "operationId": "addComment",
         "summary": "Comment on a ticket or a case",
         "description": "Give either ticket or case. The author is always the owner of the token.",
-        "x-permission": "comments:write",
         "x-powershell": "$body = @{\n    ticket = 'EIN-2027-0001-03'\n    text   = 'Laptop is ready for pickup.'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/comments/add' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "parameters": [
           {
@@ -2162,10 +2258,14 @@
     },
     "/api/v1/comments/{id}": {
       "patch": {
+        "x-permission": {
+          "level": "write",
+          "name": "comments:update",
+          "resource": "comments"
+        },
         "operationId": "editComment",
         "summary": "Change an own comment",
         "description": "The history of the case says that the comment was changed.",
-        "x-permission": "comments:write",
         "x-powershell": "$body = @{\n    text = 'Laptop is ready since Monday.'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Patch -Uri 'http://localhost:8080/api/v1/comments/7' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "parameters": [
           {
@@ -2232,10 +2332,14 @@
         ]
       },
       "delete": {
+        "x-permission": {
+          "level": "write",
+          "name": "comments:delete",
+          "resource": "comments"
+        },
         "operationId": "deleteComment",
         "summary": "Delete an own comment",
         "description": "The history of the case says that the comment was deleted.",
-        "x-permission": "comments:write",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Delete -Uri 'http://localhost:8080/api/v1/comments/7'",
         "parameters": [
           {
@@ -2278,10 +2382,14 @@
     },
     "/api/v1/profile": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "profile:view",
+          "resource": "profile"
+        },
         "operationId": "showProfile",
         "summary": "Show the own profile",
         "description": "The owner of the token. Only with a personal token.",
-        "x-permission": "profile:read",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/profile'",
         "responses": {
           "200": {
@@ -2312,10 +2420,14 @@
         ]
       },
       "patch": {
+        "x-permission": {
+          "level": "write",
+          "name": "profile:update",
+          "resource": "profile"
+        },
         "operationId": "changeProfile",
         "summary": "Change the own language",
         "description": "Name, email and roles belong to the administration or to the directory. Only with a personal token.",
-        "x-permission": "profile:write",
         "x-powershell": "$body = @{\n    language = 'en'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Patch -Uri 'http://localhost:8080/api/v1/profile' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "requestBody": {
           "required": true,
@@ -2352,7 +2464,7 @@
             }
           },
           "204": {
-            "description": "Success. The token does not have the permission profile:read, so the answer is empty."
+            "description": "Success. The token does not have the permission profile:view, so the answer is empty."
           },
           "400": {
             "$ref": "#/components/responses/Error"
@@ -2383,10 +2495,14 @@
     },
     "/api/v1/profile/picture": {
       "put": {
+        "x-permission": {
+          "level": "write",
+          "name": "profile:update",
+          "resource": "profile"
+        },
         "operationId": "changePicture",
         "summary": "Change the own profile picture",
         "description": "source is upload, gravatar or initials. An upload needs the JPEG or PNG file in Base64, at most 5 MB. The square is cut out with zoom (percent) and the position x and y (percent). Only with a personal token.",
-        "x-permission": "profile:write",
         "x-powershell": "$body = @{\n    source = 'initials'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Put -Uri 'http://localhost:8080/api/v1/profile/picture' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "requestBody": {
           "required": true,
@@ -2443,7 +2559,7 @@
             }
           },
           "204": {
-            "description": "Success. The token does not have the permission profile:read, so the answer is empty."
+            "description": "Success. The token does not have the permission profile:view, so the answer is empty."
           },
           "400": {
             "$ref": "#/components/responses/Error"
@@ -2477,10 +2593,14 @@
     },
     "/api/v1/pictures/{id}": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "profile:view-pictures",
+          "resource": "profile"
+        },
         "operationId": "showPicture",
         "summary": "Show a profile picture",
         "description": "The ID is the one of the user.",
-        "x-permission": "profile:read",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/pictures/7'",
         "parameters": [
           {
@@ -2528,10 +2648,14 @@
     },
     "/api/v1/profile/password": {
       "post": {
+        "x-permission": {
+          "level": "write",
+          "name": "profile:change-password",
+          "resource": "profile"
+        },
         "operationId": "changePassword",
         "summary": "Change the own password",
         "description": "Only for local accounts. The rules for passwords are in the settings group passwords. Wrong attempts are limited as at the sign-in. All sessions end. Only with a personal token.",
-        "x-permission": "profile:write",
         "x-powershell": "$body = @{\n    current = 'OLD PASSWORD'\n    new     = 'NEW PASSWORD'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/profile/password' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "requestBody": {
           "required": true,
@@ -2595,10 +2719,14 @@
     },
     "/api/v1/profile/sessions": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "sessions:list",
+          "resource": "sessions"
+        },
         "operationId": "listSessions",
         "summary": "List the own sessions",
         "description": "Browsers in which the owner is signed in. Only with a personal token.",
-        "x-permission": "profile:read",
         "x-powershell": "(Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/profile/sessions').sessions",
         "parameters": [
           {
@@ -2731,10 +2859,14 @@
         ]
       },
       "delete": {
+        "x-permission": {
+          "level": "write",
+          "name": "sessions:end-own",
+          "resource": "sessions"
+        },
         "operationId": "endOwnSessions",
         "summary": "Sign out in all browsers",
         "description": "Tokens stay valid. Only with a personal token.",
-        "x-permission": "profile:write",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Delete -Uri 'http://localhost:8080/api/v1/profile/sessions'",
         "responses": {
           "204": {
@@ -2763,9 +2895,13 @@
     },
     "/api/v1/profile/tokens": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "tokens:list",
+          "resource": "tokens"
+        },
         "operationId": "listOwnTokens",
         "summary": "List the own tokens",
-        "x-permission": "profile:read",
         "x-powershell": "(Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/profile/tokens').tokens",
         "parameters": [
           {
@@ -2901,11 +3037,15 @@
         ]
       },
       "post": {
+        "x-permission": {
+          "level": "write",
+          "name": "tokens:create",
+          "resource": "tokens"
+        },
         "operationId": "createOwnToken",
         "summary": "Create a personal token",
         "description": "The new token cannot have more permissions, other networks or a longer life than the token that creates it. Only with a personal token.",
-        "x-permission": "tokens:write",
-        "x-powershell": "$body = @{\n    name        = 'Reporting'\n    permissions = @('cases:read')\n    days        = 30\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/profile/tokens' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
+        "x-powershell": "$body = @{\n    name        = 'Reporting'\n    permissions = @('cases:list')\n    days        = 30\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/profile/tokens' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -2938,28 +3078,8 @@
                     "type": "array",
                     "items": {
                       "type": "string",
-                      "enum": [
-                        "cases:create",
-                        "cases:read",
-                        "cases:manage",
-                        "tickets:read",
-                        "tickets:complete",
-                        "comments:write",
-                        "iban:read",
-                        "role-profiles:read",
-                        "profile:read",
-                        "profile:write",
-                        "tokens:write",
-                        "master-data:read",
-                        "master-data:write",
-                        "users:read",
-                        "users:write",
-                        "settings:read",
-                        "settings:write",
-                        "operations:read",
-                        "operations:write",
-                        "metrics:read"
-                      ]
+                      "pattern": "^[a-z-]+:[a-z-]+$",
+                      "example": "cases:list"
                     },
                     "minItems": 1
                   },
@@ -2981,7 +3101,7 @@
               "example": {
                 "name": "Reporting",
                 "permissions": [
-                  "cases:read"
+                  "cases:list"
                 ],
                 "days": 30
               }
@@ -3031,9 +3151,13 @@
     },
     "/api/v1/profile/tokens/{id}": {
       "delete": {
+        "x-permission": {
+          "level": "write",
+          "name": "tokens:revoke",
+          "resource": "tokens"
+        },
         "operationId": "revokeOwnToken",
         "summary": "Revoke an own token",
-        "x-permission": "tokens:write",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Delete -Uri 'http://localhost:8080/api/v1/profile/tokens/7'",
         "parameters": [
           {
@@ -3077,10 +3201,14 @@
     },
     "/api/v1/users": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "users:list",
+          "resource": "users"
+        },
         "operationId": "listUsers",
         "summary": "List users",
         "description": "All accounts, also inactive ones. Only for administrators.",
-        "x-permission": "users:read",
         "x-powershell": "(Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/users').users",
         "parameters": [
           {
@@ -3244,10 +3372,14 @@
         ]
       },
       "post": {
+        "x-permission": {
+          "level": "write",
+          "name": "users:create",
+          "resource": "users"
+        },
         "operationId": "createUser",
         "summary": "Create a user",
         "description": "type is local or domain. A domain account must exist in the directory and gets no password here. SSO accounts are created at the first sign-in or by SCIM. Only for administrators.",
-        "x-permission": "users:write",
         "x-powershell": "$body = @{\n    type     = 'domain'\n    name     = 'Nina Roth'\n    username = 'nina.roth'\n    roles    = @('it')\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/users' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "parameters": [
           {
@@ -3381,9 +3513,13 @@
     },
     "/api/v1/users/{id}": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "users:view",
+          "resource": "users"
+        },
         "operationId": "showUser",
         "summary": "Show a user",
-        "x-permission": "users:read",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/users/7'",
         "parameters": [
           {
@@ -3437,10 +3573,14 @@
         ]
       },
       "patch": {
+        "x-permission": {
+          "level": "write",
+          "name": "users:update",
+          "resource": "users"
+        },
         "operationId": "changeUser",
         "summary": "Change a user",
         "description": "Send only what changes. roles replaces the whole list. active: false closes the account and ends its sessions. The last local administrator cannot be closed. Only for administrators.",
-        "x-permission": "users:write",
         "x-powershell": "$null = Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/users/7' -ResponseHeadersVariable headers\n\n$body = @{\n    roles = @('it', 'facility')\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Patch -Uri 'http://localhost:8080/api/v1/users/7' `\n    -Headers @{ 'If-Match' = \"$($headers.ETag)\" } `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "parameters": [
           {
@@ -3577,9 +3717,13 @@
     },
     "/api/v1/users/{id}/sessions": {
       "delete": {
+        "x-permission": {
+          "level": "write",
+          "name": "sessions:end",
+          "resource": "sessions"
+        },
         "operationId": "endUserSessions",
         "summary": "End the sessions of a user",
-        "x-permission": "users:write",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Delete -Uri 'http://localhost:8080/api/v1/users/7/sessions'",
         "parameters": [
           {
@@ -3623,10 +3767,14 @@
     },
     "/api/v1/users/{id}/picture": {
       "delete": {
+        "x-permission": {
+          "level": "write",
+          "name": "users:remove-picture",
+          "resource": "users"
+        },
         "operationId": "removeUserPicture",
         "summary": "Remove the picture of a user",
         "description": "The initials are shown instead.",
-        "x-permission": "users:write",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Delete -Uri 'http://localhost:8080/api/v1/users/7/picture'",
         "parameters": [
           {
@@ -3669,10 +3817,14 @@
     },
     "/api/v1/directory": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "users:search-directory",
+          "resource": "users"
+        },
         "operationId": "searchDirectory",
         "summary": "Search the directory",
         "description": "People or groups in Active Directory, for creating domain accounts and role profiles. Only for administrators.",
-        "x-permission": "users:read",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/directory?search=frei'",
         "parameters": [
           {
@@ -3762,9 +3914,13 @@
     },
     "/api/v1/settings": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "settings:list",
+          "resource": "settings"
+        },
         "operationId": "listSettings",
         "summary": "List the groups of settings",
-        "x-permission": "settings:read",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/settings'",
         "responses": {
           "200": {
@@ -3810,10 +3966,66 @@
     },
     "/api/v1/settings/{group}": {
       "get": {
+        "x-permission-by-group": {
+          "access": {
+            "level": "read",
+            "name": "sign-in-settings:view",
+            "resource": "sign-in-settings"
+          },
+          "api": {
+            "level": "read",
+            "name": "settings:view",
+            "resource": "settings"
+          },
+          "database": {
+            "level": "read",
+            "name": "settings:view",
+            "resource": "settings"
+          },
+          "language": {
+            "level": "read",
+            "name": "settings:view",
+            "resource": "settings"
+          },
+          "ldap": {
+            "level": "read",
+            "name": "sign-in-settings:view",
+            "resource": "sign-in-settings"
+          },
+          "mail": {
+            "level": "read",
+            "name": "notifications:view-settings",
+            "resource": "notifications"
+          },
+          "passwords": {
+            "level": "read",
+            "name": "sign-in-settings:view",
+            "resource": "sign-in-settings"
+          },
+          "pictures": {
+            "level": "read",
+            "name": "settings:view",
+            "resource": "settings"
+          },
+          "process": {
+            "level": "read",
+            "name": "process-settings:view",
+            "resource": "process-settings"
+          },
+          "scim": {
+            "level": "read",
+            "name": "sign-in-settings:view",
+            "resource": "sign-in-settings"
+          },
+          "sso": {
+            "level": "read",
+            "name": "sign-in-settings:view",
+            "resource": "sign-in-settings"
+          }
+        },
         "operationId": "showSettings",
         "summary": "Show a group of settings",
         "description": "Secrets are never shown, only whether they are set. Only for administrators.",
-        "x-permission": "settings:read",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/settings/process'",
         "parameters": [
           {
@@ -3879,10 +4091,66 @@
         ]
       },
       "patch": {
+        "x-permission-by-group": {
+          "access": {
+            "level": "sensitive",
+            "name": "sign-in-settings:change",
+            "resource": "sign-in-settings"
+          },
+          "api": {
+            "level": "write",
+            "name": "settings:update",
+            "resource": "settings"
+          },
+          "database": {
+            "level": "sensitive",
+            "name": "settings:change-database",
+            "resource": "settings"
+          },
+          "language": {
+            "level": "write",
+            "name": "settings:update",
+            "resource": "settings"
+          },
+          "ldap": {
+            "level": "sensitive",
+            "name": "sign-in-settings:change",
+            "resource": "sign-in-settings"
+          },
+          "mail": {
+            "level": "write",
+            "name": "notifications:update-settings",
+            "resource": "notifications"
+          },
+          "passwords": {
+            "level": "sensitive",
+            "name": "sign-in-settings:change",
+            "resource": "sign-in-settings"
+          },
+          "pictures": {
+            "level": "write",
+            "name": "settings:update",
+            "resource": "settings"
+          },
+          "process": {
+            "level": "write",
+            "name": "process-settings:update",
+            "resource": "process-settings"
+          },
+          "scim": {
+            "level": "sensitive",
+            "name": "sign-in-settings:change",
+            "resource": "sign-in-settings"
+          },
+          "sso": {
+            "level": "sensitive",
+            "name": "sign-in-settings:change",
+            "resource": "sign-in-settings"
+          }
+        },
         "operationId": "changeSettings",
         "summary": "Change settings",
         "description": "The groups passwords and database are in config.toml: the program makes a backup and changes only these lines. Changes of database need a restart. Only for administrators.",
-        "x-permission": "settings:write",
         "x-powershell": "$null = Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/settings/process' -ResponseHeadersVariable headers\n\n$body = @{\n    'process.reminder_days' = '2'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Patch -Uri 'http://localhost:8080/api/v1/settings/process' `\n    -Headers @{ 'If-Match' = \"$($headers.ETag)\" } `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "parameters": [
           {
@@ -3970,7 +4238,7 @@
             }
           },
           "204": {
-            "description": "Success. The token does not have the permission settings:read, so the answer is empty."
+            "description": "Success. The token does not have the permission to see these settings, so the answer is empty."
           },
           "400": {
             "$ref": "#/components/responses/Error"
@@ -4013,10 +4281,66 @@
     },
     "/api/v1/settings/{group}/preview": {
       "post": {
+        "x-permission-by-group": {
+          "access": {
+            "level": "write",
+            "name": "sign-in-settings:test",
+            "resource": "sign-in-settings"
+          },
+          "api": {
+            "level": "write",
+            "name": "settings:preview",
+            "resource": "settings"
+          },
+          "database": {
+            "level": "write",
+            "name": "settings:preview",
+            "resource": "settings"
+          },
+          "language": {
+            "level": "write",
+            "name": "settings:preview",
+            "resource": "settings"
+          },
+          "ldap": {
+            "level": "write",
+            "name": "sign-in-settings:test",
+            "resource": "sign-in-settings"
+          },
+          "mail": {
+            "level": "write",
+            "name": "notifications:test",
+            "resource": "notifications"
+          },
+          "passwords": {
+            "level": "write",
+            "name": "sign-in-settings:test",
+            "resource": "sign-in-settings"
+          },
+          "pictures": {
+            "level": "write",
+            "name": "settings:preview",
+            "resource": "settings"
+          },
+          "process": {
+            "level": "write",
+            "name": "process-settings:preview",
+            "resource": "process-settings"
+          },
+          "scim": {
+            "level": "write",
+            "name": "sign-in-settings:test",
+            "resource": "sign-in-settings"
+          },
+          "sso": {
+            "level": "write",
+            "name": "sign-in-settings:test",
+            "resource": "sign-in-settings"
+          }
+        },
         "operationId": "previewSettings",
         "summary": "Show a change as a diff",
         "description": "Checks the change like PATCH, but saves nothing. Secrets are hidden. Only for administrators.",
-        "x-permission": "settings:write",
         "x-powershell": "$body = @{\n    'process.reminder_days' = '2'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/settings/process/preview' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "parameters": [
           {
@@ -4131,10 +4455,66 @@
     },
     "/api/v1/settings/{group}/test": {
       "post": {
+        "x-permission-by-group": {
+          "access": {
+            "level": "write",
+            "name": "sign-in-settings:test",
+            "resource": "sign-in-settings"
+          },
+          "api": {
+            "level": "write",
+            "name": "settings:preview",
+            "resource": "settings"
+          },
+          "database": {
+            "level": "write",
+            "name": "settings:preview",
+            "resource": "settings"
+          },
+          "language": {
+            "level": "write",
+            "name": "settings:preview",
+            "resource": "settings"
+          },
+          "ldap": {
+            "level": "write",
+            "name": "sign-in-settings:test",
+            "resource": "sign-in-settings"
+          },
+          "mail": {
+            "level": "write",
+            "name": "notifications:test",
+            "resource": "notifications"
+          },
+          "passwords": {
+            "level": "write",
+            "name": "sign-in-settings:test",
+            "resource": "sign-in-settings"
+          },
+          "pictures": {
+            "level": "write",
+            "name": "settings:preview",
+            "resource": "settings"
+          },
+          "process": {
+            "level": "write",
+            "name": "process-settings:preview",
+            "resource": "process-settings"
+          },
+          "scim": {
+            "level": "write",
+            "name": "sign-in-settings:test",
+            "resource": "sign-in-settings"
+          },
+          "sso": {
+            "level": "write",
+            "name": "sign-in-settings:test",
+            "resource": "sign-in-settings"
+          }
+        },
         "operationId": "testSettings",
         "summary": "Test a stored connection",
         "description": "For the groups ldap, sso, mail and database. mail needs a recipient and sends a message. A failed test is no error: the answer has ok = false and the reason. Only for administrators.",
-        "x-permission": "settings:write",
         "x-powershell": "$body = @{\n    to = 'admin@example.com'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/settings/mail/test' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "parameters": [
           {
@@ -4239,9 +4619,13 @@
     },
     "/api/v1/tokens": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "tokens:list-all",
+          "resource": "tokens"
+        },
         "operationId": "listTokens",
         "summary": "List all tokens",
-        "x-permission": "users:read",
         "x-powershell": "(Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/tokens').tokens",
         "parameters": [
           {
@@ -4377,11 +4761,15 @@
         ]
       },
       "post": {
+        "x-permission": {
+          "level": "sensitive",
+          "name": "tokens:manage-others",
+          "resource": "tokens"
+        },
         "operationId": "createServiceToken",
         "summary": "Create a service token",
         "description": "The new token cannot have more permissions, other networks or a longer life than the token that creates it. Only for administrators.",
-        "x-permission": "tokens:write",
-        "x-powershell": "$body = @{\n    name        = 'HR export'\n    permissions = @('cases:read')\n    allowedFrom = @('192.0.2.10')\n    days        = 90\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/tokens' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
+        "x-powershell": "$body = @{\n    name        = 'HR export'\n    permissions = @('cases:list')\n    allowedFrom = @('192.0.2.10')\n    days        = 90\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/tokens' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -4414,28 +4802,8 @@
                     "type": "array",
                     "items": {
                       "type": "string",
-                      "enum": [
-                        "cases:create",
-                        "cases:read",
-                        "cases:manage",
-                        "tickets:read",
-                        "tickets:complete",
-                        "comments:write",
-                        "iban:read",
-                        "role-profiles:read",
-                        "profile:read",
-                        "profile:write",
-                        "tokens:write",
-                        "master-data:read",
-                        "master-data:write",
-                        "users:read",
-                        "users:write",
-                        "settings:read",
-                        "settings:write",
-                        "operations:read",
-                        "operations:write",
-                        "metrics:read"
-                      ]
+                      "pattern": "^[a-z-]+:[a-z-]+$",
+                      "example": "cases:list"
                     },
                     "minItems": 1
                   },
@@ -4460,7 +4828,7 @@
               "example": {
                 "name": "HR export",
                 "permissions": [
-                  "cases:read"
+                  "cases:list"
                 ],
                 "allowedFrom": [
                   "192.0.2.10"
@@ -4513,10 +4881,14 @@
     },
     "/api/v1/tokens/{id}": {
       "delete": {
+        "x-permission": {
+          "level": "sensitive",
+          "name": "tokens:manage-others",
+          "resource": "tokens"
+        },
         "operationId": "revokeToken",
         "summary": "Revoke any token",
         "description": "Only for administrators.",
-        "x-permission": "tokens:write",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Delete -Uri 'http://localhost:8080/api/v1/tokens/7'",
         "parameters": [
           {
@@ -4559,10 +4931,14 @@
     },
     "/api/v1/tokens/scim": {
       "post": {
+        "x-permission": {
+          "level": "sensitive",
+          "name": "tokens:create-scim",
+          "resource": "tokens"
+        },
         "operationId": "createSCIMToken",
         "summary": "Create the token for SCIM",
-        "description": "It is only for the SCIM server and works nowhere else in the API. The permission users:write is also required. Only for administrators.",
-        "x-permission": "tokens:write",
+        "description": "It is only for the SCIM server and works nowhere else in the API. Only for administrators.",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/tokens/scim'",
         "parameters": [
           {
@@ -4625,10 +5001,14 @@
     },
     "/api/v1/log": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "audit-log:list",
+          "resource": "audit-log"
+        },
         "operationId": "showLog",
         "summary": "Read the audit log",
         "description": "The newest 500 entries that match search, the newest first. Only for administrators.",
-        "x-permission": "operations:read",
         "x-powershell": "(Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/log').entries",
         "parameters": [
           {
@@ -4760,9 +5140,13 @@
     },
     "/api/v1/outbox": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "notifications:list-outbox",
+          "resource": "notifications"
+        },
         "operationId": "listOutbox",
         "summary": "List messages in the outbox",
-        "x-permission": "operations:read",
         "x-powershell": "(Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/outbox').messages",
         "parameters": [
           {
@@ -4894,10 +5278,14 @@
     },
     "/api/v1/outbox/{id}/send": {
       "post": {
+        "x-permission": {
+          "level": "write",
+          "name": "notifications:send",
+          "resource": "notifications"
+        },
         "operationId": "resendMessage",
         "summary": "Send a message again",
         "description": "Only for administrators.",
-        "x-permission": "operations:write",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/outbox/7/send'",
         "parameters": [
           {
@@ -4943,10 +5331,14 @@
     },
     "/api/v1/demo/load": {
       "post": {
+        "x-permission": {
+          "level": "sensitive",
+          "name": "settings:load-samples",
+          "resource": "settings"
+        },
         "operationId": "loadDemo",
         "summary": "Load sample data",
         "description": "Only into an empty installation. Only for administrators.",
-        "x-permission": "operations:write",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/demo/load'",
         "responses": {
           "204": {
@@ -4978,10 +5370,14 @@
     },
     "/api/v1/status": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "status:view",
+          "resource": "status"
+        },
         "operationId": "showStatus",
         "summary": "Show version and state",
         "description": "Every valid token may read this. An answer means that the program and its database work. GET /healthz outside the API answers without a token.",
-        "x-permission": "",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/status'",
         "responses": {
           "200": {
@@ -5014,10 +5410,14 @@
     },
     "/api/v1/departments": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "departments:list",
+          "resource": "departments"
+        },
         "operationId": "listDepartments",
         "summary": "List departments",
         "description": "Only for administrators.",
-        "x-permission": "master-data:read",
         "x-powershell": "(Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/departments').departments",
         "parameters": [
           {
@@ -5143,10 +5543,14 @@
         ]
       },
       "post": {
+        "x-permission": {
+          "level": "write",
+          "name": "departments:create",
+          "resource": "departments"
+        },
         "operationId": "createDepartment",
         "summary": "Create a department",
         "description": "Only for administrators.",
-        "x-permission": "master-data:write",
         "x-powershell": "$body = @{\n    name = 'Logistics'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/departments' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "parameters": [
           {
@@ -5241,9 +5645,13 @@
     },
     "/api/v1/departments/{id}": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "departments:view",
+          "resource": "departments"
+        },
         "operationId": "showDepartment",
         "summary": "Show a department",
-        "x-permission": "master-data:read",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/departments/7'",
         "parameters": [
           {
@@ -5297,10 +5705,14 @@
         ]
       },
       "patch": {
+        "x-permission": {
+          "level": "write",
+          "name": "departments:update",
+          "resource": "departments"
+        },
         "operationId": "changeDepartment",
         "summary": "Change a department",
         "description": "Send only what changes. Entries are not deleted but set to inactive, because old cases refer to them. Only for administrators.",
-        "x-permission": "master-data:write",
         "x-powershell": "$null = Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/departments/7' -ResponseHeadersVariable headers\n\n$body = @{\n    name = 'Logistics'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Patch -Uri 'http://localhost:8080/api/v1/departments/7' `\n    -Headers @{ 'If-Match' = \"$($headers.ETag)\" } `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "parameters": [
           {
@@ -5409,10 +5821,14 @@
     },
     "/api/v1/locations": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "locations:list",
+          "resource": "locations"
+        },
         "operationId": "listLocations",
         "summary": "List locations",
         "description": "Only for administrators.",
-        "x-permission": "master-data:read",
         "x-powershell": "(Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/locations').locations",
         "parameters": [
           {
@@ -5529,10 +5945,14 @@
         ]
       },
       "post": {
+        "x-permission": {
+          "level": "write",
+          "name": "locations:create",
+          "resource": "locations"
+        },
         "operationId": "createLocation",
         "summary": "Create a location",
         "description": "Only for administrators.",
-        "x-permission": "master-data:write",
         "x-powershell": "$body = @{\n    name = 'Bern'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/locations' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "parameters": [
           {
@@ -5623,9 +6043,13 @@
     },
     "/api/v1/locations/{id}": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "locations:view",
+          "resource": "locations"
+        },
         "operationId": "showLocation",
         "summary": "Show a location",
-        "x-permission": "master-data:read",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/locations/7'",
         "parameters": [
           {
@@ -5679,10 +6103,14 @@
         ]
       },
       "patch": {
+        "x-permission": {
+          "level": "write",
+          "name": "locations:update",
+          "resource": "locations"
+        },
         "operationId": "changeLocation",
         "summary": "Change a location",
         "description": "Send only what changes. Entries are not deleted but set to inactive, because old cases refer to them. Only for administrators.",
-        "x-permission": "master-data:write",
         "x-powershell": "$null = Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/locations/7' -ResponseHeadersVariable headers\n\n$body = @{\n    name = 'Bern'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Patch -Uri 'http://localhost:8080/api/v1/locations/7' `\n    -Headers @{ 'If-Match' = \"$($headers.ETag)\" } `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "parameters": [
           {
@@ -5787,10 +6215,14 @@
     },
     "/api/v1/cost-centres": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "cost-centres:list",
+          "resource": "cost-centres"
+        },
         "operationId": "listCostCentres",
         "summary": "List cost centres",
         "description": "Only for administrators.",
-        "x-permission": "master-data:read",
         "x-powershell": "(Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/cost-centres').costCentres",
         "parameters": [
           {
@@ -5909,10 +6341,14 @@
         ]
       },
       "post": {
+        "x-permission": {
+          "level": "write",
+          "name": "cost-centres:create",
+          "resource": "cost-centres"
+        },
         "operationId": "createCostCentre",
         "summary": "Create a cost centre",
         "description": "Only for administrators.",
-        "x-permission": "master-data:write",
         "x-powershell": "$body = @{\n    number = '4200'\n    name   = 'Logistics'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/cost-centres' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "parameters": [
           {
@@ -6009,9 +6445,13 @@
     },
     "/api/v1/cost-centres/{id}": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "cost-centres:view",
+          "resource": "cost-centres"
+        },
         "operationId": "showCostCentre",
         "summary": "Show a cost centre",
-        "x-permission": "master-data:read",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/cost-centres/7'",
         "parameters": [
           {
@@ -6065,10 +6505,14 @@
         ]
       },
       "patch": {
+        "x-permission": {
+          "level": "write",
+          "name": "cost-centres:update",
+          "resource": "cost-centres"
+        },
         "operationId": "changeCostCentre",
         "summary": "Change a cost centre",
         "description": "Send only what changes. Entries are not deleted but set to inactive, because old cases refer to them. Only for administrators.",
-        "x-permission": "master-data:write",
         "x-powershell": "$null = Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/cost-centres/7' -ResponseHeadersVariable headers\n\n$body = @{\n    name = 'Logistics'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Patch -Uri 'http://localhost:8080/api/v1/cost-centres/7' `\n    -Headers @{ 'If-Match' = \"$($headers.ETag)\" } `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "parameters": [
           {
@@ -6177,9 +6621,13 @@
     },
     "/api/v1/role-profiles/{id}": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "role-profiles:view",
+          "resource": "role-profiles"
+        },
         "operationId": "showRoleProfile",
         "summary": "Show a role profile",
-        "x-permission": "master-data:read",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/role-profiles/7'",
         "parameters": [
           {
@@ -6233,10 +6681,14 @@
         ]
       },
       "patch": {
+        "x-permission": {
+          "level": "write",
+          "name": "role-profiles:update",
+          "resource": "role-profiles"
+        },
         "operationId": "changeRoleProfile",
         "summary": "Change a role profile",
         "description": "Send only what changes. Entries are not deleted but set to inactive, because old cases refer to them. Only for administrators.",
-        "x-permission": "master-data:write",
         "x-powershell": "$null = Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/role-profiles/7' -ResponseHeadersVariable headers\n\n$body = @{\n    name = 'Logistics'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Patch -Uri 'http://localhost:8080/api/v1/role-profiles/7' `\n    -Headers @{ 'If-Match' = \"$($headers.ETag)\" } `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "parameters": [
           {
@@ -6371,10 +6823,14 @@
     },
     "/api/v1/devices": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "devices:list",
+          "resource": "devices"
+        },
         "operationId": "listDevices",
         "summary": "List devices",
         "description": "Only for administrators.",
-        "x-permission": "master-data:read",
         "x-powershell": "(Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/devices').devices",
         "parameters": [
           {
@@ -6516,10 +6972,14 @@
         ]
       },
       "post": {
+        "x-permission": {
+          "level": "write",
+          "name": "devices:create",
+          "resource": "devices"
+        },
         "operationId": "createDevice",
         "summary": "Create a device",
         "description": "Only for administrators.",
-        "x-permission": "master-data:write",
         "x-powershell": "$body = @{\n    kind   = 'laptop'\n    model  = 'ThinkPad T14'\n    serial = 'PF4X9K21'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/devices' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "parameters": [
           {
@@ -6630,9 +7090,13 @@
     },
     "/api/v1/devices/{id}": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "devices:view",
+          "resource": "devices"
+        },
         "operationId": "showDevice",
         "summary": "Show a device",
-        "x-permission": "master-data:read",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/devices/7'",
         "parameters": [
           {
@@ -6686,10 +7150,14 @@
         ]
       },
       "patch": {
+        "x-permission": {
+          "level": "write",
+          "name": "devices:update",
+          "resource": "devices"
+        },
         "operationId": "changeDevice",
         "summary": "Change a device",
         "description": "Send only what changes. Only for administrators.",
-        "x-permission": "master-data:write",
         "x-powershell": "$null = Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/devices/7' -ResponseHeadersVariable headers\n\n$body = @{\n    model = 'ThinkPad T14'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Patch -Uri 'http://localhost:8080/api/v1/devices/7' `\n    -Headers @{ 'If-Match' = \"$($headers.ETag)\" } `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "parameters": [
           {
@@ -6810,10 +7278,14 @@
     },
     "/api/v1/holidays": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "holidays:list",
+          "resource": "holidays"
+        },
         "operationId": "listHolidays",
         "summary": "List holidays",
         "description": "Only for administrators.",
-        "x-permission": "master-data:read",
         "x-powershell": "(Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/holidays').holidays",
         "parameters": [
           {
@@ -6923,10 +7395,14 @@
         ]
       },
       "post": {
+        "x-permission": {
+          "level": "write",
+          "name": "holidays:create",
+          "resource": "holidays"
+        },
         "operationId": "createHoliday",
         "summary": "Create a holiday",
         "description": "Only for administrators.",
-        "x-permission": "master-data:write",
         "x-powershell": "$body = @{\n    day  = '2027-08-01'\n    name = 'National day'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/holidays' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "parameters": [
           {
@@ -7019,9 +7495,13 @@
     },
     "/api/v1/holidays/{id}": {
       "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "holidays:view",
+          "resource": "holidays"
+        },
         "operationId": "showHoliday",
         "summary": "Show a holiday",
-        "x-permission": "master-data:read",
         "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/holidays/7'",
         "parameters": [
           {
@@ -7075,10 +7555,14 @@
         ]
       },
       "patch": {
+        "x-permission": {
+          "level": "write",
+          "name": "holidays:update",
+          "resource": "holidays"
+        },
         "operationId": "changeHoliday",
         "summary": "Change a holiday",
         "description": "Send only what changes. Only for administrators.",
-        "x-permission": "master-data:write",
         "x-powershell": "$null = Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/holidays/7' -ResponseHeadersVariable headers\n\n$body = @{\n    name = 'National day'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Patch -Uri 'http://localhost:8080/api/v1/holidays/7' `\n    -Headers @{ 'If-Match' = \"$($headers.ETag)\" } `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "parameters": [
           {
@@ -7181,10 +7665,14 @@
         ]
       },
       "delete": {
+        "x-permission": {
+          "level": "write",
+          "name": "holidays:delete",
+          "resource": "holidays"
+        },
         "operationId": "deleteHoliday",
         "summary": "Delete a holiday",
         "description": "Only for administrators.",
-        "x-permission": "master-data:write",
         "x-powershell": "$null = Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/holidays/7' -ResponseHeadersVariable headers\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Delete -Uri 'http://localhost:8080/api/v1/holidays/7' `\n    -Headers @{ 'If-Match' = \"$($headers.ETag)\" }",
         "parameters": [
           {
@@ -7613,7 +8101,8 @@
           "timers",
           "history",
           "audit",
-          "comments"
+          "comments",
+          "withheld"
         ],
         "properties": {
           "caseNumber": {
@@ -7785,6 +8274,13 @@
               "$ref": "#/components/schemas/PostedComment"
             },
             "description": "Comments on the case itself"
+          },
+          "withheld": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Parts that are empty because the token may not read them: steps, history, comments, audit"
           }
         }
       },
@@ -7892,7 +8388,8 @@
           "fields",
           "comments",
           "canComplete",
-          "initialPasswordWaiting"
+          "initialPasswordWaiting",
+          "withheld"
         ],
         "properties": {
           "ticketNumber": {
@@ -7992,6 +8489,13 @@
           "initialPasswordWaiting": {
             "type": "boolean",
             "description": "The initial password is waiting in the web interface"
+          },
+          "withheld": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Parts that are empty because the token may not read them, such as comments"
           }
         }
       },

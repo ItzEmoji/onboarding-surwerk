@@ -19,6 +19,9 @@ func TestEveryActionOfTheInterfaceIsInTheAPI(t *testing.T) {
 	endpoints := map[string]string{}
 	for _, route := range apiRoutes() {
 		endpoints[route.method+" "+strings.TrimPrefix(route.path, "/api/v1/")] = string(route.permission)
+		if route.byGroup != nil {
+			endpoints[route.method+" "+strings.TrimPrefix(route.path, "/api/v1/")] = "by group"
+		}
 	}
 	quoted := regexp.MustCompile("`([^`]+)`")
 	listed := map[string]bool{}

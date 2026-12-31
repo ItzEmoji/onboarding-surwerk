@@ -82,7 +82,7 @@ func (r *apiRequest) changeProfile() error {
 
 // showOwn answers with the profile, but only if the token may read it.
 func (r *apiRequest) showOwn() error {
-	if !r.token.Allows(model.ReadProfile) {
+	if !r.may(model.ViewProfile) {
 		return r.nothing()
 	}
 	return r.showProfile()

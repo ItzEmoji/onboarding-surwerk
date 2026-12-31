@@ -49,44 +49,69 @@ type adminData struct {
 	Content any
 }
 
-func adminOnly(handler func(*request) error) func(*request) error {
+// allowed lets only people open a page whose roles include the permission. It is
+// the same table as for the API, so both always agree.
+func allowed(permission model.Permission, handler func(*request) error) func(*request) error {
+	return allowedFor(func(*request) model.Permission { return permission }, handler)
+}
+
+func allowedFor(needs func(*request) model.Permission, handler func(*request) error) func(*request) error {
 	return func(r *request) error {
-		if !isAdmin(r.user) {
+		if permission := needs(r); !r.user.May(permission) && (permission.Known() || !isAdmin(r.user)) {
 			return &tickets.Error{Code: tickets.Forbidden, Message: texts.AdminOnly}
 		}
-		return handler(r)
+		return handler(r) // which answers 404 to an unknown section
+	}
+}
+
+// inSection returns the permission for an action in the section of the address.
+// The page of a section needs "view": everybody may list the role profiles, but
+// not in the administration.
+func inSection(action string) func(*request) model.Permission {
+	return func(r *request) model.Permission {
+		key := r.PathValue("section")
+		permissions, isSettings := permissionsOfSettings[settings.Group(key)]
+		switch {
+		case !isSettings && r.PathValue("id") == "new" && action == "update":
+			return model.On(key, "create")
+		case !isSettings:
+			return model.On(key, action)
+		case action == "view":
+			return permissions.view
+		}
+		return permissions.change
 	}
 }
 
 func adminRoutes() []pageRoute {
 	return []pageRoute{
-		{"GET /admin", func(r *request) error { return r.redirect("/admin/users", "") }},
-		{"GET /admin/setup", func(r *request) error { return r.redirect(setupPath, "") }},
-		{"GET /admin/{section}", (*request).adminSection},
-		{"POST /admin/{section}", (*request).saveSettings},
-		{"GET /admin/{section}/{id}", (*request).adminEntry},
-		{"POST /admin/{section}/{id}", (*request).saveEntry},
-		{"POST /admin/{section}/{id}/delete", (*request).deleteEntry},
-		{"POST /admin/users/{id}/sessions", (*request).endSessions},
-		{"POST /admin/users/{id}/picture", (*request).removePicture},
-		{"POST /admin/ldap/test", (*request).testDirectory},
-		{"POST /admin/sso/test", (*request).testSSO},
-		{"POST /admin/scim/token", (*request).createSCIMToken},
-		{"GET " + serviceTokensPath, forTokens((*request).tokenPage, true)},
-		{"POST " + serviceTokensPath, forTokens((*request).createToken, true)},
-		{"POST " + serviceTokensPath + "/{id}/revoke", forTokens((*request).revokeToken, true)},
-		{"GET /admin/directory", (*request).searchDirectory},
-		{"POST /admin/mail/test", (*request).testMail},
-		{"GET /admin/outbox", (*request).outbox},
-		{"POST /admin/outbox/{id}/send", (*request).resend},
-		{"GET /admin/passwords", (*request).passwordRules},
-		{"POST /admin/passwords", (*request).planPasswordRules},
-		{"POST /admin/config/apply", (*request).applyConfig},
-		{"GET /admin/database", (*request).database},
-		{"POST /admin/database", (*request).saveDatabase},
-		{"GET /admin/demo", (*request).demoPage},
-		{"POST /admin/demo/load", (*request).loadDemo},
-		{"GET /admin/log", (*request).auditLog},
+		{"GET /admin", allowed(model.ListUsers, func(r *request) error { return r.redirect("/admin/users", "") })},
+		{"GET /admin/setup", allowed(model.ListSettings, func(r *request) error { return r.redirect(setupPath, "") })},
+		{"GET /admin/{section}", allowedFor(inSection("view"), (*request).adminSection)},
+		{"POST /admin/{section}", allowedFor(inSection("update"), (*request).saveSettings)},
+		{"GET /admin/{section}/{id}", allowedFor(inSection("view"), (*request).adminEntry)},
+		{"POST /admin/{section}/{id}", allowedFor(inSection("update"), (*request).saveEntry)},
+		{"POST /admin/{section}/{id}/delete", allowedFor(inSection("delete"), (*request).deleteEntry)},
+		{"POST /admin/users/{id}/sessions", allowed(model.EndSessions, (*request).endSessions)},
+		{"POST /admin/users/{id}/picture", allowed(model.RemovePictures, (*request).removePicture)},
+		{"POST /admin/ldap/test", allowed(model.TestSignInSettings, (*request).testDirectory)},
+		{"POST /admin/sso/test", allowed(model.TestSignInSettings, (*request).testSSO)},
+		{"POST /admin/scim/token", allowed(model.CreateSCIMTokens, (*request).createSCIMToken)},
+		{"GET " + serviceTokensPath, allowed(model.ListAllTokens, forTokens((*request).tokenPage, true))},
+		{"POST " + serviceTokensPath, allowed(model.ManageOtherTokens, forTokens((*request).createToken, true))},
+		{"POST " + serviceTokensPath + "/{id}/revoke", allowed(model.ManageOtherTokens, forTokens((*request).revokeToken, true))},
+		{"GET /admin/directory", allowed(model.SearchDirectory, (*request).searchDirectory)},
+		{"POST /admin/mail/test", allowed(model.TestNotifications, (*request).testMail)},
+		{"GET /admin/outbox", allowed(model.ListOutbox, (*request).outbox)},
+		{"POST /admin/outbox/{id}/send", allowed(model.SendMessages, (*request).resend)},
+		{"GET /admin/passwords", allowed(model.ViewSignInSettings, (*request).passwordRules)},
+		{"POST /admin/passwords", allowed(model.ChangeSignInSettings, (*request).planPasswordRules)},
+		{"POST /admin/config/apply", allowed(model.ChangeDatabase, (*request).applyConfig)},
+		{"GET /admin/database", allowed(model.ViewSettings, (*request).database)},
+		{"POST /admin/database", allowed(model.ChangeDatabase, (*request).saveDatabase)},
+		{"GET /admin/demo", allowed(model.LoadSamples, (*request).demoPage)},
+		{"POST /admin/demo/load", allowed(model.LoadSamples, (*request).loadDemo)},
+		{"GET /admin/log", allowed(model.ListLog, (*request).auditLog)},
 	}
 }
 

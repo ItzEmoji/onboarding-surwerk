@@ -87,7 +87,7 @@ func ViaToken(token model.APIToken, owner model.User) Actor {
 	if token.Kind != model.ServiceToken {
 		actor.user = &owner
 	}
-	actor.mayIBAN = token.Allows(model.ReadIBAN) && owner.MayEnter() && As(owner).seesIBAN()
+	actor.mayIBAN = model.Grant{Token: token, Owner: owner}.Allows(model.ReadIBAN) && owner.MayEnter() && owner.May(model.ReadIBAN)
 	return actor
 }
 
@@ -108,6 +108,19 @@ var system = Actor{name: "System"}
 
 func (a Actor) has(role model.Role) bool { return a.isService() || a.user != nil && a.user.Has(role) }
 
+// may reports whether the actor has a permission: through the roles of the person
+// and, for a request to the API, through the token as well.
+func (a Actor) may(permission model.Permission) bool {
+	if a.token == nil {
+		return a.user != nil && a.user.May(permission)
+	}
+	grant := model.Grant{Token: *a.token}
+	if a.user != nil {
+		grant.Owner = *a.user
+	}
+	return grant.Allows(permission)
+}
+
 // owns is the rule that every team changes only its own tickets. Everyone who
 // is logged in may read all of them.
 func (a Actor) owns(ticket model.Ticket) bool {
@@ -124,9 +137,9 @@ func (a Actor) owns(ticket model.Ticket) bool {
 // Of the service tokens, only those that may complete the tickets of Finance do.
 func (a Actor) seesIBAN() bool {
 	if a.isService() {
-		return a.token.Allows(model.CompleteTickets) || a.mayIBAN
+		return a.may(model.CompleteTickets) || a.mayIBAN
 	}
-	return a.has(model.RoleHR) || a.has(model.RoleFinance) || a.has(model.RoleAdmin)
+	return a.user != nil && a.user.May(model.ReadIBAN)
 }
 
 // readsIBAN reports whether the actor may read the whole number. A token needs a

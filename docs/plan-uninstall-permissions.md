@@ -20,7 +20,7 @@ application works after each merge.
   stored. A **level** (`read`, `write`) is a short form for all actions of a resource up to that level.
 - Every action is of the kind *read*, *write* or *sensitive*, and names the roles that a person needs for it. Levels never contain
   sensitive actions.
-- An endpoint names one permission. `settings/{group}` becomes one route per group, because the groups need different permissions.
+- An endpoint names one permission. For `settings/{group}`, a second table names it for every group, because the groups belong to different resources.
   Some fields need a sensitive permission in addition: `password`, `roles` and `active` of a user.
 - `Grant.Allows` is the only checking function. It joins token and owner. The pages of the administration use the same table.
 - The answer for a case lists what was left out in `withheld`, instead of silently showing an empty list.

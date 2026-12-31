@@ -327,7 +327,7 @@ func TestMySQL_MigrationsCanRunAgain(t *testing.T) {
 func TestStore_APITokens(t *testing.T) {
 	forEachStore(t, func(t *testing.T, s Store) {
 		at := time.Date(2027, 1, 11, 7, 0, 0, 0, time.UTC)
-		token := model.APIToken{Kind: model.ServiceToken, Name: "Forms", Hash: strings.Repeat("a", 64), Permissions: []model.Permission{model.CreateCases},
+		token := model.APIToken{Kind: model.ServiceToken, Name: "Forms", Hash: strings.Repeat("a", 64), Permissions: []model.Permission{model.CreateCases}, Scheme: model.TokenScheme,
 			AllowedFrom: []string{"192.0.2.0/24"}, HRConfirmation: true, CreatedAt: at, ExpiresAt: at.AddDate(0, 0, 90)}
 		update(t, s, func(tx *Tx) error {
 			owner := model.User{Type: model.AccountLocal, Key: "local:1", Username: "admin", Name: "Admin", Active: true}

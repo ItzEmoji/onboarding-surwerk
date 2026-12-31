@@ -27,7 +27,7 @@ type Started struct {
 // StartOnboarding starts a case for a new employee (S_Start). Complete master
 // data also completes T_Stamm. Otherwise HR gets a ticket with what is known.
 func (s *Service) StartOnboarding(ctx context.Context, actor Actor, input map[string]string) (started Started, err error) {
-	if !actor.has(model.RoleHR) && !actor.has(model.RoleAdmin) {
+	if !actor.may(model.CreateCases) {
 		return started, fail(Forbidden, texts.OnlyHROnboarding)
 	}
 	err = s.start(ctx, actor, model.Onboarding, func(tx *store.Tx) (int64, func(*work) error, error) {
@@ -82,7 +82,7 @@ func (s *Service) StartOnboarding(ctx context.Context, actor Actor, input map[st
 // StartOffboarding starts a case for an existing employee (S2_Start). The input
 // names the person by personnelNumber or login and may contain both dates.
 func (s *Service) StartOffboarding(ctx context.Context, actor Actor, input map[string]string) (started Started, err error) {
-	if !actor.has(model.RoleHR) && !actor.has(model.RoleAdmin) {
+	if !actor.may(model.CreateCases) {
 		return started, fail(Forbidden, texts.OnlyHROffboarding)
 	}
 	err = s.start(ctx, actor, model.Offboarding, func(tx *store.Tx) (int64, func(*work) error, error) {

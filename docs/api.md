@@ -11,7 +11,7 @@ Everybody can read `/api/docs`. After signing in, you can also send requests the
 3. Choose **Revoke test token** when you are done. Otherwise it ends after one hour.
 
 The requests are real and change real data. The page asks before every request that is not only reading. In demo mode nothing can break.
-A test token has the rights of its owner, but not `iban:read`. Only the open page knows it: after a reload, create a new one. Its owner
+A test token has the rights of its owner, but not `iban:view`. Only the open page knows it: after a reload, create a new one. Its owner
 finds it under **API tokens**, like every other token.
 
 ## Every request needs a token
@@ -36,32 +36,16 @@ exact to about a minute.
 
 ## Permissions
 
-| Permission | Allows |
-|---|---|
-| `cases:create` | Start onboardings and offboardings, show the fields for them |
-| `cases:read` | List and show cases with their history, comments and audit record |
-| `cases:manage` | Cancel cases, show and fire timers (administrators) |
-| `tickets:read` | List and show tickets |
-| `tickets:complete` | Complete, take, release and assign tickets, retry a failed step |
-| `comments:write` | Comment on everything the owner can see, change and delete own comments. Ticked for new personal tokens |
-| `iban:read` | Show the whole IBAN where the interface shows it (owners in HR, Finance or administration) |
-| `role-profiles:read` | List role profiles |
-| `profile:read`, `profile:write` | The own profile, picture, sessions and password (personal tokens) |
-| `tokens:write` | Create and revoke tokens. A new token never has more rights, other networks or a longer life than the one that creates it |
-| `master-data:read`, `master-data:write` | Departments, locations, cost centres, role profiles, devices, holidays (administrators) |
-| `users:read`, `users:write` | Accounts, roles, sessions of others, search in the directory, list of tokens (administrators) |
-| `settings:read`, `settings:write` | Settings, preview, connection tests (administrators) |
-| `operations:read`, `operations:write` | Audit log and outbox, send again, sample data (administrators) |
-| `metrics:read` | `GET /metrics` (administrators) |
+A permission consists of a resource and an action, such as `tickets:complete`. [`api-permissions.md`](api-permissions.md) lists all of them
+with their endpoints, their level (read, write or sensitive) and the roles that a person needs. Choose only what the script needs.
+If a permission is missing, the answer is `403` and names it.
 
-If a permission is missing, the answer is `403` and names it. Choose only what the script needs.
+Sensitive actions are chosen one by one. `users:change-roles` is the most powerful one: whoever has it can also create an administrator.
 
-`users:write` and `tokens:write` are powerful: whoever can change users can also create an administrator.
+Without the matching permission to read, such as `tickets:view`, the answer to a change is empty (`204`). Tokens from
+version 0.5 and earlier were converted to the present permissions and keep exactly their rights.
 
-Without the matching permission to read, such as `tickets:read`, the answer to a change is empty (`204`). Tokens from earlier
-versions with `tickets:complete` can still comment through `/api/v1/tickets/{ticketNumber}/comments`.
-
-A service token learns only with `tickets:complete` or `iban:read` whether an IBAN is wrong, because then it also works for Finance.
+A service token learns only with `tickets:complete` or `iban:view` whether an IBAN is wrong, because then it also works for Finance.
 IBANs are masked everywhere else. Secrets such as the password for LDAP can be set but never read, and the API never returns an
 initial password.
 
