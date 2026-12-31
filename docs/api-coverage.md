@@ -29,6 +29,8 @@ The addresses of the API start with `/api/v1/`. There is only this English versi
 | `POST /password` | Change the own password | `POST profile/password` | `profile:write` |
 | `POST /profile/tokens` | Create a personal token | `POST profile/tokens` | `tokens:write` |
 | `POST /profile/tokens/{id}/revoke` | Revoke an own token | `DELETE profile/tokens/{id}` | `tokens:write` |
+| `POST /api/docs/token` | Create a test token for one hour | `POST profile/tokens` | `tokens:write` |
+| `POST /api/docs/token/{id}/revoke` | Revoke the test token | `DELETE profile/tokens/{id}` | `tokens:write` |
 | `POST /admin/tokens` | Create a service token | `POST tokens` | `tokens:write` |
 | `POST /admin/tokens/{id}/revoke` | Revoke any token | `DELETE tokens/{id}` | `tokens:write` |
 | `POST /admin/scim/token` | Create the SCIM token | `POST tokens/scim` | `tokens:write` |

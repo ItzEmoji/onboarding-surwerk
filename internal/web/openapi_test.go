@@ -20,7 +20,15 @@ func TestOpenAPI_IsValidAndMatchesRoutes(t *testing.T) {
 	}
 	var described, registered []string
 	for path, item := range doc.Paths.Map() {
-		for method := range item.Operations() {
+		for method, operation := range item.Operations() {
+			for _, status := range []int{401, 403, 429, 503} { // from the checks that every request passes
+				if operation.Responses.Status(status) == nil {
+					t.Errorf("%s %s does not describe the status %d", method, path, status)
+				}
+			}
+			if body := operation.RequestBody; body != nil && body.Value.Content["application/json"].Example == nil {
+				t.Errorf("%s %s has no example for its body", method, path)
+			}
 			described = append(described, method+" "+path)
 		}
 	}
@@ -29,8 +37,8 @@ func TestOpenAPI_IsValidAndMatchesRoutes(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, d := range docs {
-		if d.Summary == "" || d.Example == "" || !strings.Contains(d.Example, "-Token $token") {
-			t.Errorf("%s %s has no summary or no example", d.Method, d.Path)
+		if d.Summary == "" || d.Description == "" || !strings.Contains(d.Example, "-Token $token") || !strings.Contains(d.Curl, "Bearer <TOKEN>") {
+			t.Errorf("%s %s has no summary, no description or no example", d.Method, d.Path)
 		}
 	}
 	for i, r := range apiRoutes() {

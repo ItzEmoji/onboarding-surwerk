@@ -83,6 +83,8 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 75 | Die Begrenzung der Anfragen zählt im Speicher, pro Token und Minute. | Sie schützt vor einem Skript, das ausser Kontrolle gerät, nicht vor Angriffen. Ein Neustart darf sie vergessen. |
 | 76 | Das Initialpasswort ist das Einzige, was die API nicht zeigen kann. | Es wird einmal einer Person gezeigt, die es übergibt. Ein Skript würde es in ein Protokoll oder eine Datei schreiben. |
 | 77 | Metriken zu Vorgängen und Tickets werden bei jeder Anfrage aus der Datenbank berechnet. | Sie stimmen auch nach einem Neustart, und kein Teil des Ablaufs muss ans Zählen denken. |
+| 78 | `/api/docs` verwendet Swagger UI, abgelegt im Repository, mit einer kleinen eigenen Erweiterung für das Token, die Rückfrage vor Änderungen und die Beispiele. | Swagger UI wird gepflegt, liest die bestehende Datei, braucht kein Internet und läuft mit der strengen Content Security Policy. Ohne JavaScript zeigt die Seite weiterhin die Liste aller Endpunkte. |
+| 79 | Das Test-Token von `/api/docs` ist ein gewöhnliches persönliches Token für eine Stunde, ohne `iban:read`. | Es folgt denselben Regeln und steht in denselben Listen wie jedes andere Token. Zum Ausprobieren braucht es keine ganze IBAN. |
 
 ## Möglichkeiten
 

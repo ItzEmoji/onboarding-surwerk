@@ -87,12 +87,16 @@ func (s *Service) CreateToken(ctx context.Context, owner model.User, token model
 			return "", &TokenError{"allowedFrom", texts.NetworkInvalid.With(network)}
 		}
 	}
+	token.ExpiresAt = s.Now().AddDate(0, 0, days)
+	return s.saveToken(ctx, owner, &token, texts.LogTokenCreated.With(token.Name, token.Kind.Label(), joinPermissions(token.Permissions), days))
+}
+
+func (s *Service) saveToken(ctx context.Context, owner model.User, token *model.APIToken, log texts.Phrase) (secret string, err error) {
 	secret = NewSecret()
-	token.OwnerID, token.CreatedAt, token.ExpiresAt = owner.ID, s.Now(), s.Now().AddDate(0, 0, days)
+	token.OwnerID, token.CreatedAt = owner.ID, s.Now()
 	err = s.Store.Update(ctx, func(tx *store.Tx) error {
-		row := token
-		return errors.Join(StoreToken(tx, &row, secret), tx.Log.Insert(&model.LogEntry{At: s.Now(), Actor: owner.Name,
-			Text: texts.LogTokenCreated.With(token.Name, token.Kind.Label(), joinPermissions(token.Permissions), days).String()}))
+		token.ID = 0
+		return errors.Join(StoreToken(tx, token, secret), tx.Log.Insert(&model.LogEntry{At: s.Now(), Actor: owner.Name, Text: log.In(texts.Current())}))
 	})
 	return secret, err
 }
@@ -239,4 +243,16 @@ func (s *Service) CreateTokenWith(ctx context.Context, parent model.APIToken, ow
 		return err
 	})
 	return secret, created, err
+}
+
+// testTokenHours is the life of a token for trying out the API.
+const testTokenHours = 1
+
+// CreateTestToken creates a short-lived personal token with everything that the
+// owner may do. Only the whole IBAN is left out: it needs a token made for it.
+func (s *Service) CreateTestToken(ctx context.Context, owner model.User) (secret string, token model.APIToken, err error) {
+	token = model.APIToken{Kind: model.PersonalToken, Name: texts.TestTokenName.String(), ExpiresAt: s.Now().Add(testTokenHours * time.Hour),
+		Permissions: slices.DeleteFunc(model.PermissionsFor(owner), func(p model.Permission) bool { return p == model.ReadIBAN })}
+	secret, err = s.saveToken(ctx, owner, &token, texts.LogTestToken)
+	return secret, token, err
 }

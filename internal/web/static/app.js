@@ -23,19 +23,19 @@ document.querySelectorAll("[data-print]").forEach((button) => {
 });
 
 // Copying needs a secure connection. Without one, the text gets selected.
-document.querySelectorAll("[data-copy]").forEach((button) => {
+document.addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-copy]");
+  if (!button) return;
   const source = document.getElementById(button.dataset.copy);
-  const label = button.textContent;
-  button.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(source.textContent);
-      button.textContent = words.copied;
-    } catch {
-      getSelection().selectAllChildren(source);
-      button.textContent = words.selected;
-    }
-    setTimeout(() => { button.textContent = label; }, 3000);
-  });
+  button.dataset.label ??= button.textContent;
+  try {
+    await navigator.clipboard.writeText(source.textContent);
+    button.textContent = words.copied;
+  } catch {
+    getSelection().selectAllChildren(source);
+    button.textContent = words.selected;
+  }
+  setTimeout(() => { button.textContent = button.dataset.label; }, 3000);
 });
 
 // One field for a new password: it can be shown, generated and copied, and the
