@@ -131,10 +131,13 @@ function Write-AdminFile([string] $Path, [string] $Text) {
     Write-TextFile $Path $Text
 }
 
-# Protects the folder before a secret gets into it.
+# Protects the folder before a secret gets into it, with the same rules as the MSI. They replace the whole list, so
+# that nobody else keeps access. icacls.exe cannot do this: it refuses the account of a service that does not exist yet.
 function Initialize-DataFolder([string] $Folder) {
     $null = New-Item -ItemType Directory -Force -Path $Folder
-    Invoke-Native icacls.exe @($Folder, '/inheritance:r', '/grant:r', '*S-1-5-32-544:(OI)(CI)F', '*S-1-5-18:(OI)(CI)F', "*${ServiceSid}:(OI)(CI)M") | Out-Null
+    $rules = Get-Acl -LiteralPath $Folder
+    $rules.SetSecurityDescriptorSddlForm("D:PAI(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)(A;OICI;0x1301bf;;;$ServiceSid)", 'Access')
+    Set-Acl -LiteralPath $Folder -AclObject $rules
 }
 
 function Test-DataFolder([string] $Folder) {

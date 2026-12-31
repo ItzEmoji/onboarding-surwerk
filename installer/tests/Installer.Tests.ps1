@@ -94,6 +94,19 @@ Describe 'Log' {
     }
 }
 
+Describe 'Data folder' {
+    It 'is open only for administrators and the service, even before the service exists' {
+        $folder = Join-Path $TestDrive 'data'
+        $null = New-Item -ItemType Directory $folder
+        $rules = Get-Acl $folder
+        $rules.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule((New-Object Security.Principal.SecurityIdentifier 'S-1-5-32-545'), 'Read', 'Allow')))
+        Set-Acl $folder $rules
+        Test-DataFolder $folder | Should -BeFalse
+        Initialize-DataFolder $folder
+        Test-DataFolder $folder | Should -BeTrue
+    }
+}
+
 Describe 'MySQL' {
     BeforeEach {
         $Setup = New-TestSetup
