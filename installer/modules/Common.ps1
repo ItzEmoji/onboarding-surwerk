@@ -87,9 +87,15 @@ function Invoke-Native([string] $File, [string[]] $Arguments = @(), [string] $In
 
 # Setup programs return before they are done, so Start-Process has to wait for them.
 function Invoke-Setup([string] $File, [string] $Arguments, [int[]] $Success = @(0, 3010)) {
+    # Without its own log, Windows Installer only returns a number such as 1603.
+    $details = ''
+    if ((Split-Path $File -Leaf) -eq 'msiexec.exe' -and $LogTarget.Path) {
+        $details = $LogTarget.Path -replace '\.log$', ('-msi-{0:HHmmss}.log' -f (Get-Date))
+        $Arguments += " /l*v `"$details`""
+    }
     Write-Log "run: $File $Arguments"
     $process = Start-Process -FilePath $File -ArgumentList $Arguments -Wait -PassThru
-    if ($Success -notcontains $process.ExitCode) { throw "$(Split-Path $File -Leaf) ended with code $($process.ExitCode)." }
+    if ($Success -notcontains $process.ExitCode) { throw "$(Split-Path $File -Leaf) ended with code $($process.ExitCode). $details".Trim() }
     if ($process.ExitCode -eq 3010) { Write-Log 'Windows asks for a restart.' }
 }
 

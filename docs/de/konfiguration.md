@@ -38,7 +38,7 @@ Die ersten beiden zeigen vor dem Speichern wie `git diff`, was sich ändert:
 - Ein Wert, mit dem das Programm nicht starten könnte, wird abgelehnt.
 
 ```powershell
-cd 'C:\Program Files\Surrwerk Tickets'
+cd 'C:\Program Files\SurrwerkTickets'
 .\surrwerk-tickets.exe config set log.level debug --dry-run    # zeigt die Änderung nur
 .\surrwerk-tickets.exe config set log.level debug
 Read-Host 'Passwort' -MaskInput | .\surrwerk-tickets.exe config set database.password -
@@ -50,6 +50,9 @@ lesen. `-MaskInput` braucht PowerShell 7.1; bei älteren Versionen hilft die Sei
 
 `settings import` liest Einstellungen der Datenbank als JSON-Objekt von der Standardeingabe, etwa
 `{"ldap.simulation": "true"}`. Damit übergibt das Installationsprogramm seine Antworten.
+
+`config set` nimmt auch mehrere Paare aus Schlüssel und Wert. `config get SCHLÜSSEL` zeigt einen Eintrag, aber keine Passwörter oder Schlüssel. `config check` meldet als
+JSON, ob die Datei gültig ist, die Datenbank antwortet und Tabellen veraltet sind.
 
 `config diff ALTE-DATEI NEUE-DATEI` vergleicht zwei Dateien auf dieselbe Weise, auch die `my.ini` von MySQL.
 

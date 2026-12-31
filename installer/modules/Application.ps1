@@ -53,7 +53,7 @@ function Test-Application($Setup) {
         if ($Setup.Action -eq 'Update' -and [version] $wanted -gt [version] $version) { New-Finding Application Change "Surrwerk Tickets $version" "update to $wanted" }
         else {
             $damaged = @(Get-DamagedFiles $Setup)
-            if ($damaged) { New-Finding Application Change "Surrwerk Tickets $version" "$($damaged.Count) files are missing or damaged: $(($damaged | Select-Object -First 3) -join ', ')" }
+            if ($damaged) { New-Finding Application Change "Surrwerk Tickets $version" "missing or damaged files ($($damaged.Count)): $(($damaged | Select-Object -First 3) -join ', ')" }
             else { New-Finding Application OK "Surrwerk Tickets $version" }
             $problem = Test-ServiceSettings $Setup
             if ($problem) { New-Finding Application Change "Windows service $ServiceName" $problem }
@@ -84,7 +84,8 @@ function Install-Application($Setup) {
         Invoke-Step "Repair Surrwerk Tickets $($installed.DisplayVersion)" {
             $msi = Get-ProgramMsi $Setup $installed.DisplayVersion
             Stop-Service $ServiceName -ErrorAction SilentlyContinue
-            Invoke-Setup msiexec.exe "/fa `"$msi`" /qn /norestart"
+            # "v" replaces the copy that Windows keeps, because the folder of the first installation is gone.
+            Invoke-Setup msiexec.exe "/fav `"$msi`" /qn /norestart"
         }
     }
     if (Test-ServiceSettings $Setup) {

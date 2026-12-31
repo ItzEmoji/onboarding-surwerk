@@ -232,8 +232,8 @@ function Invoke-Changes($Setup, [string] $Verb) {
     foreach ($module in $Modules) { & "$Verb-$module" $Setup | Out-Null }
 
     $service = Get-Service $ServiceName
-    if ($Setup.NeedsRestart -and $service.Status -eq 'Running') { Invoke-Step 'Restart the service' { Restart-Service $ServiceName } }
-    elseif ($service.Status -ne 'Running') { Invoke-Step 'Start the service' { Start-Service $ServiceName } }
+    if ($Setup.NeedsRestart -and $service.Status -eq 'Running') { Invoke-Step 'Restart the service' { Restart-Service $ServiceName -WarningAction SilentlyContinue } }
+    elseif ($service.Status -ne 'Running') { Invoke-Step 'Start the service' { Start-Service $ServiceName -WarningAction SilentlyContinue } }
     # The program updates the tables at its start, before it answers.
     $Setup.Address = Get-WebAddress $Setup
     Invoke-Step "Wait for $($Setup.Address)" { Wait-WebServer $Setup.Address }

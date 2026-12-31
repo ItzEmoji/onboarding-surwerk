@@ -121,6 +121,14 @@ Describe 'MySQL' {
         Get-States $findings | Select-Object -Unique | Should -Be 'Create'
         "$($findings.What)" | Should -BeLike '*MySQL Server 8.4.*MySQL84*'
     }
+    It 'uses programs that are there without a service, and says so' {
+        Mock Get-MySqlServer { }
+        Mock Get-Item { [pscustomobject]@{ VersionInfo = [pscustomobject]@{ ProductVersion = '8.4.13.0' } } } -ParameterFilter { "$Path" -like '*mysqld.exe' }
+        $findings = Test-MySql $Setup
+        $findings[0].State | Should -Be 'OK'
+        "$($findings.What)" | Should -Match '8\.4\.13'
+        "$($findings.What)" | Should -Not -Match '8\.4\.11'
+    }
     It 'reports a port in use' {
         Mock Get-MySqlServer { }
         Mock Get-PortOwner { 'other' }

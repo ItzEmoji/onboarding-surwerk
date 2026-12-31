@@ -32,7 +32,8 @@ function Invoke-Installer([string] $Script, [string[]] $Arguments, [hashtable] $
     $code = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
     if ($code -ne $Expected) {
-        Get-ChildItem "$data\logs" -ErrorAction SilentlyContinue | Select-Object -Last 1 | Get-Content -Tail 60 | Out-Host
+        Get-ChildItem "$data\logs\installer-*" -Exclude *-msi-* -ErrorAction SilentlyContinue | Select-Object -Last 1 | Get-Content -Tail 30 | Out-Host
+        Get-ChildItem "$data\logs\*-msi-*" -ErrorAction SilentlyContinue | Select-Object -Last 1 | Get-Content | Select-String 'return value 3|error \d+' -Context 6, 1 | Select-Object -First 8 | Out-String | Out-Host
         throw "install.ps1 $Arguments ended with $code"
     }
     $output -join "`n"
@@ -61,6 +62,13 @@ foreach ($name in 'mysql', 'vcredist') {
 }
 
 Write-Host "`nNew server"
+# The image of GitHub contains the programs of MySQL without a service. A new server does not.
+Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -like 'MySQL Server*' } | ForEach-Object {
+    Write-Host "  Removing $($_.DisplayName) $($_.DisplayVersion) of the image"
+    $null = Start-Process msiexec.exe -ArgumentList "/x $($_.PSChildName) /qn /norestart" -Wait
+}
+Remove-Item "$env:ProgramFiles\MySQL\MySQL Server 8.4", "$env:ProgramData\MySQL\MySQL Server 8.4" -Recurse -Force -ErrorAction SilentlyContinue
+Assert-That 'no programs of MySQL' (-not (Test-Path "$env:ProgramFiles\MySQL\MySQL Server 8.4\bin\mysqld.exe"))
 $existing = @(Get-CimInstance Win32_Service | Where-Object { $_.PathName -match 'mysqld' })
 Assert-That "no MySQL service: $($existing.PathName)" ($existing.Count -eq 0)
 $output = Invoke-Installer $start (@('-Action', 'Install', '-WhatIf') + $from)
@@ -69,6 +77,7 @@ Assert-That '-WhatIf has changed nothing' (-not (Test-Path $data) -and -not (Get
 
 $output = Invoke-Installer $start (@('-Action', 'Install') + $from)
 Assert-That 'the differences of the files are shown, without secrets' ($output -match '\+bind-address=127.0.0.1' -and $output -match '\+password = "\*{6}')
+Assert-That 'MySQL was installed in the version of dependencies.json' ((Get-Item "$env:ProgramFiles\MySQL\MySQL Server 8.4\bin\mysqld.exe").VersionInfo.ProductVersion -like "$($Setup.Dependencies.mysql.version)*")
 Assert-That 'both services run' (@(Get-Service SurrwerkTickets, MySQL84 | Where-Object Status -eq 'Running').Count -eq 2)
 foreach ($name in 'SurrwerkTickets', 'MySQL84') { Assert-That "$name has its own account" ((Get-CimInstance Win32_Service -Filter "Name='$name'").StartName -eq "NT SERVICE\$name") }
 Assert-That 'MySQL is only reachable on this server' (-not (Get-NetTCPConnection -State Listen -LocalPort 3306 | Where-Object LocalAddress -ne '127.0.0.1') -and -not (Get-NetTCPConnection -State Listen -LocalPort 33060 -ErrorAction SilentlyContinue))
@@ -129,5 +138,5 @@ $output = Invoke-Installer $start (@('-Action', 'Uninstall') + $from) @{ remove 
 Assert-That 'a wrong name removes nothing' ($output -match 'Nothing was removed' -and (Test-Path "$data\config.toml"))
 $null = Invoke-Installer $start (@('-Action', 'Uninstall') + $from) @{ remove = 'everything'; confirmDatabase = 'surrwerk' }
 Assert-That 'nothing is left' (-not (Test-Path $data) -and -not (Get-Service SurrwerkTickets, MySQL84 -ErrorAction SilentlyContinue) -and
-    -not (Test-Path "$env:ProgramData\MySQL\MySQL Server 8.4") -and -not (Get-NetFirewallRule -Name SurrwerkTickets -ErrorAction SilentlyContinue) -and (Test-Trusted) -eq 0)
+    -not (Test-Path "$env:ProgramData\MySQL\MySQL Server 8.4") -and -not (Test-Path "$env:ProgramFiles\MySQL\MySQL Server 8.4\bin\mysqld.exe") -and -not (Get-NetFirewallRule -Name SurrwerkTickets -ErrorAction SilentlyContinue) -and (Test-Trusted) -eq 0)
 Assert-That 'except the backup' (@(Get-ChildItem "$env:ProgramData\SurrwerkTickets-backup\*.sql").Count -ge 1)

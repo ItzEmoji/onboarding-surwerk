@@ -27,7 +27,7 @@ jobs:
   build:
     needs: release
     if: ${{ needs.release.outputs.release_created == 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: windows-2025 # WiX builds an MSI only on Windows
     permissions:
       contents: write
     steps:
@@ -37,10 +37,16 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - name: Build release archive
+      - name: Build archive and MSI
+        shell: pwsh
         env:
           SURRWERK_VERSION: ${{ needs.release.outputs.tag_name }}
-        run: make dist-all
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          go run ./tools/dist
+          dotnet build installer/msi -c Release "-p:MsiVersion=$($env:SURRWERK_VERSION.TrimStart('v'))"
+          go run ./tools/dist checksums
+          Get-Content out/SHA256SUMS
       - name: Upload assets
         uses: softprops/action-gh-release@v3
         with:

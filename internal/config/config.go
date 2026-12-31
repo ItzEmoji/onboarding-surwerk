@@ -133,7 +133,7 @@ func (s Server) CheckEncryption() error {
 		return nil
 	}
 	return fmt.Errorf("server.listen = %q would make the application reachable from the network without HTTPS. "+
-		"Either run powershell/setup/New-WebCertificate.ps1, or set server.tls_cert and server.tls_key in config.toml to a certificate of your own. "+
+		"Set server.tls_cert and server.tls_key in config.toml. \"surrwerk-tickets.exe certificate FOLDER NAME\" creates a self-signed certificate and its key. "+
 		"To use the application only on this computer, set server.listen = \"127.0.0.1:%s\"", s.Listen, port)
 }
 

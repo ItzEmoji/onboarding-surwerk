@@ -74,9 +74,11 @@ function Test-MySql($Setup) {
     }
     $owner = Get-PortOwner $Setup.Answers.mysqlPort
     if ($owner) { return New-Finding MySql Blocked "Port $($Setup.Answers.mysqlPort)" "used by $owner" }
+    $program = Get-Item "$MySqlFolder\bin\mysqld.exe" -ErrorAction SilentlyContinue
+    if ($program) { New-Finding MySql OK "MySQL Server $($program.VersionInfo.ProductVersion)" 'installed already, but without a service' }
     if (-not (Test-VisualCRuntime)) { New-Finding MySql Create "$($Setup.Dependencies.vcredist.name) $($Setup.Dependencies.vcredist.version)" 'needed by MySQL' }
-    New-Finding MySql Create "MySQL Server $($Setup.Dependencies.mysql.version)" "port $($Setup.Answers.mysqlPort), only on this server"
-    New-Finding MySql Create "Windows service $MySqlService"
+    if (-not $program) { New-Finding MySql Create "MySQL Server $($Setup.Dependencies.mysql.version)" }
+    New-Finding MySql Create "Windows service $MySqlService" "port $($Setup.Answers.mysqlPort), only on this server"
     New-Finding MySql Create $Setup.RootFile 'random password of the MySQL user root, only for administrators'
 }
 
@@ -95,7 +97,7 @@ function New-MySqlService([string] $Ini, [int] $Port) {
     # Its own account without administrator rights, which can only write its own data.
     Invoke-Native sc.exe @('config', $MySqlService, 'obj=', "NT SERVICE\$MySqlService")
     Invoke-Native icacls.exe @($MySqlData, '/inheritance:r', '/grant', '*S-1-5-32-544:(OI)(CI)F', '*S-1-5-18:(OI)(CI)F', "NT SERVICE\${MySqlService}:(OI)(CI)M")
-    Start-Service $MySqlService
+    Start-Service $MySqlService -WarningAction SilentlyContinue
     $end = (Get-Date).AddSeconds(60)
     while (-not (Test-TcpPort 127.0.0.1 $Port 500)) { if ((Get-Date) -gt $end) { throw "MySQL does not answer on port $Port. See $MySqlData\Data\mysql.err" }; Start-Sleep -Milliseconds 300 }
 }
@@ -162,7 +164,7 @@ function Install-MySql($Setup) {
     $server = Get-MySqlServer
     $own = $Setup.State.created.mysql
     if (-not $server -or ($own -and -not $own.complete)) { return Install-MySqlServer $Setup }
-    if (-not $server.Running) { Invoke-Step "Start the service $($server.Service)" { Start-Service $server.Service } }
+    if (-not $server.Running) { Invoke-Step "Start the service $($server.Service)" { Start-Service $server.Service -WarningAction SilentlyContinue } }
 }
 
 function Repair-MySql($Setup) { Install-MySql $Setup }
