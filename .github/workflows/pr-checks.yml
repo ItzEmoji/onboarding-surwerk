@@ -60,7 +60,7 @@ jobs:
         if: matrix.test != 'simulated'
         with:
           go-version-file: go.mod
-      - name: Build two versions of a release
+      - name: Build three versions of a release
         if: matrix.test != 'simulated'
         shell: pwsh
         run: installer/tests/Build-TestReleases.ps1
