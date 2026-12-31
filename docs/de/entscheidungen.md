@@ -96,6 +96,7 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 88 | MySQL wird mit fester Version und Prüfsumme heruntergeladen und ist nicht im MSI enthalten. | Der Release bleibt klein, und die Datei kommt aus der offiziellen Quelle. Eine neue Version von MySQL ist eine Änderung, die geprüft wird. |
 | 89 | Go erstellt das Webzertifikat, nicht PowerShell. | Windows PowerShell 5.1 kann keinen privaten Schlüssel als PEM-Datei schreiben. |
 | 90 | About ist ein natives `<dialog>`, das seinen Inhalt von der Seite `/about` nimmt. | Fokus und Escape übernimmt der Browser. Der Inhalt existiert einmal, und die Seite funktioniert ohne JavaScript. |
+| 91 | Die einzelnen Skripte in `powershell/setup` bleiben neben dem Installationsprogramm. | Wer jeden Schritt selbst machen oder verstehen will, kann weiterhin von Hand installieren. |
 
 ## Möglichkeiten
 

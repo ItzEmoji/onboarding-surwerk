@@ -107,7 +107,7 @@ internal/app connects the parts and runs the background worker
 | `internal/demo` | Sample data for demo mode **and tests** |
 | `internal/calendar`, `iban`, `secret`, `notify`, `config`, `version` | Working days and Swiss time, IBAN check, encryption, outbox and SMTP, `config.toml` with its line editor and diff, version |
 | `migrations` | SQL files, embedded in the binary |
-| `powershell` | Scripts that call the API, `tests/` |
+| `powershell` | Scripts that call the API, `setup/` for the manual installation, `tests/` |
 | `installer` | `install.ps1`, one file per module with `Test`, `Install`, `Repair` and `Uninstall`, `dependencies.json`, `msi/` for WiX, `tests/` |
 | `testdata/ibans.json` | IBAN examples shared by the Go and PowerShell tests |
 | `tools/connector` | Converts `openapi.json` into `docs/connector.swagger.json` for Power Automate; a test compares them |
@@ -223,7 +223,7 @@ Read [`PRODUCT.md`](PRODUCT.md) and [`DESIGN.md`](DESIGN.md) before you change h
 
 Scripts must run on PowerShell 7.0: no features from later versions. Every script has `#Requires -Version 7.0`,
 comment-based help and, if it changes something, `-WhatIf`. `installer/` must also run in
-Windows PowerShell 5.1 and contains only ASCII. `install.ps1` and the scripts `installer/tests/Test-*.ps1` change a real server. Never run them
+Windows PowerShell 5.1 and contains only ASCII. `install.ps1`, `powershell/setup` and `installer/tests/Test-*.ps1` change a real server. Never run them
 without explicit permission; the job `installer` in CI does it on a throwaway server.
 
 ### Tests

@@ -2,7 +2,7 @@
 
 > Deutsche Fassung. Verbindlich ist die [englische Fassung](../admin.md). Beschriftungen stehen so da, wie sie die deutsche Oberfläche zeigt. Die Bilder zeigen die englische Oberfläche.
 
-Die Installation steht im [README](README.md#installation-auf-windows-server-2025).
+Die Installation steht im [README](installation.md).
 
 ## Einstellungen
 

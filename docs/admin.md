@@ -1,6 +1,6 @@
 # Administration guide
 
-The [README](../README.md#installation-on-windows-server-2025) describes the installation.
+The [README](installation.md) describes the installation.
 
 ## Settings
 

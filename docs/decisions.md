@@ -94,6 +94,7 @@ Decisions with short reasons, the newest at the end. Later decisions can replace
 | 88 | MySQL is downloaded with a pinned version and checksum and not included in the MSI. | The release stays small, and the file comes from its official source. An update of MySQL is a change that is reviewed. |
 | 89 | Go creates the web certificate, not PowerShell. | Windows PowerShell 5.1 cannot write a private key as a PEM file. |
 | 90 | About is a native `<dialog>` that takes its content from the page `/about`. | The browser handles focus and Escape. The content exists once, and the page works without JavaScript. |
+| 91 | The single scripts in `powershell/setup` stay beside the installer. | Whoever wants to do or understand every step alone can still install by hand. |
 
 ## Possibilities
 

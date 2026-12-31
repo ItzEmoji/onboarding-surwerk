@@ -36,7 +36,9 @@ Auf einem Windows Server 2025. **Vorher einen Snapshot der VM erstellen.** Alles
 2. Doppelklicken und den Seiten folgen. Am Ende **Continue setup** ausgewählt lassen.
 3. Oben bei Schritt 3 weiterfahren.
 
-Dasselbe Skript prüft, repariert, aktualisiert und deinstalliert. [installation.md](installation.md) beschreibt jede Frage, die
+**Von Hand:** Das Archiv enthält ein Skript für jeden Schritt, siehe [Manuelle Installation](installation.md#manuelle-installation).
+
+Das Installationsprogramm prüft, repariert, aktualisiert und deinstalliert. [installation.md](installation.md) beschreibt jede Frage, die
 Installation ohne Internet oder ohne Fragen und was wo entsteht.
 
 ## In einer Minute ausprobieren

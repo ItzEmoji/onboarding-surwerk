@@ -7,9 +7,9 @@ der [Ersteinrichtung](ersteinrichtung.md).
 > **Vorher einen Snapshot der VM erstellen.** Es werden Programme installiert, und das Active Directory kann geändert werden. Alles
 > wird vorher angezeigt, aber nur ein Snapshot führt vollständig zurück.
 
-## Zwei Wege
+## Zwei Wege mit dem Installationsprogramm
 
-Beide verwenden dasselbe `install.ps1` und enden am selben Ort.
+Wer jeden Schritt selbst ausführen möchte: siehe [Manuelle Installation](#manuelle-installation). Beide Wege hier verwenden dasselbe `install.ps1` und enden am selben Ort.
 
 | | Skript | MSI |
 |---|---|---|
@@ -161,7 +161,7 @@ das Programm, aber **ohne Sicherung**.
 Eine ältere Version wird abgelehnt, weil sie die neueren Tabellen nicht kennt. Zurück geht es mit dem Snapshot, oder indem man das Programm
 deinstalliert, die [Sicherung](admin.md#wiederherstellung) einspielt und die ältere Version installiert.
 
-**Von Version 0.4.0 oder älter**, die mit einzelnen Skripten installiert wurde: Datenbank sichern, `Uninstall-TicketService.ps1` aus dem alten
+**Von einer manuellen Installation**, auch mit Version 0.4.0 oder älter: Datenbank sichern, `Uninstall-TicketService.ps1` aus dem
 Archiv ausführen und dann wie oben installieren. MySQL, Datenbank und `config.toml` werden gefunden und bleiben.
 
 ## Deinstallieren
@@ -185,6 +185,49 @@ Archiv ausführen und dann wie oben installieren. MySQL, Datenbank und `config.t
 
 **Windows-Einstellungen → Installierte Apps** entfernt Programm und Dienst und behält alles andere. Um den Rest später zu entfernen, `install.ps1` aus einem
 Release erneut starten.
+
+## Manuelle Installation
+
+Statt mit dem Installationsprogramm lässt sich jeder Schritt mit kleinen Skripten selbst ausführen. Nötig ist PowerShell 7.0 oder neuer, und
+[MySQL 8.4 LTS](https://dev.mysql.com/downloads/mysql/8.4.html) muss vorher selbst installiert werden; in dessen `my.ini` `bind-address=127.0.0.1` setzen.
+
+`surrwerk-tickets_v<Version>_windows_amd64.zip` des Releases herunterladen, [die Prüfsumme vergleichen](#ist-die-datei-echt), entpacken und PowerShell 7
+als Administrator im entpackten Ordner öffnen. `Get-Help <Skript> -Full` beschreibt jedes Skript, `-WhatIf` zeigt seine Änderungen.
+
+```powershell
+Get-ChildItem -Recurse *.ps1 | Unblock-File
+
+# 1. Prüfen, was fehlt. Ändert nichts.
+./powershell/setup/Test-Prerequisites.ps1 | Format-Table -Wrap
+
+# 2. Datenbank, Benutzer und config.toml mit zufälligen Passwörtern
+./powershell/setup/Initialize-Database.ps1
+
+# 3. HTTPS: Zertifikat, Schlüssel und Einträge in config.toml
+./powershell/setup/New-WebCertificate.ps1
+
+# 4. Dienst, Rechte und Firewall-Regel
+./powershell/setup/Install-TicketService.ps1
+```
+
+Danach `https://<server>:8443/setup` in einem Browser auf dem Server öffnen. Der Code für die [Ersteinrichtung](ersteinrichtung.md) steht in
+`C:\ProgramData\SurrwerkTickets\setup-code.txt`.
+
+**Active Directory** (freiwillig, auf dem Domänencontroller): Die ausgegebenen Werte in der Einrichtung oder in der Administration eintragen.
+
+```powershell
+./powershell/setup/Initialize-LdapsCertificate.ps1   # nur, falls LDAPS noch fehlt
+./powershell/setup/Initialize-LabDirectory.ps1       # OU, Gruppen und Dienstkonto mit Rechten nur auf dieser OU
+```
+
+| Später | Befehl |
+|---|---|
+| Aktualisieren | Datenbank sichern, dann `Install-TicketService.ps1 -Source <neue surrwerk-tickets.exe>` |
+| Neues Zertifikat | `New-WebCertificate.ps1 -Force` |
+| Deinstallieren | `Uninstall-TicketService.ps1`. Datenbank, Konfiguration und Active Directory bleiben |
+
+Bei einem Weg bleiben: Repair, Update und Uninstall des Installationsprogramms sind für Installationen gedacht, die es selbst erstellt hat. Den Wechsel
+beschreibt [Aktualisieren](#aktualisieren).
 
 ## Wenn etwas schiefgeht
 

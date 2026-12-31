@@ -36,7 +36,9 @@ On a Windows Server 2025. **Create a snapshot of the VM first.** Everything else
 2. Double-click it and follow the pages. Leave **Continue setup** selected at the end.
 3. Continue with step 3 above.
 
-The same script checks, repairs, updates and uninstalls. [docs/installation.md](docs/installation.md) describes every question, the
+**By hand:** the archive contains a script for every step, see [Manual installation](docs/installation.md#manual-installation).
+
+The installer also checks, repairs, updates and uninstalls. [docs/installation.md](docs/installation.md) describes every question, the
 installation without internet or without questions, and what is created where.
 
 ## Try it in one minute

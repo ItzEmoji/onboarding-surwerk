@@ -7,9 +7,9 @@ Windows service, the firewall rule and, if you want, the objects in Active Direc
 > **Create a snapshot of the VM first.** The installer installs programs and can change Active Directory. It shows everything before it
 > starts, but only a snapshot takes you back completely.
 
-## Two ways
+## Two ways with the installer
 
-Both use the same `install.ps1` and end in the same place.
+If you prefer to do every step yourself, see [Manual installation](#manual-installation). Both ways here use the same `install.ps1` and end in the same place.
 
 | | Script | MSI |
 |---|---|---|
@@ -160,8 +160,8 @@ but **without a backup**.
 An older version is refused, because it does not know the newer tables. To go back, restore the snapshot, or uninstall the program, restore
 the [backup](admin.md#restore) and install the older version.
 
-**From version 0.4.0 or earlier**, which was installed with single scripts: back up the database, run `Uninstall-TicketService.ps1` from the
-old archive, and then install as described above. The installer finds MySQL, the database and `config.toml` and keeps them.
+**From a manual installation**, also of version 0.4.0 or earlier: back up the database, run `Uninstall-TicketService.ps1` from the
+archive, and then install as described above. The installer finds MySQL, the database and `config.toml` and keeps them.
 
 ## Uninstall
 
@@ -184,6 +184,49 @@ old archive, and then install as described above. The installer finds MySQL, the
 
 **Windows Settings → Installed apps** removes the program and the service and keeps everything else. To remove the rest later, start `install.ps1` from a
 release again.
+
+## Manual installation
+
+Instead of the installer, you can carry out every step yourself with small scripts. You need PowerShell 7.0 or later, and you install
+[MySQL 8.4 LTS](https://dev.mysql.com/downloads/mysql/8.4.html) yourself first; set `bind-address=127.0.0.1` in its `my.ini`.
+
+Download `surrwerk-tickets_v<version>_windows_amd64.zip` of the release, [compare its checksum](#is-the-file-genuine), unpack it, and open
+PowerShell 7 as administrator in the unpacked folder. `Get-Help <script> -Full` describes each script, and `-WhatIf` shows its changes.
+
+```powershell
+Get-ChildItem -Recurse *.ps1 | Unblock-File
+
+# 1. Check what is missing. Changes nothing.
+./powershell/setup/Test-Prerequisites.ps1 | Format-Table -Wrap
+
+# 2. Database, user and config.toml with random passwords
+./powershell/setup/Initialize-Database.ps1
+
+# 3. HTTPS: certificate, key and the entries in config.toml
+./powershell/setup/New-WebCertificate.ps1
+
+# 4. Service, permissions and firewall rule
+./powershell/setup/Install-TicketService.ps1
+```
+
+Then open `https://<server>:8443/setup` in a browser on the server. The code for the [first-run setup](first-run-setup.md) is in
+`C:\ProgramData\SurrwerkTickets\setup-code.txt`.
+
+**Active Directory** (optional, on the domain controller): enter the printed values in the setup or in the administration.
+
+```powershell
+./powershell/setup/Initialize-LdapsCertificate.ps1   # only if LDAPS is missing
+./powershell/setup/Initialize-LabDirectory.ps1       # OU, groups and service account with rights on this OU only
+```
+
+| Later | Command |
+|---|---|
+| Update | Back up the database, then `Install-TicketService.ps1 -Source <new surrwerk-tickets.exe>` |
+| New certificate | `New-WebCertificate.ps1 -Force` |
+| Uninstall | `Uninstall-TicketService.ps1`. Database, configuration and Active Directory stay |
+
+Stay with one way: Repair, Update and Uninstall of the installer are for installations that it made. To change to the installer, see
+[Update](#update).
 
 ## If something goes wrong
 
