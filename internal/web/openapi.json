@@ -3081,16 +3081,14 @@
                 "properties": {
                   "name": {
                     "type": "string",
-                    "maxLength": 100
+                    "maxLength": 60
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 200
                   },
                   "permissions": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "pattern": "^[a-z-]+:[a-z-]+$",
-                      "example": "cases:list"
-                    },
-                    "minItems": 1
+                    "$ref": "#/components/schemas/PermissionsInput"
                   },
                   "restrictions": {
                     "$ref": "#/components/schemas/RestrictionsInput"
@@ -3108,6 +3106,9 @@
                     "minimum": 1,
                     "maximum": 365,
                     "default": 90
+                  },
+                  "hrConfirmation": {
+                    "type": "boolean"
                   }
                 }
               },
@@ -4809,16 +4810,14 @@
                 "properties": {
                   "name": {
                     "type": "string",
-                    "maxLength": 100
+                    "maxLength": 60
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 200
                   },
                   "permissions": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "pattern": "^[a-z-]+:[a-z-]+$",
-                      "example": "cases:list"
-                    },
-                    "minItems": 1
+                    "$ref": "#/components/schemas/PermissionsInput"
                   },
                   "restrictions": {
                     "$ref": "#/components/schemas/RestrictionsInput"
@@ -4896,7 +4895,701 @@
         ]
       }
     },
+    "/api/v1/tokens/permissions": {
+      "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "tokens:list",
+          "resource": "tokens"
+        },
+        "description": "Everything that a token can get, with its level and the roles that a person needs for it",
+        "operationId": "listPermissions",
+        "parameters": [
+          {
+            "description": "Page, starting at 1",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Entries per page",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Only entries that contain this text",
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Field: permission, level. A minus reverses the order",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "page": {
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "type": "integer"
+                    },
+                    "permissions": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "available": {
+                            "description": "The owner of this token has one of the roles",
+                            "type": "boolean"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "group": {
+                            "type": "string"
+                          },
+                          "level": {
+                            "enum": [
+                              "read",
+                              "write",
+                              "sensitive"
+                            ],
+                            "type": "string"
+                          },
+                          "permission": {
+                            "type": "string"
+                          },
+                          "resource": {
+                            "type": "string"
+                          },
+                          "roles": {
+                            "description": "One of them is needed. Empty: everybody",
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "sensitive": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "available",
+                          "description",
+                          "group",
+                          "level",
+                          "permission",
+                          "resource",
+                          "roles",
+                          "sensitive"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "total": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "page",
+                    "pageSize",
+                    "permissions",
+                    "total"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List all permissions",
+        "tags": [
+          "Tokens"
+        ],
+        "x-powershell": "(Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/tokens/permissions').permissions"
+      }
+    }
+    ,
+    "/api/v1/tokens/templates": {
+      "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "tokens:list",
+          "resource": "tokens"
+        },
+        "description": "Starting points for a new token. Change them as you like and send them to create a token",
+        "operationId": "listTokenTemplates",
+        "parameters": [
+          {
+            "description": "Page, starting at 1",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Entries per page",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Only entries that contain this text",
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Field: template. A minus reverses the order",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "page": {
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "type": "integer"
+                    },
+                    "templates": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "description": {
+                            "type": "string"
+                          },
+                          "hrConfirmation": {
+                            "type": "boolean"
+                          },
+                          "lanes": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "permissions": {
+                            "items": {
+                              "example": "cases:list",
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "template": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "description",
+                          "hrConfirmation",
+                          "lanes",
+                          "name",
+                          "permissions",
+                          "template"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "total": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "page",
+                    "pageSize",
+                    "templates",
+                    "total"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List the templates for tokens",
+        "tags": [
+          "Tokens"
+        ],
+        "x-powershell": "(Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/tokens/templates').templates"
+      }
+    }
+    ,
+    "/api/v1/tokens/verify": {
+      "get": {
+        "x-permission": null,
+        "description": "Shows its status, its end, its restrictions and what it may do with the present roles of its owner. Works with every valid token",
+        "operationId": "verifyToken",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "expiresAt": {
+                      "format": "date-time",
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "integer"
+                    },
+                    "kind": {
+                      "enum": [
+                        "personal",
+                        "service",
+                        "scim"
+                      ],
+                      "type": "string"
+                    },
+                    "levels": {
+                      "additionalProperties": {
+                        "enum": [
+                          "read",
+                          "write",
+                          "custom"
+                        ],
+                        "type": "string"
+                      },
+                      "description": "The level for each resource. Sensitive actions do not count",
+                      "type": "object"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "owner": {
+                      "type": "string"
+                    },
+                    "permissions": {
+                      "items": {
+                        "example": "cases:list",
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "restrictions": {
+                      "$ref": "#/components/schemas/Restrictions"
+                    },
+                    "status": {
+                      "enum": [
+                        "active",
+                        "not_yet_valid",
+                        "paused",
+                        "expired",
+                        "revoked"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "expiresAt",
+                    "id",
+                    "kind",
+                    "levels",
+                    "name",
+                    "owner",
+                    "permissions",
+                    "restrictions",
+                    "status"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Check the token of this request",
+        "tags": [
+          "Tokens"
+        ],
+        "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/tokens/verify'"
+      }
+    }
+    ,
+    "/api/v1/tokens/{id}/roll": {
+      "post": {
+        "x-permission": {
+          "level": "write",
+          "name": "tokens:roll",
+          "resource": "tokens"
+        },
+        "description": "The rights stay the same. The old value stops working at once, or after overlapHours. The answer is the only place where the new value appears. The token must not have more rights than the one that asks. Personal tokens only for their owner",
+        "operationId": "rollToken",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "overlapHours": 2
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "overlapHours": {
+                    "default": 0,
+                    "maximum": 24,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewToken"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Give a token a new value",
+        "tags": [
+          "Tokens"
+        ],
+        "x-powershell": "$body = @{ overlapHours = 2 } | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/tokens/7/roll' `\n    -ContentType 'application/json; charset=utf-8' -Body $body"
+      }
+    }
+    ,
     "/api/v1/tokens/{id}": {
+      "get": {
+        "x-permission": {
+          "level": "read",
+          "name": "tokens:view",
+          "resource": "tokens"
+        },
+        "description": "With what it may do with the present roles of its owner, and its history. Never shows the value. Without tokens:list-all only own personal tokens",
+        "operationId": "showToken",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenDetail"
+                }
+              }
+            },
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "description": "Version of these values, for If-Match",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Show a token",
+        "tags": [
+          "Tokens"
+        ],
+        "x-powershell": "Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/tokens/7'"
+      }
+      ,
+      "patch": {
+        "x-permission": {
+          "level": "write",
+          "name": "tokens:update",
+          "resource": "tokens"
+        },
+        "description": "Send only what changes; the value of the token stays the same. null or an empty list removes a restriction. paused stops a token until it is set to false. The token cannot get more rights, wider restrictions or a longer life than the one that asks. Of other people's personal tokens, administrators can only change paused",
+        "operationId": "changeToken",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The ETag of the answer that was changed. * accepts every state.",
+            "in": "header",
+            "name": "If-Match",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "permissions": {
+                  "actions": [
+                    "tickets:complete"
+                  ],
+                  "tickets": "read"
+                },
+                "restrictions": {
+                  "lanes": [
+                    "finance"
+                  ]
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "description": {
+                    "maxLength": 200,
+                    "type": "string"
+                  },
+                  "hrConfirmation": {
+                    "type": "boolean"
+                  },
+                  "name": {
+                    "maxLength": 60,
+                    "type": "string"
+                  },
+                  "paused": {
+                    "type": "boolean"
+                  },
+                  "permissions": {
+                    "$ref": "#/components/schemas/PermissionsInput"
+                  },
+                  "restrictions": {
+                    "$ref": "#/components/schemas/RestrictionsInput"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Token"
+                }
+              }
+            },
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "description": "Version of these values, for If-Match",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Change a token",
+        "tags": [
+          "Tokens"
+        ],
+        "x-powershell": "$null = Invoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Uri 'http://localhost:8080/api/v1/tokens/7' -ResponseHeadersVariable headers\n\n$body = @{\n    permissions  = @{ tickets = 'read'; actions = @('tickets:complete') }\n    restrictions = @{ lanes = @('finance') }\n} | ConvertTo-Json -Depth 5\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Patch -Uri 'http://localhost:8080/api/v1/tokens/7' `\n    -Headers @{ 'If-Match' = \"$($headers.ETag)\" } `\n    -ContentType 'application/json; charset=utf-8' -Body $body"
+      }
+      ,
       "delete": {
         "x-permission": {
           "level": "sensitive",
@@ -9145,110 +9838,143 @@
           }
         }
       },
-      "Token": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "kind",
-          "name",
-          "owner",
-          "permissions",
-          "restrictions",
-          "allowedFrom",
-          "hrConfirmation",
-          "createdAt",
-          "expiresAt",
-          "lastUsedAt",
-          "revoked"
-        ],
-        "properties": {
-          "id": {
-            "type": "integer"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "personal",
-              "service",
-              "scim"
-            ]
-          },
-          "name": {
-            "type": "string"
-          },
-          "owner": {
-            "type": "string"
-          },
-          "permissions": {
-            "type": "array",
+      "PermissionsInput": {
+        "description": "A list of permissions, or a level (none, read, write) or a list of actions for each resource. Sensitive actions stand in actions",
+        "oneOf": [
+          {
             "items": {
-              "type": "string"
-            }
-          },
-          "restrictions": {
-            "$ref": "#/components/schemas/Restrictions"
-          },
-          "allowedFrom": {
-            "type": "array",
-            "items": {
+              "example": "cases:list",
               "type": "string"
             },
-            "description": "The same as restrictions.addresses.allow, from version 0.5"
+            "type": "array"
           },
-          "hrConfirmation": {
-            "type": "boolean",
-            "description": "HR has to confirm what the token starts"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "expiresAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "lastUsedAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "revoked": {
-            "type": "boolean"
+          {
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "none",
+                    "read",
+                    "write"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "example": "create",
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              ]
+            },
+            "properties": {
+              "actions": {
+                "items": {
+                  "example": "tickets:complete",
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "type": "object"
           }
-        }
-      },
-      "NewToken": {
-        "type": "object",
+        ]
+      }
+      ,
+      "TokenDetail": {
         "additionalProperties": false,
-        "required": [
-          "id",
-          "kind",
-          "name",
-          "owner",
-          "permissions",
-          "restrictions",
-          "allowedFrom",
-          "hrConfirmation",
-          "createdAt",
-          "expiresAt",
-          "lastUsedAt",
-          "revoked",
-          "token"
-        ],
         "properties": {
+          "allowedFrom": {
+            "description": "The same as restrictions.addresses.allow, from version 0.5",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "effectivePermissions": {
+            "description": "What the token may do with the present roles of its owner",
+            "items": {
+              "example": "cases:list",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "expiresAt": {
+            "description": "The same as restrictions.validUntil. null: never",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "history": {
+            "description": "The newest entry first: created, changed, new value, refused",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "actor": {
+                  "type": "string"
+                },
+                "at": {
+                  "format": "date-time",
+                  "nullable": true,
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "actor",
+                "at",
+                "text"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hrConfirmation": {
+            "description": "HR has to confirm what the token starts",
+            "type": "boolean"
+          },
           "id": {
             "type": "integer"
           },
           "kind": {
-            "type": "string",
             "enum": [
               "personal",
               "service",
               "scim"
-            ]
+            ],
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "lastUsedFrom": {
+            "description": "Address of the last use",
+            "type": "string"
+          },
+          "levels": {
+            "additionalProperties": {
+              "enum": [
+                "read",
+                "write",
+                "custom"
+              ],
+              "type": "string"
+            },
+            "description": "The level for each resource. Sensitive actions do not count",
+            "type": "object"
           },
           "name": {
             "type": "string"
@@ -9257,49 +9983,276 @@
             "type": "string"
           },
           "permissions": {
-            "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "type": "array"
           },
           "restrictions": {
             "$ref": "#/components/schemas/Restrictions"
           },
+          "revoked": {
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "not_yet_valid",
+              "paused",
+              "expired",
+              "revoked"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "allowedFrom",
+          "createdAt",
+          "description",
+          "effectivePermissions",
+          "expiresAt",
+          "history",
+          "hrConfirmation",
+          "id",
+          "kind",
+          "lastUsedAt",
+          "lastUsedFrom",
+          "levels",
+          "name",
+          "owner",
+          "permissions",
+          "restrictions",
+          "revoked",
+          "status"
+        ],
+        "type": "object"
+      }
+      ,
+      "Token": {
+        "additionalProperties": false,
+        "properties": {
           "allowedFrom": {
-            "type": "array",
+            "description": "The same as restrictions.addresses.allow, from version 0.5",
             "items": {
               "type": "string"
             },
-            "description": "The same as restrictions.addresses.allow, from version 0.5"
-          },
-          "hrConfirmation": {
-            "type": "boolean",
-            "description": "HR has to confirm what the token starts"
+            "type": "array"
           },
           "createdAt": {
-            "type": "string",
             "format": "date-time",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
           },
           "expiresAt": {
-            "type": "string",
+            "description": "The same as restrictions.validUntil. null: never",
             "format": "date-time",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
+          },
+          "hrConfirmation": {
+            "description": "HR has to confirm what the token starts",
+            "type": "boolean"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "personal",
+              "service",
+              "scim"
+            ],
+            "type": "string"
           },
           "lastUsedAt": {
-            "type": "string",
             "format": "date-time",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
+          },
+          "lastUsedFrom": {
+            "description": "Address of the last use",
+            "type": "string"
+          },
+          "levels": {
+            "additionalProperties": {
+              "enum": [
+                "read",
+                "write",
+                "custom"
+              ],
+              "type": "string"
+            },
+            "description": "The level for each resource. Sensitive actions do not count",
+            "type": "object"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "restrictions": {
+            "$ref": "#/components/schemas/Restrictions"
           },
           "revoked": {
             "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "not_yet_valid",
+              "paused",
+              "expired",
+              "revoked"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "allowedFrom",
+          "createdAt",
+          "description",
+          "expiresAt",
+          "hrConfirmation",
+          "id",
+          "kind",
+          "lastUsedAt",
+          "lastUsedFrom",
+          "levels",
+          "name",
+          "owner",
+          "permissions",
+          "restrictions",
+          "revoked",
+          "status"
+        ],
+        "type": "object"
+      }
+      ,
+      "NewToken": {
+        "additionalProperties": false,
+        "properties": {
+          "allowedFrom": {
+            "description": "The same as restrictions.addresses.allow, from version 0.5",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "description": "The same as restrictions.validUntil. null: never",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "hrConfirmation": {
+            "description": "HR has to confirm what the token starts",
+            "type": "boolean"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "personal",
+              "service",
+              "scim"
+            ],
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "lastUsedFrom": {
+            "description": "Address of the last use",
+            "type": "string"
+          },
+          "levels": {
+            "additionalProperties": {
+              "enum": [
+                "read",
+                "write",
+                "custom"
+              ],
+              "type": "string"
+            },
+            "description": "The level for each resource. Sensitive actions do not count",
+            "type": "object"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "restrictions": {
+            "$ref": "#/components/schemas/Restrictions"
+          },
+          "revoked": {
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "not_yet_valid",
+              "paused",
+              "expired",
+              "revoked"
+            ],
+            "type": "string"
           },
           "token": {
-            "type": "string",
-            "description": "The token itself. It is shown only in this answer."
+            "description": "Is shown only once",
+            "type": "string"
           }
-        }
-      },
+        },
+        "required": [
+          "allowedFrom",
+          "createdAt",
+          "description",
+          "expiresAt",
+          "hrConfirmation",
+          "id",
+          "kind",
+          "lastUsedAt",
+          "lastUsedFrom",
+          "levels",
+          "name",
+          "owner",
+          "permissions",
+          "restrictions",
+          "revoked",
+          "status",
+          "token"
+        ],
+        "type": "object"
+      }
+      ,
       "LogEntry": {
         "type": "object",
         "additionalProperties": false,

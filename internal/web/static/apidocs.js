@@ -104,10 +104,11 @@
           const [path, method] = props.pathMethod;
           // A group of settings has its own permission, so there can be several.
           const one = props.operation.get("x-permission");
-          const all = one ? [one] : props.operation.get("x-permission-by-group").valueSeq().toArray();
+          const groups = props.operation.get("x-permission-by-group");
+          const all = one ? [one] : groups ? groups.valueSeq().toArray() : []; // none: every valid token may ask
           const names = [...new Set(all.map((permission) => permission.get("name")))];
           return h(React.Fragment, null,
-            h("p", { className: "permission" }, words.permission, names.flatMap((name) => [" ", h("code", { key: name }, name)])),
+            h("p", { className: "permission" }, words.permission, names.length ? names.flatMap((name) => [" ", h("code", { key: name }, name)]) : ` ${words.every}`),
             h(Examples, { endpoint: `${method.toUpperCase()} ${path}` }),
             h(Original, props));
         },

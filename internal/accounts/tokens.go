@@ -22,9 +22,10 @@ const (
 	// tokenPrefix lets people and secret scanners recognise a token.
 	tokenPrefix = "swt_"
 	// DefaultTokenDays is the suggested validity of a new token.
-	DefaultTokenDays = 90
-	maxTokenDays     = 365
-	maxTokenName     = 60
+	DefaultTokenDays    = 90
+	maxTokenDays        = 365
+	maxTokenName        = 60
+	maxTokenDescription = 200
 )
 
 // TokenError is a problem with the data of a new token.
@@ -59,10 +60,13 @@ func hashSecret(secret string) string {
 
 // CreateToken checks and stores a new token. The secret is returned only here.
 func (s *Service) CreateToken(ctx context.Context, owner model.User, token model.APIToken) (secret string, err error) {
-	token.Name = strings.TrimSpace(token.Name)
+	token.Name, token.Description = strings.TrimSpace(token.Name), strings.TrimSpace(token.Description)
 	return s.saveToken(ctx, owner, &token, func(tx *store.Tx) (texts.Phrase, error) {
 		values, err := settings.Load(tx)
 		if err != nil {
+			return nil, err
+		}
+		if err := s.checkTimes(token, values); err != nil {
 			return nil, err
 		}
 		if err := s.checkToken(owner, token, values); err != nil {
@@ -84,7 +88,10 @@ func (s *Service) saveToken(ctx context.Context, owner model.User, token *model.
 		if err != nil {
 			return err
 		}
-		return errors.Join(StoreToken(tx, token, newSecret), tx.Log.Insert(&model.LogEntry{At: s.Now(), Actor: owner.Name, Text: log.In(texts.Current())}))
+		if err := StoreToken(tx, token, newSecret); err != nil {
+			return err
+		}
+		return tx.Log.Insert(s.tokenLog(owner.Name, token.ID, log))
 	})
 	if err != nil {
 		return "", err
@@ -109,27 +116,34 @@ func StoreToken(tx *store.Tx, token *model.APIToken, secret string) error {
 // Authenticate returns the token that belongs to a secret, and its owner. Every
 // token that does not work gives the same error, so that nobody can find out more.
 func (s *Service) Authenticate(ctx context.Context, secret string, from netip.Addr) (token model.APIToken, owner model.User, err error) {
+	oldValue := false
 	if !strings.HasPrefix(secret, tokenPrefix) {
 		return token, owner, ErrToken
 	}
 	err = s.Store.View(ctx, func(tx *store.Tx) (err error) {
 		// Finding the hash in an index reveals nothing useful about the secret.
-		if token, err = store.One(tx.APITokens, store.Eq{"hash": hashSecret(secret)}); errors.Is(err, store.ErrNotFound) {
+		hash := hashSecret(secret)
+		token, err = store.One(tx.APITokens, store.Eq{"hash": hash})
+		if errors.Is(err, store.ErrNotFound) {
+			token, err = store.One(tx.APITokens, store.Eq{"old_hash": hash})
+		}
+		if errors.Is(err, store.ErrNotFound) {
 			return ErrToken
 		} else if err != nil {
 			return err
 		}
+		oldValue = token.OldHash == hash
 		owner, err = tx.Users.Get(token.OwnerID)
 		return err
 	})
 	if errors.Is(err, ErrToken) {
-		s.logRefusal(ctx, token, texts.TokenInvalid, from)
+		s.LogRefusal(ctx, token, texts.TokenInvalid, from)
 	}
 	if err != nil {
 		return token, owner, err
 	}
-	if reason := s.whyRefused(token, owner, from); reason != nil {
-		s.logRefusal(ctx, token, reason, from)
+	if reason := s.whyRefused(token, owner, oldValue, from); reason != nil {
+		s.LogRefusal(ctx, token, reason, from)
 		return token, owner, ErrToken
 	}
 	// Once a minute is exact enough and saves a write per call.
@@ -139,7 +153,7 @@ func (s *Service) Authenticate(ctx context.Context, secret string, from netip.Ad
 			if err != nil {
 				return err
 			}
-			row.LastUsedAt = s.Now()
+			row.LastUsedAt, row.LastUsedFrom = s.Now(), from.String()
 			return tx.APITokens.Update(row)
 		})
 	}
@@ -150,7 +164,10 @@ func (s *Service) Authenticate(ctx context.Context, secret string, from netip.Ad
 type OwnedToken struct {
 	model.APIToken
 	Owner       string
-	Departments []string // the names of those in the restrictions
+	Departments []string           // the names of those in the restrictions
+	Effective   []model.Permission // what the token may do with the present roles of its owner
+	Status      Status
+	EndsSoon    bool
 }
 
 // Tokens lists the personal tokens of a user, or all tokens for ID 0, the
@@ -164,15 +181,11 @@ func (s *Service) Tokens(ctx context.Context, ownerID int64) (list []OwnedToken,
 		}
 		tokens, err := tx.APITokens.Find(where)
 		for _, token := range tokens {
-			owner, err := tx.Users.Get(token.OwnerID)
+			found, err := s.owned(tx, token)
 			if err != nil {
 				return err
 			}
-			departments, err := departmentNames(tx, token.Restrictions.Departments)
-			if err != nil {
-				return err
-			}
-			list = append(list, OwnedToken{token, owner.Name, departments})
+			list = append(list, found)
 		}
 		slices.Reverse(list)
 		return err
@@ -213,25 +226,18 @@ func revokePersonalTokens(tx *store.Tx, ownerID int64) error {
 // CreateTokenWith creates a token on behalf of another one. The new token never
 // has more permissions, wider restrictions or a longer life than the one that asks.
 func (s *Service) CreateTokenWith(ctx context.Context, parent model.APIToken, owner model.User, token model.APIToken) (secret string, created OwnedToken, err error) {
-	for _, permission := range token.Permissions {
-		if !(model.Grant{Token: parent, Owner: owner}).Allows(permission) {
-			return "", created, &TokenError{"permissions", texts.TokenMoreRights.With(string(permission))}
-		}
+	if err := (Keeper{User: owner, With: &parent}).covers(&token); err != nil {
+		return "", created, err
 	}
-	if wider := token.Inherit(parent); wider == model.LimitUntil {
-		return "", created, &TokenError{wider, texts.TokenLivesLonger}
-	} else if wider != "" {
-		return "", created, &TokenError{wider, texts.TokenWider.With(wider)}
-	}
-	token.HRConfirmation = token.HRConfirmation || parent.HRConfirmation
 	if secret, err = s.CreateToken(ctx, owner, token); err != nil {
 		return "", created, err
 	}
 	err = s.Store.View(ctx, func(tx *store.Tx) (err error) {
-		if created.APIToken, err = store.One(tx.APITokens, store.Eq{"hash": hashSecret(secret)}); err != nil {
+		stored, err := store.One(tx.APITokens, store.Eq{"hash": hashSecret(secret)})
+		if err != nil {
 			return err
 		}
-		created.Departments, err = departmentNames(tx, created.Restrictions.Departments)
+		created, err = s.owned(tx, stored)
 		return err
 	})
 	return secret, created, err
@@ -263,8 +269,8 @@ func (s *Service) ConvertTokens(ctx context.Context) error {
 			if token.Kind != model.SCIMToken {
 				before := joinCodes(token.Permissions)
 				token.Permissions = model.ConvertPermissions(token.Permissions)
-				text := texts.LogTokenConverted.With(token.Name, before, joinCodes(token.Permissions)).String()
-				if err := tx.Log.Insert(&model.LogEntry{At: s.Now(), Actor: "System", Text: text}); err != nil {
+				text := texts.LogTokenConverted.With(token.Name, before, joinCodes(token.Permissions))
+				if err := tx.Log.Insert(s.tokenLog("System", token.ID, text)); err != nil {
 					return err
 				}
 			}

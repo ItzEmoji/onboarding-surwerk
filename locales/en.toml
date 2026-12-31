@@ -218,6 +218,7 @@ types = "type: Possible values are {{.values}}"
 value_kind = "The field “{{.field}}” must be a text, a number or true/false"
 
 [apidocs]
+every_token = "none, every valid token may ask"
 confirm = "Send this request?"
 confirm_help = "It is real and can change or delete data."
 demo_safe = "In demo mode nothing can break: the data is only in memory."
@@ -1392,6 +1393,25 @@ without_due_date = "No due date"
 yesterday = "yesterday"
 
 [token]
+description_rule = "Please keep the description below {{.max}} characters"
+ended = "The token has expired or was revoked. Duplicate it to get a new one with the same rights."
+ends_body = """
+Hello {{.owner}}
+
+The API token “{{.name}}” ends on {{.date}}. Whatever uses it stops working then.
+
+Extend it or give it a new value under “API tokens”. If nobody needs it any more, you do not have to do anything."""
+ends_subject = "API token “{{.name}}” ends soon"
+log_token_changed = "API token “{{.name}}” changed. Before: {{.before}}. Now: {{.after}}"
+log_token_paused = "API token “{{.name}}” paused"
+log_token_resumed = "API token “{{.name}}” works again"
+log_token_rolled = "API token “{{.name}}” has a new value. The old one stopped working."
+log_token_rolled_slowly = "API token “{{.name}}” has a new value. The old one works until {{.until}}."
+of_others = "This token acts in the name of somebody else. You can only pause or revoke it."
+overlap_rule = "The old value can work for 0 to {{.max}} hours longer"
+owner_lacks_right = "The token has the permission “{{.permission}}”, but its owner does not have this right now. It needs one of these roles: {{.roles}}"
+refused_old_value = "This value was replaced by a new one"
+refused_paused = "It is paused"
 about_everything = "The permission {{.permission}} shows all cases, so a token that is limited to some cases or tickets cannot have it"
 ends_too_early = "The end must be in the future and after the start"
 log_token_created = "API token created: {{.name}} ({{.kind}}). {{.rights}}"
@@ -1411,7 +1431,6 @@ time_format = "Please enter {{.name}} as a time such as 2027-03-31T22:00:00Z"
 wider = "The restriction {{.name}} must not be wider than the one of the token that creates it"
 only_administrators = "The token has the permission “{{.permission}}”, but only administrators have this right and its owner is not one"
 log_token_converted = "API token “{{.name}}” converted to the new permissions. Before: {{.before}}. Now: {{.after}}"
-owner_lacks_right = "The token has the permission “{{.permission}}”, but its owner does not have this right now. It needs one of these roles: {{.roles}}"
 api_restricted = "Only accept requests from certain addresses"
 api_restricted_help = "On: only the server itself and the addresses below. Off: every address with a valid token."
 api_tokens = "API tokens"
@@ -1441,6 +1460,29 @@ service_tokens_help = "Service tokens are for scripts and Power Automate. They w
 test_name = "Test token of the API page"
 via_token = "{{.owner}} via API token “{{.token}}”"
 waits_for_hr = "HR must confirm the data before the case continues"
+
+[token_status]
+active = "Active"
+expired = "Expired"
+not_yet_valid = "Not valid yet"
+paused = "Paused"
+revoked = "Revoked"
+
+[token_template]
+comment_bot = "Comment bot"
+finance = "Finance integration"
+forms = "Microsoft Forms and Power Automate"
+monitoring = "Monitoring"
+powershell = "PowerShell onboarding"
+read_only = "Read only"
+
+[token_template_help]
+comment_bot = "Reads tickets and adds comments"
+finance = "Reads and completes tickets of Finance, without whole bank account numbers"
+forms = "Only starts cases. HR confirms the data first."
+monitoring = "Reads metrics and the system status, nothing about people"
+powershell = "Starts and reads cases, and reads role profiles and departments"
+read_only = "Reads cases, tickets, comments and master data, and changes nothing"
 
 [token_kind]
 personal = "Personal"

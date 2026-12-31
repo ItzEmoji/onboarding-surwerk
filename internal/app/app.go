@@ -269,6 +269,7 @@ func (a *App) Work(ctx context.Context, interval time.Duration) {
 	var others sync.WaitGroup
 	others.Go(func() { repeat(ctx, nil, interval, a.mail.SendDue) })
 	others.Go(func() { repeat(ctx, nil, syncInterval, a.accounts.Sync) })
+	others.Go(func() { repeat(ctx, nil, syncInterval, a.accounts.WarnBeforeExpiry) })
 	others.Go(func() { repeat(ctx, a.pictures.Wake(), syncInterval, a.pictures.Refresh) })
 	repeat(ctx, a.wake, interval, a.runDue)
 	others.Wait()

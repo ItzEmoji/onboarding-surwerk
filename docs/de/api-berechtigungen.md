@@ -38,6 +38,43 @@ Einschränkungen sagen, wo, von wo und wann ein Token tun darf, was seine Berech
   Adresse. Den Grund nennt das Protokoll, je Token und Grund höchstens einmal in zehn Minuten.
 - **Ein Token, das ein anderes Token erstellt,** erhält dessen Einschränkungen. Sie können nur enger werden.
 
+## Vorlagen
+
+`GET /api/v1/tokens/templates` liefert Ausgangspunkte für ein neues Token. Vor dem Erstellen lässt sich alles anpassen.
+
+| Vorlage | Berechtigungen |
+|---|---|
+| Nur lesen | *Lesen* für Vorgänge, Tickets, Kommentare und Stammdaten |
+| Microsoft Forms und Power Automate | Nur `cases:create`, mit Bestätigung durch HR |
+| Eintritte mit PowerShell | `cases:create` sowie *Lesen* für Vorgänge, Rollenprofile und Abteilungen |
+| Kommentar-Bot | *Lesen* für Tickets und `comments:create` |
+| Überwachung | Nur `metrics:view` und `status:view` |
+| Anbindung der Finanzen | *Lesen* für Tickets und `tickets:complete`, nur die Lane `finance`, ohne ganze IBANs |
+
+## Beispiele
+
+Ein Token für die Finanzen, das ein Quartal lang aus einem Netz funktioniert. `permissions` ist eine Liste wie `["tickets:list"]` oder ein
+Objekt mit einer Stufe oder einer Liste von Aktionen je Ressource. Heikle Aktionen stehen immer mit Namen da, etwa in `actions`.
+
+```json
+{
+  "name": "Anbindung Finanzen",
+  "permissions": { "tickets": "read", "comments": ["list", "create"], "actions": ["tickets:complete"] },
+  "restrictions": {
+    "lanes": ["finance"],
+    "addresses": { "allow": ["192.168.10.0/24"], "deny": ["192.168.10.99/32"] },
+    "validFrom": "2027-01-04T00:00:00Z",
+    "validUntil": "2027-03-31T22:00:00Z"
+  }
+}
+```
+
+Unbekannte Berechtigungen, Ressourcen und Felder lehnt die API mit `422` ab und nennt sie. Was darf ein Token im Moment? Das kann es selbst fragen:
+
+```powershell
+Invoke-RestMethod -Authentication Bearer -Token $token -Uri "$server/api/v1/tokens/verify"
+```
+
 <!-- generated -->
 
 ## Prozess
@@ -200,12 +237,12 @@ Einschränkungen sagen, wo, von wo und wann ein Token tun darf, was seine Berech
 
 | Berechtigung | Stufe | Erlaubt | Wer | Endpunkte |
 |---|---|---|---|---|
-| `tokens:list` | Lesen | Eigene Tokens auflisten | Alle | `GET profile/tokens` |
-| `tokens:view` | Lesen | Ein eigenes Token anzeigen | Alle |  |
+| `tokens:list` | Lesen | Eigene Tokens auflisten | Alle | `GET profile/tokens`, `GET tokens/permissions`, `GET tokens/templates` |
+| `tokens:view` | Lesen | Ein eigenes Token anzeigen | Alle | `GET tokens/{id}` |
 | `tokens:list-all` | Lesen | Tokens aller Personen auflisten | Administrator | `GET tokens` |
 | `tokens:create` | Schreiben | Tokens mit höchstens den gleichen Rechten erstellen | Alle | `POST profile/tokens` |
-| `tokens:update` | Schreiben | Eigene Tokens ändern | Alle |  |
-| `tokens:roll` | Schreiben | Eigenen Tokens einen neuen Wert geben | Alle |  |
+| `tokens:update` | Schreiben | Eigene Tokens ändern | Alle | `PATCH tokens/{id}` |
+| `tokens:roll` | Schreiben | Eigenen Tokens einen neuen Wert geben | Alle | `POST tokens/{id}/roll` |
 | `tokens:revoke` | Schreiben | Eigene Tokens widerrufen | Alle | `DELETE profile/tokens/{id}` |
 | `tokens:manage-others` | **Heikel** | Dienst-Tokens erstellen und Tokens anderer verwalten | Administrator | `POST tokens`, `DELETE tokens/{id}` |
 | `tokens:create-scim` | **Heikel** | SCIM-Tokens erstellen | Administrator | `POST tokens/scim` |

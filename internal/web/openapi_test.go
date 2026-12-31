@@ -139,7 +139,7 @@ func TestRoutes_AnEndpointWithoutPermissionStopsTheProgram(t *testing.T) {
 		}
 	}
 	for _, route := range apiRoutes() {
-		if route.open {
+		if route.open && route.path != apiBase+"tokens/verify" {
 			t.Errorf("%s %s needs no permission", route.method, route.path)
 		}
 	}
@@ -157,8 +157,7 @@ func TestRoutes_EveryPermissionIsUsed(t *testing.T) {
 		}
 	}
 	// These are checked inside of an endpoint.
-	for _, permission := range []model.Permission{model.ViewCaseHistory, model.ReadIBAN, model.DeactivateUsers, model.SetPasswords, model.ChangeRoles,
-		model.ViewTokens, model.UpdateTokens, model.RollTokens} { // the last three belong to the next step
+	for _, permission := range []model.Permission{model.ViewCaseHistory, model.ReadIBAN, model.DeactivateUsers, model.SetPasswords, model.ChangeRoles} {
 		used[permission] = true
 	}
 	for _, permission := range model.Permissions {

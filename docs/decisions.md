@@ -101,6 +101,9 @@ Decisions with short reasons, the newest at the end. Later decisions can replace
 | 95 | Outside a restriction, a token gets `404` and not `403`. | `403` would confirm that the case exists. A list or a total never counts it either. |
 | 96 | A token that does not work gets `401` without a reason, also from a wrong address. The reason is in the audit log. | Whoever has found a token should not learn how to make it work. |
 | 97 | A token for some lanes sees a case only through its tickets, and it cannot have permissions such as `metrics:view`. | Timers, comments on the case and metrics belong to all teams and would show that other tickets exist. |
+| 98 | The history of a token is the audit log, filtered by the token. | One record of who did what. A second table could contradict it. |
+| 99 | A token can only change, resume or roll tokens that may do no more than itself. | Otherwise `tokens:roll` would be a way to every right: the answer contains the new value of the other token. |
+| 100 | Administrators can stop personal tokens of others, but not change them or give them a new value. | A personal token acts in the name of its owner. Whoever has its value could work under a wrong name. |
 
 ## Possibilities
 

@@ -32,7 +32,7 @@ Sitzung eines Browsers zählen nicht. Nur `/healthz` ausserhalb der API antworte
 | Für | eigene Skripte | Importe, Power Automate |
 
 Das Programm zeigt ein Token einmal und speichert nur seinen SHA-256-Hash. Ein verlorenes Token lässt sich nicht mehr
-anzeigen: widerrufen und ein neues erstellen. Ein Token gilt 90 Tage, wenn nichts anderes gewählt wird, höchstens 365.
+anzeigen: ihm einen neuen Wert geben oder ein anderes erstellen. Ein Token gilt 90 Tage, wenn nichts anderes gewählt wird, höchstens 365.
 Die Liste zeigt die letzte Verwendung auf etwa eine Minute genau.
 
 ## Berechtigungen
@@ -50,6 +50,24 @@ Ein Dienst-Token erfährt nur mit `tickets:complete` oder `iban:view`, ob eine I
 arbeitet. Überall sonst sind IBANs maskiert. Geheimnisse wie das LDAP-Passwort lassen sich setzen, aber nie lesen, und ein
 Initialpasswort gibt die API nie aus.
 
+## Tokens verwalten
+
+| Aufgabe | Endpunkt | Was geschieht |
+|---|---|---|
+| Prüfen | `GET tokens/verify` | Jedes gültige Token erfährt seinen Status, sein Ende, seine Einschränkungen und was es im Moment darf |
+| Ansehen | `GET tokens/{id}` | Auch was es mit den heutigen Rollen seines Besitzers darf, und den Verlauf: erstellt, geändert (vorher und nachher), neuer Wert, abgelehnte Anfragen |
+| Ändern | `PATCH tokens/{id}` | Rechte, Einschränkungen, Name und Beschreibung. Der Wert bleibt gleich |
+| Pausieren | `PATCH tokens/{id}` mit `paused` | Die Antwort ist `401`, bis `paused` wieder `false` ist |
+| Neuer Wert | `POST tokens/{id}/roll` | Gleiche Rechte. Der alte Wert endet sofort oder nach `overlapHours` (höchstens 24), damit ein Programm ohne Unterbruch wechseln kann |
+| Widerrufen | `DELETE tokens/{id}` | Endgültig, beide Werte |
+
+- Ohne `tokens:list-all` oder `tokens:manage-others` sieht und ändert ein Token nur die persönlichen Tokens seines Besitzers.
+- Die Administration kann persönliche Tokens anderer pausieren und widerrufen, aber nicht ändern und ihnen keinen neuen Wert geben, weil
+  sie im Namen einer anderen Person handeln.
+- **Kein Token kann eines erstellen, ändern, fortsetzen oder ihm einen neuen Wert geben, das mehr darf als es selbst.** Der neue Wert eines
+  stärkeren Tokens wäre ein Weg zu dessen Rechten.
+- Sieben Tage vor dem Ende eines Tokens erhält sein Besitzer eine Nachricht über den Postausgang, ausser es galt nur sieben Tage oder weniger.
+
 ## Regeln für alle Endpunkte
 
 Alles, was in der Oberfläche geht, geht auch hier; [die Tabelle](../api-coverage.md) (englisch) zeigt, wo.
@@ -59,7 +77,7 @@ Alles, was in der Oberfläche geht, geht auch hier; [die Tabelle](../api-coverag
 | Listen | `page` und `pageSize` (höchstens 500), `sort` (`-name` kehrt um), `search` und Filter wie `status=open`. Die Antwort enthält `total` |
 | Fehler | `application/problem+json` nach RFC 9457, mit `code` für Programme, `detail` für Menschen und dem betroffenen `field`. Das Objekt `error` früherer Versionen ist weiterhin dabei |
 | Nichts doppelt erstellen | Einen beliebigen eindeutigen Text im Header `Idempotency-Key` senden. Dieselbe Anfrage mit demselben Schlüssel erhält 24 Stunden lang die erste Antwort |
-| Gleichzeitige Änderungen | Benutzer, Einstellungen und Stammdaten haben eine Version im Header `ETag`. Sie gehört bei der Änderung in `If-Match`. War jemand schneller, lautet die Antwort `412`, ohne den Header `428` |
+| Gleichzeitige Änderungen | Benutzer, Tokens, Einstellungen und Stammdaten haben eine Version im Header `ETag`. Sie gehört bei der Änderung in `If-Match`. War jemand schneller, lautet die Antwort `412`, ohne den Header `428` |
 | Begrenzung | 600 Anfragen pro Minute und Token (Administration → API), bei einem Token mit eigener Grenze weniger. Danach lautet die Antwort `429`, und `Retry-After` nennt die Wartezeit in Sekunden |
 
 ## Kommentare

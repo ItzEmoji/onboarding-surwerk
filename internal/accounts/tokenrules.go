@@ -27,11 +27,13 @@ func (s *Service) EndAfter(days int) (time.Time, error) {
 	return s.Now().AddDate(0, 0, days), nil
 }
 
-// checkToken checks everything that people choose for a token.
+// checkToken checks what people choose for a token, except for the times.
 func (s *Service) checkToken(owner model.User, token model.APIToken, values settings.Values) error {
 	switch {
 	case token.Name == "" || utf8.RuneCountInString(token.Name) > maxTokenName || strings.ContainsFunc(token.Name, unicode.IsControl):
 		return &TokenError{"name", texts.TokenNameRule}
+	case utf8.RuneCountInString(token.Description) > maxTokenDescription:
+		return &TokenError{"description", texts.TokenDescriptionRule.With(maxTokenDescription)}
 	case len(token.Permissions) == 0:
 		return &TokenError{"", texts.TokenNeedsPermission}
 	case token.Kind == model.ServiceToken && !owner.Has(model.RoleAdmin):
@@ -47,9 +49,6 @@ func (s *Service) checkToken(owner model.User, token model.APIToken, values sett
 		if token.Restrictions.Excludes(permission) {
 			return &TokenError{"permissions", texts.TokenAboutEverything.With(string(permission))}
 		}
-	}
-	if err := s.checkTimes(token, values); err != nil {
-		return err
 	}
 	return checkRestrictions(token, values)
 }
@@ -188,12 +187,16 @@ func (r *refusals) isNew(key string, now time.Time) bool {
 }
 
 // whyRefused returns why a token does not work right now, or nil.
-func (s *Service) whyRefused(token model.APIToken, owner model.User, from netip.Addr) texts.Phrase {
+func (s *Service) whyRefused(token model.APIToken, owner model.User, oldValue bool, from netip.Addr) texts.Phrase {
 	switch now := s.Now(); {
 	case token.Revoked:
 		return texts.RefusedRevoked
 	case token.Scheme != model.TokenScheme:
 		return texts.RefusedScheme
+	case token.Paused:
+		return texts.RefusedPaused
+	case oldValue && !now.Before(token.OldHashUntil):
+		return texts.RefusedOldValue
 	case now.Before(token.ValidFrom):
 		return texts.RefusedEarly
 	case !token.ExpiresAt.IsZero() && !now.Before(token.ExpiresAt):
@@ -206,9 +209,9 @@ func (s *Service) whyRefused(token model.APIToken, owner model.User, from netip.
 	return nil
 }
 
-// logRefusal writes the exact reason into the audit log, where only administrators
+// LogRefusal writes the exact reason into the audit log, where only administrators
 // can read it. The caller learns nothing.
-func (s *Service) logRefusal(ctx context.Context, token model.APIToken, reason texts.Phrase, from netip.Addr) {
+func (s *Service) LogRefusal(ctx context.Context, token model.APIToken, reason texts.Phrase, from netip.Addr) {
 	if !s.refused.isNew(fmt.Sprint(token.ID, " ", reason.In(texts.English)), s.Now()) {
 		return
 	}
@@ -217,7 +220,7 @@ func (s *Service) logRefusal(ctx context.Context, token model.APIToken, reason t
 		text = texts.LogTokenRefused.With(token.Name, reason, from.String())
 	}
 	err := s.Store.Update(ctx, func(tx *store.Tx) error {
-		return tx.Log.Insert(&model.LogEntry{At: s.Now(), Actor: texts.System.String(), Text: text.String()})
+		return tx.Log.Insert(s.tokenLog(texts.System.String(), token.ID, text))
 	})
 	if err != nil {
 		slog.Error("Refused token not logged", "error", err)

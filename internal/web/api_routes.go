@@ -1,6 +1,7 @@
 package web
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -130,6 +131,12 @@ func apiRoutes() []apiRoute {
 
 		route("GET", "tokens", model.ListAllTokens, (*apiRequest).listTokens),
 		route("POST", "tokens", model.ManageOtherTokens, (*apiRequest).createServiceToken).once(),
+		{method: "GET", path: apiBase + "tokens/verify", handler: (*apiRequest).verifyToken, open: true},
+		route("GET", "tokens/permissions", model.ListTokens, (*apiRequest).listPermissions),
+		route("GET", "tokens/templates", model.ListTokens, (*apiRequest).listTemplates),
+		route("GET", "tokens/{id}", model.ViewTokens, (*apiRequest).showToken),
+		route("PATCH", "tokens/{id}", model.UpdateTokens, (*apiRequest).changeToken),
+		route("POST", "tokens/{id}/roll", model.RollTokens, (*apiRequest).rollToken),
 		route("DELETE", "tokens/{id}", model.ManageOtherTokens, (*apiRequest).revokeToken),
 		route("POST", "tokens/scim", model.CreateSCIMTokens, (*apiRequest).createSCIMToken).once(),
 
@@ -198,7 +205,12 @@ func (r *apiRequest) guardRoute(route apiRoute) error {
 	if permission == "" {
 		return apiProblem(tickets.NotFound, texts.SectionUnknown)
 	}
-	return r.require(permission)
+	err := r.require(permission)
+	var problem *tickets.Error
+	if errors.As(err, &problem) {
+		r.server.Accounts.LogRefusal(r.Context(), r.token, problem.Message, remoteAddress(r.RemoteAddr))
+	}
+	return err
 }
 
 // metricsRoute is not below /api/v1/, because Prometheus expects this address.
@@ -210,8 +222,11 @@ func (s *Server) metricsRoute() apiRoute {
 }
 
 // permissions lists the permission of the endpoint, or for the settings those of
-// all groups.
+// all groups. An open endpoint has none.
 func (a apiRoute) permissions() (list []model.Permission) {
+	if a.open {
+		return nil
+	}
 	if a.byGroup == nil {
 		return []model.Permission{a.permission}
 	}
