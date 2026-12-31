@@ -197,12 +197,16 @@ func (l *limiter) allow(token int64, limit int) (wait time.Duration, ok bool) {
 }
 
 func (r *apiRequest) checkLimit(values settings.Values) error {
-	wait, ok := r.server.limiter.allow(r.token.ID, values.Int(settings.APILimit))
+	limit := values.Int(settings.APILimit)
+	if own := r.token.Restrictions.PerMinute; own > 0 {
+		limit = min(limit, own)
+	}
+	wait, ok := r.server.limiter.allow(r.token.ID, limit)
 	if ok {
 		return nil
 	}
 	r.w.Header().Set("Retry-After", strconv.Itoa(int(wait/time.Second)+1))
-	return apiProblem(codeTooMany, texts.APITooMany.With(values.Int(settings.APILimit)))
+	return apiProblem(codeTooMany, texts.APITooMany.With(limit))
 }
 
 // Repeated requests

@@ -328,7 +328,8 @@ func TestStore_APITokens(t *testing.T) {
 	forEachStore(t, func(t *testing.T, s Store) {
 		at := time.Date(2027, 1, 11, 7, 0, 0, 0, time.UTC)
 		token := model.APIToken{Kind: model.ServiceToken, Name: "Forms", Hash: strings.Repeat("a", 64), Permissions: []model.Permission{model.CreateCases}, Scheme: model.TokenScheme,
-			AllowedFrom: []string{"192.0.2.0/24"}, HRConfirmation: true, CreatedAt: at, ExpiresAt: at.AddDate(0, 0, 90)}
+			AllowedFrom: []string{"192.0.2.0/24"}, HRConfirmation: true, ValidFrom: at,
+			Restrictions: model.Restrictions{CaseType: model.Onboarding, Departments: []int64{2}, Lanes: []model.Role{model.RoleIT}, OnlyAssigned: true, DeniedFrom: []string{"2001:db8::/32"}, PerMinute: 30}, CreatedAt: at, ExpiresAt: at.AddDate(0, 0, 90)}
 		update(t, s, func(tx *Tx) error {
 			owner := model.User{Type: model.AccountLocal, Key: "local:1", Username: "admin", Name: "Admin", Active: true}
 			if err := tx.Users.Insert(&owner); err != nil {

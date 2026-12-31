@@ -80,6 +80,7 @@ const (
 	APIAllowed    = "api.allowed"
 	APIRestricted = "api.restricted"
 	APILimit      = "api.limit"
+	APIEndless    = "api.tokens_without_end"
 
 	ADLogin    = "auth.ad_login"
 	GroupRoles = "auth.group_roles"
@@ -151,6 +152,7 @@ func Definitions() []Definition {
 		{APIRestricted, API, Bool, texts.APIRestricted, texts.APIRestrictedHelp, "false"},
 		{APIAllowed, API, Long, texts.APIAllowed, texts.APIAllowedHelp, ""},
 		{APILimit, API, Number, texts.APILimit, texts.APILimitHelp, "600"},
+		{APIEndless, API, Bool, texts.APIEndless, texts.APIEndlessHelp, "false"},
 
 		{ADLogin, Access, Bool, texts.ADLoginOn, texts.ADLoginOnHelp, "false"},
 		{GroupRoles, Access, Long, texts.GroupRoles, texts.GroupRolesHelp, ""},
@@ -285,19 +287,11 @@ func (v Values) Lines(key string) (lines []string) {
 // AllowedNetworks returns the networks that may use the API.
 func (v Values) AllowedNetworks() (networks []netip.Prefix) {
 	for _, line := range v.Lines(APIAllowed) {
-		if network, err := ParseNetwork(line); err == nil {
+		if network, err := model.ParseNetwork(line); err == nil {
 			networks = append(networks, network)
 		}
 	}
 	return networks
-}
-
-// ParseNetwork reads a single address or a network such as 192.168.1.0/24.
-func ParseNetwork(text string) (netip.Prefix, error) {
-	if address, err := netip.ParseAddr(text); err == nil {
-		return netip.PrefixFrom(address, address.BitLen()), nil
-	}
-	return netip.ParsePrefix(text)
 }
 
 // RolesByGroup returns the mapping from AD groups to roles.
@@ -404,7 +398,7 @@ func (d Definition) check(value string) error {
 		}
 	case APIAllowed:
 		for _, line := range lines {
-			if _, err := ParseNetwork(line); err != nil {
+			if _, err := model.ParseNetwork(line); err != nil {
 				return texts.Errorf(texts.NetworkInvalid, line)
 			}
 		}

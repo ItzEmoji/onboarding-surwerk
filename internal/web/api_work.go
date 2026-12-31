@@ -21,11 +21,11 @@ func (r *apiRequest) fields(fields []tickets.Field, err error) error {
 }
 
 func (r *apiRequest) onboardingFields() error {
-	return r.fields(r.server.Tickets.OnboardingFields(r.Context(), texts.Current()))
+	return r.fields(r.server.Tickets.OnboardingFields(r.Context(), r.actor))
 }
 
 func (r *apiRequest) offboardingFields() error {
-	return r.fields(r.server.Tickets.OffboardingFields(r.Context(), texts.Current()))
+	return r.fields(r.server.Tickets.OffboardingFields(r.Context(), r.actor))
 }
 
 // Cases

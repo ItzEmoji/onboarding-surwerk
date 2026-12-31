@@ -59,7 +59,7 @@ Everything that is possible in the interface is also possible here; [the table](
 | Errors | `application/problem+json` as in RFC 9457, with `code` for programs, `detail` for people and the affected `field`. The object `error` of earlier versions is still included |
 | Creating something twice | Send any unique text in the header `Idempotency-Key`. The same request with the same key gets the first answer for 24 hours |
 | Simultaneous changes | Users, settings and master data have a version in the header `ETag`. Send it back in `If-Match`. If somebody else was faster, the answer is `412`; without the header it is `428` |
-| Limit | 600 requests per minute and token (Administration → API). Then the answer is `429`, and `Retry-After` says how many seconds to wait |
+| Limit | 600 requests per minute and token (Administration → API), or less for a token with an own limit. Then the answer is `429`, and `Retry-After` says how many seconds to wait |
 
 ```powershell
 $user = Invoke-RestMethod -Authentication Bearer -Token $token -Uri "$server/api/v1/users/7" -ResponseHeadersVariable headers
@@ -89,7 +89,7 @@ completed it. Such a token cannot have `tickets:complete`, because it could conf
 
 ## Further limits
 
-- **For one token:** allowed source addresses, one IP address or network per line.
+- **For one token:** cases, tickets, addresses, time and number of requests, see [restrictions](api-permissions.md#restrictions).
 - **For the whole API:** Administration → API → “Only accept requests from certain addresses”. This was always on in earlier versions.
 - The program uses the address of the connection and ignores headers such as `X-Forwarded-For`.
 - Without HTTPS, the program can only be reached from the server itself. See [Administration guide](admin.md).

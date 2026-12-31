@@ -231,12 +231,12 @@ func (r *request) offboardingStart() startData {
 }
 
 func (r *request) newOnboarding() error {
-	fields, err := r.server.Tickets.OnboardingFields(r.Context(), r.lang())
+	fields, err := r.server.Tickets.OnboardingFields(r.Context(), r.actor())
 	return r.showStart(texts.NewOnboarding.In(r.lang()), r.onboardingStart(), fields, err)
 }
 
 func (r *request) newOffboarding() error {
-	fields, err := r.server.Tickets.OffboardingFields(r.Context(), r.lang())
+	fields, err := r.server.Tickets.OffboardingFields(r.Context(), r.actor())
 	return r.showStart(texts.NewOffboarding.In(r.lang()), r.offboardingStart(), fields, err)
 }
 
@@ -259,7 +259,7 @@ func (r *request) startOnboarding() error {
 	}
 	started, err := r.server.Tickets.StartOnboarding(r.Context(), r.actor(), values)
 	if known, ok := correctable(err); ok {
-		fields, err := r.server.Tickets.OnboardingFields(r.Context(), r.lang())
+		fields, err := r.server.Tickets.OnboardingFields(r.Context(), r.actor())
 		return r.showStartError(texts.NewOnboarding.In(r.lang()), r.onboardingStart(), fields, known, err)
 	}
 	return r.started(started, err)
@@ -272,7 +272,7 @@ func (r *request) startOffboarding() error {
 	}
 	started, err := r.server.Tickets.StartOffboarding(r.Context(), r.actor(), values)
 	if known, ok := correctable(err); ok {
-		fields, err := r.server.Tickets.OffboardingFields(r.Context(), r.lang())
+		fields, err := r.server.Tickets.OffboardingFields(r.Context(), r.actor())
 		return r.showStartError(texts.NewOffboarding.In(r.lang()), r.offboardingStart(), fields, known, err)
 	}
 	return r.started(started, err)

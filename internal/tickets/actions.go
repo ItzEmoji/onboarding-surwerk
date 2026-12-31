@@ -42,17 +42,24 @@ func (s *Service) onTicket(ctx context.Context, actor Actor, number string, fn f
 	})
 }
 
-func findTicket(tx *store.Tx, number string) (model.Ticket, error) {
+// findTicket returns a ticket that the actor may see.
+func findTicket(tx *store.Tx, actor Actor, number string) (model.Ticket, error) {
 	ticket, err := store.One(tx.Tickets, store.Eq{"number": number})
 	if errors.Is(err, store.ErrNotFound) {
 		return ticket, fail(NotFound, texts.TicketUnknown, number)
 	}
-	return ticket, err
+	if err != nil {
+		return ticket, err
+	}
+	if visible, err := actor.seesTicket(tx, ticket); err != nil || visible {
+		return ticket, err
+	}
+	return model.Ticket{}, fail(NotFound, texts.TicketUnknown, number)
 }
 
 // ownTicket returns a ticket that the actor may change.
 func ownTicket(tx *store.Tx, actor Actor, number string) (model.Ticket, error) {
-	ticket, err := findTicket(tx, number)
+	ticket, err := findTicket(tx, actor, number)
 	if err == nil && !actor.owns(ticket) {
 		return ticket, fail(Forbidden, texts.TicketOtherTeam, number)
 	}
@@ -80,6 +87,9 @@ func (w *work) complete(ticket model.Ticket, input map[string]string, actor Acto
 	task := tasks(w.lang)[ticket.Element]
 	fields, err := task.fields(w)
 	if err != nil {
+		return err
+	}
+	if err := actor.offer(w.Tx, fields); err != nil {
 		return err
 	}
 	values, problems := check(fields, input)
@@ -224,10 +234,7 @@ func (s *Service) onCase(ctx context.Context, actor Actor, needs model.Permissio
 	}
 	var caseID int64
 	err := s.Store.View(ctx, func(tx *store.Tx) error {
-		c, err := store.One(tx.Cases, store.Eq{"number": caseNumber})
-		if errors.Is(err, store.ErrNotFound) {
-			return fail(NotFound, texts.CaseUnknown, caseNumber)
-		}
+		c, err := findWholeCase(tx, actor, caseNumber)
 		caseID = c.ID
 		return err
 	})

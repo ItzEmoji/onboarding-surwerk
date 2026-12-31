@@ -70,6 +70,9 @@
           "403": {
             "$ref": "#/components/responses/Error"
           },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
           "409": {
             "$ref": "#/components/responses/Error"
           },
@@ -1243,6 +1246,9 @@
           "403": {
             "$ref": "#/components/responses/Error"
           },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
           "429": {
             "$ref": "#/components/responses/Error"
           },
@@ -1292,6 +1298,9 @@
             "$ref": "#/components/responses/Error"
           },
           "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
             "$ref": "#/components/responses/Error"
           },
           "429": {
@@ -3044,7 +3053,7 @@
         },
         "operationId": "createOwnToken",
         "summary": "Create a personal token",
-        "description": "The new token cannot have more permissions, other networks or a longer life than the token that creates it. Only with a personal token.",
+        "description": "The new token cannot have more permissions, wider restrictions or a longer life than the token that creates it. Only with a personal token.",
         "x-powershell": "$body = @{\n    name        = 'Reporting'\n    permissions = @('cases:list')\n    days        = 30\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/profile/tokens' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "parameters": [
           {
@@ -3083,7 +3092,11 @@
                     },
                     "minItems": 1
                   },
+                  "restrictions": {
+                    "$ref": "#/components/schemas/RestrictionsInput"
+                  },
                   "allowedFrom": {
+                    "description": "The same as restrictions.addresses.allow, from version 0.5",
                     "type": "array",
                     "items": {
                       "type": "string",
@@ -4768,7 +4781,7 @@
         },
         "operationId": "createServiceToken",
         "summary": "Create a service token",
-        "description": "The new token cannot have more permissions, other networks or a longer life than the token that creates it. Only for administrators.",
+        "description": "The new token cannot have more permissions, wider restrictions or a longer life than the token that creates it. Only for administrators.",
         "x-powershell": "$body = @{\n    name        = 'HR export'\n    permissions = @('cases:list')\n    allowedFrom = @('192.0.2.10')\n    days        = 90\n} | ConvertTo-Json\n\nInvoke-RestMethod -Authentication Bearer -Token $token -AllowUnencryptedAuthentication -Method Post -Uri 'http://localhost:8080/api/v1/tokens' `\n    -ContentType 'application/json; charset=utf-8' -Body $body",
         "parameters": [
           {
@@ -4807,7 +4820,11 @@
                     },
                     "minItems": 1
                   },
+                  "restrictions": {
+                    "$ref": "#/components/schemas/RestrictionsInput"
+                  },
                   "allowedFrom": {
+                    "description": "The same as restrictions.addresses.allow, from version 0.5",
                     "type": "array",
                     "items": {
                       "type": "string",
@@ -8280,7 +8297,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Parts that are empty because the token may not read them: steps, history, comments, audit"
+            "description": "Parts that are empty because the token may not read them: steps, history, timers, comments, audit"
           }
         }
       },
@@ -8983,6 +9000,151 @@
           }
         }
       },
+      "Restrictions": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["caseType", "departments", "lanes", "onlyAssigned", "addresses", "requestsPerMinute", "validFrom", "validUntil"],
+        "description": "Where and when the token works. null and empty lists do not limit",
+        "properties": {
+          "caseType": {
+            "type": "string",
+            "nullable": true,
+            "enum": ["onboarding", "offboarding", null],
+            "description": "Only cases of this type"
+          },
+          "departments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Only cases of people in these departments, by name"
+          },
+          "lanes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["hr", "department", "it", "facility", "finance", "development"]
+            },
+            "description": "Only tickets of these teams. Of a case, the token sees only what belongs to them"
+          },
+          "onlyAssigned": {
+            "type": "boolean",
+            "description": "Only tickets that are assigned to the owner. Not for service tokens"
+          },
+          "addresses": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "allow": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "example": "192.0.2.0/24"
+                },
+                "description": "Addresses or networks, IPv4 or IPv6. Empty: everywhere that the settings allow"
+              },
+              "deny": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "example": "192.0.2.99"
+                },
+                "description": "Excluded addresses or networks. They win over the allowed ones"
+              }
+            }
+          },
+          "requestsPerMinute": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "description": "At most the limit from the settings"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The token does not work before"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "At most 365 days after the start. null: without an end"
+          }
+        }
+      },
+      "RestrictionsInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Where and when the token works. What is missing does not limit",
+        "properties": {
+          "caseType": {
+            "type": "string",
+            "nullable": true,
+            "enum": ["onboarding", "offboarding", null],
+            "description": "Only cases of this type"
+          },
+          "departments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Only cases of people in these departments, by name"
+          },
+          "lanes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["hr", "department", "it", "facility", "finance", "development"]
+            },
+            "description": "Only tickets of these teams. Of a case, the token sees only what belongs to them"
+          },
+          "onlyAssigned": {
+            "type": "boolean",
+            "description": "Only tickets that are assigned to the owner. Not for service tokens"
+          },
+          "addresses": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "allow": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "example": "192.0.2.0/24"
+                },
+                "description": "Addresses or networks, IPv4 or IPv6. Empty: everywhere that the settings allow"
+              },
+              "deny": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "example": "192.0.2.99"
+                },
+                "description": "Excluded addresses or networks. They win over the allowed ones"
+              }
+            }
+          },
+          "requestsPerMinute": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "description": "At most the limit from the settings"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The token does not work before"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "At most 365 days after the start. null is a token without an end, if the settings allow it"
+          }
+        }
+      },
       "Token": {
         "type": "object",
         "additionalProperties": false,
@@ -8992,6 +9154,7 @@
           "name",
           "owner",
           "permissions",
+          "restrictions",
           "allowedFrom",
           "hrConfirmation",
           "createdAt",
@@ -9023,12 +9186,15 @@
               "type": "string"
             }
           },
+          "restrictions": {
+            "$ref": "#/components/schemas/Restrictions"
+          },
           "allowedFrom": {
             "type": "array",
             "items": {
               "type": "string"
             },
-            "description": "Addresses or networks. Empty: everywhere that the settings allow"
+            "description": "The same as restrictions.addresses.allow, from version 0.5"
           },
           "hrConfirmation": {
             "type": "boolean",
@@ -9063,6 +9229,7 @@
           "name",
           "owner",
           "permissions",
+          "restrictions",
           "allowedFrom",
           "hrConfirmation",
           "createdAt",
@@ -9095,12 +9262,15 @@
               "type": "string"
             }
           },
+          "restrictions": {
+            "$ref": "#/components/schemas/Restrictions"
+          },
           "allowedFrom": {
             "type": "array",
             "items": {
               "type": "string"
             },
-            "description": "Addresses or networks. Empty: everywhere that the settings allow"
+            "description": "The same as restrictions.addresses.allow, from version 0.5"
           },
           "hrConfirmation": {
             "type": "boolean",

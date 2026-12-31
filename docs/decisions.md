@@ -98,6 +98,9 @@ Decisions with short reasons, the newest at the end. Later decisions can replace
 | 92 | One table in `internal/model/permissions.go` defines every permission, its level and its roles. The API, the pages of the administration, `openapi.json` and the documentation use it. | A second list would sooner or later disagree. The program does not start if an endpoint has no permission. |
 | 93 | Only single permissions are stored. Read and Write are short forms for them. | A new action in a later version does not silently extend tokens that exist already. |
 | 94 | Tokens from version 0.5 are converted at the first start, by the program and not by SQL. | The mapping stands once, in Go, and a test covers every old permission. |
+| 95 | Outside a restriction, a token gets `404` and not `403`. | `403` would confirm that the case exists. A list or a total never counts it either. |
+| 96 | A token that does not work gets `401` without a reason, also from a wrong address. The reason is in the audit log. | Whoever has found a token should not learn how to make it work. |
+| 97 | A token for some lanes sees a case only through its tickets, and it cannot have permissions such as `metrics:view`. | Timers, comments on the case and metrics belong to all teams and would show that other tickets exist. |
 
 ## Possibilities
 

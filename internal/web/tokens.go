@@ -42,7 +42,7 @@ func (r *request) tokenData(admin bool) (tokenData, error) {
 	}
 	tokens, err := r.server.Accounts.Tokens(r.Context(), ownerID)
 	for _, token := range tokens {
-		data.Tokens = append(data.Tokens, tokenRow{token, !r.server.Tickets.Now().Before(token.ExpiresAt)})
+		data.Tokens = append(data.Tokens, tokenRow{token, !token.ExpiresAt.IsZero() && !r.server.Tickets.Now().Before(token.ExpiresAt)})
 	}
 	return data, err
 }
@@ -96,7 +96,10 @@ func (r *request) createToken(admin bool) error {
 	}
 	token.AllowedFrom = strings.Fields(r.PostFormValue("allowedFrom"))
 	days, _ := strconv.Atoi(r.PostFormValue("days")) // 0 is refused
-	secret, err := r.server.Accounts.CreateToken(r.Context(), r.user, token, days)
+	secret, err := "", error(nil)
+	if token.ExpiresAt, err = r.server.Accounts.EndAfter(days); err == nil {
+		secret, err = r.server.Accounts.CreateToken(r.Context(), r.user, token)
+	}
 	var problem *accounts.TokenError
 	if err != nil && !errors.As(err, &problem) {
 		return err

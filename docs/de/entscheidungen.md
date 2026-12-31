@@ -100,6 +100,9 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 92 | Eine Tabelle in `internal/model/permissions.go` definiert jede Berechtigung mit Stufe und Rollen. API, Administration, `openapi.json` und Dokumentation verwenden sie. | Eine zweite Liste würde früher oder später abweichen. Fehlt einem Endpunkt die Berechtigung, startet das Programm nicht. |
 | 93 | Gespeichert werden nur einzelne Berechtigungen. Lesen und Schreiben sind Kurzformen dafür. | Eine neue Aktion in einer späteren Version erweitert bestehende Tokens nicht still. |
 | 94 | Tokens aus Version 0.5 stellt das Programm beim ersten Start um, nicht SQL. | Die Zuordnung steht nur einmal, in Go, und ein Test prüft jede alte Berechtigung. |
+| 95 | Ausserhalb einer Einschränkung erhält ein Token `404` und nicht `403`. | `403` würde bestätigen, dass es den Vorgang gibt. Auch Listen und Summen zählen ihn nicht. |
+| 96 | Ein Token, das nicht gilt, erhält `401` ohne Grund, auch von einer falschen Adresse. Der Grund steht im Protokoll. | Wer ein Token gefunden hat, soll nicht erfahren, wie es funktionieren würde. |
+| 97 | Ein Token für einzelne Lanes sieht einen Vorgang nur über seine Tickets und kann Berechtigungen wie `metrics:view` nicht haben. | Zeitereignisse, Kommentare zum Vorgang und Metriken gehören allen Teams und würden zeigen, dass es weitere Tickets gibt. |
 
 ## Möglichkeiten
 

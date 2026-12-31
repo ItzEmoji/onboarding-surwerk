@@ -173,7 +173,7 @@ func (r *request) settingsData(content form) settingsData {
 
 // createSCIMToken shows the token in the answer itself, as for the API.
 func (r *request) createSCIMToken() error {
-	secret, err := r.server.Accounts.CreateSCIMToken(r.Context(), r.user)
+	secret, err := r.server.Accounts.CreateSCIMToken(r.Context(), r.user, nil)
 	if err != nil {
 		return err
 	}

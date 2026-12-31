@@ -21,7 +21,7 @@ Die Installation steht in [installation.md](installation.md).
 | Active Directory | Verbindung, Ziel-OU, Muster für Anmeldenamen, Simulationsmodus |
 | Suche im AD | Benutzer und Gruppen nachschlagen, ändert nichts |
 | Benachrichtigungen, Postausgang | SMTP, Vorlagen, Zustand jeder Nachricht |
-| API | ein- und ausschalten, auf bestimmte Adressen beschränken |
+| API | ein- und ausschalten, auf bestimmte Adressen beschränken, Tokens ohne Ende erlauben |
 | API-Tokens | alle Tokens, Dienst-Tokens erstellen, widerrufen. Siehe [REST-API und Tokens](api.md). |
 | Passwortregeln | Regeln für die Passwörter lokaler Konten. Zeigt die Änderung der [Konfigurationsdatei](konfiguration.md) vor dem Speichern. |
 | Datenbank | Verbindung prüfen und ändern, Schemaversion. Zeigt die Änderung der Datei vor dem Speichern. |

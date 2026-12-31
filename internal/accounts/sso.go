@@ -189,12 +189,15 @@ func ApplyGroups(tx *store.Tx, values settings.Values, now time.Time) error {
 	return nil
 }
 
-// CreateSCIMToken returns a token that is valid only for SCIM.
-func (s *Service) CreateSCIMToken(ctx context.Context, owner model.User) (secret string, err error) {
-	secret = NewSecret()
-	err = s.Store.Update(ctx, func(tx *store.Tx) error {
-		return errors.Join(StoreToken(tx, &model.APIToken{Kind: model.SCIMToken, Name: "SCIM", OwnerID: owner.ID, CreatedAt: s.Now(), ExpiresAt: s.Now().AddDate(0, 0, maxTokenDays)}, secret),
-			tx.Log.Insert(&model.LogEntry{At: s.Now(), Actor: owner.Name, Text: texts.LogSCIMToken.String()}))
-	})
-	return secret, err
+// CreateSCIMToken returns a token that is valid only for SCIM. If another token
+// asks for it, the new one works neither longer nor from more addresses.
+func (s *Service) CreateSCIMToken(ctx context.Context, owner model.User, parent *model.APIToken) (secret string, err error) {
+	token := model.APIToken{Kind: model.SCIMToken, Name: "SCIM", ExpiresAt: s.Now().AddDate(0, 0, maxTokenDays)}
+	if parent != nil {
+		if !parent.ExpiresAt.IsZero() && parent.ExpiresAt.Before(token.ExpiresAt) {
+			token.ExpiresAt = parent.ExpiresAt
+		}
+		token.AllowedFrom, token.Restrictions.DeniedFrom = parent.AllowedFrom, parent.Restrictions.DeniedFrom
+	}
+	return s.saveToken(ctx, owner, &token, func(*store.Tx) (texts.Phrase, error) { return texts.LogSCIMToken, nil })
 }

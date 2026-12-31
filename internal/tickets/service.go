@@ -6,6 +6,7 @@ package tickets
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/calendar"
@@ -114,11 +115,7 @@ func (a Actor) may(permission model.Permission) bool {
 	if a.token == nil {
 		return a.user != nil && a.user.May(permission)
 	}
-	grant := model.Grant{Token: *a.token}
-	if a.user != nil {
-		grant.Owner = *a.user
-	}
-	return grant.Allows(permission)
+	return a.grant().Allows(permission)
 }
 
 // owns is the rule that every team changes only its own tickets. Everyone who
@@ -137,7 +134,8 @@ func (a Actor) owns(ticket model.Ticket) bool {
 // Of the service tokens, only those that may complete the tickets of Finance do.
 func (a Actor) seesIBAN() bool {
 	if a.isService() {
-		return a.may(model.CompleteTickets) || a.mayIBAN
+		lanes := a.limits().Lanes
+		return a.may(model.CompleteTickets) && (len(lanes) == 0 || slices.Contains(lanes, model.RoleFinance)) || a.mayIBAN
 	}
 	return a.user != nil && a.user.May(model.ReadIBAN)
 }

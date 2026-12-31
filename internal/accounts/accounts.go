@@ -25,6 +25,7 @@ type Service struct {
 	SignedIn func(accountType model.AccountType, success bool)
 	Synced   func()
 	failed   limiter
+	refused  refusals
 }
 
 // ErrLastAdministrator protects the emergency access: a local administrator can
