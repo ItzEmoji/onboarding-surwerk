@@ -18,10 +18,22 @@
     "url": "https://pkg.go.dev/github.com/Azure/go-ntlmssp"
   },
   {
+    "name": "github.com/beorn7/perks",
+    "version": "1.0.1",
+    "licence": "MIT",
+    "url": "https://pkg.go.dev/github.com/beorn7/perks"
+  },
+  {
     "name": "github.com/BurntSushi/toml",
     "version": "1.6.0",
     "licence": "MIT",
     "url": "https://pkg.go.dev/github.com/BurntSushi/toml"
+  },
+  {
+    "name": "github.com/cespare/xxhash/v2",
+    "version": "2.3.0",
+    "licence": "MIT",
+    "url": "https://pkg.go.dev/github.com/cespare/xxhash/v2"
   },
   {
     "name": "github.com/coreos/go-oidc/v3",
@@ -60,10 +72,34 @@
     "url": "https://pkg.go.dev/github.com/google/uuid"
   },
   {
+    "name": "github.com/munnerz/goautoneg",
+    "version": "0.0.0-20191010083416-a7dc8b61c822",
+    "licence": "BSD-3-Clause",
+    "url": "https://pkg.go.dev/github.com/munnerz/goautoneg"
+  },
+  {
     "name": "github.com/nicksnyder/go-i18n/v2",
     "version": "2.7.0",
     "licence": "MIT",
     "url": "https://pkg.go.dev/github.com/nicksnyder/go-i18n/v2"
+  },
+  {
+    "name": "github.com/prometheus/client_golang",
+    "version": "1.25.0",
+    "licence": "Apache-2.0",
+    "url": "https://pkg.go.dev/github.com/prometheus/client_golang"
+  },
+  {
+    "name": "github.com/prometheus/client_model",
+    "version": "0.6.3",
+    "licence": "Apache-2.0",
+    "url": "https://pkg.go.dev/github.com/prometheus/client_model"
+  },
+  {
+    "name": "github.com/prometheus/common",
+    "version": "0.72.0",
+    "licence": "Apache-2.0",
+    "url": "https://pkg.go.dev/github.com/prometheus/common"
   },
   {
     "name": "Go standard library",
@@ -94,5 +130,11 @@
     "version": "0.45.0",
     "licence": "BSD-3-Clause",
     "url": "https://pkg.go.dev/golang.org/x/text"
+  },
+  {
+    "name": "google.golang.org/protobuf",
+    "version": "1.36.12",
+    "licence": "BSD-3-Clause",
+    "url": "https://pkg.go.dev/google.golang.org/protobuf"
   }
 ]

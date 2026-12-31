@@ -3,9 +3,11 @@ package store
 import (
 	"context"
 	"database/sql"
+	"database/sql/driver"
 	"errors"
 	"fmt"
 	"maps"
+	"net"
 	"reflect"
 	"slices"
 	"strings"
@@ -87,6 +89,14 @@ func (m *MySQL) run(ctx context.Context, readOnly bool, fn func(*Tx) error) erro
 func hasNumber(err error, number uint16) bool {
 	var mysqlErr *mysql.MySQLError
 	return errors.As(err, &mysqlErr) && mysqlErr.Number == number
+}
+
+// IsFailure reports whether the database itself caused an error, not the data
+// or the rules of the program.
+func IsFailure(err error) bool {
+	var mysqlErr *mysql.MySQLError
+	var network net.Error
+	return errors.As(err, &mysqlErr) || errors.As(err, &network) || errors.Is(err, driver.ErrBadConn) || errors.Is(err, mysql.ErrInvalidConn) || errors.Is(err, sql.ErrConnDone)
 }
 
 func mysqlTx(ctx context.Context, tx *sql.Tx) *Tx {

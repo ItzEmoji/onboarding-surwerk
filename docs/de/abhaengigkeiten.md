@@ -22,6 +22,13 @@ Alle Lizenzen sind mit GPLv3 vereinbar.
 | golang.org/x/sys | 0.51.0 | BSD-3-Clause | Windows-Dienst |
 | golang.org/x/text | 0.45.0 | BSD-3-Clause | Umlaute und Akzente in Anmeldenamen, Sprachcodes und Zahlen |
 | github.com/nicksnyder/go-i18n/v2 | 2.7.0 | MIT | Sprachdateien mit Mehrzahlformen |
+| github.com/prometheus/client_golang | 1.25.0 | Apache-2.0 | Metriken im Format von Prometheus |
+| github.com/prometheus/client_model | 0.6.3 | Apache-2.0 | von client_golang benötigt |
+| github.com/prometheus/common | 0.72.0 | Apache-2.0 | von client_golang benötigt |
+| github.com/beorn7/perks | 1.0.1 | MIT | von client_golang benötigt |
+| github.com/cespare/xxhash/v2 | 2.3.0 | MIT | von client_golang benötigt |
+| github.com/munnerz/goautoneg | 2019-10-10 | BSD-3-Clause | von client_golang benötigt |
+| google.golang.org/protobuf | 1.36.12 | BSD-3-Clause | von client_golang benötigt |
 
 Dazu kommt die Schrift [Barlow](https://github.com/jpt/barlow) in `internal/web/static/fonts`, Lizenz SIL Open Font License 1.1
 ([OFL.txt](../../internal/web/static/fonts/OFL.txt)). Die Symbole sind selbst gezeichnet.
