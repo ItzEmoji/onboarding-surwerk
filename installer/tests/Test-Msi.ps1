@@ -91,7 +91,8 @@ $moved = Join-Path (New-Item -ItemType Directory (Join-Path $env:RUNNER_TEMP 'mo
 Move-Item $Old $moved
 $Old = $moved
 Stop-Service SurrwerkTickets
-Remove-Item $program
+# Windows, for example its virus scanner, can hold the file for a moment longer.
+foreach ($attempt in 1..20) { try { Remove-Item $program; break } catch { if ($attempt -eq 20) { throw }; Start-Sleep -Milliseconds 500 } }
 Invoke-Msi "/fav `"$Old`""
 Assert-That 'the program is back' (Test-Path $program)
 Assert-Running '0.0.1'
