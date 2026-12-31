@@ -29,6 +29,11 @@ func (r *reader) refuse(name string, message texts.Phrase) {
 	}
 }
 
+func (r *reader) has(name string) bool {
+	_, given := r.object[name]
+	return given
+}
+
 // read returns the value of a field, or the zero value if it is missing.
 func read[T any](r *reader, name string) (value T) {
 	given, found := r.take(name)

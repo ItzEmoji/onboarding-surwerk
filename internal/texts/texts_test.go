@@ -32,7 +32,7 @@ var (
 // byCode are the tables whose keys are codes of the program, such as the status
 // of a ticket. The tests of the packages model and process check them.
 var byCode = []string{"account_type", "answer", "case_status", "case_type", "device_kind", "device_status", "lane", "message_status",
-	"permission", "resource", "resource_group", "role", "section", "step", "step_status", "ticket_status", "token_kind"}
+	"permission", "resource", "resource_group", "role", "section", "step", "step_status", "ticket_status", "token_kind", "token_status", "token_template", "token_template_help"}
 
 func reference() *locale { return installed.Load().byCode[English] }
 

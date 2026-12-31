@@ -30,8 +30,8 @@ session of a browser do not count. Only `/healthz`, outside the API, answers wit
 | Ends when the owner loses the access | Yes, it is revoked | No. Check the service tokens when an administrator leaves. |
 | For | Your own scripts | Imports, Power Automate |
 
-The program shows a token once and stores only its SHA-256 hash. A lost token cannot be shown again: revoke it and
-create a new one. A token is valid for 90 days unless you choose something else, at most 365. The list shows the last use,
+The program shows a token once and stores only its SHA-256 hash. A lost token cannot be shown again: give it a new value or
+create another one. A token is valid for 90 days unless you choose something else, at most 365. The list shows the last use,
 exact to about a minute.
 
 ## Permissions
@@ -49,6 +49,23 @@ A service token learns only with `tickets:complete` or `iban:view` whether an IB
 IBANs are masked everywhere else. Secrets such as the password for LDAP can be set but never read, and the API never returns an
 initial password.
 
+## Look after tokens
+
+| Task | Endpoint | What happens |
+|---|---|---|
+| Check | `GET tokens/verify` | Every valid token learns its status, its end, its restrictions and what it may do right now |
+| Look at one | `GET tokens/{id}` | Also what it may do with the present roles of its owner, and its history: created, changed (before and after), new value, refused requests |
+| Change | `PATCH tokens/{id}` | Rights, restrictions, name and description. The value stays the same |
+| Pause | `PATCH tokens/{id}` with `paused` | Answers `401` until `paused` is `false` again |
+| New value | `POST tokens/{id}/roll` | Same rights. The old value stops at once, or after `overlapHours` (at most 24), so that a program can change over without a break |
+| Revoke | `DELETE tokens/{id}` | For ever, both values |
+
+- Without `tokens:list-all` or `tokens:manage-others`, a token sees and changes only the personal tokens of its owner.
+- Administrators can pause and revoke the personal tokens of others, but not change them or give them a new value, because they act in the
+  name of somebody else.
+- **No token can create, change, resume or roll one that may do more than itself.** A new value of a stronger token would be a way to its rights.
+- Seven days before a token ends, its owner gets a message through the outbox, unless it was only valid for seven days or less.
+
 ## Rules for all endpoints
 
 Everything that is possible in the interface is also possible here; [the table](api-coverage.md) shows where.
@@ -58,7 +75,7 @@ Everything that is possible in the interface is also possible here; [the table](
 | Lists | `page` and `pageSize` (at most 500), `sort` (`-name` reverses the order), `search` and filters such as `status=open`. The answer contains `total` |
 | Errors | `application/problem+json` as in RFC 9457, with `code` for programs, `detail` for people and the affected `field`. The object `error` of earlier versions is still included |
 | Creating something twice | Send any unique text in the header `Idempotency-Key`. The same request with the same key gets the first answer for 24 hours |
-| Simultaneous changes | Users, settings and master data have a version in the header `ETag`. Send it back in `If-Match`. If somebody else was faster, the answer is `412`; without the header it is `428` |
+| Simultaneous changes | Users, tokens, settings and master data have a version in the header `ETag`. Send it back in `If-Match`. If somebody else was faster, the answer is `412`; without the header it is `428` |
 | Limit | 600 requests per minute and token (Administration → API), or less for a token with an own limit. Then the answer is `429`, and `Retry-After` says how many seconds to wait |
 
 ```powershell

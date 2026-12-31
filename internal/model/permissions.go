@@ -375,3 +375,13 @@ func Sorted(chosen []Permission) []Permission {
 // TokenScheme is the number of the names in this file. A token with another
 // number has to be converted before it may be used.
 const TokenScheme = 1
+
+// Unique removes repetitions and keeps unknown names, which are refused later.
+func Unique(chosen []Permission) (list []Permission) {
+	for _, permission := range chosen {
+		if !slices.Contains(list, permission) {
+			list = append(list, permission)
+		}
+	}
+	return list
+}

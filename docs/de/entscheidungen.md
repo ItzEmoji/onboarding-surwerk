@@ -103,6 +103,9 @@ Kurz begründete Entscheidungen, neueste Themen am Schluss.
 | 95 | Ausserhalb einer Einschränkung erhält ein Token `404` und nicht `403`. | `403` würde bestätigen, dass es den Vorgang gibt. Auch Listen und Summen zählen ihn nicht. |
 | 96 | Ein Token, das nicht gilt, erhält `401` ohne Grund, auch von einer falschen Adresse. Der Grund steht im Protokoll. | Wer ein Token gefunden hat, soll nicht erfahren, wie es funktionieren würde. |
 | 97 | Ein Token für einzelne Lanes sieht einen Vorgang nur über seine Tickets und kann Berechtigungen wie `metrics:view` nicht haben. | Zeitereignisse, Kommentare zum Vorgang und Metriken gehören allen Teams und würden zeigen, dass es weitere Tickets gibt. |
+| 98 | Der Verlauf eines Tokens ist das Protokoll, gefiltert nach dem Token. | Ein einziger Nachweis, wer was getan hat. Eine zweite Tabelle könnte ihm widersprechen. |
+| 99 | Ein Token kann nur Tokens ändern, fortsetzen oder ihnen einen neuen Wert geben, die nicht mehr dürfen als es selbst. | Sonst wäre `tokens:roll` ein Weg zu jedem Recht: Die Antwort enthält den neuen Wert des anderen Tokens. |
+| 100 | Die Administration kann persönliche Tokens anderer stoppen, aber nicht ändern und ihnen keinen neuen Wert geben. | Ein persönliches Token handelt im Namen seines Besitzers. Wer den Wert kennt, könnte unter falschem Namen arbeiten. |
 
 ## Möglichkeiten
 

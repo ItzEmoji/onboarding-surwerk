@@ -211,6 +211,7 @@ types = "type: Mögliche Werte sind {{.values}}"
 value_kind = "Das Feld «{{.field}}» muss ein Text, eine Zahl oder true/false sein"
 
 [apidocs]
+every_token = "keine, jedes gültige Token darf fragen"
 confirm = "Diese Anfrage senden?"
 confirm_help = "Sie ist echt und kann Daten ändern oder löschen."
 demo_safe = "Im Demo-Modus kann nichts kaputtgehen: Die Daten liegen nur im Speicher."
@@ -1385,6 +1386,25 @@ without_due_date = "Ohne Fälligkeit"
 yesterday = "gestern"
 
 [token]
+description_rule = "Die Beschreibung darf höchstens {{.max}} Zeichen haben"
+ended = "Das Token ist abgelaufen oder widerrufen. Duplizieren Sie es, um ein neues mit denselben Rechten zu erhalten."
+ends_body = """
+Guten Tag {{.owner}}
+
+Das API-Token «{{.name}}» endet am {{.date}}. Was es verwendet, funktioniert danach nicht mehr.
+
+Unter «API-Tokens» können Sie es verlängern oder ihm einen neuen Wert geben. Braucht es niemand mehr, müssen Sie nichts tun."""
+ends_subject = "Das API-Token «{{.name}}» endet bald"
+log_token_changed = "API-Token «{{.name}}» geändert. Vorher: {{.before}}. Jetzt: {{.after}}"
+log_token_paused = "API-Token «{{.name}}» pausiert"
+log_token_resumed = "API-Token «{{.name}}» gilt wieder"
+log_token_rolled = "API-Token «{{.name}}» hat einen neuen Wert. Der alte gilt nicht mehr."
+log_token_rolled_slowly = "API-Token «{{.name}}» hat einen neuen Wert. Der alte gilt noch bis {{.until}}."
+of_others = "Dieses Token handelt im Namen einer anderen Person. Sie können es nur pausieren oder widerrufen."
+overlap_rule = "Der alte Wert kann noch 0 bis {{.max}} Stunden gelten"
+owner_lacks_right = "Das Token hat die Berechtigung «{{.permission}}», aber seine Besitzerin oder sein Besitzer hat dieses Recht zurzeit nicht. Nötig ist eine dieser Rollen: {{.roles}}"
+refused_old_value = "Dieser Wert wurde durch einen neuen ersetzt"
+refused_paused = "Es ist pausiert"
 about_everything = "Die Berechtigung {{.permission}} zeigt alle Vorgänge. Ein Token, das auf einzelne Vorgänge oder Tickets beschränkt ist, kann sie nicht haben."
 ends_too_early = "Das Ende muss in der Zukunft und nach dem Beginn liegen"
 log_token_created = "API-Token erstellt: {{.name}} ({{.kind}}). {{.rights}}"
@@ -1404,7 +1424,6 @@ time_format = "Bitte geben Sie {{.name}} als Zeitpunkt wie 2027-03-31T22:00:00Z 
 wider = "Die Einschränkung {{.name}} darf nicht weiter sein als beim Token, das es erstellt"
 only_administrators = "Das Token hat die Berechtigung «{{.permission}}», aber nur Administratorinnen und Administratoren haben dieses Recht, und die Person hinter dem Token gehört nicht dazu"
 log_token_converted = "API-Token «{{.name}}» auf die neuen Berechtigungen umgestellt. Vorher: {{.before}}. Jetzt: {{.after}}"
-owner_lacks_right = "Das Token hat die Berechtigung «{{.permission}}», aber seine Besitzerin oder sein Besitzer hat dieses Recht zurzeit nicht. Nötig ist eine dieser Rollen: {{.roles}}"
 api_restricted = "Nur Anfragen von bestimmten Adressen annehmen"
 api_restricted_help = "Ein: nur der Server selbst und die Adressen unten. Aus: jede Adresse mit einem gültigen Token."
 api_tokens = "API-Tokens"
@@ -1434,6 +1453,29 @@ service_tokens_help = "Dienst-Tokens sind für Skripte und Power Automate. Sie g
 test_name = "Test-Token der API-Seite"
 via_token = "{{.owner}} über API-Token «{{.token}}»"
 waits_for_hr = "HR muss die Daten bestätigen, bevor der Vorgang weiterläuft"
+
+[token_status]
+active = "Aktiv"
+expired = "Abgelaufen"
+not_yet_valid = "Noch nicht gültig"
+paused = "Pausiert"
+revoked = "Widerrufen"
+
+[token_template]
+comment_bot = "Kommentar-Bot"
+finance = "Anbindung der Finanzen"
+forms = "Microsoft Forms und Power Automate"
+monitoring = "Überwachung"
+powershell = "Eintritte mit PowerShell"
+read_only = "Nur lesen"
+
+[token_template_help]
+comment_bot = "Liest Tickets und fügt Kommentare hinzu"
+finance = "Liest Tickets der Finanzen und schliesst sie ab, ohne ganze Kontonummern"
+forms = "Startet nur Vorgänge. HR bestätigt zuerst die Daten."
+monitoring = "Liest Metriken und den Systemstatus, nichts über Personen"
+powershell = "Startet und liest Vorgänge, liest Rollenprofile und Abteilungen"
+read_only = "Liest Vorgänge, Tickets, Kommentare und Stammdaten und ändert nichts"
 
 [token_kind]
 personal = "Persönlich"

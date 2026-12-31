@@ -37,7 +37,7 @@
 </section>
 
 <div id="swagger" lang="en" dir="ltr"
-  data-signed-in="{{.Data.SignedIn}}" data-send="{{t "apidocs.send"}}" data-permission="{{t "apidocs.permission"}}"
+  data-signed-in="{{.Data.SignedIn}}" data-send="{{t "apidocs.send"}}" data-permission="{{t "apidocs.permission"}}" data-every="{{t "apidocs.every_token"}}"
   data-copy-word="{{t "common.copy"}}" data-no-token="{{t "apidocs.token_first"}}" data-active="{{t "apidocs.token_active"}}" data-ended="{{t "apidocs.token_ended"}}"
   data-revoked="{{t "token.revoked_notice"}}" data-failed="{{t "apidocs.token_failed"}}"></div>
 
@@ -57,7 +57,7 @@
 {{range $i, $doc := .Data.Endpoints}}
 <section class="endpoint" data-endpoint="{{.Method}} {{.Path}}">
   <h2><span class="method">{{.Method}}</span> <code>{{.Path}}</code></h2>
-  <p><span lang="en">{{.Summary}}. {{.Description}}</span> {{t "apidocs.permission"}} {{range $n, $p := .Permissions}}{{if $n}}, {{end}}<code>{{$p}}</code>{{end}}</p>
+  <p><span lang="en">{{.Summary}}. {{.Description}}</span> {{t "apidocs.permission"}} {{if not .Permissions}}{{t "apidocs.every_token"}}{{end}}{{range $n, $p := .Permissions}}{{if $n}}, {{end}}<code>{{$p}}</code>{{end}}</p>
   <div class="example"><pre id="b-{{$i}}" tabindex="0"><code>{{.Example}}</code></pre><button type="button" data-copy="b-{{$i}}" aria-label="{{t "apidocs.copy_example" .Path}}">{{t "common.copy"}}</button></div>
   <div class="example"><pre id="c-{{$i}}" tabindex="0"><code>{{.Curl}}</code></pre><button type="button" data-copy="c-{{$i}}" aria-label="{{t "apidocs.copy_example" .Path}}">{{t "common.copy"}}</button></div>
 </section>

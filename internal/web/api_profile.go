@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/ItzEmoji/onboarding-surwerk/internal/accounts"
+	"github.com/ItzEmoji/onboarding-surwerk/internal/admin"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/model"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/password"
 	"github.com/ItzEmoji/onboarding-surwerk/internal/pictures"
@@ -218,6 +219,12 @@ func (r *apiRequest) createOwnToken() error {
 }
 
 func tokenProblem(err error) error {
+	switch {
+	case errors.Is(err, accounts.ErrTokenEnded):
+		return &tickets.Error{Code: tickets.Conflict, Message: texts.TokenEnded}
+	case errors.Is(err, accounts.ErrTokenChanged):
+		return &tickets.Error{Code: admin.OldVersion, Message: texts.ChangedMeanwhile}
+	}
 	var problem *accounts.TokenError
 	if errors.As(err, &problem) {
 		return &tickets.Error{Code: tickets.Invalid, Field: problem.Field, Message: problem.Message}

@@ -38,6 +38,43 @@ Restrictions say where, from where and when a token may do what its permissions 
   audit log contains the reason, at most once in ten minutes for each token and reason.
 - **A token created by another token** gets its restrictions. They can only become narrower.
 
+## Templates
+
+`GET /api/v1/tokens/templates` returns starting points for a new token. Everything can be changed before it is created.
+
+| Template | Permissions |
+|---|---|
+| Read only | *Read* for cases, tickets, comments and master data |
+| Microsoft Forms and Power Automate | Only `cases:create`, with HR confirmation switched on |
+| PowerShell onboarding | `cases:create`, and *Read* for cases, role profiles and departments |
+| Comment bot | *Read* for tickets, and `comments:create` |
+| Monitoring | Only `metrics:view` and `status:view` |
+| Finance integration | *Read* for tickets and `tickets:complete`, only the lane `finance`, without whole IBANs |
+
+## Examples
+
+A token for Finance that works from one network for a quarter. `permissions` is either a list such as `["tickets:list"]`, or an
+object with a level or a list of actions for each resource. Sensitive actions always stand by name, for example in `actions`.
+
+```json
+{
+  "name": "Finance integration",
+  "permissions": { "tickets": "read", "comments": ["list", "create"], "actions": ["tickets:complete"] },
+  "restrictions": {
+    "lanes": ["finance"],
+    "addresses": { "allow": ["192.168.10.0/24"], "deny": ["192.168.10.99/32"] },
+    "validFrom": "2027-01-04T00:00:00Z",
+    "validUntil": "2027-03-31T22:00:00Z"
+  }
+}
+```
+
+An unknown permission, resource or field is refused with `422`, and the answer names it. What can a token do right now? It can ask itself:
+
+```powershell
+Invoke-RestMethod -Authentication Bearer -Token $token -Uri "$server/api/v1/tokens/verify"
+```
+
 <!-- generated -->
 
 ## Process
@@ -200,12 +237,12 @@ Restrictions say where, from where and when a token may do what its permissions 
 
 | Permission | Level | Allows | Who | Endpoints |
 |---|---|---|---|---|
-| `tokens:list` | Read | List the own tokens | Everybody | `GET profile/tokens` |
-| `tokens:view` | Read | Show an own token | Everybody |  |
+| `tokens:list` | Read | List the own tokens | Everybody | `GET profile/tokens`, `GET tokens/permissions`, `GET tokens/templates` |
+| `tokens:view` | Read | Show an own token | Everybody | `GET tokens/{id}` |
 | `tokens:list-all` | Read | List the tokens of everybody | Administrator | `GET tokens` |
 | `tokens:create` | Write | Create tokens with at most the same rights | Everybody | `POST profile/tokens` |
-| `tokens:update` | Write | Change the own tokens | Everybody |  |
-| `tokens:roll` | Write | Give the own tokens a new value | Everybody |  |
+| `tokens:update` | Write | Change the own tokens | Everybody | `PATCH tokens/{id}` |
+| `tokens:roll` | Write | Give the own tokens a new value | Everybody | `POST tokens/{id}/roll` |
 | `tokens:revoke` | Write | Revoke the own tokens | Everybody | `DELETE profile/tokens/{id}` |
 | `tokens:manage-others` | **Sensitive** | Create service tokens and manage the tokens of others | Administrator | `POST tokens`, `DELETE tokens/{id}` |
 | `tokens:create-scim` | **Sensitive** | Create SCIM tokens | Administrator | `POST tokens/scim` |

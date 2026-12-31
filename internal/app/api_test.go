@@ -105,7 +105,7 @@ func (c *apiClient) call(method, path string, body object, status int) object {
 	}
 	plain, _, _ := strings.Cut(path, "?")
 	for pattern, item := range c.doc.Paths.Map() {
-		if !fits(pattern, plain) {
+		if !fits(pattern, plain) || pattern != plain && c.doc.Paths.Value(plain) != nil { // tokens/verify is not tokens/{id}
 			continue
 		}
 		if item.GetOperation(method) == nil {

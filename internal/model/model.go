@@ -436,11 +436,12 @@ type Setting struct {
 }
 
 // LogEntry is one line of the audit log. Entries with a case ID are also the
-// history of that case.
+// history of that case, those with a token ID the history of that token.
 type LogEntry struct {
 	ID      int64     `db:"id"`
 	At      time.Time `db:"at"`
 	CaseID  int64     `db:"case_id,null"`
+	TokenID int64     `db:"token_id,null"`
 	Element string    `db:"element"`
 	Actor   string    `db:"actor"`
 	Text    string    `db:"text"`
@@ -508,8 +509,11 @@ type APIToken struct {
 	ID             int64        `db:"id"`
 	Kind           TokenKind    `db:"kind"`
 	Name           string       `db:"name"`
+	Description    string       `db:"description"`
 	OwnerID        int64        `db:"owner_id"`
-	Hash           string       `db:"hash,unique"` // SHA-256; the token itself is not stored
+	Hash           string       `db:"hash,unique"`          // SHA-256; the token itself is not stored
+	OldHash        string       `db:"old_hash,null,unique"` // the value before the last replacement
+	OldHashUntil   time.Time    `db:"old_hash_until,null"`
 	Permissions    []Permission `db:"permissions,json"`
 	Scheme         int          `db:"scheme"`            // which names the permissions have, see TokenScheme
 	AllowedFrom    []string     `db:"allowed_from,json"` // networks; empty means everywhere
@@ -519,6 +523,9 @@ type APIToken struct {
 	ValidFrom      time.Time    `db:"valid_from,null"` // zero is from its creation
 	ExpiresAt      time.Time    `db:"expires_at,null"` // zero is never
 	LastUsedAt     time.Time    `db:"last_used_at,null"`
+	LastUsedFrom   string       `db:"last_used_from"`
+	WarnedAt       time.Time    `db:"warned_at,null"` // when the owner was told that it ends soon
+	Paused         bool         `db:"paused"`
 	Revoked        bool         `db:"revoked"`
 }
 
