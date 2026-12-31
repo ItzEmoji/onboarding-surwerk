@@ -1,0 +1,236 @@
+<!--
+  Uninstalling with a choice: the pages, the entry in "Installed apps" and the action that starts the uninstall modules.
+  Windows skips all pages when it removes an MSI by itself. Its own entry is therefore hidden, and the entry here opens the
+  MSI with "msiexec /i", which shows them.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <?define Pages = "Installed AND CHOOSEREMOVE AND NOT RESUME AND NOT PATCH"?>
+
+  <Fragment>
+    <Property Id="ARPSYSTEMCOMPONENT" Value="1" />
+
+    <!-- The program folder that was chosen before, also for an upgrade. -->
+    <Property Id="INSTALLFOLDER" Secure="yes">
+      <RegistrySearch Id="KnownFolder" Root="HKLM" Key="SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\SurrwerkTickets" Name="InstallLocation" Type="raw" />
+    </Property>
+
+    <!-- What to remove. Without pages, only what is set on the command line, such as REMOVE_DATABASE=1. -->
+    <?foreach Name in FIREWALL;DATABASE;CONFIG;FILES;LOGS;MYSQL;BACKUPS;CERTIFICATES;DIRECTORY?>
+    <Property Id="REMOVE_$(Name)" Secure="yes" />
+    <?endforeach?>
+    <Property Id="ALWAYS" Value="1" />
+    <Property Id="CHOOSEREMOVE" Secure="yes" />
+    <Property Id="CHOSENONPAGE" Secure="yes" />
+    <Property Id="STARTEDBYSCRIPT" Secure="yes" />
+    <Property Id="CREATE_BACKUP" Secure="yes" />
+    <Property Id="SKIP_BACKUP" Secure="yes" />
+    <Property Id="BACKUP_PATH" Secure="yes" />
+    <Property Id="DATABASENAME" Secure="yes" />
+    <!-- Hidden: they appear in no log. -->
+    <Property Id="MYSQLROOTPASSWORD" Secure="yes" Hidden="yes" />
+    <Property Id="RemoveData" Hidden="yes" />
+
+    <Binary Id="UninstallActions" SourceFile="UninstallActions.CA.dll" />
+    <CustomAction Id="LoadChoices" BinaryRef="UninstallActions" DllEntry="LoadChoices" />
+    <CustomAction Id="CheckChoices" BinaryRef="UninstallActions" DllEntry="CheckChoices" />
+    <CustomAction Id="ReadResult" BinaryRef="UninstallActions" DllEntry="ReadResult" />
+    <CustomAction Id="ContinueInPowerShell" BinaryRef="UninstallActions" DllEntry="ContinueInPowerShell" />
+    <CustomAction Id="PrepareRemoval" BinaryRef="UninstallActions" DllEntry="PrepareRemoval" HideTarget="yes" />
+    <CustomAction Id="RemoveData" BinaryRef="UninstallActions" DllEntry="RemoveData" Execute="deferred" Impersonate="no" HideTarget="yes" />
+
+    <InstallExecuteSequence>
+      <!-- An upgrade removes the old version internally. It must never touch data, so UPGRADINGPRODUCTCODE excludes it.
+           install.ps1 does the work itself and sets STARTEDBYSCRIPT. -->
+      <Custom Action="PrepareRemoval" Before="RemoveData" Condition="REMOVE = &quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE AND NOT STARTEDBYSCRIPT" />
+      <!-- The service has stopped, and the scripts and config.toml are still there. -->
+      <Custom Action="RemoveData" After="StopServices" Condition="REMOVE = &quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE AND NOT STARTEDBYSCRIPT" />
+    </InstallExecuteSequence>
+    <InstallUISequence>
+      <Custom Action="LoadChoices" After="CostFinalize" Condition="Installed AND NOT RESUME AND NOT PATCH" />
+      <Show Dialog="override MaintenanceWelcomeDlg" Before="ProgressDlg" Condition="Installed AND NOT CHOOSEREMOVE AND NOT RESUME AND NOT Preselected AND NOT PATCH" />
+      <Show Dialog="RemoveDlg" Before="MaintenanceWelcomeDlg" Condition="$(Pages)" />
+      <Show Dialog="override ProgressDlg" Before="ExecuteAction" Condition="NOT UNINSTALLING" />
+      <Show Dialog="RemovingDlg" Before="ExecuteAction" Condition="UNINSTALLING" />
+      <Custom Action="ReadResult" After="ExecuteAction" Condition="UNINSTALLING" />
+      <Show Dialog="RemovedDlg" After="ReadResult" Condition="UNINSTALLING" />
+      <Show Dialog="override ExitDialog" OnExit="success" Condition="NOT UNINSTALLING" />
+      <!-- FailedDlg takes the place of the standard page. -->
+      <Show Dialog="override FatalError" Before="RemoveDlg" Condition="0" />
+      <Show Dialog="FailedDlg" OnExit="error" />
+    </InstallUISequence>
+
+    <UI Id="UninstallPages">
+      <TextStyle Id="Strong" FaceName="Tahoma" Size="8" Bold="yes" />
+      <TextStyle Id="Warning" FaceName="Tahoma" Size="8" Bold="yes" Red="176" Green="32" Blue="32" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Event="NewDialog" Value="RemoveDlg" Order="9" />
+
+      <!-- Page 1, twice: Windows Installer redraws the boxes only in another dialog, which the two buttons need. -->
+      <?foreach Page in RemoveDlg;RemoveAgainDlg?>
+      <?if $(Page) = "RemoveDlg"?><?define Other = "RemoveAgainDlg"?><?else?><?define Other = "RemoveDlg"?><?endif?>
+      <Dialog Id="$(Page)" Width="370" Height="270" Title="Uninstall [ProductName]">
+        <Control Id="Program" Type="CheckBox" X="20" Y="49" Width="330" Height="12" Property="ALWAYS" CheckBoxValue="1" Disabled="yes" Text="Program and Windows service (always)" />
+        <Control Id="Database" Type="CheckBox" X="20" Y="62" Width="330" Height="12" Property="REMOVE_DATABASE" CheckBoxValue="1" Text="&amp;Database [DATABASENAME] and its user, with all cases, accounts and pictures" />
+        <Control Id="Configuration" Type="CheckBox" X="20" Y="75" Width="330" Height="12" Property="REMOVE_CONFIG" CheckBoxValue="1" Text="&amp;Configuration files, with the key for the stored passwords" />
+        <Control Id="Files" Type="CheckBox" X="20" Y="88" Width="160" Height="12" Property="REMOVE_FILES" CheckBoxValue="1" Text="Own lan&amp;guage files" HideCondition="NOT HAS_REMOVE_FILES" />
+        <Control Id="Logs" Type="CheckBox" X="190" Y="88" Width="160" Height="12" Property="REMOVE_LOGS" CheckBoxValue="1" Text="&amp;Logs" />
+        <Control Id="Firewall" Type="CheckBox" X="20" Y="101" Width="160" Height="12" Property="REMOVE_FIREWALL" CheckBoxValue="1" Text="&amp;Firewall rule" HideCondition="NOT HAS_REMOVE_FIREWALL" />
+        <Control Id="Certificates" Type="CheckBox" X="190" Y="101" Width="160" Height="12" Property="REMOVE_CERTIFICATES" CheckBoxValue="1" Text="C&amp;ertificates" HideCondition="NOT HAS_REMOVE_CERTIFICATES" />
+        <Control Id="MySql" Type="CheckBox" X="20" Y="114" Width="330" Height="12" Property="REMOVE_MYSQL" CheckBoxValue="1" Text="&amp;MySQL Server and its data folder. Only together with the database"
+                 HideCondition="NOT HAS_REMOVE_MYSQL" EnableCondition="REMOVE_DATABASE" DisableCondition="NOT REMOVE_DATABASE" />
+        <Control Id="Backups" Type="CheckBox" X="20" Y="127" Width="330" Height="12" Property="REMOVE_BACKUPS" CheckBoxValue="1" Text="Earlier &amp;backups of the configuration, and of the database before updates" HideCondition="NOT HAS_REMOVE_BACKUPS" />
+        <Control Id="Directory" Type="CheckBox" X="20" Y="140" Width="330" Height="12" Property="REMOVE_DIRECTORY" CheckBoxValue="1" Text="Service account, groups and &amp;OU in Active Directory, unless they are in use" HideCondition="NOT HAS_REMOVE_DIRECTORY" />
+        <Control Id="KeepData" Type="PushButton" X="20" Y="159" Width="100" Height="17" Text="&amp;Keep my data">
+          <Publish Property="REMOVE_DATABASE" Order="1" />
+          <Publish Property="REMOVE_CONFIG" Order="2" />
+          <Publish Property="REMOVE_FILES" Order="3" />
+          <Publish Property="REMOVE_LOGS" Order="4" />
+          <Publish Property="REMOVE_MYSQL" Order="5" />
+          <Publish Property="REMOVE_BACKUPS" Order="6" />
+          <Publish Event="NewDialog" Value="$(Other)" Order="9" />
+        </Control>
+        <Control Id="RemoveAll" Type="PushButton" X="126" Y="159" Width="100" Height="17" Text="&amp;Remove everything">
+          <Publish Property="REMOVE_FIREWALL" Value="1" Order="1" Condition="HAS_REMOVE_FIREWALL" />
+          <Publish Property="REMOVE_DATABASE" Value="1" Order="2" />
+          <Publish Property="REMOVE_CONFIG" Value="1" Order="3" />
+          <Publish Property="REMOVE_FILES" Value="1" Order="4" Condition="HAS_REMOVE_FILES" />
+          <Publish Property="REMOVE_LOGS" Value="1" Order="5" />
+          <Publish Property="REMOVE_MYSQL" Value="1" Order="6" Condition="HAS_REMOVE_MYSQL" />
+          <Publish Property="REMOVE_BACKUPS" Value="1" Order="7" Condition="HAS_REMOVE_BACKUPS" />
+          <Publish Property="REMOVE_CERTIFICATES" Value="1" Order="8" Condition="HAS_REMOVE_CERTIFICATES" />
+          <Publish Property="REMOVE_DIRECTORY" Value="1" Order="9" Condition="HAS_REMOVE_DIRECTORY" />
+          <Publish Event="NewDialog" Value="$(Other)" Order="10" />
+        </Control>
+        <Control Id="Backup" Type="CheckBox" X="20" Y="185" Width="330" Height="12" Property="CREATE_BACKUP" CheckBoxValue="1" Text="Create a database backup &amp;first, in this folder:" EnableCondition="REMOVE_DATABASE" DisableCondition="NOT REMOVE_DATABASE" />
+        <Control Id="BackupPath" Type="Edit" X="32" Y="199" Width="318" Height="16" Property="BACKUP_PATH" Text="{200}" EnableCondition="REMOVE_DATABASE AND CREATE_BACKUP" DisableCondition="NOT (REMOVE_DATABASE AND CREATE_BACKUP)" />
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)" DisableCondition="CHOOSEREMOVE">
+          <Publish Event="NewDialog" Value="MaintenanceTypeDlg" />
+        </Control>
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)">
+          <Publish Event="DoAction" Value="CheckChoices" Order="1" />
+          <Publish Event="SpawnDialog" Value="ChoiceProblemDlg" Order="2" Condition="CHOICEPROBLEM" />
+          <Publish Event="NewDialog" Value="PasswordDlg" Order="3" Condition="NOT CHOICEPROBLEM AND REMOVE_DATABASE AND NEEDPASSWORD" />
+          <Publish Event="NewDialog" Value="ConfirmDlg" Order="4" Condition="NOT CHOICEPROBLEM AND NOT (REMOVE_DATABASE AND NEEDPASSWORD)" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="!(loc.MaintenanceTypeDlgBannerBitmap)" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="373" Height="0" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="373" Height="0" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="340" Height="15" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}What should be removed?" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="330" Height="18" Transparent="yes" NoPrefix="yes" Text="Accounts of employees in Active Directory are never deleted." />
+      </Dialog>
+      <?undef Other?>
+      <?endforeach?>
+
+      <Dialog Id="ChoiceProblemDlg" Width="260" Height="95" Title="Uninstall [ProductName]">
+        <Control Id="Text" Type="Text" X="15" Y="15" Width="230" Height="45" NoPrefix="yes" Text="[CHOICEPROBLEM]" />
+        <Control Id="Close" Type="PushButton" X="102" Y="68" Width="56" Height="17" Default="yes" Cancel="yes" Text="!(loc.WixUIOK)">
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+      </Dialog>
+
+      <!-- Only if the installer has stored no access: an existing MySQL server. -->
+      <Dialog Id="PasswordDlg" Width="370" Height="270" Title="Uninstall [ProductName]">
+        <Control Id="PasswordLabel" Type="Text" X="20" Y="60" Width="330" Height="12" Text="&amp;Password of the MySQL user root:" />
+        <Control Id="Password" Type="Edit" X="20" Y="74" Width="200" Height="16" Property="MYSQLROOTPASSWORD" Password="yes" Text="{100}" />
+        <Control Id="Note" Type="Text" X="20" Y="100" Width="330" Height="30" NoPrefix="yes" Text="It is used once, and neither stored nor written to a log." />
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)">
+          <Publish Event="NewDialog" Value="RemoveDlg" />
+        </Control>
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)">
+          <Publish Event="NewDialog" Value="ConfirmDlg" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="!(loc.MaintenanceTypeDlgBannerBitmap)" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="373" Height="0" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="373" Height="0" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="340" Height="15" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}Access to MySQL" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="330" Height="18" Transparent="yes" NoPrefix="yes" Text="Only the administrator of MySQL may delete the database." />
+      </Dialog>
+
+      <!-- Page 2 -->
+      <Dialog Id="ConfirmDlg" Width="370" Height="270" Title="Uninstall [ProductName]">
+        <Control Id="RemoveTitle" Type="Text" X="20" Y="52" Width="160" Height="12" NoPrefix="yes" Text="{\Strong}Will be removed" />
+        <Control Id="RemoveList" Type="Text" X="20" Y="65" Width="160" Height="112" NoPrefix="yes" Text="[REMOVELIST]" />
+        <Control Id="KeepTitle" Type="Text" X="190" Y="52" Width="160" Height="12" NoPrefix="yes" Text="{\Strong}Stays" />
+        <Control Id="KeepList" Type="Text" X="190" Y="65" Width="160" Height="112" NoPrefix="yes" Text="[KEEPLIST]" />
+        <Control Id="BackupText" Type="Text" X="20" Y="180" Width="330" Height="20" NoPrefix="yes" Text="[BACKUPTEXT]" />
+        <Control Id="Warning" Type="Text" X="20" Y="202" Width="330" Height="12" NoPrefix="yes" Hidden="yes" Text="{\Warning}The database [DATABASENAME] cannot be brought back without a backup." ShowCondition="REMOVE_DATABASE" />
+        <Control Id="Confirm" Type="CheckBox" X="20" Y="216" Width="330" Height="12" Hidden="yes" Property="CONFIRMDELETE" CheckBoxValue="1" Text="&amp;Delete the database permanently" ShowCondition="REMOVE_DATABASE" />
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)">
+          <Publish Property="CONFIRMDELETE" Order="1" />
+          <Publish Event="NewDialog" Value="RemoveDlg" Order="2" />
+        </Control>
+        <Control Id="Uninstall" Type="PushButton" X="236" Y="243" Width="56" Height="17" ElevationShield="yes" Text="&amp;Uninstall"
+                 EnableCondition="NOT REMOVE_DATABASE OR CONFIRMDELETE" DisableCondition="REMOVE_DATABASE AND NOT CONFIRMDELETE">
+          <Publish Property="UNINSTALLING" Value="1" Order="1" />
+          <Publish Property="WixUI_InstallMode" Value="Remove" Order="2" />
+          <Publish Event="Remove" Value="ALL" Order="3" />
+          <Publish Event="EndDialog" Value="Return" Order="4" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Default="yes" Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="!(loc.MaintenanceTypeDlgBannerBitmap)" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="373" Height="0" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="373" Height="0" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="340" Height="15" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}Is this right?" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="330" Height="18" Transparent="yes" NoPrefix="yes" Text="Nothing has changed so far." />
+      </Dialog>
+
+      <!-- Page 3. The script sends the texts. There is no way to cancel, because a deleted database does not come back. -->
+      <Dialog Id="RemovingDlg" Width="370" Height="270" Title="Uninstall [ProductName]" Modeless="yes">
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Disabled="yes" Cancel="yes" Text="!(loc.WixUICancel)" />
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="!(loc.ProgressDlgBannerBitmap)" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="373" Height="0" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="373" Height="0" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="340" Height="15" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}Removing [ProductName]" />
+        <Control Id="Note" Type="Text" X="20" Y="65" Width="330" Height="25" NoPrefix="yes" Text="This can take a few minutes. It cannot be cancelled any more, so that nothing stays half removed." />
+        <Control Id="ActionText" Type="Text" X="20" Y="100" Width="330" Height="12" NoPrefix="yes">
+          <Subscribe Event="ActionText" Attribute="Text" />
+        </Control>
+        <Control Id="ProgressBar" Type="ProgressBar" X="20" Y="115" Width="330" Height="10" ProgressBlocks="yes" Text="Progress">
+          <Subscribe Event="SetProgress" Attribute="Progress" />
+        </Control>
+      </Dialog>
+
+      <!-- Page 4 -->
+      <Dialog Id="RemovedDlg" Width="370" Height="270" Title="Uninstall [ProductName]">
+        <Control Id="DoneTitle" Type="Text" X="20" Y="50" Width="330" Height="12" NoPrefix="yes" Text="{\Strong}Removed" />
+        <Control Id="Done" Type="Text" X="20" Y="62" Width="330" Height="62" NoPrefix="yes" Text="[RESULTREMOVED]" />
+        <Control Id="KeptTitle" Type="Text" X="20" Y="126" Width="330" Height="12" NoPrefix="yes" Text="{\Strong}Still there" />
+        <Control Id="Kept" Type="Text" X="20" Y="138" Width="330" Height="54" NoPrefix="yes" Text="[RESULTKEPT]" />
+        <Control Id="Failed" Type="Text" X="20" Y="194" Width="330" Height="20" NoPrefix="yes" Hidden="yes" Text="{\Warning}Not finished: [RESULTFAILED]" ShowCondition="RESULTFAILED" />
+        <Control Id="Continue" Type="CheckBox" X="20" Y="216" Width="330" Height="12" Hidden="yes" Property="CONTINUENOW" CheckBoxValue="1" Text="&amp;Continue in PowerShell and remove the rest" ShowCondition="CONTINUEFOLDER" />
+        <Control Id="Finish" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Cancel="yes" Text="!(loc.WixUIFinish)">
+          <Publish Event="DoAction" Value="ContinueInPowerShell" Order="1" Condition="CONTINUEFOLDER AND CONTINUENOW" />
+          <Publish Event="EndDialog" Value="Return" Order="2" />
+        </Control>
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="!(loc.MaintenanceTypeDlgBannerBitmap)" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="373" Height="0" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="373" Height="0" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="340" Height="15" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}[ProductName] was removed" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="330" Height="18" Transparent="yes" NoPrefix="yes" Text="This is what has happened." />
+      </Dialog>
+
+      <Dialog Id="FailedDlg" Width="370" Height="270" Title="[ProductName]">
+        <Control Id="Finish" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Cancel="yes" Text="!(loc.WixUIFinish)">
+          <Publish Event="EndDialog" Value="Exit" />
+        </Control>
+        <Control Id="PowerShell" Type="PushButton" X="20" Y="243" Width="120" Height="17" Hidden="yes" Text="&amp;Continue in PowerShell" ShowCondition="UNINSTALLING">
+          <Publish Event="DoAction" Value="ContinueInPowerShell" Order="1" />
+          <Publish Event="EndDialog" Value="Exit" Order="2" />
+        </Control>
+        <Control Id="Bitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="234" TabSkip="no" Text="!(loc.FatalErrorBitmap)" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="373" Height="0" />
+        <Control Id="Title" Type="Text" X="135" Y="20" Width="220" Height="60" Transparent="yes" NoPrefix="yes" Text="!(loc.FatalErrorTitle)" />
+        <Control Id="Description" Type="Text" X="135" Y="80" Width="220" Height="60" Transparent="yes" NoPrefix="yes" Text="!(loc.FatalErrorDescription1) !(loc.FatalErrorDescription2)" HideCondition="UNINSTALLING" />
+        <Control Id="NotRemoved" Type="Text" X="135" Y="80" Width="220" Height="90" Transparent="yes" NoPrefix="yes" Hidden="yes" ShowCondition="UNINSTALLING"
+                 Text="The program was not removed and works as before. PowerShell can continue with the same choice. It shows every step and asks again if something is missing." />
+      </Dialog>
+    </UI>
+  </Fragment>
+</Wix>

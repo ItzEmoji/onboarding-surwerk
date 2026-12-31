@@ -1,0 +1,17 @@
+<!-- The custom actions of the MSI. They only collect the choice and start install.ps1; the work is done in installer/modules. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <Platforms>x64</Platforms>
+    <AssemblyName>UninstallActions</AssemblyName>
+    <RootNamespace>SurrwerkTickets</RootNamespace>
+    <AcceptEula>wix7</AcceptEula>
+    <DebugType>none</DebugType>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="CustomAction.config" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="WixToolset.Dtf.CustomAction" Version="7.0.1" />
+    <PackageReference Include="WixToolset.Dtf.WindowsInstaller" Version="7.0.1" />
+  </ItemGroup>
+</Project>

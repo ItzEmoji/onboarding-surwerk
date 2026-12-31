@@ -1,8 +1,9 @@
 # The program: MSI, folder permissions and service.
 
+# The MSI has two entries: the one of Windows, whose name is the product code, and the visible one from Package.wxs.
 function Get-InstalledProgram {
     Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' |
-        Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -eq 'Surrwerk Tickets' } | Select-Object -First 1
+        Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -eq 'Surrwerk Tickets' -and $_.PSChildName -like '{*}' } | Select-Object -First 1
 }
 
 # The MSI of a version: from the release that was just downloaded, the offline folder, or the release page.
@@ -101,10 +102,10 @@ function Repair-Application($Setup) { Install-Application $Setup }
 
 function Uninstall-Application($Setup, [switch] $Preview) {
     $installed = Get-InstalledProgram
-    if (-not $installed) { return }
+    if (-not $installed -or $FromMsi) { return } # the MSI is just removing it
     if ($Preview) { return New-Finding Application Remove "Surrwerk Tickets $($installed.DisplayVersion) and its service" }
     Invoke-Step 'Remove the program and its service' {
-        Invoke-Setup msiexec.exe "/x $($installed.PSChildName) /qn /norestart"
+        Invoke-Setup msiexec.exe "/x $($installed.PSChildName) /qn /norestart STARTEDBYSCRIPT=1"
         Remove-Created $Setup program
     }
 }

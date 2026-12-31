@@ -2,6 +2,8 @@
 /out/
 /installer/msi/obj/
 /installer/msi/bin/
+/installer/msi/actions/obj/
+/installer/msi/actions/bin/
 /config.toml*
 *.exe
 *.log

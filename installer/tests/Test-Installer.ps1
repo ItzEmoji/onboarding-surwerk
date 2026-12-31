@@ -200,3 +200,47 @@ Assert-That 'the firewall rule is gone' (-not (Get-NetFirewallRule -Name Surrwer
 Assert-That 'its certificate is no longer trusted' (-not (Test-Path "Cert:\LocalMachine\Root\$thumbprint"))
 Assert-That 'certificates of others are still there' ("$(Get-Trusted)" -eq "$trustedBefore")
 Assert-That 'the backup is still there' (Test-Path $file[0].FullName)
+
+Write-Host "`nUninstall everything with the pages of the MSI"
+. "$PSScriptRoot\MsiPages.ps1"
+$null = Invoke-Installer $start (@('-Action', 'Install') + $from)
+$backup = Join-Path $env:RUNNER_TEMP 'backup from the pages'
+$log = Join-Path $env:RUNNER_TEMP 'pages.log'
+$secret = (Get-Content "$data\mysql-root.cnf" | Select-String '^password="(.+)"').Matches[0].Groups[1].Value
+$windows = Start-Uninstall $log
+$page = Wait-Page 'What should be removed?' '1-selection'
+Assert-That 'the page names the database' (Test-Ticked $page 'Database surrwerk*')
+Assert-That 'it does not offer what the installer has not created' (-not ((Get-PageText) -match 'Service account'))
+Push-Button $page 'Remove everything'
+$page = Wait-Page 'What should be removed?' '1-everything'
+Assert-That 'the button selects MySQL too' (Test-Ticked $page 'MySQL Server*')
+Write-Field $page $backup
+Push-Button $page 'Next*'
+$page = Wait-Page 'Is this right?' '2-confirmation'
+
+Write-Host '  The database cannot be reached'
+Stop-Service MySQL84
+Push-Button $page 'Delete the database permanently'
+Push-Button $page 'Uninstall'
+$question = Wait-Page 'Nothing was deleted yet' '3-problem' 180
+Assert-That 'the reason is named' ((Get-PageText) -match 'does not run')
+Start-Service MySQL84
+Push-Button $question '*Retry*'
+$page = Wait-Page 'was removed' '4-result' 300
+$text = (Get-PageText) -join "`n"
+Write-Host $text
+Assert-That 'the result names the backup and what is left' ($text.Contains($backup) -and $text -match 'MySQL Server and its data folder')
+Assert-That 'the backup is complete' ((Get-Content (Get-ChildItem "$backup\surrwerk-*.sql").FullName -Tail 1) -match 'Dump completed')
+Assert-That 'the program and the configuration are gone' (-not (Test-Path $program) -and -not (Test-Path "$data\config.toml"))
+$before = @(Get-Process powershell -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
+Push-Button $page 'Finish'
+$end = (Get-Date).AddMinutes(4)
+while (((Test-Path $data) -or (Test-Path "$env:SystemRoot\Temp\SurrwerkTickets-uninstall-*")) -and (Get-Date) -lt $end) { Start-Sleep 1 }
+$window = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $before -notcontains $_.ProcessId -and $_.CommandLine -match 'SurrwerkTickets-uninstall-' })
+Assert-That 'the PowerShell window waits for a key' ($window.Count -eq 1)
+Stop-Process -Id $window[0].ProcessId
+foreach ($path in $data, "$env:ProgramData\MySQL\MySQL Server 8.4", "$env:ProgramFiles\MySQL\MySQL Server 8.4\bin\mysqld.exe", "$env:SystemRoot\Temp\SurrwerkTickets-uninstall-*", 'HKLM:\SOFTWARE\SurrwerkTickets') {
+    Assert-That "$path is gone" (-not (Test-Path $path))
+}
+Assert-That 'the password of MySQL is not in the log' (-not (Get-Content $log -Raw).Contains($secret))
+Assert-That 'no entry is left' (-not (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -eq 'Surrwerk Tickets' }))
