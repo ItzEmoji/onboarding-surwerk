@@ -20,7 +20,7 @@ Changes apply at once, except for the database connection. Every change is in th
 | Search in AD | Look up users and groups, changes nothing |
 | Notifications, Outbox | SMTP, templates, state of every message |
 | API | Switch on and off, limit to certain addresses, allow tokens without an end |
-| API tokens | All tokens, create service tokens, revoke. See [REST API and tokens](api.md). |
+| API tokens | All tokens with rights, restrictions, status and last use. Create, change, pause, renew and revoke service tokens. Personal tokens of others can only be paused or revoked. See [REST API and tokens](api.md). |
 | Password rules | Rules for the passwords of local accounts. Shows the change of the [configuration file](configuration.md) before saving. |
 | Database | Check and change the connection, schema version. Shows the change of the file before saving. |
 | Demo | Load sample data |

@@ -27,13 +27,18 @@ every computer of the domain. Both variants only need outgoing connections.
 
 ## 1. Service token
 
-**Administration** → **API tokens** → create a service token:
+**Administration** → **API tokens** → **Create token** → template **Microsoft Forms and Power Automate**. It already contains:
 
 - Permission: only **Start cases** (`cases:create`)
 - **Require HR confirmation for new cases: on.** Without it, a wrong form could lock an account.
+
+Add yourself:
+
+- An end, for example one year. The administrators get a notice seven days before.
 - Variant B: allow only the address of the computer that runs the script (`127.0.0.1` and `::1` on the server itself)
 
-The token is shown once. Do not put it into an email, a chat or a script. Create a new one before it expires and revoke the old one.
+The token is shown once. Do not put it into an email, a chat or a script. Before it expires, open the token and choose **New value**.
+The old value can keep working for up to 24 hours, so there is time to save the new one.
 
 ## 2. Forms
 

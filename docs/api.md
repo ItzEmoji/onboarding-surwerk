@@ -6,13 +6,28 @@ The program describes all endpoints with examples for PowerShell and `curl` at `
 
 Everybody can read `/api/docs`. After signing in, you can also send requests there:
 
-1. Choose **Create test token**. The page uses the token at once and shows it a single time, with a button to copy it.
-2. Open an endpoint, choose **Try it out**, fill in the fields and choose **Send request**. The answer appears with its status and duration.
+1. Choose what the token may do: **Only this endpoint**, **Only read** or **All my rights**. Sensitive actions must be ticked one by one.
+   Then choose **Create test token**. The page uses the token at once and shows it a single time, with a button to copy it.
+2. Open an endpoint. It shows which permission it needs and its level. **Test token for this endpoint** chooses exactly that one. Then choose **Try it out**, fill in the fields and choose **Send request**. The answer appears with its status and duration.
 3. Choose **Revoke test token** when you are done. Otherwise it ends after one hour.
 
 The requests are real and change real data. The page asks before every request that is not only reading. In demo mode nothing can break.
-A test token has the rights of its owner, but not `iban:view`. Only the open page knows it: after a reload, create a new one. Its owner
+A test token never has more rights than its owner. If a right is missing, the answer `403` names the permission. Only the open page knows it: after a reload, create a new one. Its owner
 finds it under **API tokens**, like every other token.
+
+## Create a token
+
+Your own tokens are in your profile, service tokens under **Administration** → **API tokens**. Both work the same way:
+
+1. Start with a [template](api-permissions.md#templates) or with an empty form.
+2. Choose what the token can do. **Read** and **Write** cover a whole row, **Custom** opens the single actions, and sensitive actions have their
+   own section. Rights that your roles do not have are visible with the reason, but cannot be chosen.
+3. Choose restrictions and an end. The page suggests from one hour to one year. A token without an end needs a setting and shows a warning.
+4. Read the summary. It says in sentences what the token can do, lists the endpoints and warns about risky combinations.
+5. Copy the value. It is shown once, with a command for PowerShell and `curl` that tests it.
+
+The page of a token answers **What can this token do?** with the current roles of its owner. There you also find its history, and can
+change it, duplicate it, pause it, give it a new value or revoke it.
 
 ## Every request needs a token
 

@@ -82,7 +82,7 @@ Decisions with short reasons, the newest at the end. Later decisions can replace
 | 76 | The initial password is the one thing that the API cannot show. | It is shown once to a person who hands it over. A script would write it into a log or a file. |
 | 77 | Metrics about cases and tickets are calculated from the database at every request. | They are right after a restart, and no part of the process has to remember to count. |
 | 78 | `/api/docs` uses Swagger UI, stored in the repository, with a small plugin of our own for the token, the question before a change and the examples. | It is maintained, reads the existing file, needs no internet access and works with the strict Content Security Policy. Without JavaScript, the page still shows the list of all endpoints. |
-| 79 | The test token of `/api/docs` is an ordinary personal token for one hour, without `iban:view`. | It follows the same rules and appears in the same lists as every other token. Trying out the API needs no whole IBAN. |
+| 79 | The test token of `/api/docs` is an ordinary personal token for one hour. By default it can call only one endpoint, and sensitive permissions must be ticked. | It follows the same rules and appears in the same lists as every other token. Trying out one request needs one permission. |
 | 80 | The first administrator, departments and users are set up in the browser, not by the installer. | Forms with checks, suggestions and a way back are easier than questions in a console, and the same guide works after the MSI alone. |
 | 81 | The setup keeps its answers as one encrypted draft. Only the last step applies them: first `config.toml`, then everything else in one transaction. | A restart loses nothing, and an abandoned setup leaves nothing behind. If the file cannot be written, nothing was changed. |
 | 82 | The setup is reachable only from the server and needs a one-time code from a protected file. A marker in the database closes it for good. | Otherwise the first visitor in the network could become administrator. The code proves access to the server without a password that must be chosen before. |
@@ -104,6 +104,8 @@ Decisions with short reasons, the newest at the end. Later decisions can replace
 | 98 | The history of a token is the audit log, filtered by the token. | One record of who did what. A second table could contradict it. |
 | 99 | A token can only change, resume or roll tokens that may do no more than itself. | Otherwise `tokens:roll` would be a way to every right: the answer contains the new value of the other token. |
 | 100 | Administrators can stop personal tokens of others, but not change them or give them a new value. | A personal token acts in the name of its owner. Whoever has its value could work under a wrong name. |
+| 101 | A right that the roles of a person lack is shown in the form, but disabled with the reason. | People see what exists and whom to ask. The server ignores such a right anyway, because a token never does more than its owner. |
+| 102 | The summary before creating a token carries the form in hidden fields and stores nothing. | It works without JavaScript, and an abandoned form leaves nothing behind. The server checks everything again when the token is created. |
 
 ## Possibilities
 
