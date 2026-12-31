@@ -70,7 +70,7 @@
       <?if $(Page) = "RemoveDlg"?><?define Other = "RemoveAgainDlg"?><?else?><?define Other = "RemoveDlg"?><?endif?>
       <Dialog Id="$(Page)" Width="370" Height="270" Title="Uninstall [ProductName]">
         <Control Id="Program" Type="CheckBox" X="20" Y="49" Width="330" Height="12" CheckBoxPropertyRef="ALWAYS" Disabled="yes" Text="Program and Windows service (always)" />
-        <Control Id="Database" Type="CheckBox" X="20" Y="62" Width="330" Height="12" CheckBoxPropertyRef="REMOVE_DATABASE" Text="&amp;Database [DATABASENAME] and its user, with all cases, accounts and pictures" />
+        <Control Id="Database" Type="CheckBox" X="20" Y="62" Width="330" Height="12" CheckBoxPropertyRef="REMOVE_DATABASE" Text="&amp;[DATABASELABEL], with all cases, accounts and pictures" />
         <Control Id="Configuration" Type="CheckBox" X="20" Y="75" Width="330" Height="12" CheckBoxPropertyRef="REMOVE_CONFIG" Text="&amp;Configuration files, with the key for the stored passwords" />
         <Control Id="Files" Type="CheckBox" X="20" Y="88" Width="160" Height="12" CheckBoxPropertyRef="REMOVE_FILES" Text="Own lan&amp;guage files" HideCondition="NOT HAS_REMOVE_FILES" />
         <Control Id="Logs" Type="CheckBox" X="190" Y="88" Width="160" Height="12" CheckBoxPropertyRef="REMOVE_LOGS" Text="&amp;Logs" />
@@ -159,7 +159,7 @@
         <Control Id="KeepTitle" Type="Text" X="190" Y="52" Width="160" Height="12" NoPrefix="yes" Text="{\Strong}Stays" />
         <Control Id="KeepList" Type="Text" X="190" Y="65" Width="160" Height="112" NoPrefix="yes" Text="[KEEPLIST]" />
         <Control Id="BackupText" Type="Text" X="20" Y="180" Width="330" Height="20" NoPrefix="yes" Text="[BACKUPTEXT]" />
-        <Control Id="Warning" Type="Text" X="20" Y="202" Width="330" Height="12" NoPrefix="yes" Hidden="yes" Text="{\Warning}The database [DATABASENAME] cannot be brought back without a backup." ShowCondition="REMOVE_DATABASE" />
+        <Control Id="Warning" Type="Text" X="20" Y="202" Width="330" Height="12" NoPrefix="yes" Hidden="yes" Text="{\Warning}[DATABASELABEL] cannot be brought back without a backup." ShowCondition="REMOVE_DATABASE" />
         <Control Id="Confirm" Type="CheckBox" X="20" Y="216" Width="330" Height="12" Hidden="yes" Property="CONFIRMDELETE" CheckBoxValue="1" Text="&amp;Delete the database permanently" ShowCondition="REMOVE_DATABASE" />
         <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)">
           <Publish Property="CONFIRMDELETE" Order="1" />

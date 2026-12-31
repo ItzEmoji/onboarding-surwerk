@@ -70,6 +70,7 @@ namespace SurrwerkTickets
                 session["DATABASENAME"] = info?.GetValue("DatabaseName") as string ?? "";
                 session["NEEDPASSWORD"] = info?.GetValue("AdminAccess") as string == "no" ? "1" : "";
             }
+            session["DATABASELABEL"] = DatabaseText(session["DATABASENAME"]);
             session["CREATE_BACKUP"] = "1";
             if (session["BACKUP_PATH"].Length == 0)
             {
@@ -93,11 +94,7 @@ namespace SurrwerkTickets
             var keep = new List<string>();
             foreach (Component component in Components.Where(component => IsSet(session, "HAS_" + component.Property)))
             {
-                string text = component.Text;
-                if (component.Name == "Database" && session["DATABASENAME"].Length > 0)
-                {
-                    text = "Database " + session["DATABASENAME"] + " and its user";
-                }
+                string text = component.Name == "Database" ? session["DATABASELABEL"] : component.Text;
                 bool chosen = IsSet(session, component.Property) && (component.Name != "MySql" || database);
                 (chosen ? remove : keep).Add(text);
             }
@@ -108,6 +105,8 @@ namespace SurrwerkTickets
                 : "There is no backup of the database.";
             return ActionResult.Success;
         }
+
+        private static string DatabaseText(string name) => name.Length > 0 ? "Database " + name + " and its user" : "Database and its user";
 
         private static string BackupProblem(string folder, string programFolder)
         {
